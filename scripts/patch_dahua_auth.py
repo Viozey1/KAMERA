@@ -203,7 +203,6 @@ for old, new in [
     ('let p2psrv = &socket.dh_read().await.body.unwrap()["body/US"];', 'let p2psrv_response = read_with_stage(&socket, "cihaz P2P sunucusu sorgusu").await;\n    assert!(p2psrv_response.code < 300, "P2P sunucusu sorgusu HTTP {}", p2psrv_response.code);\n    let p2psrv = &p2psrv_response.body.unwrap()["body/US"];'),
     ('let relay = &socket.dh_read().await.body.unwrap()["body/Address"];', 'let relay_response = read_with_stage(&socket, "relay sunucusu sorgusu").await;\n    assert!(relay_response.code < 300, "Relay sunucusu sorgusu HTTP {}", relay_response.code);\n    let relay = &relay_response.body.unwrap()["body/Address"];'),
     ('socket2.dh_read().await;', 'read_with_stage(&socket2, "cihaz kesif/info istegi").await;'),
-    ('let info_response = socket2.dh_read_raw().await;', 'let info_response = read_with_stage(&socket2, "cihaz RandSalt bilgisi").await;'),
     ('let data = socket2.dh_read().await.body.unwrap();', 'let data = read_with_stage(&socket2, "relay agent bilgisi").await.body.unwrap();'),
     ('socket2.dh_read().await;\n\n    let mut session', 'read_with_stage(&socket2, "relay kanal acilisi").await;\n\n    let mut session'),
     ('let mut res = socket.dh_read_raw().await;', 'let mut res = read_with_stage(&socket, "P2P kanal onayi").await;'),
