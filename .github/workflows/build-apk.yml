@@ -48,6 +48,9 @@ jobs:
           unzip -q BulutKamera-1.5-dev-kaynak.zip -d source
           test -f source/bulutkamera-work/settings.gradle
 
+      - name: Add Dahua per-device P2P authentication
+        run: python3 scripts/patch_dahua_auth.py
+
       - name: Patch Rust connection result handling
         working-directory: source/bulutkamera-work
         run: |
