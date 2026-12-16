@@ -156,6 +156,34 @@ s = s.replace('format!("{}{}DHP2P:{}:{}", nonce, currdate, USERNAME, USERKEY)',
               'format!("{}{}DHP2P:{}:{}", nonce, currdate, CLOUD_USERNAME, CLOUD_USERKEY)')
 s = s.replace('method, path, seq, USERNAME, digest, nonce, currdate, body,',
               'method, path, seq, CLOUD_USERNAME, digest, nonce, currdate, body,')
+# Bound every Dahua UDP response wait and report the exact handshake stage.
+s = s.replace(
+    'pub async fn p2p_handshake(\n',
+    '''async fn read_with_stage(socket: &UdpSocket, stage: &str) -> DHResponse {
+    match tokio::time::timeout(std::time::Duration::from_secs(8), socket.dh_read_raw()).await {
+        Ok(response) => response,
+        Err(_) => panic!("Dahua P2P cevap zaman asimi: {}", stage),
+    }
+}
+
+pub async fn p2p_handshake(\n''',
+    1,
+)
+# Keep the initial discovery and relay exchanges distinguishable in Android error text.
+for old, new in [
+    ('socket.dh_read().await;', 'read_with_stage(&socket, "bulut sunucu kesfi").await;'),
+    ('let p2psrv = &socket.dh_read().await.body.unwrap()["body/US"];', 'let p2psrv_response = read_with_stage(&socket, "cihaz P2P sunucusu sorgusu").await;\n    assert!(p2psrv_response.code < 300, "P2P sunucusu sorgusu HTTP {}", p2psrv_response.code);\n    let p2psrv = &p2psrv_response.body.unwrap()["body/US"];'),
+    ('let relay = &socket.dh_read().await.body.unwrap()["body/Address"];', 'let relay_response = read_with_stage(&socket, "relay sunucusu sorgusu").await;\n    assert!(relay_response.code < 300, "Relay sunucusu sorgusu HTTP {}", relay_response.code);\n    let relay = &relay_response.body.unwrap()["body/Address"];'),
+    ('socket2.dh_read().await;', 'read_with_stage(&socket2, "cihaz kesif/info istegi").await;'),
+    ('let info_response = socket2.dh_read_raw().await;', 'let info_response = read_with_stage(&socket2, "cihaz RandSalt bilgisi").await;'),
+    ('let data = socket2.dh_read().await.body.unwrap();', 'let data = read_with_stage(&socket2, "relay agent bilgisi").await.body.unwrap();'),
+    ('socket2.dh_read().await;\n\n    let mut session', 'read_with_stage(&socket2, "relay kanal acilisi").await;\n\n    let mut session'),
+    ('let mut res = socket.dh_read_raw().await;', 'let mut res = read_with_stage(&socket, "P2P kanal onayi").await;'),
+    ('res = socket.dh_read_raw().await;', 'res = read_with_stage(&socket, "P2P kanal ara yaniti").await;'),
+]:
+    s = s.replace(old, new)
+dh.write_text(s)
+
 dh.write_text(s)
 
 lib = root / "rust/src/lib.rs"
