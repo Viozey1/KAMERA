@@ -10,7 +10,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
 
-/** Reads Dahua channel titles from its CGI interface (direct LAN or DMSS P2P HTTP forward). */
+/** Reads the recorder's channel titles from its CGI interface (LAN or DMSS P2P HTTP forward). */
 object DahuaChannelDiscovery {
     data class Channel(val number: Int, val name: String)
 
@@ -94,7 +94,7 @@ if "channelSpinner = Spinner(this)" not in s:
     s = s.replace('            hint = "Kanal (1 ile baslar)"\n', '            hint = "Otomatik kanal numarası"\n            visibility = View.GONE\n', 1)
     s = s.replace("brandSpinner, hostInput, portInput, rtspPathInput, channelInput,\n", "brandSpinner, hostInput, portInput, rtspPathInput, channelSpinner, channelInput,\n", 1)
 
-# Direct connection: discover Dahua channels from the camera's HTTP CGI before opening RTSP.
+# Direct connection: discover channels from the DVR/XVR/NVR recorder CGI before opening RTSP.
 old = '''        if (!p2p) {
             playRtsp(host, port, user, pass, channel, sub, rtspPath)
             return
@@ -132,9 +132,9 @@ method = '''    private fun discoverDahuaChannels(host: String, httpPort: Int, u
                     channelInput.setText(channels.first().number.toString())
                     statusView.text = "Otomatik bulundu: ${channels.size} kanal — ${channels.joinToString { it.name }}"
                 } else {
-                    channelSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, listOf("Kanal 1 (otomatik keşif desteklenmiyor)"))
+                    channelSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, listOf("Kanal 1 (kayıt cihazı listesi alınamadı)"))
                     channelInput.setText("1")
-                    statusView.text = "Kanal bilgisi alınamadı; varsayılan kanal deneniyor."
+                    statusView.text = "Kayıt cihazından kanal listesi alınamadı; 1. kanal deneniyor."
                 }
                 done()
             }
