@@ -37,14 +37,14 @@ object DahuaChannelDiscovery {
         val body = if (first.first == 401) {
             val challenge = run {
                 val c = (url.openConnection() as HttpURLConnection)
-                try { c.connect(); c.getHeaderField("WWW-Authenticate").orEmpty() }
+                try { c.responseCode; c.getHeaderField("WWW-Authenticate").orEmpty() }
                 finally { c.disconnect() }
             }
-            val realm = Regex("""realm="([^"]*)"""").find(challenge)?.groupValues?.get(1) ?: return emptyList()
-            val nonce = Regex("""nonce="([^"]*)"""").find(challenge)?.groupValues?.get(1) ?: return emptyList()
-            val qop = Regex("""qop="([^"]*)"""").find(challenge)?.groupValues?.get(1)
+            val realm = Regex("realm=\\\"([^\\\"]*)\\\"").find(challenge)?.groupValues?.get(1) ?: return emptyList()
+            val nonce = Regex("nonce=\\\"([^\\\"]*)\\\"").find(challenge)?.groupValues?.get(1) ?: return emptyList()
+            val qop = Regex("qop=\\\"([^\\\"]*)\\\"").find(challenge)?.groupValues?.get(1)
                 ?.split(",")?.firstOrNull { it.trim() == "auth" }?.trim() ?: "auth"
-            val opaque = Regex("""opaque="([^"]*)"""").find(challenge)?.groupValues?.get(1)
+            val opaque = Regex("opaque=\\\"([^\\\"]*)\\\"").find(challenge)?.groupValues?.get(1)
             val nc = "00000001"
             val cnonce = java.util.UUID.randomUUID().toString().replace("-", "").take(16)
             fun md5(v: String) = MessageDigest.getInstance("MD5").digest(v.toByteArray()).joinToString("") { "%02x".format(it) }
@@ -86,7 +86,7 @@ if "channelSpinner = Spinner(this)" not in s:
             onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
                 override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
                 override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
-                    channelInput.setText((position + 1).toString())
+                    if (::channelInput.isInitialized) channelInput.setText((position + 1).toString())
                 }
             }
         }
