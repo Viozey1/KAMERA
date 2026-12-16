@@ -42,6 +42,6 @@ new = """func probeDeviceInfo(u *UDP, serial string) []byte {
 	return data
 }"""
 if old not in s:
-    raise Error("probeDeviceInfo source block did not match pinned dh-fwd v0.2.1")
+    raise RuntimeError("probeDeviceInfo source block did not match pinned dh-fwd v0.2.1")
 p.write_text(s.replace(old, new, 1))
 print("Patched DMSS device-info request to read and parse the actual /info/device response.")
