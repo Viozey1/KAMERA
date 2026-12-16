@@ -188,3 +188,136 @@ main_text = main_text.replace(
     1
 )
 main.write_text(main_text, encoding="utf-8")
+
+
+// Replace manual single-channel selection with automatic recorder-channel grid playback.
+main = root / "app/src/main/java/com/bulut/kamera/MainActivity.kt"
+ui = main.read_text(encoding="utf-8")
+
+field_anchor = "    private val multiPlayers = mutableListOf<Pair<PlayerView, ExoPlayer>>()"
+if "discoveredDahuaChannels" not in ui:
+    if field_anchor not in ui:
+        raise SystemExit("Multi-player field insertion point missing")
+    ui = ui.replace(
+        field_anchor,
+        field_anchor + "\n    private var discoveredDahuaChannels: List<DahuaChannelDiscovery.Channel> = emptyList()",
+        1
+    )
+
+# The old dropdown and manual channel field are not part of the visible screen anymore.
+ui = ui.replace("rtspPathInput, channelSpinner, channelInput,", "rtspPathInput, channelInput,", 1)
+ui = ui.replace(
+    '            val channels = discovery.getOrDefault(emptyList())',
+    '            val channels = discovery.getOrDefault(emptyList())\n            discoveredDahuaChannels = channels',
+    1
+)
+
+# Both direct and P2P connection paths now start all discovered channels at once.
+old_direct = """                val selected = channelInput.text.toString().toIntOrNull() ?: channel
+                playRtsp(host, port, user, pass, selected, sub, rtspPath)"""
+new_direct = """                startDahuaChannelGrid(host, port, user, pass, discoveredDahuaChannels, sub, rtspPath)"""
+if old_direct not in ui:
+    raise SystemExit("Direct single-channel playback block missing")
+ui = ui.replace(old_direct, new_direct, 1)
+
+old_p2p = """                val selected = channelInput.text.toString().toIntOrNull() ?: channel
+                playRtsp("127.0.0.1", P2pTunnel.LOCAL_PORT, user, pass, selected, sub)"""
+new_p2p = """                startDahuaChannelGrid("127.0.0.1", P2pTunnel.LOCAL_PORT, user, pass, discoveredDahuaChannels, sub)"""
+if old_p2p not in ui:
+    raise SystemExit("P2P single-channel playback block missing")
+ui = ui.replace(old_p2p, new_p2p, 1)
+
+grid_method = '''
+    /** Opens every discovered recorder channel in a balanced grid without asking the user to select one. */
+    private fun startDahuaChannelGrid(
+        host: String, port: Int, user: String, pass: String,
+        channels: List<DahuaChannelDiscovery.Channel>, sub: Boolean, pathOverride: String? = null
+    ) {
+        val streams = channels.ifEmpty { listOf(DahuaChannelDiscovery.Channel(1, "Kanal 1")) }
+            .take(MAX_SIMULTANEOUS_CAMERAS)
+        stopPlayback()
+        multiCameraGrid.removeAllViews()
+        val columns = kotlin.math.ceil(kotlin.math.sqrt(streams.size.toDouble())).toInt().coerceAtLeast(1)
+        val rows = (streams.size + columns - 1) / columns
+        multiCameraGrid.columnCount = columns
+        multiCameraGrid.rowCount = rows
+        multiCameraGrid.visibility = View.VISIBLE
+        playerView.visibility = View.GONE
+        multiViewBtn.visibility = View.GONE
+        connectBtn.text = "Durdur"
+
+        streams.forEachIndexed { index, channel ->
+            val tile = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(3, 3, 3, 5)
+            }
+            val tileStatus = TextView(this).apply {
+                text = "Kanal ${channel.number} - ${channel.name}: Bağlanıyor…"
+                textSize = 11f
+                maxLines = 1
+            }
+            val tilePlayerView = PlayerView(this).apply {
+                useController = true
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ((if (streams.size == 1) 240 else 165) * resources.displayMetrics.density).toInt()
+                )
+            }
+            tile.addView(tileStatus)
+            tile.addView(tilePlayerView)
+            val params = GridLayout.LayoutParams(
+                GridLayout.spec(index / columns, 1f),
+                GridLayout.spec(index % columns, 1f)
+            ).apply {
+                width = 0
+                height = ViewGroup.LayoutParams.WRAP_CONTENT
+                setMargins(2, 2, 2, 2)
+            }
+            multiCameraGrid.addView(tile, params)
+
+            val exo = ExoPlayer.Builder(this).build()
+            multiPlayers += tilePlayerView to exo
+            tilePlayerView.player = exo
+            exo.volume = if (index == 0) 1f else 0f
+            exo.addListener(object : Player.Listener {
+                override fun onPlaybackStateChanged(state: Int) {
+                    tileStatus.text = "Kanal ${channel.number}: " + when (state) {
+                        Player.STATE_BUFFERING -> "Tamponlanıyor…"
+                        Player.STATE_READY -> "Canlı"
+                        Player.STATE_ENDED -> "Yayın sona erdi"
+                        else -> "Bağlanıyor…"
+                    }
+                }
+                override fun onPlayerError(error: PlaybackException) {
+                    tileStatus.text = "Kanal ${channel.number}: ${error.errorCodeName}"
+                }
+            })
+            val url = buildRtspUrl(
+                host, port, user, pass, channel.number, sub, pathOverride,
+                brandSpinner.selectedItem?.toString() ?: "Dahua / Imou"
+            )
+            exo.setMediaSource(
+                RtspMediaSource.Factory().setForceUseRtpTcp(true)
+                    .createMediaSource(MediaItem.fromUri(url))
+            )
+            exo.playWhenReady = true
+            exo.prepare()
+        }
+        statusView.text = "${streams.size} kanal bulundu. Tüm kanallar ızgarada otomatik açılıyor."
+    }
+
+'''
+if "private fun startDahuaChannelGrid(" not in ui:
+    anchor = "    private fun buildRtspUrl("
+    if anchor not in ui:
+        raise SystemExit("RTSP URL method insertion point missing")
+    ui = ui.replace(anchor, grid_method + anchor, 1)
+
+# Restore the multi-camera shortcut when playback stops; it remains available for saved IP cameras.
+ui = ui.replace(
+    '        if (::multiViewBtn.isInitialized) multiViewBtn.text = "Çoklu canlı görüntüle (en fazla 9)"',
+    '        if (::multiViewBtn.isInitialized) { multiViewBtn.text = "Çoklu canlı görüntüle (en fazla 9)"; multiViewBtn.visibility = View.VISIBLE }',
+    1
+)
+main.write_text(ui, encoding="utf-8")
+print("Switched Dahua recorder playback to an automatic all-channel grid; removed the channel picker from the visible form.")
