@@ -9,6 +9,25 @@ permissions:
   contents: read
 
 jobs:
+  inspect-p2p-source:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Extract source and prepare P2P files
+        run: |
+          mkdir -p inspect
+          unzip -q BulutKamera-1.5-dev-kaynak.zip -d source
+          find source/bulutkamera-work/rust/src -type f -name '*.rs' -exec cp --parents {} inspect/ \\;
+          find source/bulutkamera-work/app/src/main -type f \\( -name '*.kt' -o -name '*.java' \\) -exec cp --parents {} inspect/ \\;
+          grep -RniE -C 8 'p2p-channel|Easy4ip|RandSalt|DevAuth|relay-channel|online/p2psrv' source/bulutkamera-work/rust/src > inspect/dahua-p2p-matches.txt || true
+      - name: Upload P2P source inspection bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: dahua-p2p-source-inspection
+          path: inspect/
+          if-no-files-found: error
+
   build:
     runs-on: ubuntu-latest
     steps:
