@@ -92,6 +92,9 @@ jobs:
       - name: Replace legacy Dahua P2P with DMSS-compatible engine bridge
         run: python3 scripts/patch_dmss_bridge.py
 
+      - name: Add automatic Dahua channel discovery
+        run: python3 scripts/patch_auto_channels.py
+
       - name: Inspect Dahua P2P implementation
         working-directory: source/bulutkamera-work
         run: |
