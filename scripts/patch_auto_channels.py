@@ -234,8 +234,7 @@ grid_method = '''
         channels: List<DahuaChannelDiscovery.Channel>, sub: Boolean, pathOverride: String? = null
     ) {
         val streams = channels.ifEmpty { listOf(DahuaChannelDiscovery.Channel(1, "Kanal 1")) }
-            .take(MAX_SIMULTANEOUS_CAMERAS)
-        stopPlayback()
+        releaseMultiPlayers()
         multiCameraGrid.removeAllViews()
         val columns = kotlin.math.ceil(kotlin.math.sqrt(streams.size.toDouble())).toInt().coerceAtLeast(1)
         val rows = (streams.size + columns - 1) / columns
