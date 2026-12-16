@@ -2,6 +2,9 @@ name: Build Bulut Kamera APK
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - 'build-trigger.txt'
 
 permissions:
   contents: write
