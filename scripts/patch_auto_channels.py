@@ -108,7 +108,7 @@ new = '''        if (!p2p) {
         }'''
 if old in s: s = s.replace(old, new, 1)
 
-old = '''        startTunnel(serial, user, pass, relay, false) { playRtsp("127.0.0.1", P2pTunnel.LOCAL_PORT, user, pass, channel, sub) }'''
+old = '''        startTunnel(serial, user, pass, relay, false, 1) { playRtsp("127.0.0.1", P2pTunnel.LOCAL_PORT, user, pass, channel, sub) }'''
 new = '''        startTunnel(serial, user, pass, relay, false) {
             discoverDahuaChannels("127.0.0.1", 18080, user, pass) {
                 val selected = channelInput.text.toString().toIntOrNull() ?: channel
