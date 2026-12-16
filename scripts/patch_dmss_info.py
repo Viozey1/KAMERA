@@ -5,11 +5,9 @@ s = p.read_text()
 start = s.index("func probeDeviceInfo(u *UDP, serial string) []byte {")
 end = s.index("\n}\n", start) + 3
 new = """func probeDeviceInfo(u *UDP, serial string) []byte {
-	// /probe/device is a fire-and-forget warm-up on DMSS firmware. Waiting
-	// for a response here consumes the device's only response window and
-	// causes the subsequent /info request to time out. Send both datagrams
-	// without reading, then receive the raw /info payload exactly once.
-	u.Request(fmt.Sprintf("/probe/device/%s", serial), "", true, false)
+	// Match dh-fwd's verified request order: complete the device probe
+	// response first, then request the Info blob and read its response.
+	u.Request(fmt.Sprintf("/probe/device/%s", serial), "", true, true)
 	u.Request(fmt.Sprintf("/info/device/%s", serial), "", true, false)
 	data, err := u.Recv(65536, RELAY_READ_TIMEOUT)
 	if err != nil {
