@@ -4,8 +4,8 @@ root = Path("source/bulutkamera-work")
 p = root / "app/src/main/java/com/bulut/kamera/P2pTunnel.kt"
 s = p.read_text()
 start = s.index("object P2pTunnel {")
-# The attached DMSS 1.99.803 APK still references the legacy easy4ipcloud.com
-# service. Do not pin the bridge to the newer Dolynk-only DMSS profile.
+# The device rejected the bridge's default SmartPSS dialect with HTTP 403.
+# Force the DMSS protocol profile so the cloud handshake matches the DMSS client.
 replacement = r'''object P2pTunnel {
     const val STATUS_IDLE = 0
     const val STATUS_CONNECTING = 1
@@ -55,6 +55,7 @@ replacement = r'''object P2pTunnel {
             val command = mutableListOf(
                 binary.absolutePath,
                 "--cloud", "dahua",
+                "--app", "dmss",
                 "--type", "1",
                 "--username", username,
                 "--password", password,
