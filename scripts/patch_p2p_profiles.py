@@ -63,6 +63,70 @@ if old in s: s=s.replace(old,new,1)
 elif 'if(profile.isP2p)' not in s: raise SystemExit("saved profile click anchor missing")
 anchor='    private fun saveCameraProfile() {'
 methods=r'''    private fun showAddCameraScreen() {
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Kamera türünü seç")
+            .setItems(arrayOf("IP ile ekle", "P2P ile ekle")) { _, which ->
+                if (which == 0) showAddCameraIpScreen() else showAddCameraP2pScreen()
+            }
+            .setNegativeButton("İptal", null)
+            .show()
+    }
+
+    private fun showAddCameraIpScreen() {
+        val d=Dialog(this); val pad=(22*resources.displayMetrics.density).toInt()
+        val box=LinearLayout(this).apply { orientation=1; setPadding(pad,pad,pad,pad); setBackgroundColor(Color.WHITE) }
+        box.addView(TextView(this).apply { text="IP kamera ekle"; textSize=24f; setTextColor(Color.BLACK) })
+        val name=EditText(this).apply { hint="Cihaz adı (isteğe bağlı)" }
+        val host=EditText(this).apply { hint="IP adresi veya alan adı"; inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS }
+        val port=EditText(this).apply { hint="RTSP portu"; setText("554"); inputType=InputType.TYPE_CLASS_NUMBER }
+        val path=EditText(this).apply { hint="RTSP yolu"; setText("/cam/realmonitor?channel=1&subtype=0") }
+        val channel=EditText(this).apply { hint="Kanal"; setText("1"); inputType=InputType.TYPE_CLASS_NUMBER }
+        val user=EditText(this).apply { hint="Kullanıcı adı"; setText("admin") }
+        val pass=EditText(this).apply { hint="Şifre"; inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD }
+        val sub=CheckBox(this).apply { text="Alt akışı kullan" }
+        listOf(name,host,port,path,channel,user,pass,sub).forEach { box.addView(it) }
+        val info=TextView(this).apply { text="Kamera aynı ağdaysa yerel IP adresini girebilirsin."; setPadding(0,pad,0,pad) }
+        box.addView(info)
+        val save=Button(this).apply { text="Kaydet" }; box.addView(save)
+        box.addView(Button(this).apply { text="Vazgeç"; setOnClickListener { d.dismiss() } })
+        d.setContentView(ScrollView(this).apply { addView(box) }); d.show(); d.window?.setLayout(-1,-1)
+        save.setOnClickListener {
+            val address=host.text.toString().trim()
+            val p=port.text.toString().toIntOrNull()
+            val ch=channel.text.toString().toIntOrNull()
+            val u=user.text.toString().trim(); val pw=pass.text.toString()
+            val rtsp=path.text.toString().trim()
+            if(address.isBlank() || p !in 1..65535 || ch !in 1..256 || u.isBlank() || pw.isBlank() || rtsp.isBlank()) {
+                info.text="IP, geçerli port/kanal, RTSP yolu, kullanıcı adı ve şifreyi kontrol et."; return@setOnClickListener
+            }
+            fun saveProfile(deviceName:String) {
+                save.isEnabled=false; save.text="Kaydediliyor..."
+                val profile=CameraProfile(
+                    id=java.util.UUID.randomUUID().toString(), name=deviceName, brand="Dahua / Imou",
+                    host=address, rtspPort=p!!, rtspPath=rtsp, channel=ch!!,
+                    username=u, useSubStream=sub.isChecked, isP2p=false
+                )
+                runCatching { cameraRepository.upsert(profile,pw) }.onSuccess {
+                    d.dismiss(); renderSavedCameras()
+                    statusView.text="$deviceName IP profili kaydedildi. Bağlan düğmesiyle bağlantıyı test edebilirsin."
+                }.onFailure {
+                    save.isEnabled=true; save.text="Tekrar dene"; info.text="Kayıt hatası: ${it.message}"
+                }
+            }
+            val entered=name.text.toString().trim()
+            if(entered.isNotBlank()) saveProfile(entered) else {
+                val nameInput=EditText(this).apply { hint="Kamera adı" }
+                android.app.AlertDialog.Builder(this).setTitle("Kamera adı gerekli")
+                    .setView(nameInput).setNegativeButton("İptal",null)
+                    .setPositiveButton("Devam") { _,_ ->
+                        val n=nameInput.text.toString().trim()
+                        if(n.isBlank()) info.text="Kamera adı boş bırakılamaz." else { name.setText(n); saveProfile(n) }
+                    }.show()
+            }
+        }
+    }
+
+    private fun showAddCameraP2pScreen() {
         val d=Dialog(this); val pad=(22*resources.displayMetrics.density).toInt()
         val box=LinearLayout(this).apply { orientation=1; setPadding(pad,pad,pad,pad); setBackgroundColor(Color.WHITE) }
         box.addView(TextView(this).apply { text="Yeni kamera ekle"; textSize=24f; setTextColor(Color.BLACK) })
