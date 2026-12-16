@@ -189,21 +189,24 @@ old_fallback = """                        if (!authorizationDenied && !relay && 
                         } else {
                             failP2p("P2P baglantisi kurulamadi: $err")
                         }"""
-new_fallback = """                        if (!authorizationDenied && !relay && !tcpRelay && !p2pRelayRetried) {
+new_fallback = """                        val legacyTypeNeeded = deviceType == 1 && !p2pLegacyTypeRetried &&
+                            (err.contains("randsalt", ignoreCase = true) ||
+                             err.contains("Info field", ignoreCase = true) ||
+                             err.contains("device info probe", ignoreCase = true) ||
+                             err.contains("404", ignoreCase = true) ||
+                             err.contains("Not Found", ignoreCase = true))
+                        if (legacyTypeNeeded) {
+                            // Older Dahua DVR/XVR/NVR firmware may use the legacy Type-0
+                            // channel handshake. A channel-endpoint 404 is a protocol
+                            // negotiation failure candidate, not proof the recorder is absent.
+                            p2pLegacyTypeRetried = true
+                            startTunnel(serial, username, password, false, false, 0, onReady)
+                        } else if (!authorizationDenied && !relay && !tcpRelay && !p2pRelayRetried) {
                             p2pRelayRetried = true
                             startTunnel(serial, username, password, true, false, deviceType, onReady)
                         } else if (!authorizationDenied && relay && !tcpRelay && !p2pTcpRelayRetried) {
                             p2pTcpRelayRetried = true
                             startTunnel(serial, username, password, false, true, deviceType, onReady)
-                        } else if (deviceType == 1 && !p2pLegacyTypeRetried &&
-                            (err.contains("randsalt", ignoreCase = true) ||
-                             err.contains("Info field", ignoreCase = true) ||
-                             err.contains("device info probe", ignoreCase = true))) {
-                            // Legacy XVR firmware may not expose the Type-1 Info/RandSalt blob.
-                            // Type-0 is a supported older Dahua handshake; RTSP still checks the
-                            // recorder username and password before any video is delivered.
-                            p2pLegacyTypeRetried = true
-                            startTunnel(serial, username, password, false, false, 0, onReady)
                         } else {
                             failP2p("P2P baglantisi kurulamadi: $err")
                         }"""
