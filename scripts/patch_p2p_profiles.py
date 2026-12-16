@@ -76,7 +76,7 @@ methods=r'''    private fun showAddCameraScreen() {
         val d=Dialog(this); val pad=(22*resources.displayMetrics.density).toInt()
         val box=LinearLayout(this).apply { orientation=1; setPadding(pad,pad,pad,pad); setBackgroundColor(Color.WHITE) }
         box.addView(TextView(this).apply { text="IP kamera ekle"; textSize=24f; setTextColor(Color.BLACK) })
-        val name=EditText(this).apply { hint="Cihaz adı (isteğe bağlı)" }
+        val name=EditText(this).apply { hint="Cihaz adı" }
         val host=EditText(this).apply { hint="IP adresi veya alan adı"; inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS }
         val port=EditText(this).apply { hint="RTSP portu"; setText("554"); inputType=InputType.TYPE_CLASS_NUMBER }
         val path=EditText(this).apply { hint="RTSP yolu"; setText("/cam/realmonitor?channel=1&subtype=0") }
@@ -116,7 +116,7 @@ methods=r'''    private fun showAddCameraScreen() {
             val entered=name.text.toString().trim()
             if(entered.isNotBlank()) saveProfile(entered) else {
                 val nameInput=EditText(this).apply { hint="Kamera adı" }
-                android.app.AlertDialog.Builder(this).setTitle("Kamera adı gerekli")
+                android.app.AlertDialog.Builder(this).setTitle("Cihaz adı zorunlu")
                     .setView(nameInput).setNegativeButton("İptal",null)
                     .setPositiveButton("Devam") { _,_ ->
                         val n=nameInput.text.toString().trim()
@@ -182,8 +182,8 @@ methods=r'''    private fun showAddCameraScreen() {
             val entered=name.text.toString().trim()
             if(entered.isNotBlank()) connect(entered) else {
                 val nameInput=EditText(this).apply { hint="Kamera adı" }
-                android.app.AlertDialog.Builder(this).setTitle("Kamera adı gerekli")
-                    .setMessage("Kamerayı listede hangi isimle görmek istiyorsun?").setView(nameInput)
+                android.app.AlertDialog.Builder(this).setTitle("Cihaz adı zorunlu")
+                    .setView(nameInput)
                     .setNegativeButton("İptal",null).setPositiveButton("Devam") { _,_ ->
                         val n=nameInput.text.toString().trim()
                         if(n.isBlank()) info.text="Kamera adı boş bırakılamaz." else { name.setText(n); connect(n) }
