@@ -70,7 +70,7 @@ replacement = r'''object P2pTunnel {
                     process.inputStream.bufferedReader().useLines { lines ->
                         lines.forEach { line ->
                             if (line.isNotBlank()) {
-                                val cleanLine = line.replace(Regex("\\\\u001B\\\\[[;\\\\d]*m"), "").trim()
+                                val cleanLine = line.replace(Regex("\\u001B\\[[;\\d]*m"), "").trim()
                                 diagnosticLines.add(cleanLine)
                                 while (diagnosticLines.size > 40) diagnosticLines.removeAt(0)
                                 if (line.contains("Listening on :$LOCAL_PORT") ||
