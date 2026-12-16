@@ -2,46 +2,22 @@ from pathlib import Path
 
 p = Path("vendor/dh-fwd/core/tunnel.go")
 s = p.read_text()
-old = """func probeDeviceInfo(u *UDP, serial string) []byte {
-	u.Request(fmt.Sprintf("/probe/device/%s", serial), "", true, true)
+start = s.index("func probeDeviceInfo(u *UDP, serial string) []byte {")
+end = s.index("\n}\n", start) + 3
+new = """func probeDeviceInfo(u *UDP, serial string) []byte {
+	// /probe/device is a fire-and-forget warm-up on DMSS firmware. Waiting
+	// for a response here consumes the device's only response window and
+	// causes the subsequent /info request to time out. Send both datagrams
+	// without reading, then receive the raw /info payload exactly once.
+	u.Request(fmt.Sprintf("/probe/device/%s", serial), "", true, false)
 	u.Request(fmt.Sprintf("/info/device/%s", serial), "", true, false)
 	data, err := u.Recv(65536, RELAY_READ_TIMEOUT)
 	if err != nil {
+		u.logf("device info read failed: %v", err)
 		return nil
 	}
 	return data
-}"""
-new = """func probeDeviceInfo(u *UDP, serial string) []byte {
-	// Read each DH transaction through Request/Read. Sending /info with
-	// shouldRead=false and then calling Recv bypassed DH response parsing
-	// and could hand the AutoSalt decoder a stale/non-Info datagram.
-	if _, err := u.Request(fmt.Sprintf("/probe/device/%s", serial), "", true, true); err != nil {
-		u.logf("device probe failed: %v", err)
-		return nil
-	}
-	res, err := u.Request(fmt.Sprintf("/info/device/%s", serial), "", true, true)
-	if err != nil {
-		u.logf("device info request failed: %v", err)
-		return nil
-	}
-	if res == nil || len(res.Body) == 0 {
-		u.logf("device info response has no parsed body")
-		return nil
-	}
-	// infoFields accepts a flat JSON object. Normalize the XML parser's
-	// body/Info keys into that shape while retaining the encrypted Info blob.
-	fields := make(map[string]string, len(res.Body))
-	for key, value := range res.Body {
-		fields[strings.TrimPrefix(key, "body/")] = value
-	}
-	data, err := json.Marshal(fields)
-	if err != nil {
-		u.logf("device info response encode failed: %v", err)
-		return nil
-	}
-	return data
-}"""
-if old not in s:
-    raise RuntimeError("probeDeviceInfo source block did not match pinned dh-fwd v0.2.1")
-p.write_text(s.replace(old, new, 1))
-print("Patched DMSS device-info request to read and parse the actual /info/device response.")
+}
+"""
+p.write_text(s[:start] + new + s[end:])
+print("Restored DMSS fire-and-forget probe + raw Info response read; no longer waits for a /probe reply.")
