@@ -136,5 +136,9 @@ s = s.replace(
     "val tileHeight = ((if (streams.size == 1) maxOf(200, remoteUiSettings.tileHeightDp) else remoteUiSettings.tileHeightDp) * resources.displayMetrics.density).toInt()",
     1
 )
+update_click = 'setOnClickListener { checkForAppUpdate() }'
+if update_click in s:
+    s = s.replace(update_click, 'setOnClickListener { checkForAppUpdate(); refreshRemoteUiSettings() }', 1)
+
 main.write_text(s, encoding="utf-8")
 print("Added remote UI configuration fetch/cache and runtime grid/layout settings.")
