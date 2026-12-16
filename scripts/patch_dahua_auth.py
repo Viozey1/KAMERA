@@ -108,11 +108,18 @@ old = """    /*
 """
 new = """    // Read and decrypt the device-specific password salt before opening its channel.
     socket2.dh_request(format!("/info/device/{}", serial).as_ref(), None, &mut cseq).await;
-    let info_response = socket2.dh_read_raw().await;
-    let info_encoded = if info_response.code < 300 {
-        info_response.body.as_ref().and_then(|body| body.get("body/Info"))
-            .map(String::as_str).unwrap_or("")
-    } else { "" };
+    // Some firmware/cloud nodes return an empty Info or no Info response at all.
+    // Treat this as "legacy/no-salt" rather than aborting the entire handshake.
+    let info_response = tokio::time::timeout(
+        std::time::Duration::from_secs(4),
+        socket2.dh_read_raw(),
+    ).await.ok();
+    let info_encoded = info_response.as_ref()
+        .filter(|response| response.code < 300)
+        .and_then(|response| response.body.as_ref())
+        .and_then(|body| body.get("body/Info"))
+        .map(String::as_str)
+        .unwrap_or("");
     let randsalt = decrypt_device_info(info_encoded)
         .and_then(|json| serde_json::from_str::<serde_json::Value>(&json).ok())
         .and_then(|value| value.get("randsalt").and_then(|v| v.as_str()).map(str::to_owned))
@@ -121,17 +128,28 @@ new = """    // Read and decrypt the device-specific password salt before openin
     let key = device_key(&device_username, &device_password, &randsalt);
     let nonce: u32 = rand::random::<u32>() & 0x7fff_ffff;
     let local_addr = format!("127.0.0.1:{}", socket.local_addr().unwrap().port());
-    let encrypted_addr = encrypt_local_addr(&key, nonce, &local_addr);
-    let auth = device_auth(&device_username, &key, nonce, &randsalt, &encrypted_addr);
     let cid: [u8; 8] = rand::random();
+    let (address_xml, auth) = if randsalt.is_empty() {
+        (
+            format!("<IpEncrpt>true</IpEncrpt><LocalAddr>{}</LocalAddr>", local_addr),
+            String::new(),
+        )
+    } else {
+        let encrypted_addr = encrypt_local_addr(&key, nonce, &local_addr);
+        let auth = device_auth(&device_username, &key, nonce, &randsalt, &encrypted_addr);
+        (
+            format!("<IpEncrptV2>true</IpEncrptV2><LocalAddr>{}</LocalAddr>", encrypted_addr),
+            auth,
+        )
+    };
 
     socket.dh_request(
         format!("/device/{}/p2p-channel", serial).as_ref(),
         Some(format!(
-            "<body>{}<Identify>{}</Identify><IpEncrptV2>true</IpEncrptV2><LocalAddr>{}</LocalAddr><version>5.0.0</version></body>",
+            "<body>{}<Identify>{}</Identify>{}<version>5.0.0</version></body>",
             auth,
             cid.iter().map(|b| format!("{:x}", b)).collect::<Vec<_>>().join(" "),
-            encrypted_addr,
+            address_xml,
         ).as_ref()),
         &mut cseq,
     ).await;
@@ -143,11 +161,21 @@ s = s.replace("""    let data = res.body.unwrap();
     let device_laddr = &data["body/LocalAddr"];
     let device = &data["body/PubAddr"];
 """, """    let data = res.body.unwrap();
-    let server_nonce: u32 = data["body/Nonce"].parse()
-        .expect("Dahua P2P response did not contain a valid Nonce");
-    let device_laddr = decrypt_local_addr(&key, server_nonce, &data["body/LocalAddr"]);
+    let device_laddr = if randsalt.is_empty() {
+        data["body/LocalAddr"].clone()
+    } else {
+        let server_nonce: u32 = data["body/Nonce"].parse()
+            .expect("Dahua P2P response did not contain a valid Nonce");
+        decrypt_local_addr(&key, server_nonce, &data["body/LocalAddr"])
+    };
     let device = &data["body/PubAddr"];
-    let relay_auth = device_auth(&device_username, &key, server_nonce, &randsalt, "");
+    let relay_auth = if randsalt.is_empty() {
+        String::new()
+    } else {
+        let server_nonce: u32 = data["body/Nonce"].parse()
+            .expect("Dahua P2P response did not contain a valid Nonce");
+        device_auth(&device_username, &key, server_nonce, &randsalt, "")
+    };
 """)
 s = s.replace('Some(format!("<body><agentAddr>{}</agentAddr></body>", agent).as_ref()),',
               'Some(format!("<body>{}<agentAddr>{}</agentAddr></body>", relay_auth, agent).as_ref()),')
