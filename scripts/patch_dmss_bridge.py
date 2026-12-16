@@ -158,10 +158,10 @@ m = m.replace(old_call, new_call, 1)
 state = "    private var p2pRelayRetried = false\n"
 if state not in m:
     raise SystemExit("P2P retry state anchor missing")
-m = m.replace(state, state + "    private var p2pTcpRelayRetried = false\n", 1)
+m = m.replace(state, state + "    private var p2pTcpRelayRetried = false\n    private var p2pLegacyTypeRetried = false\n", 1)
 
 old_start_call = "        p2pRelayRetried = relay\n        startTunnel(serial, user, pass, relay) {"
-new_start_call = "        p2pRelayRetried = relay\n        p2pTcpRelayRetried = false\n        startTunnel(serial, user, pass, relay, false) {"
+new_start_call = "        p2pRelayRetried = relay\n        p2pTcpRelayRetried = false\n        p2pLegacyTypeRetried = false\n        startTunnel(serial, user, pass, relay, false, 1) {"
 if old_start_call not in m:
     raise SystemExit("Initial P2P tunnel call anchor missing")
 m = m.replace(old_start_call, new_start_call, 1)
@@ -186,15 +186,6 @@ m = m.replace(old_tunnel, new_tunnel, 1)
 old_fallback = """                        if (!authorizationDenied && !relay && !p2pRelayRetried) {
                             p2pRelayRetried = true
                             startTunnel(serial, username, password, true, onReady)
-                        } else if (deviceType == 1 && !p2pLegacyTypeRetried &&
-                            (err.contains("randsalt", ignoreCase = true) ||
-                             err.contains("Info field", ignoreCase = true) ||
-                             err.contains("device info probe", ignoreCase = true))) {
-                            // Older Dahua XVR firmware can use the legacy Type-0
-                            // P2P handshake and may not publish the Type-1 Info/RandSalt blob.
-                            // RTSP still authenticates with the recorder's supplied credentials.
-                            p2pLegacyTypeRetried = true
-                            startTunnel(serial, username, password, false, false, 0, onReady)
                         } else {
                             failP2p("P2P baglantisi kurulamadi: $err")
                         }"""
@@ -204,6 +195,15 @@ new_fallback = """                        if (!authorizationDenied && !relay && 
                         } else if (!authorizationDenied && relay && !tcpRelay && !p2pTcpRelayRetried) {
                             p2pTcpRelayRetried = true
                             startTunnel(serial, username, password, false, true, deviceType, onReady)
+                        } else if (deviceType == 1 && !p2pLegacyTypeRetried &&
+                            (err.contains("randsalt", ignoreCase = true) ||
+                             err.contains("Info field", ignoreCase = true) ||
+                             err.contains("device info probe", ignoreCase = true))) {
+                            // Legacy XVR firmware may not expose the Type-1 Info/RandSalt blob.
+                            // Type-0 is a supported older Dahua handshake; RTSP still checks the
+                            // recorder username and password before any video is delivered.
+                            p2pLegacyTypeRetried = true
+                            startTunnel(serial, username, password, false, false, 0, onReady)
                         } else {
                             failP2p("P2P baglantisi kurulamadi: $err")
                         }"""
