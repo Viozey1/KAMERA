@@ -1,10 +1,22 @@
 # Bulut Kamera
 
-Bu depoda Bulut Kamera 1.5-dev kaynak paketi bulunur.
+Bu depoda Bulut Kamera 1.5-dev Android kaynak paketi ve otomatik APK derleme iş akışı bulunur.
+
+## Kamera desteği
+
+- ONVIF ile yerel ağda cihaz keşfi
+- RTSP üzerinden doğrudan canlı görüntü
+- Dahua / Imou, Hikvision / HiLook, XMEye / iCSee, Uniview, Reolink, Axis ve TP-Link Tapo için RTSP yol ön ayarları
+- Kamera profillerini ve parolalarını cihazda güvenli saklama
+- En fazla 9 RTSP akışını 3x3 görünümde açma
+- XMEye / iCSee cihazları için DVRIP bağlantı/giriş testi
+- Dahua P2P tüneli (uyumluluk gerçek kamera ile ayrıca doğrulanmalıdır)
+
+RTSP ön ayarları marka/model/firmware farklılıklarını garanti etmez. Kamera RTSP'yi etkinleştirmeli ve kullanıcı hesabının görüntüleme izni olmalıdır. Özel RTSP yolu gerekiyorsa elle girilebilir. Bulut paylaşımı ve P2P erişimi cihaz sahibinin yetkilendirmesini gerektirir.
 
 ## APK derleme
 
-GitHub Actions içindeki **Build Bulut Kamera APK** iş akışı, kaynak ZIP dosyasını açar; Rust Android yerel kütüphanesini derler, Android unit testlerini çalıştırır ve debug APK üretir.
+GitHub Actions içindeki **Build Bulut Kamera APK** iş akışı, kaynak ZIP dosyasını açar; Android kaynaklarına çoklu marka/9'lu görünüm yamalarını uygular, Rust Android yerel kütüphanesini derler, Android unit testlerini çalıştırır ve debug APK üretir.
 
 - Kaynak: `BulutKamera-1.5-dev-kaynak.zip`
 - İş akışı: `.github/workflows/build-apk.yml`
