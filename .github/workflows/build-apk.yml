@@ -142,6 +142,7 @@ jobs:
           ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
         run: |
           git clone --depth 1 --branch v0.2.1 https://github.com/undervolter/dh-fwd.git vendor/dh-fwd
+          python3 scripts/patch_dmss_info.py
           mkdir -p source/bulutkamera-work/app/src/main/jniLibs/arm64-v8a
           export CGO_ENABLED=1 GOOS=android GOARCH=arm64
           export CC="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang"
