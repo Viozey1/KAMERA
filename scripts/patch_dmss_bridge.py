@@ -1,0 +1,148 @@
+from pathlib import Path
+
+root = Path("source/bulutkamera-work")
+p = root / "app/src/main/java/com/bulut/kamera/P2pTunnel.kt"
+s = p.read_text()
+start = s.index("object P2pTunnel {")
+replacement = r'''object P2pTunnel {
+    const val STATUS_IDLE = 0
+    const val STATUS_CONNECTING = 1
+    const val STATUS_READY = 2
+    const val STATUS_ERROR = 3
+
+    const val LOCAL_PORT = 1554
+    const val REMOTE_RTSP_PORT = 554
+
+    @Volatile private var child: Process? = null
+    @Volatile private var currentStatus = STATUS_IDLE
+    @Volatile private var errorMessage = ""
+    @Volatile private var logReader: Thread? = null
+
+    fun available(context: android.content.Context): Boolean {
+        val binary = java.io.File(context.applicationInfo.nativeLibraryDir, "libdhfwd.so")
+        return binary.isFile && binary.canExecute()
+    }
+
+    @Synchronized
+    fun start(
+        context: android.content.Context,
+        serial: String,
+        username: String,
+        password: String,
+        relay: Boolean
+    ): Boolean {
+        stop()
+        val binary = java.io.File(context.applicationInfo.nativeLibraryDir, "libdhfwd.so")
+        if (!binary.isFile || !binary.canExecute()) {
+            currentStatus = STATUS_ERROR
+            errorMessage = "DMSS P2P motoru APK içinde bulunamadı (" + binary.name + ")"
+            return false
+        }
+        if (serial.isBlank() || username.isBlank() || password.isBlank()) {
+            currentStatus = STATUS_ERROR
+            errorMessage = "Seri numarası, kullanıcı adı ve parola gerekli"
+            return false
+        }
+
+        currentStatus = STATUS_CONNECTING
+        errorMessage = ""
+        return try {
+            val command = mutableListOf(
+                binary.absolutePath,
+                "--cloud", "dahua",
+                "--app", "dmss",
+                "--type", "1",
+                "--username", username,
+                "--password", password,
+                "--port", "$LOCAL_PORT:$REMOTE_RTSP_PORT",
+                "--yes",
+                serial
+            )
+            if (relay) command.add("--relay")
+            val process = ProcessBuilder(command)
+                .redirectErrorStream(true)
+                .start()
+            child = process
+            logReader = Thread({
+                try {
+                    process.inputStream.bufferedReader().useLines { lines ->
+                        lines.forEach { line ->
+                            if (line.isNotBlank()) {
+                                if (line.contains("Listening on :$LOCAL_PORT") ||
+                                    line.contains("Listening on $LOCAL_PORT ->")) {
+                                    currentStatus = STATUS_READY
+                                }
+                                if (line.contains("Tunnel failed") ||
+                                    line.contains("failed, reason") ||
+                                    line.contains("Error:")) {
+                                    errorMessage = line.replace(Regex("\\u001B\\[[;\\d]*m"), "").trim()
+                                }
+                            }
+                        }
+                    }
+                    val exit = process.waitFor()
+                    if (child === process && currentStatus != STATUS_IDLE) {
+                        currentStatus = STATUS_ERROR
+                        if (errorMessage.isBlank()) {
+                            errorMessage = "DMSS bağlantı işlemi sona erdi (kod $exit)"
+                        }
+                    }
+                } catch (e: Exception) {
+                    if (child === process) {
+                        currentStatus = STATUS_ERROR
+                        errorMessage = e.message ?: "DMSS bağlantı çıktısı okunamadı"
+                    }
+                }
+            }, "dmss-p2p-log").apply { isDaemon = true; start() }
+            true
+        } catch (e: Exception) {
+            child = null
+            currentStatus = STATUS_ERROR
+            errorMessage = e.message ?: "DMSS P2P işlemi başlatılamadı"
+            false
+        }
+    }
+
+    @Synchronized
+    fun stop() {
+        val process = child
+        child = null
+        currentStatus = STATUS_IDLE
+        if (process != null) {
+            runCatching { process.destroy() }
+            runCatching {
+                if (!process.waitFor(700, java.util.concurrent.TimeUnit.MILLISECONDS)) {
+                    process.destroyForcibly()
+                }
+            }
+        }
+    }
+
+    fun status(): Int {
+        val process = child
+        if (process != null && !process.isAlive && currentStatus != STATUS_IDLE) {
+            currentStatus = STATUS_ERROR
+            if (errorMessage.isBlank()) errorMessage = "DMSS P2P işlemi kapandı"
+        }
+        return currentStatus
+    }
+
+    fun lastError(): String = errorMessage.ifBlank { "DMSS P2P bağlantısı kurulamadı" }
+}
+'''
+p.write_text(s[:start] + replacement)
+
+main = root / "app/src/main/java/com/bulut/kamera/MainActivity.kt"
+m = main.read_text()
+old = "if (!P2pTunnel.available) {"
+new = "if (!P2pTunnel.available(this)) {"
+if old not in m:
+    raise SystemExit("P2pTunnel.available kontrolü bulunamadı")
+m = m.replace(old, new, 1)
+old_call = "if (!P2pTunnel.start(serial, username, password, relay)) {"
+new_call = "if (!P2pTunnel.start(this@MainActivity, serial, username, password, relay)) {"
+if old_call not in m:
+    raise SystemExit("P2pTunnel.start çağrısı bulunamadı")
+m = m.replace(old_call, new_call, 1)
+main.write_text(m)
+print("DMSS native process bridge patched")
