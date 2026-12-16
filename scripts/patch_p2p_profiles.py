@@ -1,0 +1,153 @@
+from pathlib import Path
+root=Path("source/bulutkamera-work/app/src/main/java/com/bulut/kamera")
+p=root/"CameraProfile.kt"; s=p.read_text()
+if "val isP2p: Boolean" not in s:
+ s=s.replace('    val isFavorite: Boolean = false\n','    val isFavorite: Boolean = false,\n    val isP2p: Boolean = false,\n    val serialNumber: String = "",\n    val relay: Boolean = false\n',1); p.write_text(s)
+p=root/"CameraRepository.kt"; s=p.read_text()
+if '.put("isP2p", profile.isP2p)' not in s:
+ s=s.replace('.put("isFavorite", profile.isFavorite))','.put("isFavorite", profile.isFavorite)\n                .put("isP2p", profile.isP2p)\n                .put("serialNumber", profile.serialNumber)\n                .put("relay", profile.relay))',1)
+ s=s.replace('        isFavorite = optBoolean("isFavorite", false)\n','        isFavorite = optBoolean("isFavorite", false),\n        isP2p = optBoolean("isP2p", false),\n        serialNumber = optString("serialNumber", ""),\n        relay = optBoolean("relay", false)\n',1)
+ p.write_text(s)
+p=root/"MainActivity.kt"; s=p.read_text()
+for imp,anchor in [
+ ('import android.app.Dialog\n','import android.app.PendingIntent\n'),
+ ('import android.widget.FrameLayout\n','import android.widget.GridLayout\n'),
+ ('import android.widget.PopupMenu\n','import android.widget.LinearLayout\n'),
+ ('import android.graphics.Color\nimport android.graphics.drawable.GradientDrawable\n','import android.view.View\n')]:
+ if imp.splitlines()[0] not in s: s=s.replace(anchor,anchor+imp,1)
+old='        setContentView(ScrollView(this).apply { addView(root) })'
+new='''        val screen = FrameLayout(this)
+        screen.addView(ScrollView(this).apply { addView(root) }, FrameLayout.LayoutParams(-1,-1))
+        val fab = TextView(this).apply {
+            text = "+"; textSize = 34f; gravity = android.view.Gravity.CENTER
+            setTextColor(Color.WHITE)
+            background = GradientDrawable().apply { shape=GradientDrawable.OVAL; setColor(Color.rgb(35,112,220)) }
+            elevation = 10f * resources.displayMetrics.density
+            setOnClickListener { PopupMenu(this@MainActivity,this).apply {
+                menu.add("Kamera ekle"); setOnMenuItemClickListener { showAddCameraScreen(); true }; show()
+            } }
+        }
+        val size=(58*resources.displayMetrics.density).toInt()
+        screen.addView(fab,FrameLayout.LayoutParams(size,size,android.view.Gravity.BOTTOM or android.view.Gravity.END).apply {
+            val m=(18*resources.displayMetrics.density).toInt(); setMargins(m,m,m,m)
+        })
+        setContentView(screen)'''
+if old in s: s=s.replace(old,new,1)
+elif 'showAddCameraScreen()' not in s: raise SystemExit("setContentView anchor missing")
+old='''                setOnClickListener {
+                    modeGroup.check(modeDirect.id)
+                    cameraNameInput.setText(profile.name)
+                    brandSpinner.setSelection(CAMERA_BRANDS.indexOf(profile.brand).coerceAtLeast(0))
+                    hostInput.setText(profile.host)
+                    portInput.setText(profile.rtspPort.toString())
+                    rtspPathInput.setText(profile.rtspPath)
+                    channelInput.setText(profile.channel.toString())
+                    userInput.setText(profile.username)
+                    passInput.setText(cameraRepository.readPassword(profile.id))
+                    subCheck.isChecked = profile.useSubStream
+                    statusView.text = "Kamera profili yüklendi: \${profile.name}"
+                }'''
+new='''                setOnClickListener {
+                    cameraNameInput.setText(profile.name); userInput.setText(profile.username)
+                    passInput.setText(cameraRepository.readPassword(profile.id)); subCheck.isChecked=profile.useSubStream
+                    if(profile.isP2p) {
+                        modeGroup.check(modeP2p.id); serialInput.setText(profile.serialNumber); relayCheck.isChecked=profile.relay
+                    } else {
+                        modeGroup.check(modeDirect.id); brandSpinner.setSelection(CAMERA_BRANDS.indexOf(profile.brand).coerceAtLeast(0))
+                        hostInput.setText(profile.host); portInput.setText(profile.rtspPort.toString())
+                        rtspPathInput.setText(profile.rtspPath); channelInput.setText(profile.channel.toString())
+                    }
+                    statusView.text="Kamera profili yüklendi: \${profile.name}. Bağlan düğmesine dokun."
+                }'''
+if old in s: s=s.replace(old,new,1)
+elif 'if(profile.isP2p)' not in s: raise SystemExit("saved profile click anchor missing")
+anchor='    private fun saveCameraProfile() {'
+methods=r'''    private fun showAddCameraScreen() {
+        val d=Dialog(this); val pad=(22*resources.displayMetrics.density).toInt()
+        val box=LinearLayout(this).apply { orientation=1; setPadding(pad,pad,pad,pad); setBackgroundColor(Color.WHITE) }
+        box.addView(TextView(this).apply { text="Yeni kamera ekle"; textSize=24f; setTextColor(Color.BLACK) })
+        val name=EditText(this).apply { hint="Cihaz adı (isteğe bağlı)" }
+        val sn=EditText(this).apply { hint="Seri numarası (SN)"; inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS }
+        val user=EditText(this).apply { hint="Kullanıcı adı"; setText("admin") }
+        val pass=EditText(this).apply { hint="Şifre"; inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD }
+        val relay=CheckBox(this).apply { text="P2P relay kullan" }
+        listOf(name,sn,user,pass,relay).forEach { box.addView(it) }
+        val info=TextView(this).apply { text="Bağlantı ve giriş doğrulanmadan cihaz kaydedilmez."; setPadding(0,pad,0,pad) }
+        box.addView(info)
+        val add=Button(this).apply { text="Bağlan ve ekle" }; box.addView(add)
+        box.addView(Button(this).apply { text="Vazgeç"; setOnClickListener { d.dismiss() } })
+        d.setContentView(ScrollView(this).apply { addView(box) }); d.show()
+        d.window?.setLayout(-1,-1)
+        add.setOnClickListener {
+            val serial=sn.text.toString().trim().uppercase(); val u=user.text.toString().trim(); val pw=pass.text.toString()
+            if(serial.isBlank()||u.isBlank()||pw.isBlank()){ info.text="SN, kullanıcı adı ve şifre zorunlu."; return@setOnClickListener }
+            fun connect(deviceName:String) {
+                add.isEnabled=false; add.text="Bağlanılıyor..."; info.text="P2P bağlantısı ve cihaz girişi doğrulanıyor..."
+                if(!P2pTunnel.available(this)){ add.isEnabled=true; add.text="Tekrar dene"; info.text="P2P motoru bu uygulamada bulunamadı."; return }
+                if(!P2pTunnel.start(this,serial,u,pw,relay.isChecked,false,1)){ add.isEnabled=true; add.text="Tekrar dene"; info.text=P2pTunnel.lastError(); return }
+                val begin=System.currentTimeMillis()
+                val poll=object:Runnable { override fun run() {
+                    when(P2pTunnel.status()) {
+                        P2pTunnel.STATUS_READY -> Thread {
+                            val result=runCatching {
+                                val channels=DahuaChannelDiscovery.fetch("127.0.0.1",18080,u,pw)
+                                if(channels.isEmpty()) error("Kanal listesi alınamadı; giriş doğrulanamadı.")
+                                channels.size
+                            }
+                            runOnUiThread {
+                                P2pTunnel.stop()
+                                if(result.isFailure){ add.isEnabled=true; add.text="Tekrar dene"; info.text="Doğrulama başarısız: \${result.exceptionOrNull()?.message}"; return@runOnUiThread }
+                                val profile=CameraProfile(
+                                    id=java.util.UUID.randomUUID().toString(),name=deviceName,brand="Dahua / Imou",
+                                    host="P2P",username=u,isP2p=true,serialNumber=serial,relay=relay.isChecked
+                                )
+                                runCatching { cameraRepository.upsert(profile,pw) }.onSuccess {
+                                    d.dismiss(); renderSavedCameras()
+                                    statusView.text="\${deviceName}: bağlantı doğrulandı, \${result.getOrNull()} kanal bulundu ve güvenli kaydedildi."
+                                }.onFailure { add.isEnabled=true; add.text="Tekrar dene"; info.text="Kayıt hatası: \${it.message}" }
+                            }
+                        }.start()
+                        P2pTunnel.STATUS_ERROR -> { add.isEnabled=true; add.text="Tekrar dene"; info.text="P2P hatası: \${P2pTunnel.lastError()}" }
+                        else -> if(System.currentTimeMillis()-begin>30000L) {
+                            P2pTunnel.stop(); add.isEnabled=true; add.text="Tekrar dene"; info.text="Bağlantı zaman aşımına uğradı."
+                        } else handler.postDelayed(this,300)
+                    }
+                } }
+                handler.postDelayed(poll,300)
+            }
+            val entered=name.text.toString().trim()
+            if(entered.isNotBlank()) connect(entered) else {
+                val nameInput=EditText(this).apply { hint="Kamera adı" }
+                android.app.AlertDialog.Builder(this).setTitle("Kamera adı gerekli")
+                    .setMessage("Kamerayı listede hangi isimle görmek istiyorsun?").setView(nameInput)
+                    .setNegativeButton("İptal",null).setPositiveButton("Devam") { _,_ ->
+                        val n=nameInput.text.toString().trim()
+                        if(n.isBlank()) info.text="Kamera adı boş bırakılamaz." else { name.setText(n); connect(n) }
+                    }.show()
+            }
+        }
+    }
+
+'''
+if 'private fun showAddCameraScreen()' not in s:
+ if anchor not in s: raise SystemExit("save function anchor missing")
+ s=s.replace(anchor,methods+anchor,1)
+old='''        if (isP2p()) {
+            statusView.text = "Dahua P2P profilleri için ayrı cihaz profili desteği henüz eklenmedi."
+            return
+        }'''
+new='''        if (isP2p()) {
+            val sn=serialInput.text.toString().trim().uppercase(); val u=userInput.text.toString().trim(); val pw=passInput.text.toString()
+            if(sn.isBlank()||u.isBlank()||pw.isBlank()){ statusView.text="P2P kaydı için SN, kullanıcı adı ve şifre gerekli."; return }
+            val n=cameraNameInput.text.toString().trim().ifBlank { sn }
+            val profile=CameraProfile(id=java.util.UUID.randomUUID().toString(),name=n,brand="Dahua / Imou",
+                host="P2P",username=u,useSubStream=subCheck.isChecked,isP2p=true,serialNumber=sn,relay=relayCheck.isChecked)
+            runCatching { cameraRepository.upsert(profile,pw) }.onSuccess {
+                statusView.text="P2P kamera profili güvenli parola kaydıyla eklendi."; renderSavedCameras()
+            }.onFailure { statusView.text="Kayıt başarısız: \${it.message}" }
+            return
+        }'''
+if old in s: s=s.replace(old,new,1)
+elif 'P2P kaydı için SN' not in s: raise SystemExit("P2P save stub missing")
+p.write_text(s)
+print("P2P camera profiles and quick-add UI patched.")
