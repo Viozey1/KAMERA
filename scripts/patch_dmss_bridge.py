@@ -17,6 +17,7 @@ replacement = r'''object P2pTunnel {
     @Volatile private var currentStatus = STATUS_IDLE
     @Volatile private var errorMessage = ""
     @Volatile private var logReader: Thread? = null
+    private val diagnosticLines = java.util.Collections.synchronizedList(mutableListOf<String>())
 
     fun available(context: android.content.Context): Boolean {
         val binary = java.io.File(context.applicationInfo.nativeLibraryDir, "libdhfwd.so")
@@ -46,6 +47,7 @@ replacement = r'''object P2pTunnel {
 
         currentStatus = STATUS_CONNECTING
         errorMessage = ""
+        diagnosticLines.clear()
         return try {
             val command = mutableListOf(
                 binary.absolutePath,
@@ -68,6 +70,9 @@ replacement = r'''object P2pTunnel {
                     process.inputStream.bufferedReader().useLines { lines ->
                         lines.forEach { line ->
                             if (line.isNotBlank()) {
+                                val cleanLine = line.replace(Regex("\\\\u001B\\\\[[;\\\\d]*m"), "").trim()
+                                diagnosticLines.add(cleanLine)
+                                while (diagnosticLines.size > 40) diagnosticLines.removeAt(0)
                                 if (line.contains("Listening on :$LOCAL_PORT") ||
                                     line.contains("Listening on $LOCAL_PORT ->")) {
                                     currentStatus = STATUS_READY
@@ -83,9 +88,8 @@ replacement = r'''object P2pTunnel {
                     val exit = process.waitFor()
                     if (child === process && currentStatus != STATUS_IDLE) {
                         currentStatus = STATUS_ERROR
-                        if (errorMessage.isBlank()) {
-                            errorMessage = "DMSS bağlantı işlemi sona erdi (kod $exit)"
-                        }
+                        val detail = diagnosticLines.takeLast(12).joinToString(" | ")
+                        errorMessage = "DMSS işlemi kapandı (kod $exit)" + if (detail.isNotBlank()) ": $detail" else ": motor ayrıntılı çıktı üretmedi"
                     }
                 } catch (e: Exception) {
                     if (child === process) {
