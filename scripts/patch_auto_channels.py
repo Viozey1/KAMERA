@@ -462,6 +462,6 @@ grid_method = '''    /** Starts every discovered DVR channel automatically, with
     }
 
 '''
-ui = ui.slice(0, start) + grid_method + ui.slice(end);
+ui = ui[:start] + grid_method + ui[end:]
 main.write_text(ui, encoding="utf-8")
 print("Applied per-channel P2P RTSP ports and spinner-only automatic grid UI.")
