@@ -150,8 +150,8 @@ main.write_text(s, encoding="utf-8")
 print("Added automatic Dahua channel-name discovery and a channel selector; manual channel entry is hidden.")
 
 
-// Android 9+ blocks cleartext HTTP unless explicitly enabled. The P2P
-// tunnel's local HTTP forward is plain HTTP, unlike the RTSP stream.
+# Android 9+ blocks cleartext HTTP unless explicitly enabled. The P2P
+# tunnel's local HTTP forward is plain HTTP, unlike the RTSP stream.
 manifest = root / "app/src/main/AndroidManifest.xml"
 manifest_text = manifest.read_text(encoding="utf-8")
 if 'android:usesCleartextTraffic="true"' not in manifest_text:
