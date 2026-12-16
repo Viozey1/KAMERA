@@ -4,8 +4,7 @@ root = Path("source/bulutkamera-work")
 p = root / "app/src/main/java/com/bulut/kamera/P2pTunnel.kt"
 s = p.read_text()
 start = s.index("object P2pTunnel {")
-# The device rejected the bridge's default SmartPSS dialect with HTTP 403.
-# Force the DMSS protocol profile so the cloud handshake matches the DMSS client.
+# Allow dh-fwd to negotiate the compatible Dahua P2P cloud profile instead of hard-pinning DMSS.
 replacement = r'''object P2pTunnel {
     const val STATUS_IDLE = 0
     const val STATUS_CONNECTING = 1
@@ -56,8 +55,8 @@ replacement = r'''object P2pTunnel {
             val command = mutableListOf(
                 binary.absolutePath,
                 "--cloud", "dahua",
-                # Let dh-fwd negotiate SmartPSS vs DMSS. A hard-pinned
-                # profile suppresses the upstream 404 fallback for P2P DVRs.
+                // Let dh-fwd negotiate SmartPSS vs DMSS. A hard-pinned
+                // profile suppresses the upstream 404 fallback for P2P DVRs.
                 "--type", deviceType.toString(),
                 "--username", username,
                 "--password", password,
