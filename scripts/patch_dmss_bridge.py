@@ -145,4 +145,11 @@ if old_call not in m:
     raise SystemExit("P2pTunnel.start çağrısı bulunamadı")
 m = m.replace(old_call, new_call, 1)
 main.write_text(m)
+
+manifest = root / "app/src/main/AndroidManifest.xml"
+ms = manifest.read_text()
+if 'android:extractNativeLibs=' not in ms:
+    ms = ms.replace("<application", '<application android:extractNativeLibs="true"', 1)
+manifest.write_text(ms)
+
 print("DMSS native process bridge patched")
