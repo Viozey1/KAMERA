@@ -8,5 +8,5 @@
   "tileHeightDp": 165,
   "showSavedCameras": true,
   "showBrandSelector": true,
-  "showAdvancedFields": true
+  "showAdvancedFields": false
 }
