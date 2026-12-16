@@ -22,6 +22,27 @@ jobs:
           unzip -q BulutKamera-1.5-dev-kaynak.zip -d source
           test -f source/bulutkamera-work/settings.gradle
 
+      - name: Patch Rust connection result handling
+        working-directory: source/bulutkamera-work
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("rust/src/lib.rs")
+          s = p.read_text()
+          old = """            Ok(Ok(true)) => {}
+                      Ok(Err(_)) => {"""
+          new = """            Ok(Ok(true)) => {}
+                      Ok(Ok(false)) => {
+                          channels.lock().unwrap().remove(&realm_id);
+                          conn_channels.lock().unwrap().remove(&realm_id);
+                          return Err("kamera TCP baglantisini reddetti".to_string());
+                      }
+                      Ok(Err(_)) => {"""
+          if old not in s:
+              raise SystemExit("Beklenen Rust kodu bulunamadi; patch uygulanmadi.")
+          p.write_text(s.replace(old, new, 1))
+          PY
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
