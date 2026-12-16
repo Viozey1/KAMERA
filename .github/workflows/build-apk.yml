@@ -89,6 +89,9 @@ jobs:
       - name: Add multi-brand camera profiles and 3x3 live view
         run: python3 scripts/patch_multibrand.py
 
+      - name: Replace legacy Dahua P2P with DMSS-compatible engine bridge
+        run: python3 scripts/patch_dmss_bridge.py
+
       - name: Inspect Dahua P2P implementation
         working-directory: source/bulutkamera-work
         run: |
@@ -128,6 +131,24 @@ jobs:
           packages: platform-tools
       - name: Install Android NDK
         run: sdkmanager "ndk;27.2.12479018"
+
+      - name: Set up Go for DMSS P2P engine
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.25.0'
+
+      - name: Build DMSS P2P engine for Android arm64
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
+        run: |
+          git clone --depth 1 --branch v0.2.1 https://github.com/undervolter/dh-fwd.git vendor/dh-fwd
+          mkdir -p source/bulutkamera-work/app/src/main/jniLibs/arm64-v8a
+          export CGO_ENABLED=1 GOOS=android GOARCH=arm64
+          export CC="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang"
+          export CGO_LDFLAGS='-Wl,-z,max-page-size=16384'
+          go -C vendor/dh-fwd build -trimpath -ldflags='-s -w' -o "$GITHUB_WORKSPACE/source/bulutkamera-work/app/src/main/jniLibs/arm64-v8a/libdhfwd.so" .
+          cp vendor/dh-fwd/LICENSE source/bulutkamera-work/app/src/main/assets/dh-fwd-LICENSE.txt
+          chmod 755 source/bulutkamera-work/app/src/main/jniLibs/arm64-v8a/libdhfwd.so
 
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
