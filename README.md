@@ -14,12 +14,12 @@ Bu depoda Bulut Kamera 1.5-dev Android kaynak paketi ve otomatik APK derleme iş
 
 RTSP ön ayarları marka/model/firmware farklılıklarını garanti etmez. Kamera RTSP'yi etkinleştirmeli ve kullanıcı hesabının görüntüleme izni olmalıdır. Özel RTSP yolu gerekiyorsa elle girilebilir. Bulut paylaşımı ve P2P erişimi cihaz sahibinin yetkilendirmesini gerektirir.
 
-## APK derleme
+## APK derleme ve uygulama içi güncelleme
 
-GitHub Actions içindeki **Build Bulut Kamera APK** iş akışı, kaynak ZIP dosyasını açar; Android kaynaklarına çoklu marka/9'lu görünüm yamalarını uygular, Rust Android yerel kütüphanesini derler, Android unit testlerini çalıştırır ve debug APK üretir.
+GitHub Actions içindeki **Build Bulut Kamera APK** iş akışı, kaynak ZIP dosyasını açar; Android kaynaklarına gerekli yamaları uygular, yerel kütüphaneleri derler ve Android unit testlerini çalıştırır. Başarılı derleme APK'yı GitHub Release olarak yayımlar. Uygulamadaki **Güncellemeleri kontrol et** düğmesi en son yayımlanan sürümü denetler.
 
 - Kaynak: `BulutKamera-1.5-dev-kaynak.zip`
 - İş akışı: `.github/workflows/build-apk.yml`
-- Başarılı derlemede APK, Actions run içindeki `bulut-kamera-1.5-dev-debug-apk` artifact'i olarak yayımlanır.
+- Actions artifact: `bulut-kamera-1.5-dev-debug-apk`
 
 Fiziksel kamera testi, gerçek cihaz testi yerine geçmez; APK derlemesinin başarılı olması protokol uyumluluğunu tek başına kanıtlamaz.
