@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   inspect-p2p-source:
@@ -95,6 +95,9 @@ jobs:
       - name: Add automatic Dahua channel discovery
         run: python3 scripts/patch_auto_channels.py
 
+      - name: Add in-app OTA update support
+        run: python3 scripts/patch_ota_updates.py
+
       - name: Inspect Dahua P2P implementation
         working-directory: source/bulutkamera-work
         run: |
@@ -181,9 +184,38 @@ jobs:
         working-directory: source/bulutkamera-work
         run: gradle testDebugUnitTest
 
+      - name: Configure stable APK signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          test -n "$ANDROID_KEYSTORE_BASE64" || (echo "Missing repository secret ANDROID_KEYSTORE_BASE64"; exit 1)
+          test -n "$ANDROID_KEYSTORE_PASSWORD" || (echo "Missing repository secret ANDROID_KEYSTORE_PASSWORD"; exit 1)
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/bulut-kamera-release.jks"
+          cat > "$RUNNER_TEMP/signing.init.gradle" <<'GRADLE'
+          allprojects {
+            afterEvaluate { project ->
+              def androidExt = project.extensions.findByName("android")
+              if (androidExt != null && project.name == "app") {
+                def stable = androidExt.signingConfigs.findByName("stable")
+                if (stable == null) stable = androidExt.signingConfigs.create("stable")
+                stable.storeFile = new File(System.getenv("ANDROID_KEYSTORE_PATH"))
+                stable.storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                stable.keyAlias = "bulutkamera"
+                stable.keyPassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                androidExt.buildTypes.getByName("debug").signingConfig = stable
+                androidExt.defaultConfig.versionCode = Integer.parseInt(System.getenv("GITHUB_RUN_NUMBER"))
+              }
+            }
+          }
+          GRADLE
+
       - name: Assemble debug APK
         working-directory: source/bulutkamera-work
-        run: gradle assembleDebug
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/bulut-kamera-release.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: gradle assembleDebug -I "$RUNNER_TEMP/signing.init.gradle"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
@@ -191,3 +223,13 @@ jobs:
           name: bulut-kamera-1.5-dev-debug-apk
           path: source/bulutkamera-work/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+      - name: Publish APK for in-app updates
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "build-${GITHUB_RUN_NUMBER}" \
+            "source/bulutkamera-work/app/build/outputs/apk/debug/app-debug.apk#bulut-kamera.apk" \
+            --title "Bulut Kamera build ${GITHUB_RUN_NUMBER}" \
+            --notes "Bulut Kamera otomatik güncelleme paketi." \
+            --latest
