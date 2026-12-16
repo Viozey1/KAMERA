@@ -51,12 +51,16 @@ replacement = r'''object P2pTunnel {
         return try {
             val command = mutableListOf(
                 binary.absolutePath,
+                # Try both Dahua cloud dialects: the supplied DMSS 1.99.803
+                # APK contains the legacy easy4ipcloud.com endpoint, while newer
+                # DMSS releases use the newer Dolynk profile. Pinning --app dmss
+                # prevents the legacy profile from being attempted.
                 "--cloud", "dahua",
-                "--app", "dmss",
                 "--type", "1",
                 "--username", username,
                 "--password", password,
                 "--port", "$LOCAL_PORT,18080,13777:554,80,37777",
+                "--log-retries",
                 "--yes"
             )
             if (relay) command.add("--relay")
