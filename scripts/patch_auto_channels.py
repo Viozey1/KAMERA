@@ -148,3 +148,43 @@ if "private fun discoverDahuaChannels(" not in s:
 
 main.write_text(s, encoding="utf-8")
 print("Added automatic Dahua channel-name discovery and a channel selector; manual channel entry is hidden.")
+
+
+// Android 9+ blocks cleartext HTTP unless explicitly enabled. The P2P
+// tunnel's local HTTP forward is plain HTTP, unlike the RTSP stream.
+manifest = root / "app/src/main/AndroidManifest.xml"
+manifest_text = manifest.read_text(encoding="utf-8")
+if 'android:usesCleartextTraffic="true"' not in manifest_text:
+    manifest_text = manifest_text.replace(
+        '<application android:extractNativeLibs="true"',
+        '<application android:usesCleartextTraffic="true" android:extractNativeLibs="true"',
+        1
+    )
+manifest.write_text(manifest_text, encoding="utf-8")
+
+helper_text = helper.read_text(encoding="utf-8")
+helper_text = helper_text.replace(
+    '?: return emptyList()',
+    '?: throw IllegalStateException("Dahua HTTP Digest challenge alanı eksik")'
+)
+helper_text = helper_text.replace(
+    'if (second.first !in 200..299) return emptyList()',
+    'if (second.first !in 200..299) throw IllegalStateException("Dahua HTTP kimlik doğrulama hatası: HTTP ${second.first} ${second.second.take(120)}")'
+)
+helper_text = helper_text.replace(
+    'if (first.first !in 200..299) return emptyList()',
+    'if (first.first !in 200..299) throw IllegalStateException("Dahua HTTP kanal isteği başarısız: HTTP ${first.first} ${first.second.take(120)}")'
+)
+helper.write_text(helper_text, encoding="utf-8")
+
+main_text = main.read_text(encoding="utf-8")
+old = '            val channels = runCatching { DahuaChannelDiscovery.fetch(host, httpPort, username, password) }.getOrDefault(emptyList())'
+new = '            val discovery = runCatching { DahuaChannelDiscovery.fetch(host, httpPort, username, password) }\n            val channels = discovery.getOrDefault(emptyList())'
+if old in main_text:
+    main_text = main_text.replace(old, new, 1)
+main_text = main_text.replace(
+    'statusView.text = "Kayıt cihazından kanal listesi alınamadı; 1. kanal deneniyor."',
+    'statusView.text = "Kanal listesi okunamadı: ${discovery.exceptionOrNull()?.message ?: "yanıt boş veya kanal adı bulunamadı"}. 1. kanal deneniyor."',
+    1
+)
+main.write_text(main_text, encoding="utf-8")
