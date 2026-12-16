@@ -21,7 +21,7 @@ imports = [
 package_line = s.splitlines()[0]
 missing_imports = [imp for imp in imports if imp not in s]
 if missing_imports:
-    s = s.replace(package_line, package_line + "\\n\\n" + "\\n".join(missing_imports), 1)
+    s = s.replace(package_line, package_line + "\n\n" + "\n".join(missing_imports), 1)
 
 if "private lateinit var updateBtn: Button" not in s:
     s = s.replace("    private lateinit var connectBtn: Button", "    private lateinit var updateBtn: Button\n    private lateinit var connectBtn: Button", 1)
