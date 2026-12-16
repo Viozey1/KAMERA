@@ -147,6 +147,7 @@ jobs:
           export CC="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang"
           export CGO_LDFLAGS='-Wl,-z,max-page-size=16384'
           go -C vendor/dh-fwd build -trimpath -ldflags='-s -w' -o "$GITHUB_WORKSPACE/source/bulutkamera-work/app/src/main/jniLibs/arm64-v8a/libdhfwd.so" .
+          mkdir -p source/bulutkamera-work/app/src/main/assets
           cp vendor/dh-fwd/LICENSE source/bulutkamera-work/app/src/main/assets/dh-fwd-LICENSE.txt
           chmod 755 source/bulutkamera-work/app/src/main/jniLibs/arm64-v8a/libdhfwd.so
 
