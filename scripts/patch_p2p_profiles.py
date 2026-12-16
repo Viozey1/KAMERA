@@ -96,7 +96,7 @@ methods=r'''    private fun showAddCameraScreen() {
             val ch=channel.text.toString().toIntOrNull()
             val u=user.text.toString().trim(); val pw=pass.text.toString()
             val rtsp=path.text.toString().trim()
-            if(address.isBlank() || p !in 1..65535 || ch !in 1..256 || u.isBlank() || pw.isBlank() || rtsp.isBlank()) {
+            if(address.isBlank() || p == null || p !in 1..65535 || ch == null || ch !in 1..256 || u.isBlank() || pw.isBlank() || rtsp.isBlank()) {
                 info.text="IP, geçerli port/kanal, RTSP yolu, kullanıcı adı ve şifreyi kontrol et."; return@setOnClickListener
             }
             fun saveProfile(deviceName:String) {
