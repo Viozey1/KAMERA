@@ -1,0 +1,150 @@
+from pathlib import Path
+
+root = Path("source/bulutkamera-work")
+main = root / "app/src/main/java/com/bulut/kamera/MainActivity.kt"
+helper = root / "app/src/main/java/com/bulut/kamera/DahuaChannelDiscovery.kt"
+
+helper.write_text(r'''package com.bulut.kamera
+
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.MessageDigest
+
+/** Reads Dahua channel titles from its CGI interface (direct LAN or DMSS P2P HTTP forward). */
+object DahuaChannelDiscovery {
+    data class Channel(val number: Int, val name: String)
+
+    fun fetch(host: String, port: Int, username: String, password: String): List<Channel> {
+        val path = "/cgi-bin/configManager.cgi?action=getConfig&name=ChannelTitle"
+        val url = URL("http://$host:$port$path")
+        fun request(auth: String? = null): Pair<Int, String> {
+            val c = (url.openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 4500
+                readTimeout = 4500
+                setRequestProperty("Accept", "text/plain")
+                if (auth != null) setRequestProperty("Authorization", auth)
+            }
+            return try {
+                val code = c.responseCode
+                val body = (if (code in 200..299) c.inputStream else c.errorStream)
+                    ?.bufferedReader()?.use { it.readText() }.orEmpty()
+                code to body
+            } finally { c.disconnect() }
+        }
+
+        val first = request()
+        val body = if (first.first == 401) {
+            val challenge = run {
+                val c = (url.openConnection() as HttpURLConnection)
+                try { c.connect(); c.getHeaderField("WWW-Authenticate").orEmpty() }
+                finally { c.disconnect() }
+            }
+            val realm = Regex("""realm="([^"]*)"""").find(challenge)?.groupValues?.get(1) ?: return emptyList()
+            val nonce = Regex("""nonce="([^"]*)"""").find(challenge)?.groupValues?.get(1) ?: return emptyList()
+            val qop = Regex("""qop="([^"]*)"""").find(challenge)?.groupValues?.get(1)
+                ?.split(",")?.firstOrNull { it.trim() == "auth" }?.trim() ?: "auth"
+            val opaque = Regex("""opaque="([^"]*)"""").find(challenge)?.groupValues?.get(1)
+            val nc = "00000001"
+            val cnonce = java.util.UUID.randomUUID().toString().replace("-", "").take(16)
+            fun md5(v: String) = MessageDigest.getInstance("MD5").digest(v.toByteArray()).joinToString("") { "%02x".format(it) }
+            val ha1 = md5("$username:$realm:$password")
+            val ha2 = md5("GET:$path")
+            val response = md5("$ha1:$nonce:$nc:$cnonce:$qop:$ha2")
+            val header = buildString {
+                append("Digest username=\"$username\", realm=\"$realm\", nonce=\"$nonce\", uri=\"$path\", ")
+                append("algorithm=MD5, response=\"$response\", qop=$qop, nc=$nc, cnonce=\"$cnonce\"")
+                if (!opaque.isNullOrBlank()) append(", opaque=\"$opaque\"")
+            }
+            val second = request(header)
+            if (second.first !in 200..299) return emptyList()
+            second.second
+        } else {
+            if (first.first !in 200..299) return emptyList()
+            first.second
+        }
+
+        val entries = Regex("""(?im)^\s*(?:table\.)?ChannelTitle\[(\d+)\]\.Name\s*=\s*(.*?)\s*$""")
+            .findAll(body).mapNotNull { m ->
+                val index = m.groupValues[1].toIntOrNull() ?: return@mapNotNull null
+                val name = m.groupValues[2].trim().ifBlank { "Kanal ${index + 1}" }
+                Channel(index + 1, name)
+            }.sortedBy { it.number }.toList()
+        return entries
+    }
+}
+''', encoding="utf-8")
+
+s = main.read_text(encoding="utf-8")
+if "private lateinit var channelSpinner: Spinner" not in s:
+    s = s.replace("    private lateinit var brandSpinner: Spinner\n", "    private lateinit var brandSpinner: Spinner\n    private lateinit var channelSpinner: Spinner\n", 1)
+if "channelSpinner = Spinner(this)" not in s:
+    anchor = "        channelInput = EditText(this).apply {\n"
+    idx = s.index(anchor)
+    s = s[:idx] + '''        channelSpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, listOf("Kanal 1"))
+            onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+                override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
+                override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
+                    channelInput.setText((position + 1).toString())
+                }
+            }
+        }
+''' + s[idx:]
+    s = s.replace('            hint = "Kanal (1 ile baslar)"\n', '            hint = "Otomatik kanal numarası"\n            visibility = View.GONE\n', 1)
+    s = s.replace("brandSpinner, hostInput, portInput, rtspPathInput, channelInput,\n", "brandSpinner, hostInput, portInput, rtspPathInput, channelSpinner, channelInput,\n", 1)
+
+# Direct connection: discover Dahua channels from the camera's HTTP CGI before opening RTSP.
+old = '''        if (!p2p) {
+            playRtsp(host, port, user, pass, channel, sub, rtspPath)
+            return
+        }'''
+new = '''        if (!p2p) {
+            discoverDahuaChannels(host, 80, user, pass) {
+                val selected = channelInput.text.toString().toIntOrNull() ?: channel
+                playRtsp(host, port, user, pass, selected, sub, rtspPath)
+            }
+            return
+        }'''
+if old in s: s = s.replace(old, new, 1)
+
+old = '''        startTunnel(serial, user, pass, relay) { playRtsp("127.0.0.1", P2pTunnel.LOCAL_PORT, user, pass, channel, sub) }'''
+new = '''        startTunnel(serial, user, pass, relay) {
+            discoverDahuaChannels("127.0.0.1", 18080, user, pass) {
+                val selected = channelInput.text.toString().toIntOrNull() ?: channel
+                playRtsp("127.0.0.1", P2pTunnel.LOCAL_PORT, user, pass, selected, sub)
+            }
+        }'''
+if old not in s: raise SystemExit("P2P onReady playback anchor missing")
+s = s.replace(old, new, 1)
+
+# Add helper method before startTunnel.
+anchor = "    /** Tuneli acar, hazir olunca onReady'yi cagirir."
+method = '''    private fun discoverDahuaChannels(host: String, httpPort: Int, username: String, password: String, done: () -> Unit) {
+        statusView.text = "Cihaz kanalları otomatik okunuyor..."
+        Thread {
+            val channels = runCatching { DahuaChannelDiscovery.fetch(host, httpPort, username, password) }.getOrDefault(emptyList())
+            handler.post {
+                if (channels.isNotEmpty()) {
+                    val labels = channels.map { "Kanal ${it.number} - ${it.name}" }
+                    channelSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, labels)
+                    channelSpinner.setSelection(0)
+                    channelInput.setText(channels.first().number.toString())
+                    statusView.text = "Otomatik bulundu: ${channels.size} kanal — ${channels.joinToString { it.name }}"
+                } else {
+                    channelSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, listOf("Kanal 1 (otomatik keşif desteklenmiyor)"))
+                    channelInput.setText("1")
+                    statusView.text = "Kanal bilgisi alınamadı; varsayılan kanal deneniyor."
+                }
+                done()
+            }
+        }.start()
+    }
+
+'''
+if "private fun discoverDahuaChannels(" not in s:
+    if anchor not in s: raise SystemExit("startTunnel insertion anchor missing")
+    s = s.replace(anchor, method + anchor, 1)
+
+main.write_text(s, encoding="utf-8")
+print("Added automatic Dahua channel-name discovery and a channel selector; manual channel entry is hidden.")
