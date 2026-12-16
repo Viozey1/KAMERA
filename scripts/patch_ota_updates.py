@@ -16,11 +16,12 @@ imports = [
     "import java.io.FileOutputStream",
     "import java.net.HttpURLConnection",
     "import java.net.URL",
-    "org.json.JSONObject",
+    "import org.json.JSONObject",
 ]
-for imp in imports:
-    if imp not in s:
-        s = s.replace("import android.content.Context", "import android.content.Context\n" + imp, 1)
+package_line = s.splitlines()[0]
+missing_imports = [imp for imp in imports if imp not in s]
+if missing_imports:
+    s = s.replace(package_line, package_line + "\\n\\n" + "\\n".join(missing_imports), 1)
 
 if "private lateinit var updateBtn: Button" not in s:
     s = s.replace("    private lateinit var connectBtn: Button", "    private lateinit var updateBtn: Button\n    private lateinit var connectBtn: Button", 1)
@@ -55,7 +56,7 @@ methods = r"""
                 } finally { connection.disconnect() }
                 val tag = release.optString("tag_name")
                 val latestBuild = tag.substringAfterLast("-").toIntOrNull() ?: 0
-                val currentBuild = BuildConfig.VERSION_CODE
+                val currentBuild = packageManager.getPackageInfo(packageName, 0).versionCode
                 if (latestBuild <= currentBuild) {
                     runOnUiThread {
                         updateBtn.isEnabled = true
