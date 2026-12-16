@@ -10,6 +10,7 @@ imports = [
     "import android.content.Intent",
     "import android.os.Build",
     "import android.provider.Settings",
+    "import android.net.Uri",
     "import java.io.File",
     "import java.io.FileInputStream",
     "import java.io.FileOutputStream",
