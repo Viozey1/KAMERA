@@ -57,6 +57,14 @@ jobs:
           p.write_text(s.replace(old, new, 1))
           PY
 
+      - name: Inspect Dahua P2P implementation
+        working-directory: source/bulutkamera-work
+        run: |
+          echo "=== P2P-related source files ==="
+          find rust/src app/src/main -type f | sort
+          echo "=== Dahua protocol references ==="
+          grep -RniE -C 8 'p2p-channel|Easy4ip|RandSalt|DevAuth|relay-channel|online/p2psrv' rust/src app/src/main || true
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
