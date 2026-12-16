@@ -45,7 +45,7 @@ old='''                setOnClickListener {
                     userInput.setText(profile.username)
                     passInput.setText(cameraRepository.readPassword(profile.id))
                     subCheck.isChecked = profile.useSubStream
-                    statusView.text = "Kamera profili yüklendi: \${profile.name}"
+                    statusView.text = "Kamera profili yüklendi: ${profile.name}"
                 }'''
 new='''                setOnClickListener {
                     cameraNameInput.setText(profile.name); userInput.setText(profile.username)
@@ -57,7 +57,7 @@ new='''                setOnClickListener {
                         hostInput.setText(profile.host); portInput.setText(profile.rtspPort.toString())
                         rtspPathInput.setText(profile.rtspPath); channelInput.setText(profile.channel.toString())
                     }
-                    statusView.text="Kamera profili yüklendi: \${profile.name}. Bağlan düğmesine dokun."
+                    statusView.text="Kamera profili yüklendi: ${profile.name}. Bağlan düğmesine dokun."
                 }'''
 if old in s: s=s.replace(old,new,1)
 elif 'if(profile.isP2p)' not in s: raise SystemExit("saved profile click anchor missing")
@@ -96,18 +96,18 @@ methods=r'''    private fun showAddCameraScreen() {
                             }
                             runOnUiThread {
                                 P2pTunnel.stop()
-                                if(result.isFailure){ add.isEnabled=true; add.text="Tekrar dene"; info.text="Doğrulama başarısız: \${result.exceptionOrNull()?.message}"; return@runOnUiThread }
+                                if(result.isFailure){ add.isEnabled=true; add.text="Tekrar dene"; info.text="Doğrulama başarısız: ${result.exceptionOrNull()?.message}"; return@runOnUiThread }
                                 val profile=CameraProfile(
                                     id=java.util.UUID.randomUUID().toString(),name=deviceName,brand="Dahua / Imou",
                                     host="P2P",username=u,isP2p=true,serialNumber=serial,relay=relay.isChecked
                                 )
                                 runCatching { cameraRepository.upsert(profile,pw) }.onSuccess {
                                     d.dismiss(); renderSavedCameras()
-                                    statusView.text="\${deviceName}: bağlantı doğrulandı, \${result.getOrNull()} kanal bulundu ve güvenli kaydedildi."
-                                }.onFailure { add.isEnabled=true; add.text="Tekrar dene"; info.text="Kayıt hatası: \${it.message}" }
+                                    statusView.text="${deviceName}: bağlantı doğrulandı, ${result.getOrNull()} kanal bulundu ve güvenli kaydedildi."
+                                }.onFailure { add.isEnabled=true; add.text="Tekrar dene"; info.text="Kayıt hatası: ${it.message}" }
                             }
                         }.start()
-                        P2pTunnel.STATUS_ERROR -> { add.isEnabled=true; add.text="Tekrar dene"; info.text="P2P hatası: \${P2pTunnel.lastError()}" }
+                        P2pTunnel.STATUS_ERROR -> { add.isEnabled=true; add.text="Tekrar dene"; info.text="P2P hatası: ${P2pTunnel.lastError()}" }
                         else -> if(System.currentTimeMillis()-begin>30000L) {
                             P2pTunnel.stop(); add.isEnabled=true; add.text="Tekrar dene"; info.text="Bağlantı zaman aşımına uğradı."
                         } else handler.postDelayed(this,300)
@@ -144,7 +144,7 @@ new='''        if (isP2p()) {
                 host="P2P",username=u,useSubStream=subCheck.isChecked,isP2p=true,serialNumber=sn,relay=relayCheck.isChecked)
             runCatching { cameraRepository.upsert(profile,pw) }.onSuccess {
                 statusView.text="P2P kamera profili güvenli parola kaydıyla eklendi."; renderSavedCameras()
-            }.onFailure { statusView.text="Kayıt başarısız: \${it.message}" }
+            }.onFailure { statusView.text="Kayıt başarısız: ${it.message}" }
             return
         }'''
 if old in s: s=s.replace(old,new,1)
