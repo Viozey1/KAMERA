@@ -1,0 +1,12 @@
+{
+  "appTitle": "Bulut Kamera",
+  "updateButtonText": "Güncellemeleri kontrol et",
+  "connectButtonText": "Bağlan",
+  "multiViewButtonText": "Çoklu canlı görüntüle",
+  "gridColumns": 0,
+  "maxChannels": 9,
+  "tileHeightDp": 165,
+  "showSavedCameras": true,
+  "showBrandSelector": true,
+  "showAdvancedFields": true
+}
