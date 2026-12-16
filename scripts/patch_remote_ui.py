@@ -142,3 +142,6 @@ if update_click in s:
 
 main.write_text(s, encoding="utf-8")
 print("Added remote UI configuration fetch/cache and runtime grid/layout settings.")
+
+import runpy
+runpy.run_path("scripts/patch_p2p_profiles.py")
