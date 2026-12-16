@@ -40,11 +40,11 @@ object DahuaChannelDiscovery {
                 try { c.responseCode; c.getHeaderField("WWW-Authenticate").orEmpty() }
                 finally { c.disconnect() }
             }
-            val realm = Regex("realm=\\\"([^\\\"]*)\\\"").find(challenge)?.groupValues?.get(1) ?: return emptyList()
-            val nonce = Regex("nonce=\\\"([^\\\"]*)\\\"").find(challenge)?.groupValues?.get(1) ?: return emptyList()
-            val qop = Regex("qop=\\\"([^\\\"]*)\\\"").find(challenge)?.groupValues?.get(1)
+            val realm = Regex("realm=\"([^\"]*)\"").find(challenge)?.groupValues?.get(1) ?: return emptyList()
+            val nonce = Regex("nonce=\"([^\"]*)\"").find(challenge)?.groupValues?.get(1) ?: return emptyList()
+            val qop = Regex("qop=\"([^\"]*)\"").find(challenge)?.groupValues?.get(1)
                 ?.split(",")?.firstOrNull { it.trim() == "auth" }?.trim() ?: "auth"
-            val opaque = Regex("opaque=\\\"([^\\\"]*)\\\"").find(challenge)?.groupValues?.get(1)
+            val opaque = Regex("opaque=\"([^\"]*)\"").find(challenge)?.groupValues?.get(1)
             val nc = "00000001"
             val cnonce = java.util.UUID.randomUUID().toString().replace("-", "").take(16)
             fun md5(v: String) = MessageDigest.getInstance("MD5").digest(v.toByteArray()).joinToString("") { "%02x".format(it) }
