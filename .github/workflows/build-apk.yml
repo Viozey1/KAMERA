@@ -43,6 +43,20 @@ jobs:
           p.write_text(s.replace(old, new, 1))
           PY
 
+      - name: Patch Kotlin credential context
+        working-directory: source/bulutkamera-work
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("app/src/main/java/com/bulut/kamera/MainActivity.kt")
+          s = p.read_text()
+          old = "setText(CredentialStore.read(this))"
+          new = "setText(CredentialStore.read(this@MainActivity))"
+          if old not in s:
+              raise SystemExit("Beklenen Kotlin kodu bulunamadi; patch uygulanmadi.")
+          p.write_text(s.replace(old, new, 1))
+          PY
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
