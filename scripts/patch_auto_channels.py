@@ -190,7 +190,7 @@ main_text = main_text.replace(
 main.write_text(main_text, encoding="utf-8")
 
 
-// Replace manual single-channel selection with automatic recorder-channel grid playback.
+# Replace manual single-channel selection with automatic recorder-channel grid playback.
 main = root / "app/src/main/java/com/bulut/kamera/MainActivity.kt"
 ui = main.read_text(encoding="utf-8")
 
