@@ -86,6 +86,9 @@ jobs:
           p.write_text(s.replace(old, new, 1))
           PY
 
+      - name: Add multi-brand camera profiles and 3x3 live view
+        run: python3 scripts/patch_multibrand.py
+
       - name: Inspect Dahua P2P implementation
         working-directory: source/bulutkamera-work
         run: |
