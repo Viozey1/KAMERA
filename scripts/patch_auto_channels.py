@@ -320,3 +320,148 @@ ui = ui.replace(
 )
 main.write_text(ui, encoding="utf-8")
 print("Switched Dahua recorder playback to an automatic all-channel grid; removed the channel picker from the visible form.")
+
+
+# Give each P2P RTSP channel its own local forwarding port. A single forwarded
+# RTSP socket is not sufficient for reliable concurrent ExoPlayer sessions.
+p2p = root / "app/src/main/java/com/bulut/kamera/P2pTunnel.kt"
+p2p_text = p2p.read_text(encoding="utf-8")
+old_port_map = '"$LOCAL_PORT,18080,13777:554,80,37777"'
+new_port_map = '''(0 until 9).map { LOCAL_PORT + it }.joinToString(",") +
+                    ",18080,13777:" + List(9) { "554" }.joinToString(",") + ",80,37777"'''
+if old_port_map not in p2p_text:
+    raise SystemExit("P2P port mapping anchor missing")
+p2p_text = p2p_text.replace(old_port_map, new_port_map, 1)
+if '"--threads", "9"' not in p2p_text:
+    p2p_text = p2p_text.replace('"--log-retries",', '"--threads", "9",\n                "--log-retries",', 1)
+p2p.write_text(p2p_text, encoding="utf-8")
+
+# Direct RTSP uses the recorder's real RTSP port. P2P uses one local port per
+# channel, all mapped to the recorder's RTSP/554 port.
+ui = main.read_text(encoding="utf-8")
+ui = ui.replace(
+    'startDahuaChannelGrid(host, port, user, pass, discoveredDahuaChannels, sub, rtspPath)',
+    'startDahuaChannelGrid(host, port, user, pass, discoveredDahuaChannels, sub, rtspPath, p2p = false)',
+    1
+)
+ui = ui.replace(
+    'startDahuaChannelGrid("127.0.0.1", P2pTunnel.LOCAL_PORT, user, pass, discoveredDahuaChannels, sub)',
+    'startDahuaChannelGrid("127.0.0.1", P2pTunnel.LOCAL_PORT, user, pass, discoveredDahuaChannels, sub, p2p = true)',
+    1
+)
+
+start = ui.index('    private fun startDahuaChannelGrid(')
+end = ui.index('    private fun buildRtspUrl(', start)
+grid_method = '''    /** Starts every discovered DVR channel automatically, with a centered loading indicator per tile. */
+    private fun startDahuaChannelGrid(
+        host: String, port: Int, user: String, pass: String,
+        channels: List<DahuaChannelDiscovery.Channel>, sub: Boolean,
+        pathOverride: String? = null, p2p: Boolean = false
+    ) {
+        val streams = channels.ifEmpty { listOf(DahuaChannelDiscovery.Channel(1, "Kanal 1")) }
+            .take(MAX_SIMULTANEOUS_CAMERAS)
+        releaseMultiPlayers()
+        multiCameraGrid.removeAllViews()
+        val columns = kotlin.math.ceil(kotlin.math.sqrt(streams.size.toDouble())).toInt().coerceAtLeast(1)
+        val rows = (streams.size + columns - 1) / columns
+        multiCameraGrid.columnCount = columns
+        multiCameraGrid.rowCount = rows
+        multiCameraGrid.visibility = View.VISIBLE
+        playerView.visibility = View.GONE
+        multiViewBtn.visibility = View.GONE
+        connectBtn.text = "Durdur"
+
+        streams.forEachIndexed { index, channel ->
+            val tileHeight = ((if (streams.size == 1) 240 else 165) * resources.displayMetrics.density).toInt()
+            val tile = android.widget.FrameLayout(this).apply {
+                setBackgroundColor(android.graphics.Color.BLACK)
+            }
+            val tilePlayerView = PlayerView(this).apply {
+                useController = false
+                layoutParams = android.widget.FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, tileHeight
+                )
+            }
+            val loading = android.widget.ProgressBar(this).apply {
+                isIndeterminate = true
+                visibility = View.VISIBLE
+            }
+            val loadingSize = (42 * resources.displayMetrics.density).toInt()
+            val loadingParams = android.widget.FrameLayout.LayoutParams(
+                loadingSize, loadingSize, android.view.Gravity.CENTER
+            )
+            val errorOverlay = TextView(this).apply {
+                text = "Bağlantı kurulamadı"
+                textSize = 12f
+                setTextColor(android.graphics.Color.WHITE)
+                gravity = android.view.Gravity.CENTER
+                visibility = View.GONE
+            }
+            tile.addView(tilePlayerView)
+            tile.addView(loading, loadingParams)
+            tile.addView(errorOverlay, android.widget.FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+            ))
+            val params = GridLayout.LayoutParams(
+                GridLayout.spec(index / columns, 1f),
+                GridLayout.spec(index % columns, 1f)
+            ).apply {
+                width = 0
+                height = tileHeight
+                setMargins(2, 2, 2, 2)
+            }
+            multiCameraGrid.addView(tile, params)
+
+            val exo = ExoPlayer.Builder(this).build()
+            multiPlayers += tilePlayerView to exo
+            tilePlayerView.player = exo
+            exo.volume = if (index == 0) 1f else 0f
+            exo.addListener(object : Player.Listener {
+                override fun onPlaybackStateChanged(state: Int) {
+                    when (state) {
+                        Player.STATE_BUFFERING, Player.STATE_IDLE -> {
+                            loading.visibility = View.VISIBLE
+                            errorOverlay.visibility = View.GONE
+                        }
+                        Player.STATE_READY -> {
+                            loading.visibility = View.GONE
+                            errorOverlay.visibility = View.GONE
+                        }
+                        Player.STATE_ENDED -> {
+                            loading.visibility = View.GONE
+                            errorOverlay.text = "Yayın sona erdi"
+                            errorOverlay.visibility = View.VISIBLE
+                        }
+                    }
+                }
+                override fun onPlayerError(error: PlaybackException) {
+                    loading.visibility = View.GONE
+                    errorOverlay.text = "Bağlantı kurulamadı"
+                    errorOverlay.visibility = View.VISIBLE
+                    statusView.text = "Kanal ${channel.number} bağlantı hatası: ${error.errorCodeName}"
+                }
+            })
+
+            val streamPort = if (p2p) P2pTunnel.LOCAL_PORT + index else port
+            val url = buildRtspUrl(
+                host, streamPort, user, pass, channel.number, sub, pathOverride,
+                brandSpinner.selectedItem?.toString() ?: "Dahua / Imou"
+            )
+            exo.setMediaSource(
+                RtspMediaSource.Factory().setForceUseRtpTcp(true)
+                    .createMediaSource(MediaItem.fromUri(url))
+            )
+            exo.playWhenReady = true
+            // Stagger RTSP handshakes so the recorder/P2P tunnel is not hit by
+            // all channel setup requests at exactly the same moment.
+            handler.postDelayed({
+                if (multiPlayers.any { it.second === exo }) exo.prepare()
+            }, index * 650L)
+        }
+        statusView.text = "${streams.size} kanal bulundu. Görüntüler otomatik bağlanıyor."
+    }
+
+'''
+ui = ui.slice(0, start) + grid_method + ui.slice(end);
+main.write_text(ui, encoding="utf-8")
+print("Applied per-channel P2P RTSP ports and spinner-only automatic grid UI.")
