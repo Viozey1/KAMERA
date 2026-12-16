@@ -33,7 +33,8 @@ replacement = r'''object P2pTunnel {
         username: String,
         password: String,
         relay: Boolean,
-        tcpRelay: Boolean
+        tcpRelay: Boolean,
+        deviceType: Int
     ): Boolean {
         stop()
         val binary = java.io.File(context.applicationInfo.nativeLibraryDir, "libdhfwd.so")
@@ -56,7 +57,7 @@ replacement = r'''object P2pTunnel {
                 binary.absolutePath,
                 "--cloud", "dahua",
                 "--app", "dmss",
-                "--type", "1",
+                "--type", deviceType.toString(),
                 "--username", username,
                 "--password", password,
                 "--port", "$LOCAL_PORT,18080,13777:554,80,37777",
@@ -169,14 +170,15 @@ old_tunnel = """    private fun startTunnel(serial: String, username: String, pa
         p2pActive = true
         statusView.text = if (relay) "Durum: P2P (role) baglaniyor..." else "Durum: P2P baglaniyor..."
         if (!P2pTunnel.start(this@MainActivity, serial, username, password, relay)) {"""
-new_tunnel = """    private fun startTunnel(serial: String, username: String, password: String, relay: Boolean, tcpRelay: Boolean, onReady: () -> Unit) {
+new_tunnel = """    private fun startTunnel(serial: String, username: String, password: String, relay: Boolean, tcpRelay: Boolean, deviceType: Int, onReady: () -> Unit) {
         p2pActive = true
         statusView.text = when {
+            deviceType == 0 -> "Durum: Eski tip Dahua P2P baglaniyor..."
             tcpRelay -> "Durum: P2P TCP relay baglaniyor..."
             relay -> "Durum: P2P UDP relay baglaniyor..."
             else -> "Durum: P2P dogrudan baglaniyor..."
         }
-        if (!P2pTunnel.start(this@MainActivity, serial, username, password, relay, tcpRelay)) {"""
+        if (!P2pTunnel.start(this@MainActivity, serial, username, password, relay, tcpRelay, deviceType)) {"""
 if old_tunnel not in m:
     raise SystemExit("startTunnel implementation anchor missing")
 m = m.replace(old_tunnel, new_tunnel, 1)
@@ -184,15 +186,24 @@ m = m.replace(old_tunnel, new_tunnel, 1)
 old_fallback = """                        if (!authorizationDenied && !relay && !p2pRelayRetried) {
                             p2pRelayRetried = true
                             startTunnel(serial, username, password, true, onReady)
+                        } else if (deviceType == 1 && !p2pLegacyTypeRetried &&
+                            (err.contains("randsalt", ignoreCase = true) ||
+                             err.contains("Info field", ignoreCase = true) ||
+                             err.contains("device info probe", ignoreCase = true))) {
+                            // Older Dahua XVR firmware can use the legacy Type-0
+                            // P2P handshake and may not publish the Type-1 Info/RandSalt blob.
+                            // RTSP still authenticates with the recorder's supplied credentials.
+                            p2pLegacyTypeRetried = true
+                            startTunnel(serial, username, password, false, false, 0, onReady)
                         } else {
                             failP2p("P2P baglantisi kurulamadi: $err")
                         }"""
 new_fallback = """                        if (!authorizationDenied && !relay && !tcpRelay && !p2pRelayRetried) {
                             p2pRelayRetried = true
-                            startTunnel(serial, username, password, true, false, onReady)
+                            startTunnel(serial, username, password, true, false, deviceType, onReady)
                         } else if (!authorizationDenied && relay && !tcpRelay && !p2pTcpRelayRetried) {
                             p2pTcpRelayRetried = true
-                            startTunnel(serial, username, password, false, true, onReady)
+                            startTunnel(serial, username, password, false, true, deviceType, onReady)
                         } else {
                             failP2p("P2P baglantisi kurulamadi: $err")
                         }"""
