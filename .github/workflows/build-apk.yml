@@ -94,6 +94,25 @@ jobs:
           echo "=== Dahua protocol references ==="
           grep -RniE -C 8 'p2p-channel|Easy4ip|RandSalt|DevAuth|relay-channel|online/p2psrv' rust/src app/src/main || true
 
+      - name: Capture patched sources used for APK
+        working-directory: source/bulutkamera-work
+        run: |
+          mkdir -p ../../inspect-patched
+          cp -R rust/src ../../inspect-patched/rust-src
+          cp -R app/src/main ../../inspect-patched/android-main
+          {
+            echo "Commit: $GITHUB_SHA"
+            echo "This artifact is captured AFTER all source patches and is the source used by the APK build."
+            echo "It is not a physical-camera compatibility test."
+          } > ../../inspect-patched/BUILD-INFO.txt
+
+      - name: Upload patched source inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: bulut-kamera-patched-source
+          path: inspect-patched/
+          if-no-files-found: error
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
