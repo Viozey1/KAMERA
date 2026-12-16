@@ -55,10 +55,10 @@ replacement = r'''object P2pTunnel {
                 "--username", username,
                 "--password", password,
                 "--port", "$LOCAL_PORT:$REMOTE_RTSP_PORT",
-                "--yes",
-                serial
+                "--yes"
             )
             if (relay) command.add("--relay")
+            command.add(serial)
             val process = ProcessBuilder(command)
                 .redirectErrorStream(true)
                 .start()
