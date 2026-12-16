@@ -54,7 +54,7 @@ replacement = r'''object P2pTunnel {
                 "--type", "1",
                 "--username", username,
                 "--password", password,
-                "--port", "$LOCAL_PORT:$REMOTE_RTSP_PORT",
+                "--port", "$LOCAL_PORT,18080,13777:554,80,37777",
                 "--yes"
             )
             if (relay) command.add("--relay")
