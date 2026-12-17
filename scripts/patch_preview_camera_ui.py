@@ -249,7 +249,7 @@ render = r'''    private fun renderSavedCameras() {
         detailOverlay.visibility=View.VISIBLE
         detailLiveHandler.removeCallbacks(detailLivePoll)
         detailLiveHandler.post(detailLivePoll)
-        setDetailFullscreen(true)
+        setDetailFullscreen(false)
         startPlayback()
     }
 
@@ -286,7 +286,7 @@ render = r'''    private fun renderSavedCameras() {
         }
         detailHeader.addView(detailLiveIndicator,LinearLayout.LayoutParams(-2,dp(38)).apply { rightMargin=dp(7) })
         val deleteCameraButton=TextView(this).apply {
-            text="⌫"; textSize=22f; gravity=android.view.Gravity.CENTER; setTextColor(Color.WHITE)
+            text="🗑"; textSize=20f; gravity=android.view.Gravity.CENTER; setTextColor(Color.WHITE)
             background=GradientDrawable().apply { setColor(Color.argb(55,220,55,65)); cornerRadius=14f*density; setStroke(dp(1),Color.argb(145,255,170,170)) }
             setOnClickListener {
                 android.app.AlertDialog.Builder(this@MainActivity)
@@ -316,9 +316,18 @@ render = r'''    private fun renderSavedCameras() {
             setOnClickListener { setDetailFullscreen(!detailFullscreen) }
         }
         detailViewer.addView(detailExpandButton,FrameLayout.LayoutParams(dp(44),dp(44),android.view.Gravity.TOP or android.view.Gravity.END).apply { topMargin=dp(10); rightMargin=dp(10) })
-        detailViewer.setOnClickListener { if(detailFullscreen) setDetailFullscreen(true,!detailFullscreenControlsVisible) }
-        playerView.setOnClickListener { if(detailFullscreen) setDetailFullscreen(true,!detailFullscreenControlsVisible) }
-        multiCameraGrid.setOnClickListener { if(detailFullscreen) setDetailFullscreen(true,!detailFullscreenControlsVisible) }
+        detailViewer.setOnClickListener {
+            if(!detailFullscreen) setDetailFullscreen(true)
+            else setDetailFullscreen(true,!detailFullscreenControlsVisible)
+        }
+        playerView.setOnClickListener {
+            if(!detailFullscreen) setDetailFullscreen(true)
+            else setDetailFullscreen(true,!detailFullscreenControlsVisible)
+        }
+        multiCameraGrid.setOnClickListener {
+            if(!detailFullscreen) setDetailFullscreen(true)
+            else setDetailFullscreen(true,!detailFullscreenControlsVisible)
+        }
 
         statusView.setTextColor(Color.rgb(226,243,255)); statusView.textSize=12f
         statusView.gravity=android.view.Gravity.CENTER; statusView.setPadding(dp(4),dp(5),dp(4),dp(5))
