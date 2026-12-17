@@ -203,7 +203,7 @@ render = r'''    private fun renderSavedCameras() {
             setPadding(dp(7),dp(4),dp(7),dp(4))
             setOnClickListener {
                 android.app.AlertDialog.Builder(this@MainActivity)
-                    .setMessage("\${profile.name} silinsin mi?")
+                    .setMessage("${profile.name} silinsin mi?")
                     .setNegativeButton("Vazgeç",null)
                     .setPositiveButton("Sil") { _,_ -> cameraRepository.delete(profile.id); renderSavedCameras() }
                     .show()
@@ -387,7 +387,7 @@ elif 'menuButton("Wi-Fi ağında kamera ara"' not in s:
     raise SystemExit("Add menu options were not found")
 
 old_ip_sig = "    private fun showAddCameraIpScreen() {"
-new_ip_sig = "    private fun showAddCameraIpScreen(initialHost: String = \\"\\") {"
+new_ip_sig = "    private fun showAddCameraIpScreen(initialHost: String = \"\") {"
 if old_ip_sig in s:
     s = s.replace(old_ip_sig, new_ip_sig, 1)
 elif 'private fun showAddCameraIpScreen(initialHost: String' not in s:
@@ -404,7 +404,7 @@ old_discovery = """                when {
                     devices.isNotEmpty() -> {
                         hostInput.setText(devices.first())
                         modeGroup.check(modeDirect.id)
-                        statusView.text = "ONVIF cihazı bulundu: \${devices.joinToString(", ")} (ilk cihaz IP alanına aktarıldı)"
+                        statusView.text = "ONVIF cihazı bulundu: ${devices.joinToString(", ")} (ilk cihaz IP alanına aktarıldı)"
                     }
                     error != null -> statusView.text = "ONVIF tarama hatası: $error"
                     else -> statusView.text = "ONVIF cihazı bulunamadı. Kamera aynı Wi-Fi ağında ve ONVIF açık olmalı. IP adresini elle de ekleyebilirsiniz."
@@ -412,7 +412,7 @@ old_discovery = """                when {
 new_discovery = """                when {
                     devices.isNotEmpty() -> {
                         android.app.AlertDialog.Builder(this@MainActivity)
-                            .setTitle("\${devices.size} kamera bulundu")
+                            .setTitle("${devices.size} kamera bulundu")
                             .setItems(devices.toTypedArray()) { _, index ->
                                 showAddCameraIpScreen(devices[index])
                             }
@@ -432,7 +432,7 @@ new_discovery = """                when {
                 }"""
 if old_discovery in s:
     s = s.replace(old_discovery, new_discovery, 1)
-elif 'setTitle("\${devices.size} kamera bulundu")' not in s:
+elif 'setTitle("${devices.size} kamera bulundu")' not in s:
     raise SystemExit("ONVIF discovery result handler missing")
 
 old_overlay = "        buildCameraDetailOverlay(screen, root)"
