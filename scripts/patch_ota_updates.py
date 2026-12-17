@@ -68,7 +68,7 @@ methods = r"""
                 var downloadUrl: String? = null
                 for (i in 0 until assets.length()) {
                     val asset = assets.getJSONObject(i)
-                    if (asset.optString("name") == "bulut-kamera.apk") {
+                    if (asset.optString("name") == "app-debug.apk" || asset.optString("name") == "bulut-kamera.apk") {
                         downloadUrl = asset.optString("browser_download_url")
                         break
                     }
