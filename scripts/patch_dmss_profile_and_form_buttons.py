@@ -17,8 +17,10 @@ p2p.write_text(t, encoding="utf-8")
 # Apply the shared rounded translucent style directly to each action button.
 old_ip = '''        val save=Button(this).apply { text="Kaydet" }; box.addView(save)
         box.addView(Button(this).apply { text="Vazgeç"; setOnClickListener { d.dismiss() } })'''
-new_ip = '''        val save=Button(this).apply { text="Kaydet" }; applyBulutButtonStyle(save); box.addView(save)
-        val cancel=Button(this).apply { text="Vazgeç"; setOnClickListener { d.dismiss() } }; applyBulutButtonStyle(cancel); box.addView(cancel)'''
+new_ip = '''        val save=Button(this).apply { text="Kaydet" }; applyBulutButtonStyle(save)
+        box.addView(save, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin=(10 * resources.displayMetrics.density).toInt() })
+        val cancel=Button(this).apply { text="Vazgeç"; setOnClickListener { d.dismiss() } }; applyBulutButtonStyle(cancel)
+        box.addView(cancel, LinearLayout.LayoutParams(-1, -2).apply { topMargin=(2 * resources.displayMetrics.density).toInt() })'''
 if old_ip in s:
     s = s.replace(old_ip, new_ip, 1)
 elif 'applyBulutButtonStyle(save)' not in s or 'applyBulutButtonStyle(cancel)' not in s:
@@ -26,8 +28,10 @@ elif 'applyBulutButtonStyle(save)' not in s or 'applyBulutButtonStyle(cancel)' n
 
 old_p2p = '''        val add=Button(this).apply { text="Bağlan ve ekle" }; box.addView(add)
         box.addView(Button(this).apply { text="Vazgeç"; setOnClickListener { d.dismiss() } })'''
-new_p2p = '''        val add=Button(this).apply { text="Bağlan ve ekle" }; applyBulutButtonStyle(add); box.addView(add)
-        val cancel=Button(this).apply { text="Vazgeç"; setOnClickListener { d.dismiss() } }; applyBulutButtonStyle(cancel); box.addView(cancel)'''
+new_p2p = '''        val add=Button(this).apply { text="Bağlan ve ekle" }; applyBulutButtonStyle(add)
+        box.addView(add, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin=(10 * resources.displayMetrics.density).toInt() })
+        val cancel=Button(this).apply { text="Vazgeç"; setOnClickListener { d.dismiss() } }; applyBulutButtonStyle(cancel)
+        box.addView(cancel, LinearLayout.LayoutParams(-1, -2).apply { topMargin=(2 * resources.displayMetrics.density).toInt() })'''
 if old_p2p in s:
     s = s.replace(old_p2p, new_p2p, 1)
 elif 'applyBulutButtonStyle(add)' not in s:
