@@ -31,16 +31,16 @@ h1{font-size:22px;margin:0;font-weight:700;letter-spacing:.2px}
 .content.has-cameras .empty{display:none}
 .content.has-cameras{display:block;text-align:left;padding:26px 0 110px;overflow:auto}
 #cameraList{display:none}.content.has-cameras #cameraList{display:grid}.camera-list{width:100%;max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
-.camera-card{min-width:0;overflow:hidden;border:1px solid #ffffff55;border-radius:23px;background:linear-gradient(145deg,#ffffff25,#ffffff12);box-shadow:0 9px 24px #052b6155;backdrop-filter:blur(12px)}
-.camera-shot{height:122px;position:relative;overflow:hidden;background:linear-gradient(160deg,#163d68,#4b8eb8 48%,#b4d6e9)}
-.camera-shot:before{content:"";position:absolute;left:-8%;right:-8%;bottom:-26px;height:83px;background:linear-gradient(160deg,#315d55,#183e3d);clip-path:polygon(0 55%,22% 18%,43% 48%,65% 8%,100% 46%,100% 100%,0 100%)}
-.camera-shot:after{content:"";position:absolute;left:0;right:0;bottom:0;height:38px;background:linear-gradient(180deg,transparent,#102c43aa)}
-.shot-label{position:absolute;z-index:1;left:10px;top:10px;padding:5px 8px;border-radius:10px;background:#071f38a8;color:#fff;font-size:10px;letter-spacing:.4px}
-.camera-meta{padding:11px 12px 13px}
+.camera-card{min-width:0;overflow:hidden;border:1px solid #ffffff77;border-radius:26px;background:linear-gradient(145deg,#0a3b86 0%,#1265bd 52%,#2589d5 100%);box-shadow:0 10px 26px #052b6170,inset 0 1px 1px #ffffff55;backdrop-filter:blur(14px)}
+.camera-shot{height:122px;position:relative;overflow:hidden;background:radial-gradient(circle at 50% 48%,#73caff 0 7%,#1768b8 8% 19%,#0a3b82 20% 31%,transparent 32%),linear-gradient(145deg,#0b3478,#1675c9 58%,#4ab0f0)}
+.camera-shot:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 48%,transparent 0 24%,#ffffff18 25% 26%,transparent 27%),linear-gradient(135deg,#ffffff18,transparent 48%,#062c6840)}
+.camera-shot:after{content:"";position:absolute;inset:0;border:1px solid #ffffff33;box-shadow:inset 0 1px 18px #ffffff20}
+.shot-label{position:absolute;z-index:1;left:10px;top:10px;padding:6px 9px;border:1px solid #ffffff55;border-radius:13px;background:linear-gradient(145deg,#ffffff38,#ffffff18);box-shadow:0 4px 12px #052b6155;color:#fff;font-size:10px;letter-spacing:.4px;backdrop-filter:blur(8px)}
+.camera-meta{padding:12px 13px 14px;background:linear-gradient(145deg,#ffffff18,#ffffff08)}
 .camera-name{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.camera-status{display:flex;align-items:center;gap:6px;margin-top:7px;color:#d9efff;font-size:11px}
+.camera-status{display:flex;align-items:center;gap:6px;margin-top:7px;color:#e0f2ff;font-size:11px}
 .status-dot{width:7px;height:7px;border-radius:50%;background:#65f0b0;box-shadow:0 0 8px #65f0b0}
-.camera-type{margin-left:auto;color:#c5e5ff;font-size:10px}
+.camera-type{margin-left:auto;padding:3px 7px;border:1px solid #ffffff44;border-radius:10px;background:#ffffff18;color:#e4f4ff;font-size:10px}
 @media(max-width:360px){.camera-list{grid-template-columns:1fr}.camera-shot{height:150px}}
 /* Scrollable camera grid: keep the header and add button fixed while the list scrolls */
 html,body{height:100%;overflow:hidden}
