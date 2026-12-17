@@ -73,11 +73,10 @@ class V380ProtocolClient {
             connect(InetSocketAddress(host, port), 5000)
             soTimeout = 5000
         }
-        val ticket: Int
-        auth.use { s ->
+        val ticket = auth.use { s ->
             val request = ByteArray(256)
             val b = ByteBuffer.wrap(request).order(ByteOrder.LITTLE_ENDIAN)
-            b.putInt(0, 1167); b.putInt(4, 1022); b.put(8, 2)
+            b.putInt(0, 1167); b.putInt(4, 1022); b.put(8, 2.toByte())
             b.putInt(9, 1); b.putInt(13, deviceId)
             val u = user.toByteArray(Charsets.ISO_8859_1)
             val p = makePassword(pass)
@@ -89,13 +88,14 @@ class V380ProtocolClient {
             val rb = ByteBuffer.wrap(response).order(ByteOrder.LITTLE_ENDIAN)
             val cmd = rb.getInt(0)
             val result = rb.getInt(4)
-            ticket = rb.getInt(13)
+            val authTicket = rb.getInt(13)
             if (cmd != 1168) throw IllegalStateException("V380 auth yanıtı geçersiz: $cmd")
             when (result) {
                 1011 -> throw SecurityException("V380 kullanıcı adı hatalı")
                 1012 -> throw SecurityException("V380 şifresi hatalı")
                 1018 -> throw IllegalStateException("V380 cihaz kimliği hatalı")
             }
+            authTicket
         }
 
         val stream = Socket().apply {
@@ -110,7 +110,7 @@ class V380ProtocolClient {
             val login = ByteArray(256)
             val b = ByteBuffer.wrap(login).order(ByteOrder.LITTLE_ENDIAN)
             b.putInt(0, 301); b.putInt(4, deviceId); b.putInt(8, 0)
-            b.putShort(12, 20); b.putInt(14, ticket); b.putInt(18, 0)
+            b.putShort(12, 20.toShort()); b.putInt(14, ticket); b.putInt(18, 0)
             b.putInt(22, 4097); b.putInt(26, 1)
             output.write(login); output.flush()
             val response = readAtLeast(input, 16, 412)
