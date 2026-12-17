@@ -44,7 +44,7 @@ import org.json.JSONObject
 
 /** Xiongmai FunSDK QR decoder. DecQRCodeDevInfo accepts the raw Base64 text read from the QR. */
 object XmeyeFunSdkQrDecoder {
-    data class Result(val deviceId: String, val username: String, val password: String, val deviceType: Int, val infoTime: Int)
+    data class Result(val userId: String, val deviceId: String, val username: String, val password: String, val deviceType: Int, val infoTime: Int)
     private const val TAG = "XmeyeQrDecoder"
     @Volatile var lastDiagnostic: String = "Henüz denenmedi"
         private set
@@ -84,6 +84,7 @@ object XmeyeFunSdkQrDecoder {
             lastDiagnostic = result.getString("diagnostic") ?: "FunSDK yanıt verdi"
             if (!result.getBoolean("ok")) return null
             Result(
+                result.getString("userId").orEmpty(),
                 result.getString("deviceId").orEmpty(),
                 result.getString("username").orEmpty(),
                 result.getString("password").orEmpty(),
@@ -138,7 +139,7 @@ object XmeyeFunSdkQrDecoder {
             }
 
             var foundMethod = false
-            for (name in listOf("DecQRCodeDevInfo", "DecDevInfo")) {
+            for (name in listOf("DecGeneralDevInfo", "DecQRCodeDevInfo", "DecDevInfo")) {
                 val method = sdk.methods.firstOrNull {
                     it.name.equals(name, true) && Modifier.isStatic(it.modifiers) &&
                         it.parameterTypes.size == 1 && it.parameterTypes[0] == String::class.java &&
@@ -201,10 +202,13 @@ object XmeyeFunSdkQrDecoder {
         key.lowercase(Locale.ROOT).filter { it.isLetterOrDigit() }
 
     private fun findDevice(root: JSONObject): Result? {
+        // XMEye shareInfo JSON has distinct userId, devId, pwd and loginName fields.
+        // Never mistake userId (share/account identity) for the camera login name or device UID.
         val idKeys = setOf("devid", "deviceid", "devmac", "devsn", "devno", "serial", "serialno",
             "serialnumber", "sn", "uid", "did", "mac", "p2puid", "deviceuid")
-        val userKeys = setOf("username", "loginname", "loginuser", "devuser", "user", "account", "loginaccount", "userid")
+        val userKeys = setOf("username", "loginname", "loginuser", "devuser", "user", "account", "loginaccount")
         val passKeys = setOf("password", "loginpwd", "loginpass", "devpwd", "pwd", "passwd", "pass", "loginpassword")
+        var userId: String? = null
         var id: String? = null
         var user: String? = null
         var pass: String? = null
@@ -224,11 +228,12 @@ object XmeyeFunSdkQrDecoder {
                             else -> null
                         }
                         if (text != null) {
+                            if (normalized == "userid" && userId == null) userId = text
                             if (id == null && normalized in idKeys) id = text
                             if (user == null && normalized in userKeys) user = text
                             if (pass == null && normalized in passKeys) pass = text
                             if (normalized in setOf("type", "devicetype", "ntype")) type = text.toIntOrNull() ?: type
-                            if (normalized in setOf("time", "infotime", "ninfotime")) time = text.toIntOrNull() ?: time
+                            if (normalized in setOf("time", "infotime", "ninfotime", "sharetimes")) time = text.toIntOrNull() ?: time
                         }
                         if (child is JSONObject || child is JSONArray) walk(child)
                     }
@@ -239,7 +244,7 @@ object XmeyeFunSdkQrDecoder {
         walk(root)
         val deviceId = id?.takeIf { it.length >= 5 } ?: return null
         val username = user?.takeIf { it.isNotBlank() } ?: return null
-        return Result(deviceId, username, pass.orEmpty(), type, time)
+        return Result(userId.orEmpty(), deviceId, username, pass.orEmpty(), type, time)
     }
 
     private fun parseKeyValue(value: String): Result? {
@@ -247,12 +252,13 @@ object XmeyeFunSdkQrDecoder {
         val regex = Regex("""(?i)([A-Za-z][A-Za-z0-9_ -]{1,24})\s*[:=]\s*["']?([^,;\r\n"'&]+)""")
         for (match in regex.findAll(value)) fields[normalize(match.groupValues[1].trim())] = match.groupValues[2].trim()
         fun get(keys: Set<String>) = keys.firstNotNullOfOrNull { fields[it] }
+        val userId = get(setOf("userid")).orEmpty()
         val id = get(setOf("devid", "deviceid", "devmac", "devsn", "devno", "serial", "serialno", "serialnumber", "sn", "uid", "did", "mac"))
             ?.takeIf { it.length >= 5 } ?: return null
-        val user = get(setOf("username", "loginname", "loginuser", "devuser", "user", "account", "userid"))
+        val user = get(setOf("username", "loginname", "loginuser", "devuser", "user", "account")
             ?.takeIf { it.isNotBlank() } ?: return null
         val pass = get(setOf("password", "loginpwd", "loginpass", "devpwd", "pwd", "passwd", "pass")).orEmpty()
-        return Result(id, user, pass, 0, 0)
+        return Result(userId, id, user, pass, 0, 0)
     }
 }
 
@@ -313,6 +319,7 @@ class XmeyeFunSdkQrProvider : android.content.ContentProvider() {
             out.putBoolean("ok", decoded != null)
             out.putString("diagnostic", XmeyeFunSdkQrDecoder.lastDiagnostic)
             if (decoded != null) {
+                out.putString("userId", decoded.userId)
                 out.putString("deviceId", decoded.deviceId)
                 out.putString("username", decoded.username)
                 out.putString("password", decoded.password)
@@ -409,15 +416,16 @@ if "is QrCamera.Xmeye ->" not in m:
                     fields.addView(edit)
                     return edit
                 }
-                val deviceId = field("XMEye cihaz UID / seri numarası", parsed.deviceId)
+                val userId = field("XMEye userId", parsed.userId)
+                val deviceId = field("XMEye kayıt cihazı UID / seri numarası", parsed.deviceId)
                 val username = field("Kullanıcı adı", parsed.username)
                 val password = field("Kamera şifresi", parsed.password, true)
                 android.app.AlertDialog.Builder(this, R.style.BulutDialog)
                     .setTitle("XMEye QR kodu çözüldü")
-                    .setMessage("Xiongmai FunSDK ile çözümlendi. Cihaz türü: ${parsed.deviceType}")
+                    .setMessage("XMEye QR bilgileri çözümlendi. userId, kayıt cihazı UID'si, kullanıcı adı ve şifre ayrı alanlarda gösterilir. Cihaz türü: ${parsed.deviceType}")
                     .setView(fields)
                     .setPositiveButton("Bilgileri kopyala") { _, _ ->
-                        val text = "UID: ${deviceId.text}\nKullanıcı: ${username.text}\nŞifre: ${password.text}"
+                        val text = "userId: ${userId.text}\nKayıt cihazı UID: ${deviceId.text}\nCihaz kullanıcı adı: ${username.text}\nKayıt cihazı şifresi: ${password.text}"
                         val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                         clipboard.setPrimaryClip(android.content.ClipData.newPlainText("XMEye cihaz bilgileri", text))
                         android.widget.Toast.makeText(this, "XMEye bilgileri kopyalandı", android.widget.Toast.LENGTH_SHORT).show()
