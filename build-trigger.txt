@@ -1,2 +1,3 @@
 One-time APK build trigger.
 Build request: preview parity verification
+Build request: home patch compatibility retry
