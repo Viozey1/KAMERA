@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bulut Kamera – Ana ekran önizleme</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;font-family:Roboto,"Arial",sans-serif;color:#fff}
+body{background:linear-gradient(155deg,#0b3e91 0%,#1265c5 48%,#43a5ee 100%);overflow:hidden}
+.phone{position:relative;min-height:100dvh;padding:env(safe-area-inset-top) 22px env(safe-area-inset-bottom);display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:12px;padding-top:18px}
+.logo{width:42px;height:42px;border-radius:14px;background:#ffffff22;display:grid;place-items:center}
+h1{font-size:22px;margin:0;font-weight:700;letter-spacing:.2px}
+.sub{font-size:13px;color:#d8ebff;margin-top:4px}
+.content{flex:1;display:flex;align-items:center;justify-content:center;text-align:center}
+.empty{max-width:270px;color:#e2f1ff}
+.empty .cloud{width:78px;height:62px;margin:0 auto 18px;opacity:.92}
+.empty h2{font-size:18px;margin:0 0 8px}.empty p{font-size:14px;line-height:1.5;margin:0;color:#d2e9ff}
+.fab{position:fixed;right:22px;bottom:calc(26px + env(safe-area-inset-bottom));width:72px;height:72px;border:0;border-radius:50%;background:linear-gradient(145deg,#ffffff,#e8f4ff);color:#1764b8;font-size:46px;font-weight:400;line-height:1;box-shadow:0 8px 24px #052b6170, inset 0 1px 2px #fff;display:grid;place-items:center}
+.note{position:fixed;left:0;right:0;bottom:10px;text-align:center;font-size:10px;color:#c6e2ff88;pointer-events:none}
+</style>
+</head>
+<body><main class="phone">
+<header class="top"><div class="logo"><svg width="29" height="29" viewBox="0 0 64 64" fill="none"><path d="M18 47h29a12 12 0 0 0 1-24 17 17 0 0 0-32-2 13 13 0 0 0 2 26Z" fill="white"/><circle cx="34" cy="35" r="8" fill="#1764b8"/><circle cx="34" cy="35" r="4" fill="#9dd8ff"/></svg></div><div><h1>Bulut Kamera</h1><div class="sub">Güvenli kamera bağlantısı</div></div></header>
+<section class="content"><div class="empty"><svg class="cloud" viewBox="0 0 100 78" fill="none"><path d="M26 64h48a18 18 0 0 0 2-36A27 27 0 0 0 26 24a20 20 0 0 0 0 40Z" stroke="white" stroke-width="4" opacity=".9"/><circle cx="51" cy="44" r="12" stroke="white" stroke-width="4"/><circle cx="51" cy="44" r="5" fill="white"/></svg><h2>Henüz kamera eklenmedi</h2><p>Kameralarını eklemek için sağ alttaki + düğmesine dokun.</p></div></section>
+<button class="fab" aria-label="Kamera ekle">+</button>
+<div class="note">ANA EKRAN ÖNİZLEMESİ · 72 dp ekleme düğmesi</div>
+</main></body></html>
