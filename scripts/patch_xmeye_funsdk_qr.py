@@ -44,6 +44,10 @@ object XmeyeFunSdkQrDecoder {
             return null
         }
         return try {
+            // FunSDK Java wrapper exposes native methods backed by libFunSDK.so.
+            // Load the JNI library explicitly before invoking DecQRCodeDevInfo.
+            val nativeLoad = runCatching { System.loadLibrary("FunSDK") }
+            if (nativeLoad.isFailure) Log.w(TAG, "FunSDK native library load failed", nativeLoad.exceptionOrNull())
             val sdk = try {
                 Class.forName("com.lib.FunSDK")
             } catch (e: Throwable) {
