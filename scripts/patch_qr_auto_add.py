@@ -67,7 +67,7 @@ handler = r'''
             is QrCamera.Did -> {
                 android.app.AlertDialog.Builder(this, R.style.BulutDialog)
                     .setTitle("Bu P2P türü desteklenmiyor")
-                    .setMessage("Okunan DID kimliği: ${parsed.did}\\n\\nBu QR, mevcut Dahua/Imou P2P bağlantısından farklı bir platforma ait.")
+                    .setMessage("Okunan DID kimliği: ${parsed.did}\n\nBu QR, mevcut Dahua/Imou P2P bağlantısından farklı bir platforma ait.")
                     .setPositiveButton("DID'yi kopyala") { _, _ ->
                         val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                         clipboard.setPrimaryClip(android.content.ClipData.newPlainText("DID", parsed.did))
@@ -155,18 +155,21 @@ if old_sig not in s:
     raise SystemExit("P2P add screen signature not found")
 s = s.replace(old_sig, new_sig, 1)
 
+# Update only the P2P form; keep the existing IP camera form unchanged.
+p2p_start = s.index(new_sig)
+p2p_end = s.index("    private fun saveCameraProfile()", p2p_start)
+p2p = s[p2p_start:p2p_end]
 replacements = [
-    ('val name=EditText(this).apply { hint="Cihaz adı"; if(initialSerial.isNotBlank()) setText(initialSerial) }',
-     'val name=EditText(this).apply { hint="Cihaz adı"; setText(initialName.ifBlank { initialSerial }) }'),
     ('val user=EditText(this).apply { hint="Kullanıcı adı"; setText("admin") }',
      'val user=EditText(this).apply { hint="Kullanıcı adı"; setText(initialUser.ifBlank { "admin" }) }'),
     ('val pass=EditText(this).apply { hint="Şifre"; inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD }',
      'val pass=EditText(this).apply { hint="Şifre"; setText(initialPassword); inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD }')
 ]
 for old, new in replacements:
-    if old not in s:
+    if old not in p2p:
         raise SystemExit("P2P form field anchor not found: " + old[:45])
-    s = s.replace(old, new, 1)
+    p2p = p2p.replace(old, new, 1)
+s = s[:p2p_start] + p2p + s[p2p_end:]
 
 layout_anchor = '''        d.window?.setLayout(resources.displayMetrics.widthPixels - (32*resources.displayMetrics.density).toInt(), -2)
         add.setOnClickListener {'''
