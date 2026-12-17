@@ -150,6 +150,9 @@ jobs:
       - name: Add isolated V380 TCP/H.264 transport engine (verified Kotlin types)
         run: python3 scripts/patch_v380_engine.py
 
+      - name: Add expanded Hikvision, XMEye, V380 and other RTSP camera profiles
+        run: python3 scripts/patch_camera_brand_support.py
+
       - name: Fix Android 12 splash theme compatibility
         run: python3 scripts/patch_splash_theme_fix.py
 
