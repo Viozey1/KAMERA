@@ -598,7 +598,7 @@ class XmeyeFunSdkConnection(
             val result = FunSDK.DevLogin(userHandle, deviceId, username, password, requestSeq)
             if (result != 0) throw IllegalStateException("DevLogin isteği reddedildi: $result")
         } catch (error: Throwable) {
-            onStatus("XMEye başlatılamadı: \${error.cause?.message ?: error.message ?: error.javaClass.simpleName}")
+            onStatus("XMEye başlatılamadı: ${error.cause?.message ?: error.message ?: error.javaClass.simpleName}")
             releaseSdkUser()
         }
     }
@@ -627,12 +627,12 @@ class XmeyeFunSdkConnection(
                                 onStatus("XMEye canlı yayın isteği başarısız: $playerHandle")
                             }
                         } catch (error: Throwable) {
-                            onStatus("XMEye yayın başlatılamadı: \${error.message ?: error.javaClass.simpleName}")
+                            onStatus("XMEye yayın başlatılamadı: ${error.message ?: error.javaClass.simpleName}")
                         }
                     }
                 } else {
                     post {
-                        if (!stopped) onStatus("XMEye cihaz girişi başarısız (kod \${msg.arg1}). UID, kullanıcı adı ve şifreyi kontrol edin.")
+                        if (!stopped) onStatus("XMEye cihaz girişi başarısız (kod ${msg.arg1}). UID, kullanıcı adı ve şifreyi kontrol edin.")
                     }
                 }
             }
@@ -646,7 +646,7 @@ class XmeyeFunSdkConnection(
                     }
                 } else {
                     post {
-                        if (!stopped) onStatus("XMEye canlı yayın başlatılamadı (kod \${msg.arg1}).")
+                        if (!stopped) onStatus("XMEye canlı yayın başlatılamadı (kod ${msg.arg1}).")
                     }
                 }
             }
