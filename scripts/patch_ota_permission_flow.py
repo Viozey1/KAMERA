@@ -1,29 +1,23 @@
 #!/usr/bin/env python3
 from pathlib import Path
 
-ROOT = Path("source/bulutkamera-work")
-MAIN = ROOT / "app/src/main/java/com/bulut/kamera/MainActivity.kt"
-s = MAIN.read_text(encoding="utf-8")
-MARKER = "OTA_PERMISSION_FLOW_FIX_V1"
+main = Path("source/bulutkamera-work/app/src/main/java/com/bulut/kamera/MainActivity.kt")
+s = main.read_text(encoding="utf-8")
+MARKER = "OTA_PERMISSION_FLOW_FIX_V2"
 if MARKER in s:
     raise SystemExit("OTA permission flow fix already applied")
 
-def rep(old, new, count=1):
-    global s
-    if old not in s:
-        raise SystemExit("OTA permission patch anchor missing: " + old[:180])
-    s = s.replace(old, new, count)
-
-# Add the state needed to resume the downloaded APK install after returning from Settings.
-rep("    private lateinit var updateBtn: Button",
-    """    private lateinit var updateBtn: Button
+field = "    private lateinit var updateBtn: Button"
+if field not in s:
+    raise SystemExit("OTA update button field anchor missing")
+if "private var pendingUpdateApk: File?" not in s:
+    s = s.replace(field, field + """
     private var pendingUpdateApk: File? = null
-    private var updatePermissionRequestPending = false""")
+    private var updatePermissionRequestPending = false""", 1)
 
-# Settings can be missing/broken on some OEM builds; provide the app-details fallback.
-rep('''                        statusView.text = "Güncelleme için bir defa uygulama yükleme izni vermen gerekiyor."
-                        startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))''',
-'''                        pendingUpdateApk = apkFile
+old = '''                        setUpdateStatus("Güncelleme için bir defa uygulama yükleme izni vermen gerekiyor.")
+                        startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))'''
+new = '''                        pendingUpdateApk = apkFile
                         updatePermissionRequestPending = true
                         setUpdateStatus("Bulut Kamera için uygulama yükleme izni açılıyor...")
                         try {
@@ -42,36 +36,13 @@ rep('''                        statusView.text = "Güncelleme için bir defa uyg
                                 updatePermissionRequestPending = false
                                 setUpdateStatus("Android izin ayarları açılamadı: ${secondError.message ?: secondError.javaClass.simpleName}")
                             }
-                        }''')
+                        }'''
+if old not in s:
+    raise SystemExit("OTA permission branch anchor missing (expected setUpdateStatus form)")
+s = s.replace(old, new, 1)
 
-# The original code never resumed the install after the user granted the special access.
-on_resume = '''    override fun onResume() {
-        super.onResume()
-        if (updatePermissionRequestPending) {
-            updatePermissionRequestPending = false
-            val apk = pendingUpdateApk
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || packageManager.canRequestPackageInstalls()) {
-                if (apk != null && apk.isFile) {
-                    pendingUpdateApk = null
-                    setUpdateStatus("Yükleme izni verildi. Güncelleme kurulumu başlatılıyor...")
-                    installDownloadedUpdate(apk)
-                } else {
-                    setUpdateStatus("İndirilen güncelleme dosyası bulunamadı. Yeniden güncelleme kontrolü yap.")
-                }
-            } else {
-                setUpdateStatus("Yükleme izni verilmedi. Güncellemek için Bulut Kamera'nın uygulama yükleme iznini etkinleştir.")
-            }
-        }
-    }
-
-'''
-if "override fun onResume()" in s:
-    raise SystemExit("Unexpected existing onResume; inspect before applying OTA permission patch")
-rep("    override fun onCreate(savedInstanceState: Bundle?) {", on_resume + "    override fun onCreate(savedInstanceState: Bundle?) {")
-
-# PackageInstaller sends STATUS_PENDING_USER_ACTION through the mutable PendingIntent.
-# Forward its confirmation Intent to Android instead of silently leaving the user stuck.
-handler = '''    private fun handlePackageInstallerResult(resultIntent: Intent?) {
+if "private fun handlePackageInstallerResult(" not in s:
+    handler = '''    private fun handlePackageInstallerResult(resultIntent: Intent?) {
         if (resultIntent == null) return
         val status = resultIntent.getIntExtra(
             android.content.pm.PackageInstaller.EXTRA_STATUS,
@@ -82,7 +53,7 @@ handler = '''    private fun handlePackageInstallerResult(resultIntent: Intent?)
                 resultIntent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
             } else {
                 @Suppress("DEPRECATION")
-                resultIntent.getParcelableExtra(Intent.EXTRA_INTENT) as? Intent
+                (resultIntent.getParcelableExtra(Intent.EXTRA_INTENT) as? Intent)
             }
             if (confirmationIntent != null) {
                 confirmationIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -100,20 +71,54 @@ handler = '''    private fun handlePackageInstallerResult(resultIntent: Intent?)
     }
 
 '''
-rep("    override fun onCreate(savedInstanceState: Bundle?) {", handler + "    override fun onCreate(savedInstanceState: Bundle?) {")
-rep("        super.onCreate(savedInstanceState)",
-    "        super.onCreate(savedInstanceState)\n        handlePackageInstallerResult(intent)", 1)
+    anchor = "    override fun onCreate(savedInstanceState: Bundle?) {"
+    if anchor not in s: raise SystemExit("MainActivity onCreate anchor missing")
+    s = s.replace(anchor, handler + anchor, 1)
 
-# Handle installer results when Android reuses an existing MainActivity instance.
-rep("    override fun onResume() {",
-'''    override fun onNewIntent(intent: Intent) {
+if "override fun onResume()" not in s:
+    resume = '''    override fun onResume() {
+        super.onResume()
+        if (updatePermissionRequestPending) {
+            updatePermissionRequestPending = false
+            val apk = pendingUpdateApk
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || packageManager.canRequestPackageInstalls()) {
+                if (apk != null && apk.isFile) {
+                    pendingUpdateApk = null
+                    setUpdateStatus("Yükleme izni verildi. Güncelleme kurulumu başlatılıyor...")
+                    installDownloadedUpdate(apk)
+                } else {
+                    setUpdateStatus("İndirilen güncelleme dosyası bulunamadı. Yeniden güncelleme kontrolü yap.")
+                }
+            } else {
+                setUpdateStatus("Yükleme izni verilmedi. Bulut Kamera'nın uygulama yükleme iznini etkinleştir.")
+            }
+        }
+    }
+
+'''
+    anchor = "    override fun onCreate(savedInstanceState: Bundle?) {"
+    s = s.replace(anchor, resume + anchor, 1)
+
+if "override fun onNewIntent(intent: Intent)" not in s:
+    new_intent = '''    override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         handlePackageInstallerResult(intent)
     }
 
-    override fun onResume() {''')
+'''
+    anchor = "    override fun onResume() {"
+    s = s.replace(anchor, new_intent + anchor, 1)
+
+callback_old = "val callback = Intent(this, MainActivity::class.java)"
+callback_new = "val callback = Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)"
+if callback_old in s:
+    s = s.replace(callback_old, callback_new, 1)
+
+content_anchor = "        setContentView(screen)"
+if "handlePackageInstallerResult(intent)" not in s[s.index(content_anchor):s.index(content_anchor)+300]:
+    s = s.replace(content_anchor, content_anchor + "\n        handlePackageInstallerResult(intent)", 1)
 
 s += "\n// " + MARKER + "\n"
-MAIN.write_text(s, encoding="utf-8")
-print("Fixed unknown-app permission fallback, resume-after-grant, and PackageInstaller confirmation handoff.")
+main.write_text(s, encoding="utf-8")
+print("Fixed app-specific install permission fallback, resume-after-grant, and PackageInstaller confirmation handling.")
