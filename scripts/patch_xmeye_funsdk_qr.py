@@ -255,7 +255,7 @@ object XmeyeFunSdkQrDecoder {
         val userId = get(setOf("userid")).orEmpty()
         val id = get(setOf("devid", "deviceid", "devmac", "devsn", "devno", "serial", "serialno", "serialnumber", "sn", "uid", "did", "mac"))
             ?.takeIf { it.length >= 5 } ?: return null
-        val user = get(setOf("username", "loginname", "loginuser", "devuser", "user", "account")
+        val user = get(setOf("username", "loginname", "loginuser", "devuser", "user", "account"))
             ?.takeIf { it.isNotBlank() } ?: return null
         val pass = get(setOf("password", "loginpwd", "loginpass", "devpwd", "pwd", "passwd", "pass")).orEmpty()
         return Result(userId, id, user, pass, 0, 0)
