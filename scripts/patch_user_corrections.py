@@ -39,7 +39,7 @@ MANIFEST.write_text(m, encoding="utf-8")
 
 # Move Ev/Ayarlar navigation to the top, below the app title; keep it over normal screens.
 rep("    private lateinit var detailOverlay: FrameLayout",
-    "    private lateinit var detailOverlay: FrameLayout\n    private lateinit var mainNavBar: View\n    private var updateStatusView: TextView? = null")
+    "    private lateinit var detailOverlay: FrameLayout\n    private lateinit var mainNavBar: LinearLayout\n    private var updateStatusView: TextView? = null")
 rep("        val navBar = LinearLayout(this).apply {",
     "        mainNavBar = LinearLayout(this).apply {")
 rep("        navBar.addView(homeNav,LinearLayout.LayoutParams(0,-1,1f))",
@@ -84,13 +84,14 @@ if 'updateStatusView = TextView(this)' not in s:
     anchor = """        settingsPanel.addView(updateSetting)
         settingsPanel.addView(TextView(this).apply {"""
     replacement = """        settingsPanel.addView(updateSetting)
-        updateStatusView = TextView(this).apply {
+        val updateStatus = TextView(this).apply {
             text = "Henüz güncelleme kontrolü yapılmadı"
             textSize = 13f
             setTextColor(Color.rgb(215,237,255))
             setPadding((4*density).toInt(), (10*density).toInt(), (4*density).toInt(), 0)
         }
-        settingsPanel.addView(updateStatusView)
+        updateStatusView = updateStatus
+        settingsPanel.addView(updateStatus)
         settingsPanel.addView(TextView(this).apply {"""
     rep(anchor, replacement)
 s = s.replace('setOnClickListener { checkForAppUpdate(); refreshRemoteUiSettings() }',
