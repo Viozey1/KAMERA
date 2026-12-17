@@ -9,7 +9,7 @@ s = MAIN.read_text(encoding="utf-8")
 marker = """            val tilePlayerView = PlayerView(this).apply {
                 useController = false
                 layoutParams = android.widget.FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, tileHeight
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
                 )
             }"""
 replacement = """            val tilePlayerView = (if (p2p) {
@@ -19,14 +19,14 @@ replacement = """            val tilePlayerView = (if (p2p) {
             }).apply {
                 useController = false
                 layoutParams = android.widget.FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, tileHeight
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
                 )
             }"""
 
 if "R.layout.p2p_texture_player_view" not in s:
     count = s.count(marker)
     if count != 1:
-        raise SystemExit(f"Expected exactly one Dahua channel-grid PlayerView block, found {count}; no changes made.")
+        raise SystemExit(f"Expected exactly one active DVR grid PlayerView block, found {count}; no changes made.")
     s = s.replace(marker, replacement, 1)
 
 LAYOUT.parent.mkdir(parents=True, exist_ok=True)
