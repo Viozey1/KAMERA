@@ -59,7 +59,11 @@ replacement = r'''object P2pTunnel {
                 "--type", deviceType.toString(),
                 "--username", username,
                 "--password", password,
-                "--port", "$LOCAL_PORT,18080,13777:554,80,37777",
+                "--port",
+                (0 until 9).map { LOCAL_PORT + it }.joinToString(",") +
+                    ",18080,13777:" +
+                    List(9) { REMOTE_RTSP_PORT }.joinToString(",") +
+                    ",80,37777",
                 "--log-retries",
                 "--yes"
             )
