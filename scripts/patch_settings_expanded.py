@@ -238,7 +238,7 @@ if "BULUT_SETTINGS_BACKUP_V1" not in s:
 # Expand the settings panel with the requested functional entries.
 anchor = '''        settingsPanel.addView(updateStatus)
         settingsPanel.addView(TextView(this).apply {
-            text = "Sürüm: " + packageManager.getPackageInfo(packageName, 0).versionName.orEmpty(); textSize = 13f; setTextColor(Color.rgb(215,237,255))'''
+            text = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty(); textSize = 13f; setTextColor(Color.rgb(215,237,255))'''
 replacement = '''        settingsPanel.addView(updateStatus)
         settingsAction(settingsPanel, "Görünüm modu", "Sistem, açık veya koyu tema", ::openAppearanceSettings)
         settingsAction(settingsPanel, "Dil", "Türkçe, English veya sistem dili", ::openLanguageSettings)
