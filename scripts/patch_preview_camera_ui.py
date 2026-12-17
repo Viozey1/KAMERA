@@ -435,6 +435,23 @@ if old_discovery in s:
 elif 'setTitle("${devices.size} kamera bulundu")' not in s:
     raise SystemExit("ONVIF discovery result handler missing")
 
+
+old_progress = """            discoverBtn.isEnabled = false
+            OnvifDiscovery.discover(this) { devices, error ->
+                discoverBtn.isEnabled = true"""
+new_progress = """            discoverBtn.isEnabled = false
+            val scanProgress = android.app.ProgressDialog.show(
+                this@MainActivity, "Wi-Fi ağı taranıyor",
+                "Aynı ağdaki ONVIF kameralar aranıyor...", true, false
+            )
+            OnvifDiscovery.discover(this) { devices, error ->
+                scanProgress.dismiss()
+                discoverBtn.isEnabled = true"""
+if old_progress in s:
+    s = s.replace(old_progress, new_progress, 1)
+elif 'val scanProgress = android.app.ProgressDialog.show(' not in s:
+    raise SystemExit("Wi-Fi scan progress insertion point missing")
+
 old_overlay = "        buildCameraDetailOverlay(screen, root)"
 new_overlay = """        buildCameraDetailOverlay(screen, root)
         listOf<View>(modeGroup, serialInput, relayCheck, cameraNameInput, brandSpinner,
