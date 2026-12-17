@@ -16,9 +16,7 @@ old = """        val screen = FrameLayout(this)
             setTextColor(Color.WHITE)
             background = GradientDrawable().apply { shape=GradientDrawable.OVAL; setColor(Color.rgb(35,112,220)) }
             elevation = 10f * resources.displayMetrics.density
-            setOnClickListener { PopupMenu(this@MainActivity,this).apply {
-                menu.add("Kamera ekle"); setOnMenuItemClickListener { showAddCameraScreen(); true }; show()
-            } }
+            setOnClickListener { showBulutAddMenu(this) }
         }
         val size=(72*resources.displayMetrics.density).toInt()
         screen.addView(fab,FrameLayout.LayoutParams(size,size,android.view.Gravity.BOTTOM or android.view.Gravity.END).apply {
