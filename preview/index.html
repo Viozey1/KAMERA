@@ -56,6 +56,28 @@ html,body{height:100%;overflow:hidden}
 .content.has-cameras #cameraList{display:grid}
 .camera-list{padding-bottom:12px}
 .note{position:fixed;left:0;right:0;bottom:10px;text-align:center;font-size:10px;color:#c6e2ff88;pointer-events:none}
+
+/* Camera detail viewer preview */
+.detail-screen{position:fixed;inset:0;z-index:8;display:none;flex-direction:column;overflow:auto;padding:env(safe-area-inset-top) 18px calc(22px + env(safe-area-inset-bottom));background:linear-gradient(155deg,#0b3e91 0%,#1265c5 48%,#43a5ee 100%)}
+.detail-screen.open{display:flex}
+.detail-top{display:flex;align-items:center;gap:12px;padding:14px 0 18px}
+.detail-back{width:44px;height:44px;flex:0 0 44px;border:1px solid #ffffff66;border-radius:16px;background:linear-gradient(145deg,#ffffff35,#ffffff14);color:#fff;font-size:25px;box-shadow:0 6px 16px #052b6155}
+.detail-heading{min-width:0;flex:1}.detail-heading strong{display:block;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.detail-heading small{display:block;margin-top:4px;color:#d7edff;font-size:12px}
+.detail-live{padding:7px 10px;border:1px solid #ffffff55;border-radius:14px;background:#ffffff20;color:#fff;font-size:11px;white-space:nowrap}
+.viewer{position:relative;width:100%;aspect-ratio:16/10;min-height:190px;max-height:48vh;margin:4px auto 18px;overflow:hidden;border:1px solid #ffffff77;border-radius:26px;background:radial-gradient(ellipse at 50% 48%,#2a8bd0 0%,#12549e 35%,#082c65 75%);box-shadow:0 14px 34px #05275f80,inset 0 1px 2px #ffffff55;display:grid;place-items:center}
+.viewer:before{content:"";position:absolute;inset:0;background:linear-gradient(135deg,#ffffff22,transparent 40%,#061f4a55),repeating-linear-gradient(0deg,transparent 0 3px,#ffffff08 4px)}
+.viewer-lens{width:116px;height:116px;border:8px solid #ffffff28;border-radius:50%;background:radial-gradient(circle at 38% 35%,#bce8ff 0 4%,#4ab0f0 8%,#1264b4 28%,#082e68 62%,#041b43 70%);box-shadow:0 0 0 10px #ffffff0d,0 0 45px #74caff66,inset 0 0 20px #0008}
+.viewer-message{position:absolute;left:12px;right:12px;bottom:12px;text-align:center;color:#d7edff;font-size:12px;text-shadow:0 1px 4px #001b48}
+.viewer-expand{position:absolute;right:12px;top:12px;width:38px;height:38px;border:1px solid #ffffff55;border-radius:13px;background:#ffffff25;color:#fff;font-size:18px}
+.detail-section-title{margin:2px 2px 11px;font-size:15px;font-weight:700}
+.detail-controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.detail-control{min-width:0;padding:13px 4px 11px;border:1px solid #ffffff55;border-radius:20px;background:linear-gradient(145deg,#ffffff30,#ffffff12);color:#fff;box-shadow:0 7px 18px #052b6145,inset 0 1px 1px #ffffff30;text-align:center}
+.detail-control .glyph{display:block;font-size:22px;margin-bottom:7px}.detail-control span:last-child{display:block;font-size:11px;white-space:nowrap}
+.detail-info{margin-top:18px;padding:16px 17px;border:1px solid #ffffff55;border-radius:22px;background:linear-gradient(145deg,#09377e88,#1669c488 58%,#3797dc88);box-shadow:0 9px 22px #052b6150}
+.detail-info h3{margin:0 0 12px;font-size:15px}.info-row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid #ffffff20;color:#d9edff;font-size:12px}.info-row b{color:#fff;font-weight:600;text-align:right}
+.detail-toast{min-height:18px;margin:12px 4px 0;text-align:center;color:#e2f3ff;font-size:12px}
+@media(max-width:360px){.detail-controls{gap:7px}.detail-control{padding-left:2px;padding-right:2px}.detail-control span:last-child{font-size:10px}}
+
 </style>
 </head>
 <body><main class="phone">
@@ -82,10 +104,24 @@ html,body{height:100%;overflow:hidden}
 <label class="checkrow"><input type="checkbox" id="p2pRelay"> Relay bağlantısını kullan</label>
 <div class="form-hint" id="p2pHint">Bilgileri gir, sonra Kaydet'e dokun.</div>
 <div class="form-actions"><button class="pill" id="p2pCancel">Vazgeç</button><button class="pill primary" id="p2pSave">Kaydet</button></div></div></section>
+<section class="detail-screen" id="detailScreen" aria-label="Kamera görüntüleme">
+  <div class="detail-top"><button class="detail-back" id="detailBack" aria-label="Geri">‹</button><div class="detail-heading"><strong id="detailName">Kamera</strong><small id="detailSubtitle">Kamera görüntüsü</small></div><span class="detail-live">● CANLI</span></div>
+  <div class="viewer"><div class="viewer-lens"></div><button class="viewer-expand" id="expandViewer" aria-label="Tam ekran">⛶</button><div class="viewer-message">ÖNİZLEME · Gerçek kamera akışı burada gösterilecek</div></div>
+  <div class="detail-section-title">Kamera kontrolleri</div>
+  <div class="detail-controls">
+    <button class="detail-control" data-action="Ses"><span class="glyph">◖))</span><span>Ses</span></button>
+    <button class="detail-control" data-action="Ekran görüntüsü"><span class="glyph">▣</span><span>Fotoğraf</span></button>
+    <button class="detail-control" data-action="Kayıt"><span class="glyph">●</span><span>Kayıt</span></button>
+    <button class="detail-control" data-action="Kalite"><span class="glyph">HD</span><span>Kalite</span></button>
+  </div>
+  <div class="detail-info"><h3>Bağlantı bilgileri</h3><div class="info-row"><span>Durum</span><b>Önizleme modu</b></div><div class="info-row"><span>Bağlantı türü</span><b id="detailType">IP</b></div><div class="info-row"><span>Görüntü</span><b>Canlı yayın alanı</b></div></div>
+  <div class="detail-toast" id="detailToast">Kamera ekranı taslak önizlemedir.</div>
+</section>
 <button class="fab" id="addButton" aria-label="Kamera ekle" aria-expanded="false">+</button>
 <script>
 const addButton=document.getElementById("addButton"),addMenu=document.getElementById("addMenu"),ipScreen=document.getElementById("ipScreen");
 
+function openCameraDetail(name,type){document.getElementById("detailName").textContent=name;document.getElementById("detailSubtitle").textContent=type+" kamera";document.getElementById("detailType").textContent=type;document.getElementById("detailToast").textContent="Kamera ekranı taslak önizlemedir.";document.getElementById("detailScreen").classList.add("open");}
 function addCameraToHome(name,type){
   const list=document.getElementById("cameraList");
   const card=document.createElement("article");card.className="camera-card";
@@ -97,7 +133,7 @@ function addCameraToHome(name,type){
   const dot=document.createElement("span");dot.className="status-dot";
   const statusText=document.createElement("span");statusText.textContent="Bağlantı bilgileri kaydedildi";
   const typeText=document.createElement("span");typeText.className="camera-type";typeText.textContent=type;
-  status.append(dot,statusText,typeText);meta.append(title,status);card.append(shot,meta);list.prepend(card);
+  status.append(dot,statusText,typeText);meta.append(title,status);card.append(shot,meta);card.addEventListener("click",()=>openCameraDetail(name,type));list.prepend(card);
   document.getElementById("emptyState").style.display="none";
   document.getElementById("homeContent").classList.add("has-cameras");
   ipScreen.classList.remove("open");p2pScreen.classList.remove("open");
@@ -116,6 +152,9 @@ document.getElementById("p2pChoice").addEventListener("click",openP2pScreen);
 document.getElementById("p2pChoice").addEventListener("touchend",e=>{if(!p2pScreen.classList.contains("open"))openP2pScreen(e);},{passive:false});
 document.getElementById("p2pCancel").addEventListener("click",()=>p2pScreen.classList.remove("open"));
 document.getElementById("p2pSave").addEventListener("click",()=>{const name=document.getElementById("p2pDeviceName"),sn=document.getElementById("p2pSn"),username=document.getElementById("p2pUsername"),password=document.getElementById("p2pPassword"),hint=document.getElementById("p2pHint");if(!name.value.trim()){hint.textContent="Cihaz adı zorunlu";name.focus();return;}if(!sn.value.trim()||!username.value.trim()||!password.value.trim()){hint.textContent="Seri numarası, kullanıcı adı ve şifre zorunlu.";return;}addCameraToHome(name.value.trim(),"P2P");});
+document.getElementById("detailBack").addEventListener("click",()=>document.getElementById("detailScreen").classList.remove("open"));
+document.querySelectorAll(".detail-control").forEach(b=>b.addEventListener("click",()=>{document.getElementById("detailToast").textContent=b.dataset.action+" kontrolü önizlemede gösteriliyor.";}));
+document.getElementById("expandViewer").addEventListener("click",()=>{document.getElementById("detailToast").textContent="Tam ekran görünüm taslak önizlemede.";});
 addButton.addEventListener("click",()=>{const open=addMenu.classList.toggle("open");addButton.setAttribute("aria-expanded",String(open));addMenu.setAttribute("aria-hidden",String(!open));});
 document.addEventListener("click",e=>{if(!addMenu.contains(e.target)&&e.target!==addButton){addMenu.classList.remove("open");addButton.setAttribute("aria-expanded","false");addMenu.setAttribute("aria-hidden","true");}});
 </script>
