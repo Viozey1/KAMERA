@@ -1,27 +1,43 @@
 from pathlib import Path
 
-p = Path("source/bulutkamera-work/app/src/main/java/com/bulut/kamera/MainActivity.kt")
-s = p.read_text()
+ROOT = Path("source/bulutkamera-work")
+MAIN = ROOT / "app/src/main/java/com/bulut/kamera/MainActivity.kt"
+LAYOUT = ROOT / "app/src/main/res/layout/p2p_texture_player_view.xml"
 
-# Only the Dahua channel-grid PlayerView is changed. IP and other player views
-# keep their existing SurfaceView behavior.
+s = MAIN.read_text(encoding="utf-8")
+
 marker = """            val tilePlayerView = PlayerView(this).apply {
                 useController = false
                 layoutParams = android.widget.FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, tileHeight
                 )
             }"""
-replacement = """            val tilePlayerView = PlayerView(this).apply {
+replacement = """            val tilePlayerView = (if (p2p) {
+                layoutInflater.inflate(R.layout.p2p_texture_player_view, null) as PlayerView
+            } else {
+                PlayerView(this)
+            }).apply {
                 useController = false
                 layoutParams = android.widget.FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, tileHeight
                 )
             }"""
 
-count = s.count(marker)
-if count != 1:
-    raise SystemExit(f"Expected exactly one Dahua channel-grid PlayerView block, found {count}; no changes made.")
+if "R.layout.p2p_texture_player_view" not in s:
+    count = s.count(marker)
+    if count != 1:
+        raise SystemExit(f"Expected exactly one Dahua channel-grid PlayerView block, found {count}; no changes made.")
+    s = s.replace(marker, replacement, 1)
 
-s = s.replace(marker, replacement, 1)
-p.write_text(s)
-print("P2P-only TextureView target applied; IP playback unchanged.")
+LAYOUT.parent.mkdir(parents=True, exist_ok=True)
+LAYOUT.write_text("""<?xml version="1.0" encoding="utf-8"?>
+<androidx.media3.ui.PlayerView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    app:surface_type="texture_view"
+    app:use_controller="false" />
+""", encoding="utf-8")
+
+MAIN.write_text(s, encoding="utf-8")
+print("P2P Dahua channel tiles now use a real Media3 TextureView; IP playback is unchanged.")
