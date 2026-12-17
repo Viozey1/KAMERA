@@ -285,10 +285,10 @@ render = r'''    private fun renderSavedCameras() {
             background=GradientDrawable().apply { setColor(Color.argb(35,255,255,255)); cornerRadius=14f*density; setStroke(dp(1),Color.argb(90,255,255,255)) }
         }
         detailHeader.addView(detailLiveIndicator,LinearLayout.LayoutParams(-2,dp(38)).apply { rightMargin=dp(7) })
-        val deleteCameraButton=ImageView(this).apply {
+        val deleteCameraButton=android.widget.ImageView(this).apply {
             setImageResource(R.drawable.ic_bulut_trash)
             imageTintList=android.content.res.ColorStateList.valueOf(Color.WHITE)
-            scaleType=ImageView.ScaleType.CENTER
+            scaleType=android.widget.ImageView.ScaleType.CENTER
             contentDescription="Kamerayı sil"
             background=GradientDrawable().apply { setColor(Color.argb(48,220,55,65)); cornerRadius=14f*density; setStroke(dp(1),Color.argb(115,255,170,170)) }
             setOnClickListener {
@@ -518,7 +518,7 @@ elif "multiViewBtn, multiCameraGrid, dvripTestBtn).forEach { view ->" not in s:
     raise SystemExit("Home legacy controls cleanup anchor missing")
 
 
-(p.parents[2] / "res/drawable").mkdir(parents=True, exist_ok=True)
+(p.parents[3] / "res/drawable").mkdir(parents=True, exist_ok=True)
 (p.parents[2] / "res/drawable/ic_bulut_trash.xml").write_text("""<vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp" android:height="24dp"
     android:viewportWidth="24" android:viewportHeight="24">
