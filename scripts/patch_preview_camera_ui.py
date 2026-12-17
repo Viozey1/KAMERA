@@ -518,8 +518,8 @@ elif "multiViewBtn, multiCameraGrid, dvripTestBtn).forEach { view ->" not in s:
     raise SystemExit("Home legacy controls cleanup anchor missing")
 
 
-(p.parents[3] / "res/drawable").mkdir(parents=True, exist_ok=True)
-(p.parents[3] / "res/drawable/ic_bulut_trash.xml").write_text("""<vector xmlns:android="http://schemas.android.com/apk/res/android"
+(p.parents[4] / "res/drawable").mkdir(parents=True, exist_ok=True)
+(p.parents[4] / "res/drawable/ic_bulut_trash.xml").write_text("""<vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp" android:height="24dp"
     android:viewportWidth="24" android:viewportHeight="24">
     <path android:fillColor="#FFFFFFFF" android:pathData="M7,21Q6.18,21 5.59,20.41Q5,19.82 5,19V6H4V4H9V3H15V4H20V6H19V19Q19,19.82 18.41,20.41Q17.82,21 17,21H7ZM7,19H17V6H7V19ZM9,17H11V8H9V17ZM13,17H15V8H13V17Z"/>
