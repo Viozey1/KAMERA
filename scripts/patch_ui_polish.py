@@ -5,35 +5,30 @@ base = Path("source/bulutkamera-work/app/src/main")
 main = base / "java/com/bulut/kamera/MainActivity.kt"
 s = main.read_text(encoding="utf-8")
 
-
 def rep(old, new, count=1):
     global s
     if old not in s:
-        raise SystemExit("UI polish anchor missing: " + old[:160])
+        raise SystemExit("UI polish anchor missing: " + old[:120])
     s = s.replace(old, new, count)
 
-
-# 1) Keep the multi-camera grid attached to the visible detail screen.
+# Keep the live grid attached to the detail viewer.
 rep("multiViewBtn, multiCameraGrid, dvripTestBtn).forEach { view ->",
     "multiViewBtn, dvripTestBtn).forEach { view ->")
 
-# 2) Show connection status in the camera detail screen.
-rep("        body.addView(detailControls)\n",
-    "        body.addView(statusView,LinearLayout.LayoutParams(-1,-2))\n        body.addView(detailControls)\n")
+# Show connection diagnostics inside the camera detail screen.
+rep("        body.addView(detailViewer,LinearLayout.LayoutParams(-1,viewerHeight).apply { bottomMargin=dp(18) })\n",
+    "        body.addView(detailViewer,LinearLayout.LayoutParams(-1,viewerHeight).apply { bottomMargin=dp(18) })\n        body.addView(statusView,LinearLayout.LayoutParams(-1,-2))\n")
 rep("        statusView.visibility=View.GONE\n        connectBtn.visibility=View.GONE",
     "        statusView.visibility=View.VISIBLE\n        connectBtn.visibility=View.GONE")
 rep("detailInfo.visibility=View.VISIBLE; statusView.visibility=View.GONE",
     "detailInfo.visibility=View.VISIBLE; statusView.visibility=View.VISIBLE")
-rep('infoRow("Durum","Önizleme modu")',
-    'detailStateValue=infoRow("Durum","Bağlanıyor")')
+rep('        infoRow("Durum","Önizleme modu")',
+    '        detailStateValue=infoRow("Durum","Bağlanıyor")')
 
-# 3) Reflect actual video arrival in the saved-camera indicator.
 rep("    private lateinit var detailOverlay: FrameLayout",
-    """    private lateinit var detailOverlay: FrameLayout
-    private lateinit var detailStateValue: TextView
-    private var activeProfileId: String? = null""")
+    "    private lateinit var detailOverlay: FrameLayout\n    private lateinit var detailStateValue: TextView\n    private var activeProfileId: String? = null")
 rep("    private fun openSavedCamera(profile: CameraProfile) {",
-    """    private fun setLive(id: String, live: Boolean) {
+"""    private fun setLive(id: String, live: Boolean) {
         getSharedPreferences("bulut_live", 0).edit().putBoolean(id, live).apply()
     }
 
@@ -44,83 +39,59 @@ rep("    private fun openSavedCamera(profile: CameraProfile) {",
 
     private fun openSavedCamera(profile: CameraProfile) {""")
 rep("        detailOverlay.visibility=View.VISIBLE\n        setDetailFullscreen(false)\n        startPlayback()",
-    """        detailOverlay.visibility=View.VISIBLE
-        setDetailFullscreen(false)
-        activeProfileId=profile.id
-        setLive(profile.id,false)
-        detailStateValue.text="Bağlanıyor"
-        startPlayback()""")
+    "        detailOverlay.visibility=View.VISIBLE\n        activeProfileId=profile.id\n        setLive(profile.id,false)\n        detailStateValue.text=\"Bağlanıyor\"\n        setDetailFullscreen(false)\n        startPlayback()")
 rep("        stopPlayback()\n        detailOverlay.visibility=View.GONE",
     "        stopPlayback()\n        activeProfileId=null\n        renderSavedCameras()\n        detailOverlay.visibility=View.GONE")
-rep("setColor(Color.rgb(101,240,176))",
-    'setColor(if(getSharedPreferences("bulut_live",0).getBoolean(profile.id,false)) Color.rgb(101,240,176) else Color.rgb(255,82,82))')
 
-s, n = re.subn(r"Player\.STATE_READY\s*->\s*\{",
-               "Player.STATE_READY -> {\n                            markLive()", s, count=1)
-if n == 0:
-    raise SystemExit("UI polish: player ready callback missing")
+# The card indicator reflects whether a frame was rendered in the latest session.
+rep("background=GradientDrawable().apply { shape=GradientDrawable.OVAL; setColor(Color.rgb(101,240,176)) }",
+    'background=GradientDrawable().apply { shape=GradientDrawable.OVAL; setColor(if(getSharedPreferences("bulut_live",0).getBoolean(profile.id,false)) Color.rgb(101,240,176) else Color.rgb(255,82,82)) }')
+if "override fun onRenderedFirstFrame()" in s:
+    s = s.replace("override fun onRenderedFirstFrame() {",
+                  "override fun onRenderedFirstFrame() {\n                    if (p2p) markLive()", 1)
+else:
+    raise SystemExit("UI polish: rendered-frame callback missing")
 
-# 4) Side margins for camera cards and add forms.
-s, n = re.subn(r"savedCamerasView\.setPadding\(0,\s*\(8\s*\*\s*density\)\.toInt\(\),\s*\(8\s*\*\s*density\)\.toInt\(\),\s*\(14\s*\*\s*density\)\.toInt\(\)\)",
-               "savedCamerasView.setPadding((22*density).toInt(), (8*density).toInt(), (12*density).toInt(), (14*density).toInt())", s, count=1)
-if n == 0:
-    raise SystemExit("UI polish: saved camera side-margin anchor missing")
+# Card spacing.
+rep("savedCamerasView.setPadding(0, (8*density).toInt(), (8*density).toInt(), (14*density).toInt())",
+    "savedCamerasView.setPadding((22*density).toInt(), (8*density).toInt(), (12*density).toInt(), (14*density).toInt())")
 
-s, n = re.subn(r"d\.window\?\.setLayout\(-1,\s*-1\)",
-               "d.window?.setLayout(resources.displayMetrics.widthPixels - (32*resources.displayMetrics.density).toInt(), -2); d.window?.decorView?.let { applyBulutButtonStyle(it) }",
-               s)
-if n == 0:
-    raise SystemExit("UI polish: add-form dialog sizing anchor missing")
+# Dialog dimensions and theme.
+s = re.sub(r"android\.app\.AlertDialog\.Builder\((this@MainActivity|this)\)",
+           r"android.app.AlertDialog.Builder(\1, R.style.BulutDialog)", s)
+s = s.replace("d.window?.setLayout(-1,-1)",
+              "d.window?.setLayout(resources.displayMetrics.widthPixels - (32*resources.displayMetrics.density).toInt(), -2)")
+old_progress = """val scanProgress = android.app.ProgressDialog.show(
+                this@MainActivity, "Wi-Fi ağı taranıyor",
+                "Aynı ağdaki ONVIF kameralar aranıyor...", true, false
+            )"""
+new_progress = """val scanProgress = android.app.ProgressDialog(this@MainActivity, R.style.BulutDialog).apply {
+                setTitle("Wi-Fi ağı taranıyor")
+                setMessage("Aynı ağdaki ONVIF kameralar aranıyor...")
+                isIndeterminate = true
+                setCancelable(false)
+                show()
+            }"""
+if old_progress in s:
+    s = s.replace(old_progress, new_progress, 1)
+elif "ProgressDialog(this@MainActivity, R.style.BulutDialog)" not in s:
+    raise SystemExit("UI polish: Wi-Fi scan progress dialog missing")
 
-# 5) Bubble buttons; do not style checkboxes as ordinary buttons.
-rep("if (view is Button) {",
-    "if (view is Button && view !is android.widget.CompoundButton) {")
-s, n = re.subn(r"cornerRadius\s*=\s*14f\s*\*\s*density\s+setColor\(Color\.rgb\(35,\s*112,\s*220\)\)",
-               "cornerRadius = 20f * density\n                setColor(Color.argb(38,255,255,255))\n                setStroke(density.toInt().coerceAtLeast(1), Color.argb(100,255,255,255))",
-               s, count=1)
-if n == 0:
-    raise SystemExit("UI polish: button background style anchor missing")
-rep("view.stateListAnimator = null",
-    """view.stateListAnimator = null
+# Rounded translucent bubble buttons, excluding checkboxes.
+rep("if (view is Button) {", "if (view is Button && view !is android.widget.CompoundButton) {")
+s, n = re.subn(r"cornerRadius = 14f \* density\s+setColor\(Color\.rgb\(35, 112, 220\)\)",
+               "cornerRadius = 20f * density\n                setColor(Color.argb(38,255,255,255))\n                setStroke(density.toInt().coerceAtLeast(1), Color.argb(100,255,255,255))", s, count=1)
+if n != 1:
+    raise SystemExit("UI polish: button background style missing")
+rep("            view.stateListAnimator = null",
+"""            view.stateListAnimator = null
             val lp = view.layoutParams
             if (lp is ViewGroup.MarginLayoutParams && lp.topMargin == 0) {
                 lp.topMargin = (8 * density).toInt()
                 view.layoutParams = lp
             }""")
 
-# 6) Apply the blue glass theme to system dialogs.
-s, n = re.subn(r"android\.app\.AlertDialog\.Builder\((this@MainActivity|this)\)",
-               r"android.app.AlertDialog.Builder(\1, R.style.BulutDialog)", s)
-if n == 0:
-    raise SystemExit("UI polish: no AlertDialog builders found")
-
-s, n = re.subn(
-    r'val scanProgress = android\.app\.ProgressDialog\.show\(\s*this@MainActivity,\s*"Wi-Fi ağı taranıyor",\s*"Aynı ağdaki ONVIF kameralar aranıyor\.\.\.",\s*true,\s*false\s*\)',
-    '''val scanProgress = android.app.ProgressDialog(this@MainActivity, R.style.BulutDialog).apply {
-                setTitle("Wi-Fi ağı taranıyor")
-                setMessage("Aynı ağdaki ONVIF kameralar aranıyor...")
-                isIndeterminate = true
-                setCancelable(false)
-                show()
-            }''', s)
-if n != 1:
-    raise SystemExit(f"UI polish: expected one Wi-Fi scan progress dialog, found {n}")
-
-# 7) Keep the floating add button on the home screen and fade the scrollbar.
-rep("        setContentView(screen)",
-    """        fun syncFab() {
-            val wanted = if (detailOverlay.visibility != View.VISIBLE && screen.hasWindowFocus()) View.VISIBLE else View.GONE
-            if (fab.visibility != wanted) fab.visibility = wanted
-        }
-        screen.viewTreeObserver.addOnGlobalLayoutListener { syncFab() }
-        screen.viewTreeObserver.addOnWindowFocusChangeListener { syncFab() }
-        scrollThumb.alpha = 0f
-        homeScroll.isVerticalScrollBarEnabled = true
-        homeScroll.isScrollbarFadingEnabled = true
-        setContentView(screen)""")
-
-main.write_text(s, encoding="utf-8")
-
+# Blue glass theme resources for Android dialogs.
 res = base / "res"
 (res / "values").mkdir(parents=True, exist_ok=True)
 (res / "drawable").mkdir(parents=True, exist_ok=True)
@@ -153,4 +124,26 @@ res = base / "res"
     </style>
 </resources>
 """, encoding="utf-8")
-print("Applied complete UI polish, camera visibility, and requested button changes.")
+
+# Floating add button remains on the home screen only; fade the scrollbar while idle.
+rep("        setContentView(screen)",
+"""        fun syncFab() {
+            val wanted = if (detailOverlay.visibility != View.VISIBLE && screen.hasWindowFocus()) View.VISIBLE else View.GONE
+            if (fab.visibility != wanted) fab.visibility = wanted
+        }
+        screen.viewTreeObserver.addOnGlobalLayoutListener { syncFab() }
+        screen.viewTreeObserver.addOnWindowFocusChangeListener { syncFab() }
+        scrollThumb.alpha = 0f
+        homeScroll.isVerticalScrollBarEnabled = true
+        homeScroll.isScrollbarFadingEnabled = true
+        homeScroll.viewTreeObserver.addOnScrollChangedListener {
+            scrollThumb.animate().alpha(1f).setDuration(120L).start()
+            handler.removeCallbacksAndMessages("scroll-thumb-fade")
+            handler.postAtTime({
+                scrollThumb.animate().alpha(0f).setDuration(450L).start()
+            }, "scroll-thumb-fade", android.os.SystemClock.uptimeMillis() + 900L)
+        }
+        setContentView(screen)""")
+
+main.write_text(s, encoding="utf-8")
+print("Applied complete requested UI polish and detail-view visibility fixes.")
