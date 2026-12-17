@@ -22,8 +22,8 @@ rep("""        val streams = channels.ifEmpty { listOf(DahuaChannelDiscovery.Cha
         } else remoteUiSettings.maxChannels
         val streams = channels.ifEmpty { listOf(DahuaChannelDiscovery.Channel(1, "Kanal 1")) }
             .take(minOf(remoteUiSettings.maxChannels, maxGridStreams))""")
-rep('''        statusView.text = "\${streams.size} kanal bulundu. \${capacity} bölmeli görünüm hazır."''',
-'''        statusView.text = "\${streams.size} kanal bulundu. \${capacity} bölmeli görünüm hazır." +
+rep('''        statusView.text = "${streams.size} kanal bulundu. ${capacity} bölmeli görünüm hazır."''',
+'''        statusView.text = "${streams.size} kanal bulundu. ${capacity} bölmeli görünüm hazır." +
             if (p2p) "\\n\${P2pTunnel.portStatus()}" else ""''')
 
 rep("""                            val winner = P2pTunnel.detectedAppProfile()
