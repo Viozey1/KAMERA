@@ -67,6 +67,11 @@ rep("        detailFullscreen=enabled\n        detailFullscreenControlsVisible=e
     "        detailFullscreen=enabled\n        detailFullscreenControlsVisible=enabled && showControls\n        if (::mainNavBar.isInitialized) mainNavBar.visibility = if (enabled) View.GONE else View.VISIBLE")
 
 # Show update-check results in Settings rather than only in the hidden home form.
+# Keep the update action focused on app releases; remote UI configuration refreshes separately.
+s = s.replace('checkForAppUpdate(); refreshRemoteUiSettings()', 'checkForAppUpdate()')
+s = s.replace('setOnMenuItemClickListener { checkForAppUpdate(); refreshRemoteUiSettings(); true }',
+              'setOnMenuItemClickListener { checkForAppUpdate(); true }')
+
 rep("    private fun checkForAppUpdate() {",
     """    private fun setUpdateStatus(message: String) {
         if (::statusView.isInitialized) statusView.text = message
