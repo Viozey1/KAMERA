@@ -1,14 +1,11 @@
-# Bulut Kamera logo lock
+# Bulut Kamera launcher icon lock
 
-Approved master mark: `assets/bulut_kamera_app_icon.xml`
+Approved launcher artwork: `assets/bulut_kamera_app_icon.webp`
 
-SHA-256: `db304073706582469b254e0c89fffb5b9d3e9e621b904c2aef59db2726ddd710`
+SHA-256: `5519971f9c70fcf1b170f1bcbdb3ed7d9ecf3984267275da3cf6a71a2e04ed3e`
 
-This single transparent cloud-and-camera-eye mark is used for:
-- Android launcher / desktop icon
-- Android system splash icon
-- Center mark on the full-screen theme-blue launch screen
+The Android launcher / mobile app icon uses the supplied complete image, including its rounded blue background and centered white cloud-camera mark. It is installed as a density-independent WebP drawable.
 
-The blue launch-screen background is the app theme color (#2370DC); it is not part of the logo artwork.
+The separate full-screen splash artwork and its theme-blue background are not changed by this launcher-icon replacement.
 
-Build scripts verify the master logo hash and stop the build if the asset changes. Any logo, launcher-icon, or splash-logo replacement requires the app owner's explicit approval and a deliberate update to the pinned hash. Do not modify this asset or the logo-lock checks without that approval.
+The build script verifies the approved image hash and stops the build if the asset changes. Any future logo or launcher-icon replacement requires the app owner's explicit approval and a deliberate update to the pinned hash.
