@@ -7,7 +7,7 @@ s = app.read_text(encoding="utf-8")
 p2p = Path("source/bulutkamera-work/app/src/main/java/com/bulut/kamera/P2pTunnel.kt")
 t = p2p.read_text(encoding="utf-8")
 old = '"--cloud", "dahua",'
-new = '"--cloud", "dahua",\\n                "--app", "dmss",'
+new = '"--cloud", "dahua",\n                "--app", "dmss",'
 if old in t:
     t = t.replace(old, new, 1)
 elif '"--app", "dmss"' not in t:
