@@ -13,28 +13,14 @@ def rep(old, new, count=1):
         raise SystemExit("Requested correction anchor missing: " + old[:140])
     s = s.replace(old, new, count)
 
-# Keep the original launcher artwork; enlarge its existing artwork without redesigning it.
-icon = RES / "drawable-nodpi/ic_launcher.png"
+# Keep the approved launcher logo untouched; patch_app_icon.py verifies its locked SHA-256.
+icon = RES / "drawable/ic_launcher.xml"
 if not icon.is_file():
-    raise SystemExit("Original launcher PNG is missing")
-try:
-    from PIL import Image
-except ImportError as exc:
-    raise SystemExit("Pillow is required to scale the existing launcher artwork") from exc
-im = Image.open(icon).convert("RGBA")
-bbox = im.getbbox()
-if bbox:
-    art = im.crop(bbox)
-    scale = 1.16
-    size = (max(1, round(art.width * scale)), max(1, round(art.height * scale)))
-    art = art.resize(size, Image.Resampling.LANCZOS)
-    canvas = Image.new("RGBA", im.size, (0, 0, 0, 0))
-    canvas.alpha_composite(art, ((im.width - art.width)//2, (im.height - art.height)//2))
-    canvas.save(icon)
+    raise SystemExit("Locked cloud-camera launcher logo is missing")
 m = MANIFEST.read_text(encoding="utf-8")
-m = re.sub(r'android:(icon|roundIcon)="@mipmap/ic_launcher"', r'android:\1="@drawable/ic_launcher"', m)
+m = re.sub(r'android:(icon|roundIcon)="@mipmap/ic_launcher"', r'android:\\1="@drawable/ic_launcher"', m)
 if '@drawable/ic_launcher' not in m:
-    raise SystemExit("Could not restore the original launcher PNG in the manifest")
+    raise SystemExit("Could not verify the locked launcher logo in the manifest")
 MANIFEST.write_text(m, encoding="utf-8")
 
 # Move Ev/Ayarlar navigation to the top, below the app title; keep it over normal screens.
