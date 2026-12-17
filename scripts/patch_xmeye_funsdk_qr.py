@@ -70,7 +70,7 @@ object XmeyeFunSdkQrDecoder {
                 result.getInt("infoTime")
             )
         } catch (e: Throwable) {
-            lastDiagnostic = "FunSDK ayrı süreç hatası: ${e.cause?.javaClass?.simpleName ?: e.javaClass.simpleName}"
+            lastDiagnostic = "FunSDK ayrı süreç hatası: ${e.cause?.javaClass?.simpleName ?: e.javaClass.simpleName}: ${(e.cause?.message ?: e.message)?.take(240) ?: "Açıklama yok"}"
             Log.w(TAG, lastDiagnostic, e)
             null
         }
