@@ -150,5 +150,27 @@ if old_fullscreen not in s:
     raise SystemExit("Fullscreen preview layout block not found")
 s = s.replace(old_fullscreen, new_fullscreen, 1)
 
+
+# The approved preview header contains only the mark and title; keep OTA action
+# available internally but do not add an unapproved header control.
+old_header_menu = """        header.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+        header.addView(updateBtn, LinearLayout.LayoutParams((42*density).toInt(), (42*density).toInt()))"""
+new_header_menu = """        updateBtn.visibility = View.GONE"""
+if old_header_menu in s:
+    s = s.replace(old_header_menu, new_header_menu, 1)
+elif 'updateBtn.visibility = View.GONE' not in s:
+    raise SystemExit("Unapproved header update control not found")
+
+s = s.replace('infoRow("Durum","Bağlantı bekleniyor")', 'infoRow("Durum","Önizleme modu")', 1)
+
+# In expanded mode the optional title and controls occupy the same top/bottom
+# bands as the approved fullscreen preview, while the video fills the middle.
+old_expanded = 'detailViewer.layoutParams=LinearLayout.LayoutParams(-1,-1)'
+new_expanded = 'detailViewer.layoutParams=LinearLayout.LayoutParams(-1, if(showControls) (resources.displayMetrics.heightPixels-(150*resources.displayMetrics.density).toInt()).coerceAtLeast((220*resources.displayMetrics.density).toInt()) else -1)'
+if old_expanded in s:
+    s = s.replace(old_expanded, new_expanded, 1)
+elif 'if(showControls) (resources.displayMetrics.heightPixels-' not in s:
+    raise SystemExit("Fullscreen viewer sizing anchor missing")
+
 kt.write_text(s, encoding="utf-8")
 print("Applied exact preview parity: cloud marks, empty state, lens cards, no extra card actions, and preview-sized detail viewer.")
