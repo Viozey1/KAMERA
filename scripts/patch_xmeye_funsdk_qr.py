@@ -416,23 +416,115 @@ if "is QrCamera.Xmeye ->" not in m:
                     fields.addView(edit)
                     return edit
                 }
-                val userId = field("XMEye userId", parsed.userId)
-                val deviceId = field("XMEye kayıt cihazı UID / seri numarası", parsed.deviceId)
-                val username = field("Kullanıcı adı", parsed.username)
+                val userId = field("XMEye userId (bilgi)", parsed.userId)
+                val deviceId = field("Kayıt cihazı UID / seri numarası", parsed.deviceId)
+                val username = field("Kamera kullanıcı adı", parsed.username)
                 val password = field("Kamera şifresi", parsed.password, true)
-                android.app.AlertDialog.Builder(this, R.style.BulutDialog)
+                val dialog = android.app.AlertDialog.Builder(this, R.style.BulutDialog)
                     .setTitle("XMEye QR kodu çözüldü")
-                    .setMessage("XMEye QR bilgileri çözümlendi. userId, kayıt cihazı UID'si, kullanıcı adı ve şifre ayrı alanlarda gösterilir. Cihaz türü: ${parsed.deviceType}")
+                    .setMessage("Bilgileri kontrol et. Ekle dediğinde XMEye ayrı cihaz profili olarak kaydedilir; Dahua P2P motoru kullanılmaz. Cihaz türü: ${parsed.deviceType}")
                     .setView(fields)
-                    .setPositiveButton("Bilgileri kopyala") { _, _ ->
-                        val text = "userId: ${userId.text}\nKayıt cihazı UID: ${deviceId.text}\nCihaz kullanıcı adı: ${username.text}\nKayıt cihazı şifresi: ${password.text}"
+                    .setPositiveButton("Ekle", null)
+                    .setNeutralButton("Bilgileri kopyala", null)
+                    .setNegativeButton("Kapat", null)
+                    .create()
+                dialog.setOnShowListener {
+                    dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                        val uid = deviceId.text.toString().trim()
+                        val login = username.text.toString().trim()
+                        val secret = password.text.toString()
+                        if (uid.isBlank() || login.isBlank() || secret.isBlank()) {
+                            android.widget.Toast.makeText(this, "UID, kullanıcı adı ve şifre zorunlu.", android.widget.Toast.LENGTH_LONG).show()
+                            return@setOnClickListener
+                        }
+                        val duplicate = cameraRepository.all().firstOrNull {
+                            it.brand.equals("XMEye", true) && it.serialNumber.equals(uid, true)
+                        }
+                        if (duplicate != null) {
+                            dialog.dismiss()
+                            renderSavedCameras()
+                            statusView.text = "${duplicate.name}: bu XMEye cihazı zaten kayıtlı."
+                            return@setOnClickListener
+                        }
+                        val profile = runCatching {
+                            CameraProfile(
+                                id = java.util.UUID.randomUUID().toString(),
+                                name = uid,
+                                brand = "XMEye",
+                                host = "XMEye-P2P",
+                                username = login,
+                                isP2p = true,
+                                serialNumber = uid,
+                                deviceUserId = userId.text.toString().trim(),
+                                deviceType = parsed.deviceType
+                            )
+                        }.getOrElse {
+                            android.widget.Toast.makeText(this, "Cihaz profili oluşturulamadı: ${it.message}", android.widget.Toast.LENGTH_LONG).show()
+                            return@setOnClickListener
+                        }
+                        runCatching { cameraRepository.upsert(profile, secret) }
+                            .onSuccess {
+                                dialog.dismiss()
+                                renderSavedCameras()
+                                statusView.text = "XMEye cihazı ayrı P2P profili olarak kaydedildi. Bağlantı motoru henüz etkin değil."
+                                android.widget.Toast.makeText(this, "XMEye cihazı eklendi.", android.widget.Toast.LENGTH_SHORT).show()
+                            }
+                            .onFailure {
+                                android.widget.Toast.makeText(this, "Kayıt başarısız: ${it.message}", android.widget.Toast.LENGTH_LONG).show()
+                            }
+                    }
+                    dialog.getButton(android.app.AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+                        val text = "userId: ${userId.text}\\nKayıt cihazı UID: ${deviceId.text}\\nCihaz kullanıcı adı: ${username.text}\\nKayıt cihazı şifresi: ${password.text}"
                         val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                         clipboard.setPrimaryClip(android.content.ClipData.newPlainText("XMEye cihaz bilgileri", text))
                         android.widget.Toast.makeText(this, "XMEye bilgileri kopyalandı", android.widget.Toast.LENGTH_SHORT).show()
                     }
-                    .setNegativeButton("Kapat", null).show()
+                }
+                dialog.show()
             }
 '''
     m = m.replace(marker, branch + marker, 1)
 MAIN.write_text(m, encoding="utf-8")
+
+# Persist XMEye identity metadata without changing the existing Dahua profile fields.
+profile_file = JAVA / "CameraProfile.kt"
+profile_text = profile_file.read_text(encoding="utf-8")
+if "val deviceUserId:" not in profile_text:
+    profile_text = profile_text.replace(
+        '    val httpPort: Int = 80\\n',
+        '    val httpPort: Int = 80,\\n    val deviceUserId: String = "",\\n    val deviceType: Int = 0\\n',
+        1
+    )
+profile_file.write_text(profile_text, encoding="utf-8")
+
+repo_file = JAVA / "CameraRepository.kt"
+repo_text = repo_file.read_text(encoding="utf-8")
+if '.put("deviceUserId"' not in repo_text:
+    repo_text = repo_text.replace(
+        '.put("httpPort", profile.httpPort))',
+        '.put("httpPort", profile.httpPort)\\n                .put("deviceUserId", profile.deviceUserId)\\n                .put("deviceType", profile.deviceType))',
+        1
+    )
+if 'deviceUserId = optString("deviceUserId"' not in repo_text:
+    repo_text = repo_text.replace(
+        'httpPort = optInt("httpPort", 80)\\n',
+        'httpPort = optInt("httpPort", 80),\\n        deviceUserId = optString("deviceUserId", ""),\\n        deviceType = optInt("deviceType", 0)\\n',
+        1
+    )
+repo_file.write_text(repo_text, encoding="utf-8")
+
+# Keep XMEye profiles completely out of the existing Dahua P2P tunnel path.
+playback_marker = '        val cachedP2p = savedProfile?.takeIf { it.isP2p }'
+playback_guard = '''        if (savedProfile?.brand.equals("XMEye", true)) {
+            statusView.text = "XMEye cihazı kayıtlı. Ayrı XMEye FunSDK P2P bağlantı motoru henüz bağlanmadı; Dahua P2P motoru kullanılmadı."
+            connectBtn.text = "Bağlan"
+            return
+        }
+'''
+if playback_marker not in m:
+    raise SystemExit("Saved P2P playback anchor not found")
+if "Ayrı XMEye FunSDK P2P bağlantı motoru henüz bağlanmadı" not in m:
+    m = m.replace(playback_marker, playback_guard + playback_marker, 1)
+    MAIN.write_text(m, encoding="utf-8")
+
 print("Installed official FunSDK QR decoder adapter and XMEye credential result UI.")
