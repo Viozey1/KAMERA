@@ -231,6 +231,16 @@ jobs:
         with:
           go-version: '1.25.0'
 
+      - name: Cache Go modules and compiler outputs
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+          key: ${{ runner.os }}-go1.25-dhfwd-v0.2.1
+          restore-keys: |
+            ${{ runner.os }}-go1.25-dhfwd-
+
       - name: Build DMSS P2P engine for Android arm64
         env:
           ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
@@ -251,7 +261,22 @@ jobs:
         with:
           targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
 
+      - name: Cache Rust dependencies and build outputs
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            source/bulutkamera-work/rust -> target
+          cache-on-failure: true
+
+      - name: Cache cargo-ndk installation
+        id: cargo-ndk-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/cargo-ndk
+          key: ${{ runner.os }}-cargo-ndk-0.1.XX
+
       - name: Install cargo-ndk
+        if: steps.cargo-ndk-cache.outputs.cache-hit != 'true'
         run: cargo install cargo-ndk --locked
 
       - name: Build Rust native library
@@ -264,7 +289,7 @@ jobs:
             -o ../app/src/main/jniLibs build --release
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '8.7'
 
