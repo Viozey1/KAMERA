@@ -132,6 +132,9 @@ jobs:
       - name: Make camera fullscreen landscape while preserving the channel grid
         run: python3 scripts/patch_landscape_fullscreen.py
 
+      - name: Add requested connection status, bottom navigation, QR scanner and launch experience
+        run: python3 scripts/patch_requested_features.py
+
       - name: Inspect Dahua P2P implementation
         working-directory: source/bulutkamera-work
         run: |
