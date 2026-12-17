@@ -3,6 +3,9 @@ from pathlib import Path
 p = Path("source/bulutkamera-work/app/src/main/java/com/bulut/kamera/MainActivity.kt")
 s = p.read_text(encoding="utf-8")
 
+# Use the locked Bulut Kamera artwork in the in-app opening splash, not the Android placeholder foreground.
+s = s.replace("R.drawable.ic_launcher_foreground", "R.drawable.ic_launcher")
+
 # Android system splash must use the same full launcher icon as the app.
 splash = Path("source/bulutkamera-work/app/src/main/res/values-v31/bulut_splash.xml")
 if splash.exists():
