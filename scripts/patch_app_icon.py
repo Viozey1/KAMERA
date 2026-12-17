@@ -20,10 +20,11 @@ if not manifests:
 
 for manifest in manifests:
     xml = manifest.read_text(encoding="utf-8")
-    app_tag = re.search(r"<application\\b[^>]*>", xml)
-    if not app_tag:
+    app_start = xml.find("<application")
+    app_end = xml.find(">", app_start)
+    if app_start < 0 or app_end < 0:
         continue
-    tag = app_tag.group(0)
+    tag = xml[app_start:app_end + 1]
     for attr in ("icon", "roundIcon"):
         pattern = rf'android:{attr}="[^"]*"'
         replacement = f'android:{attr}="@drawable/ic_launcher"'
@@ -31,7 +32,7 @@ for manifest in manifests:
             tag = re.sub(pattern, replacement, tag, count=1)
         else:
             tag = tag[:-1] + f' android:{attr}="@drawable/ic_launcher">'
-    xml = xml[:app_tag.start()] + tag + xml[app_tag.end():]
+    xml = xml[:app_start] + tag + xml[app_end + 1:]
     manifest.write_text(xml, encoding="utf-8")
 
 print("Bulut Kamera launcher icon installed in drawable-nodpi and manifest.")
