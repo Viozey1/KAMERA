@@ -42,7 +42,7 @@ import java.lang.reflect.Modifier
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Xiongmai FunSDK QR decoder. DecQRCodeDevInfo accepts the raw Base64 text read from the QR. */
+/** Xiongmai FunSDK QR decoder. Share QR payloads are decoded with DecGeneralDevInfo. */
 object XmeyeFunSdkQrDecoder {
     data class Result(val userId: String, val deviceId: String, val username: String, val password: String, val deviceType: Int, val infoTime: Int)
     private const val TAG = "XmeyeQrDecoder"
@@ -232,7 +232,7 @@ object XmeyeFunSdkQrDecoder {
                             if (id == null && normalized in idKeys) id = text
                             if (user == null && normalized in userKeys) user = text
                             if (pass == null && normalized in passKeys) pass = text
-                            if (normalized in setOf("type", "devicetype", "ntype")) type = text.toIntOrNull() ?: type
+                            if (normalized in setOf("type", "devtype", "devicetype", "ntype")) type = text.toIntOrNull() ?: type
                             if (normalized in setOf("time", "infotime", "ninfotime", "sharetimes")) time = text.toIntOrNull() ?: time
                         }
                         if (child is JSONObject || child is JSONArray) walk(child)
