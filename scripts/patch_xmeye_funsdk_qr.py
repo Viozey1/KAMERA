@@ -13,12 +13,23 @@ if not gradle_files:
     raise SystemExit("app/build.gradle not found")
 gradle = gradle_files[0]
 g = gradle.read_text(encoding="utf-8")
-dependency = "implementation 'io.github.xmcamera:libxmfunsdk:2.1'"
+is_kts = gradle.suffix == ".kts"
+dependency = 'implementation("io.github.xmcamera:libxmfunsdk:2.1")' if is_kts else "implementation 'io.github.xmcamera:libxmfunsdk:2.1'"
 if "io.github.xmcamera:libxmfunsdk" not in g:
     if "dependencies {" not in g:
         raise SystemExit("Gradle dependencies block not found")
     g = g.replace("dependencies {", "dependencies {\n    " + dependency, 1)
-# Repositories are centrally managed by settings.gradle; do not add project repositories.\ngradle.write_text(g, encoding="utf-8")
+
+# FunSDK only ships arm64-v8a / armeabi-v7a native libraries (no x86).
+if "abiFilters" not in g and "defaultConfig {" in g:
+    abi = 'ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }' if is_kts else 'ndk { abiFilters "armeabi-v7a", "arm64-v8a" }'
+    g = g.replace("defaultConfig {", "defaultConfig {\n        " + abi, 1)
+
+# Repositories are centrally managed by settings.gradle; do not add project repositories.
+# FIX: the write was previously swallowed by the comment above, so the dependency was never saved.
+gradle.write_text(g, encoding="utf-8")
+if "io.github.xmcamera:libxmfunsdk" not in gradle.read_text(encoding="utf-8"):
+    raise SystemExit("FunSDK dependency could not be written to " + str(gradle))
 
 JAVA.mkdir(parents=True, exist_ok=True)
 decoder = r'''package com.bulut.kamera
