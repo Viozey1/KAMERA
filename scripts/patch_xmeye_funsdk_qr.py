@@ -357,6 +357,11 @@ p = re.sub(
 PARSER.write_text(p, encoding="utf-8")
 
 m = MAIN.read_text(encoding="utf-8")
+# Pass the live Activity context explicitly; do not reflect into hidden Android internals.
+old_parse_call = "QrCameraParser.parse(raw)"
+if old_parse_call not in m:
+    raise SystemExit("MainActivity QR parser call anchor not found")
+m = m.replace(old_parse_call, "QrCameraParser.parse(raw, this)", 1)
 # Surface the actual native decoder failure in the existing Unknown QR dialog.
 # This prevents a generic UID warning from hiding a missing JNI/API problem.
 m = m.replace(
