@@ -3,20 +3,18 @@ from pathlib import Path
 app = Path("source/bulutkamera-work/app/src/main/java/com/bulut/kamera/MainActivity.kt")
 s = app.read_text(encoding="utf-8")
 
-# The camera is registered through DMSS; do not waste the short discovery
-# window probing the unrelated SmartPSS identity first.
+# Use the exact DMSS cloud identity instead of probing SmartPSS as well.
 p2p = Path("source/bulutkamera-work/app/src/main/java/com/bulut/kamera/P2pTunnel.kt")
 t = p2p.read_text(encoding="utf-8")
-old = '"--cloud", "dahua",\n'
-new = '"--cloud", "dahua",\n                "--app", "dmss",\n'
+old = '"--cloud", "dahua",\\n'
+new = '"--cloud", "dahua",\\n                "--app", "dmss",\\n'
 if old in t:
     t = t.replace(old, new, 1)
 elif '"--app", "dmss"' not in t:
     raise SystemExit("DMSS profile argument insertion point missing")
 p2p.write_text(t, encoding="utf-8")
 
-# Keep explicit references to the action buttons and style them directly
-# after the custom Dialog has been shown (not only through decor traversal).
+# Give the IP and P2P dialog action buttons explicit references.
 old_ip = '''        val save=Button(this).apply { text="Kaydet" }; box.addView(save)
         box.addView(Button(this).apply { text="Vazgeç"; setOnClickListener { d.dismiss() } })'''
 new_ip = '''        val save=Button(this).apply { text="Kaydet" }; box.addView(save)
@@ -35,19 +33,21 @@ if old_p2p in s:
 elif 'val add=Button(this).apply { text="Bağlan ve ekle" }' not in s or 'val cancel=Button(this).apply { text="Vazgeç"' not in s:
     raise SystemExit("P2P add form action buttons anchor missing")
 
-ip_marker = 'd.window?.decorView?.let { applyBulutButtonStyle(it) }\n        save.setOnClickListener'
-ip_repl = 'd.window?.decorView?.let { applyBulutButtonStyle(it) }; applyBulutButtonStyle(save); applyBulutButtonStyle(cancel)\n        save.setOnClickListener'
-if ip_marker in s:
-    s = s.replace(ip_marker, ip_repl, 1)
-elif 'applyBulutButtonStyle(save); applyBulutButtonStyle(cancel)' not in s:
+# Style each button explicitly after showing its custom dialog.
+style_anchor = 'd.window?.decorView?.let { applyBulutButtonStyle(it) }'
+first = s.find(style_anchor)
+if first < 0:
     raise SystemExit("IP dialog style call anchor missing")
+if 'applyBulutButtonStyle(save); applyBulutButtonStyle(cancel)' not in s:
+    insert_at = first + len(style_anchor)
+    s = s[:insert_at] + '; applyBulutButtonStyle(save); applyBulutButtonStyle(cancel)' + s[insert_at:]
 
-p2p_marker = 'd.window?.decorView?.let { applyBulutButtonStyle(it) }\n        add.setOnClickListener'
-p2p_repl = 'd.window?.decorView?.let { applyBulutButtonStyle(it) }; applyBulutButtonStyle(add); applyBulutButtonStyle(cancel)\n        add.setOnClickListener'
-if p2p_marker in s:
-    s = s.replace(p2p_marker, p2p_repl, 1)
-elif 'applyBulutButtonStyle(add); applyBulutButtonStyle(cancel)' not in s:
+second = s.find(style_anchor, first + len(style_anchor) + 1)
+if second < 0:
     raise SystemExit("P2P dialog style call anchor missing")
+if 'applyBulutButtonStyle(add); applyBulutButtonStyle(cancel)' not in s:
+    insert_at = second + len(style_anchor)
+    s = s[:insert_at] + '; applyBulutButtonStyle(add); applyBulutButtonStyle(cancel)' + s[insert_at:]
 
 app.write_text(s, encoding="utf-8")
 print("Pinned Dahua lookup to DMSS and explicitly themed IP/P2P add-dialog action buttons.")
