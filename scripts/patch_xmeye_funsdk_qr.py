@@ -18,10 +18,7 @@ if "io.github.xmcamera:libxmfunsdk" not in g:
     if "dependencies {" not in g:
         raise SystemExit("Gradle dependencies block not found")
     g = g.replace("dependencies {", "dependencies {\n    " + dependency, 1)
-if "mavenCentral()" not in g:
-    # A project-level repository block is valid for the app module.
-    g += "\nrepositories { mavenCentral() }\n"
-gradle.write_text(g, encoding="utf-8")
+# Repositories are centrally managed by settings.gradle; do not add project repositories.\ngradle.write_text(g, encoding="utf-8")
 
 JAVA.mkdir(parents=True, exist_ok=True)
 decoder = r'''package com.bulut.kamera
