@@ -106,6 +106,14 @@ new = """            handler.postDelayed({
                         }.start()
                     }
                 }, 22_000L + index * 650L)
+                handler.postDelayed({
+                    if (multiPlayers.any { it.second === exo } &&
+                        exo.playbackState == Player.STATE_READY && !firstFrameRendered) {
+                        loading.visibility = View.GONE
+                        errorOverlay.text = "RTSP hazır ancak ilk video karesi görüntü alanına ulaşmadı.\\nAkış boyutu: ${exo.videoSize.width}x${exo.videoSize.height}\\nP2P görüntü yüzeyi kontrolü."
+                        errorOverlay.visibility = View.VISIBLE
+                    }
+                }, 25_000L + index * 650L)
             }
 """
 if old not in s: raise SystemExit("Delayed prepare block not found")
