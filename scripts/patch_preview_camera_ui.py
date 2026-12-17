@@ -17,6 +17,18 @@ if "private lateinit var detailOverlay: FrameLayout" not in s:
     private lateinit var detailSubtitle: TextView
     private lateinit var detailTypeValue: TextView
     private lateinit var detailExpandButton: TextView
+    private lateinit var detailLiveIndicator: TextView
+    private var detailCameraId: String = ""
+    private val detailLiveHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val detailLivePoll = object : Runnable {
+        override fun run() {
+            if (!::detailLiveIndicator.isInitialized || !::detailOverlay.isInitialized || detailOverlay.visibility != View.VISIBLE) return
+            val active = (player?.isPlaying == true) || multiPlayers.any { it.second.isPlaying }
+            detailLiveIndicator.text = if (active) "● CANLI" else "● ÇEVRİMDIŞI"
+            detailLiveIndicator.setTextColor(if (active) Color.rgb(105,255,160) else Color.rgb(255,105,105))
+            detailLiveHandler.postDelayed(this, 600)
+        }
+    }
     private var detailFullscreen = false
     private var detailFullscreenControlsVisible = false
 """, 1)
@@ -227,10 +239,13 @@ render = r'''    private fun renderSavedCameras() {
             hostInput.setText(profile.host); portInput.setText(profile.rtspPort.toString())
             rtspPathInput.setText(profile.rtspPath); channelInput.setText(profile.channel.toString())
         }
+        detailCameraId = profile.id
         detailTitle.text=profile.name
         detailSubtitle.text=if(profile.isP2p) "P2P kamera" else "IP kamera"
         detailTypeValue.text=if(profile.isP2p) "P2P" else "IP"
         detailOverlay.visibility=View.VISIBLE
+        detailLiveHandler.removeCallbacks(detailLivePoll)
+        detailLiveHandler.post(detailLivePoll)
         setDetailFullscreen(true)
         startPlayback()
     }
@@ -261,10 +276,31 @@ render = r'''    private fun renderSavedCameras() {
         detailSubtitle=TextView(this).apply { text="Kamera görüntüsü"; textSize=12f; setTextColor(Color.rgb(215,237,255)); setPadding(0,dp(3),0,0) }
         titles.addView(detailTitle); titles.addView(detailSubtitle)
         detailHeader.addView(titles,LinearLayout.LayoutParams(0,-2,1f))
-        detailHeader.addView(TextView(this).apply {
-            text="● CANLI"; textSize=10f; setTextColor(Color.WHITE); setPadding(dp(9),dp(7),dp(9),dp(7))
+        detailLiveIndicator=TextView(this).apply {
+            text="● ÇEVRİMDIŞI"; textSize=9f; setTextColor(Color.rgb(255,105,105))
+            setPadding(dp(8),dp(7),dp(8),dp(7))
             background=GradientDrawable().apply { setColor(Color.argb(35,255,255,255)); cornerRadius=14f*density; setStroke(dp(1),Color.argb(90,255,255,255)) }
-        })
+        }
+        detailHeader.addView(detailLiveIndicator,LinearLayout.LayoutParams(-2,dp(38)).apply { rightMargin=dp(7) })
+        val deleteCameraButton=TextView(this).apply {
+            text="⌫"; textSize=22f; gravity=android.view.Gravity.CENTER; setTextColor(Color.WHITE)
+            background=GradientDrawable().apply { setColor(Color.argb(55,220,55,65)); cornerRadius=14f*density; setStroke(dp(1),Color.argb(145,255,170,170)) }
+            setOnClickListener {
+                android.app.AlertDialog.Builder(this@MainActivity)
+                    .setTitle("Kamerayı sil")
+                    .setMessage("${detailTitle.text} kayıtlı kameralardan silinsin mi?")
+                    .setNegativeButton("Vazgeç",null)
+                    .setPositiveButton("Sil") { _,_ ->
+                        detailLiveHandler.removeCallbacks(detailLivePoll)
+                        stopPlayback()
+                        cameraRepository.delete(detailCameraId)
+                        detailOverlay.visibility=View.GONE
+                        renderSavedCameras()
+                    }
+                    .show()
+            }
+        }
+        detailHeader.addView(deleteCameraButton,LinearLayout.LayoutParams(dp(42),dp(42)))
         detailViewer=FrameLayout(this).apply {
             background=GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(Color.rgb(42,139,208),Color.rgb(18,84,158),Color.rgb(4,27,67)))
             clipToOutline=true
@@ -351,6 +387,7 @@ render = r'''    private fun renderSavedCameras() {
     }
 
     private fun closeCameraDetail() {
+        detailLiveHandler.removeCallbacks(detailLivePoll)
         if(detailFullscreen) setDetailFullscreen(false)
         stopPlayback()
         detailOverlay.visibility=View.GONE
