@@ -147,6 +147,9 @@ jobs:
       - name: Add universal camera QR format recognition
         run: python3 scripts/patch_qr_universal_formats.py
 
+      - name: Add isolated V380 TCP/H.264 transport engine
+        run: python3 scripts/patch_v380_engine.py
+
       - name: Fix Android 12 splash theme compatibility
         run: python3 scripts/patch_splash_theme_fix.py
 
