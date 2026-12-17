@@ -55,8 +55,34 @@ object XmeyeFunSdkQrDecoder {
             return null
         }
         return try {
-            // FunSDK Java wrapper exposes native methods backed by libFunSDK.so.
-            // Load the JNI library explicitly before invoking DecQRCodeDevInfo.
+            val context = android.app.ActivityThread.currentApplication()
+                ?: throw IllegalStateException("Uygulama bağlamı alınamadı")
+            val uri = android.net.Uri.parse("content://${context.packageName}.funsdkqr")
+            val result = context.contentResolver.call(uri, "decode", qr, null)
+                ?: throw IllegalStateException("FunSDK korumalı işleminden yanıt alınamadı")
+            lastDiagnostic = result.getString("diagnostic") ?: "FunSDK yanıt verdi"
+            if (!result.getBoolean("ok")) return null
+            Result(
+                result.getString("deviceId").orEmpty(),
+                result.getString("username").orEmpty(),
+                result.getString("password").orEmpty(),
+                result.getInt("deviceType"),
+                result.getInt("infoTime")
+            )
+        } catch (e: Throwable) {
+            lastDiagnostic = "FunSDK ayrı süreç hatası: ${e.cause?.javaClass?.simpleName ?: e.javaClass.simpleName}"
+            Log.w(TAG, lastDiagnostic, e)
+            null
+        }
+    }
+
+    internal fun decodeNative(qr: String): Result? {
+        if (qr.isBlank()) {
+            lastDiagnostic = "QR metni boş"
+            return null
+        }
+        return try {
+            // FunSDK JNI is loaded and called only inside the isolated provider process.
             val nativeLoad = runCatching { System.loadLibrary("FunSDK") }
             if (nativeLoad.isFailure) Log.w(TAG, "FunSDK native library load failed", nativeLoad.exceptionOrNull())
             val sdk = try {
@@ -185,8 +211,79 @@ object XmeyeFunSdkQrDecoder {
         return Result(id, user, pass, 0, 0)
     }
 }
+
+/**
+ * FunSDK runs in a dedicated process. A native SIGSEGV kills only this provider process,
+ * never the camera UI process. A persisted pending flag disables the native decoder after
+ * a previous native crash, preventing repeated crashes on subsequent scans.
+ */
+class XmeyeFunSdkQrProvider : android.content.ContentProvider() {
+    override fun onCreate(): Boolean = true
+
+    override fun call(method: String, arg: String?, extras: android.os.Bundle?): android.os.Bundle {
+        val out = android.os.Bundle()
+        if (method != "decode") {
+            out.putBoolean("ok", false)
+            out.putString("diagnostic", "Desteklenmeyen FunSDK işlemi")
+            return out
+        }
+        val ctx = context ?: run {
+            out.putBoolean("ok", false)
+            out.putString("diagnostic", "FunSDK servis bağlamı bulunamadı")
+            return out
+        }
+        val prefs = ctx.getSharedPreferences("funsdk_guard", android.content.Context.MODE_PRIVATE)
+        if (prefs.getBoolean("pending", false)) {
+            prefs.edit().putBoolean("pending", false).putBoolean("disabled", true).commit()
+        }
+        if (prefs.getBoolean("disabled", false)) {
+            out.putBoolean("ok", false)
+            out.putString("diagnostic", "Önceki QR okumasında FunSDK native kodu çöktü; güvenlik için QR çözümleyici devre dışı bırakıldı.")
+            return out
+        }
+        prefs.edit().putBoolean("pending", true).commit()
+        try {
+            val decoded = XmeyeFunSdkQrDecoder.decodeNative(arg.orEmpty())
+            out.putBoolean("ok", decoded != null)
+            out.putString("diagnostic", XmeyeFunSdkQrDecoder.lastDiagnostic)
+            if (decoded != null) {
+                out.putString("deviceId", decoded.deviceId)
+                out.putString("username", decoded.username)
+                out.putString("password", decoded.password)
+                out.putInt("deviceType", decoded.deviceType)
+                out.putInt("infoTime", decoded.infoTime)
+            }
+        } catch (e: Throwable) {
+            out.putBoolean("ok", false)
+            out.putString("diagnostic", "FunSDK işlem hatası: ${e.javaClass.simpleName}")
+        } finally {
+            prefs.edit().putBoolean("pending", false).commit()
+        }
+        return out
+    }
+}
 '''
 (JAVA / "XmeyeFunSdkQrDecoder.kt").write_text(decoder, encoding="utf-8")
+
+# Register the isolated ContentProvider. Android starts it in :funsdk_qr; a native
+# crash in libFunSDK therefore cannot terminate MainActivity.
+manifest = APP / "src/main/AndroidManifest.xml"
+if not manifest.exists():
+    raise SystemExit("AndroidManifest.xml not found: " + str(manifest))
+xml = manifest.read_text(encoding="utf-8")
+if "XmeyeFunSdkQrProvider" not in xml:
+    app_open = re.search(r"<application\\b[^>]*>", xml)
+    if not app_open:
+        raise SystemExit("AndroidManifest application tag not found")
+    provider_tag = """
+        <provider
+            android:name=".XmeyeFunSdkQrProvider"
+            android:authorities="${applicationId}.funsdkqr"
+            android:exported="false"
+            android:process=":funsdk_qr" />
+"""
+    xml = xml[:app_open.end()] + provider_tag + xml[app_open.end():]
+    manifest.write_text(xml, encoding="utf-8")
 
 p = PARSER.read_text(encoding="utf-8")
 if "data class Xmeye(" not in p:
