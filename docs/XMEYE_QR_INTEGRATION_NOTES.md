@@ -123,3 +123,16 @@ DEX `classes3.dex` içindeki `com.mobile.myeye.device.adddevice.view.AddDeviceFr
 ## Değişiklik sınırı
 
 Bu güncellemede yalnızca araştırma belgesi, APK bytecode'undan çıkarılan gerçek çağrı zinciriyle genişletildi. Uygulama kaynakları, QR yamaları, workflow, P2P, oynatıcı, logo ve ekran tasarımı değiştirilmedi. Derleme veya GitHub Actions çalıştırması başlatılmadı.
+
+## Bulut Kamera mevcut ekleme ekranıyla ilgili ek kaynak incelemesi
+
+Build #276'nın `bulut-kamera-patched-source` artifact'ındaki gerçek `MainActivity.kt` ve `QrCameraParser.kt` incelendi.
+
+- Mevcut `showAddCameraP2pScreen` formu Dahua / Imou P2P akışına bağlıdır. Kaydetme sırasında `P2pTunnel.start` ve `DahuaChannelDiscovery.fetch` çağrılır; bu, XMEye cihazının FunSDK bağlantı akışı değildir.
+- Mevcut IP ekleme ekranı IP/RTSP adresi, port ve kanal bilgileri ister. XMEye paylaşım QR'sinden çıkan `devId` bir IP adresi değildir.
+- Dolayısıyla XMEye `devId` değerini Dahua P2P seri numarası alanına koymak veya bu cihazı Dahua tünelinden bağlamaya çalışmak yanlış olur.
+- APK'da QR'den sonra `SysAddDevice` çağrısı XMEye'nin kendi FunSDK cihaz ekleme katmanına aittir. Bulut Kamera'da bu XMEye kayıt/oturum/oynatma katmanı henüz bulunmuyor.
+
+**Güvenli karar:** QR çözme kısmı `DecGeneralDevInfo(String)` ve doğrulanmış JSON alanlarıyla düzeltilebilir; fakat çözülen verileri mevcut Dahua P2P ya da IP formuna bağlamak XMEye kamerasını çalıştırmaz. Gerçek ekleme için ayrı bir XMEye/FunSDK cihaz ekleme ve oturum akışı gerekir. Bu akış tamamlanmadan QR taraması cihazı kaydetmemeli veya yanlış bağlantı başlatmamalıdır.
+
+Bu ek incelemede uygulama kaynakları değiştirilmedi ve derleme başlatılmadı.
