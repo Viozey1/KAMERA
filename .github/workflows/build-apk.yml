@@ -102,6 +102,8 @@ jobs:
         run: python3 scripts/patch_p2p_profiles.py
       - name: Match Android home screen to approved web preview
         run: python3 scripts/patch_home_preview_design.py
+      - name: Match saved cameras and detail viewer to approved preview
+        run: python3 scripts/patch_preview_camera_ui.py
 
       - name: Add 500ms blue logo splash screen
         run: python3 scripts/patch_splash_screen.py
