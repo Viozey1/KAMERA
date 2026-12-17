@@ -56,6 +56,19 @@ object XmeyeFunSdkQrDecoder {
             return null
         }
         return try {
+            // XMEye share QR is a URL: https://d.jfapp.net/XMEye?shareInfo=...
+            // Pass the shareInfo token (not the URL wrapper) to the isolated FunSDK decoder.
+            val qrUri = runCatching { android.net.Uri.parse(qr.trim()) }.getOrNull()
+            val shareInfo = if (qrUri != null &&
+                qrUri.scheme in listOf("http", "https") &&
+                qrUri.host?.equals("d.jfapp.net", ignoreCase = true) == true &&
+                qrUri.path?.trimEnd('/')?.equals("/XMEye", ignoreCase = true) == true
+            ) qrUri.getQueryParameter("shareInfo") else null
+            val payload = shareInfo?.takeIf { it.isNotBlank() } ?: qr.trim()
+            if (shareInfo != null && shareInfo.isBlank()) {
+                lastDiagnostic = "XMEye paylaşım bağlantısında shareInfo boş"
+                return null
+            }
             val appContext = context.applicationContext
             val authority = "${appContext.packageName}.funsdkqr"
             val uri = android.net.Uri.parse("content://$authority")
@@ -64,7 +77,7 @@ object XmeyeFunSdkQrDecoder {
             val client = appContext.contentResolver.acquireContentProviderClient(uri)
                 ?: throw IllegalStateException("FunSDK ayrı süreç sağlayıcısına bağlanılamadı: ${providerInfo.processName}")
             val result = try {
-                client.call("decode", qr, null)
+                client.call("decode", payload, null)
             } finally {
                 client.close()
             } ?: throw IllegalStateException("FunSDK sağlayıcısı boş yanıt döndürdü: ${providerInfo.processName}")
@@ -190,7 +203,7 @@ object XmeyeFunSdkQrDecoder {
     private fun findDevice(root: JSONObject): Result? {
         val idKeys = setOf("devid", "deviceid", "devmac", "devsn", "devno", "serial", "serialno",
             "serialnumber", "sn", "uid", "did", "mac", "p2puid", "deviceuid")
-        val userKeys = setOf("username", "loginname", "loginuser", "devuser", "user", "account", "loginaccount")
+        val userKeys = setOf("username", "loginname", "loginuser", "devuser", "user", "account", "loginaccount", "userid")
         val passKeys = setOf("password", "loginpwd", "loginpass", "devpwd", "pwd", "passwd", "pass", "loginpassword")
         var id: String? = null
         var user: String? = null
@@ -236,7 +249,7 @@ object XmeyeFunSdkQrDecoder {
         fun get(keys: Set<String>) = keys.firstNotNullOfOrNull { fields[it] }
         val id = get(setOf("devid", "deviceid", "devmac", "devsn", "devno", "serial", "serialno", "serialnumber", "sn", "uid", "did", "mac"))
             ?.takeIf { it.length >= 5 } ?: return null
-        val user = get(setOf("username", "loginname", "loginuser", "devuser", "user", "account"))
+        val user = get(setOf("username", "loginname", "loginuser", "devuser", "user", "account", "userid"))
             ?.takeIf { it.isNotBlank() } ?: return null
         val pass = get(setOf("password", "loginpwd", "loginpass", "devpwd", "pwd", "passwd", "pass")).orEmpty()
         return Result(id, user, pass, 0, 0)
