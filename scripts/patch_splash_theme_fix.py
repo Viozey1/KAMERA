@@ -1,10 +1,11 @@
 from pathlib import Path
-import re
 
+nl = chr(10)
 base = Path("source/bulutkamera-work/app/src/main")
 main = base / "java/com/bulut/kamera/MainActivity.kt"
 s = main.read_text(encoding="utf-8")
-s = s.replace("import androidx.appcompat.app.AppCompatActivity\\n", "import androidx.appcompat.app.AppCompatActivity\\nimport androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen\\n", 1)
+anchor = "import androidx.appcompat.app.AppCompatActivity" + nl
+s = s.replace(anchor, anchor + "import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen" + nl, 1)
 old = '''        super.onCreate(savedInstanceState)
         val splashStartedAt = android.os.SystemClock.uptimeMillis()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -16,9 +17,10 @@ new = '''        val splashStartedAt = android.os.SystemClock.uptimeMillis()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             splashScreenCompat.setKeepOnScreenCondition { android.os.SystemClock.uptimeMillis() - splashStartedAt < 2200L }
         }'''
-if old not in s and "splashScreenCompat.setKeepOnScreenCondition" not in s:
+if old in s:
+    s = s.replace(old, new, 1)
+elif "splashScreenCompat.setKeepOnScreenCondition" not in s:
     raise SystemExit("AndroidX SplashScreen insertion anchor missing")
-s = s.replace(old, new, 1)
 main.write_text(s, encoding="utf-8")
 
 scanner = base / "java/com/bulut/kamera/BulutQrCaptureActivity.kt"
@@ -33,11 +35,12 @@ if not gradle_files:
 gf = gradle_files[0]
 g = gf.read_text(encoding="utf-8")
 if "core-splashscreen" not in g:
-    dep = '    implementation("androidx.core:core-splashscreen:1.0.1")\\n' if gf.name.endswith(".kts") else "    implementation 'androidx.core:core-splashscreen:1.0.1'\\n"
-    m = re.search(r"dependencies\\s*\\{", g)
-    if not m:
+    pos = g.find("dependencies {")
+    if pos < 0:
         raise SystemExit("Gradle dependencies block missing")
-    g = g[:m.end()] + "\\n" + dep + g[m.end():]
+    pos += len("dependencies {")
+    dep = '    implementation("androidx.core:core-splashscreen:1.0.1")' if gf.name.endswith(".kts") else "    implementation 'androidx.core:core-splashscreen:1.0.1'"
+    g = g[:pos] + nl + dep + g[pos:]
     gf.write_text(g, encoding="utf-8")
 
 p = base / "res/values-v31/bulut_splash.xml"
