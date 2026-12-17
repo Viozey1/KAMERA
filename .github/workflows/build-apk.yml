@@ -100,6 +100,8 @@ jobs:
 
       - name: Add IP/P2P camera profiles and floating add button
         run: python3 scripts/patch_p2p_profiles.py
+      - name: Add P2P RTSP diagnostics (P2P-only)
+        run: python3 scripts/patch_p2p_diagnostics.py
       - name: Match Android home screen to approved web preview
         run: python3 scripts/patch_home_preview_design.py
       - name: Match saved cameras and detail viewer to approved preview
