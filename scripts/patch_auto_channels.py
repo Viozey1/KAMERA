@@ -250,6 +250,7 @@ grid_method = '''
             else -> 8
         }
         val rows = capacity / columns
+        val displayStreams = streams.take(capacity)
         multiCameraGrid.setBackgroundColor(Color.BLACK)
         multiCameraGrid.columnCount = columns
         multiCameraGrid.rowCount = rows
@@ -258,7 +259,7 @@ grid_method = '''
         multiViewBtn.visibility = View.GONE
         connectBtn.text = "Durdur"
 
-        streams.forEachIndexed { index, channel ->
+        displayStreams.forEachIndexed { index, channel ->
             val tile = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(2, 2, 2, 2)
@@ -315,7 +316,20 @@ grid_method = '''
             exo.playWhenReady = true
             exo.prepare()
         }
-        statusView.text = "${streams.size} kanal bulundu. Tüm kanallar ızgarada otomatik açılıyor."
+        // Empty recorder channels remain visible as black cells, preserving the full 4/8/16/32 layout.
+        for (index in displayStreams.size until capacity) {
+            val emptyCell = View(this).apply { setBackgroundColor(Color.BLACK) }
+            val params = GridLayout.LayoutParams(
+                GridLayout.spec(index / columns, 1f),
+                GridLayout.spec(index % columns, 1f)
+            ).apply {
+                width = 0
+                height = 0
+                setMargins(1, 1, 1, 1)
+            }
+            multiCameraGrid.addView(emptyCell, params)
+        }
+        statusView.text = "${displayStreams.size} kanal bulundu. Görünüm ${capacity} bölmeye ayarlandı."
     }
 
 '''
