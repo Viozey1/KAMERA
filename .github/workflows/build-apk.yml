@@ -141,6 +141,9 @@ jobs:
       - name: Add gallery selection to QR camera scanner
         run: python3 scripts/patch_qr_gallery_picker.py
 
+      - name: Add automatic QR camera registration
+        run: python3 scripts/patch_qr_auto_add.py
+
       - name: Fix Android 12 splash theme compatibility
         run: python3 scripts/patch_splash_theme_fix.py
 
