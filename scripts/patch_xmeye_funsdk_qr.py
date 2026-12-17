@@ -26,7 +26,7 @@ decoder = r'''package com.bulut.kamera
 import android.util.Log
 import java.net.URLDecoder
 import java.util.Locale
-import java.util.Base64
+import android.util.Base64
 import java.lang.reflect.Modifier
 import org.json.JSONArray
 import org.json.JSONObject
@@ -78,7 +78,7 @@ object XmeyeFunSdkQrDecoder {
                 lastDiagnostic = "$name veri döndürdü ancak cihaz alanları tanınmadı (çıktı biçimi: ${decoded.take(1)})"
                 // Some SDK builds wrap the decoder result in another Base64 layer.
                 val nested = runCatching {
-                    String(Base64.getDecoder().decode(decoded), Charsets.UTF_8).trim()
+                    String(Base64.decode(decoded, Base64.DEFAULT), Charsets.UTF_8).trim()
                 }.getOrNull()
                 if (!nested.isNullOrBlank()) {
                     parsePayload(nested)?.let {
