@@ -272,7 +272,7 @@ if not manifest.exists():
     raise SystemExit("AndroidManifest.xml not found: " + str(manifest))
 xml = manifest.read_text(encoding="utf-8")
 if "XmeyeFunSdkQrProvider" not in xml:
-    app_open = re.search(r"<application\\b[^>]*>", xml)
+    app_open = re.search(r"<application\b[^>]*>", xml)
     if not app_open:
         raise SystemExit("AndroidManifest application tag not found")
     provider_tag = """
