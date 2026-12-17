@@ -35,7 +35,7 @@ if "private fun applyBulutButtonStyle" not in s:
 """
     s = s.replace(anchor, methods + anchor, 1)
 
-if "installBulutButtonStyling()" not in s:
+if "        installBulutButtonStyling()" not in s:
     anchor = "    override fun onCreate(savedInstanceState: Bundle?) {"
     if anchor not in s:
         raise SystemExit("onCreate insertion point missing")
