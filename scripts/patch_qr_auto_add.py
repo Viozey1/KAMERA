@@ -67,7 +67,7 @@ handler = r'''
             is QrCamera.Did -> {
                 android.app.AlertDialog.Builder(this, R.style.BulutDialog)
                     .setTitle("Bu P2P türü desteklenmiyor")
-                    .setMessage("Okunan DID kimliği: \${parsed.did}\\n\\nBu QR, mevcut Dahua/Imou P2P bağlantısından farklı bir platforma ait.")
+                    .setMessage("Okunan DID kimliği: ${parsed.did}\\n\\nBu QR, mevcut Dahua/Imou P2P bağlantısından farklı bir platforma ait.")
                     .setPositiveButton("DID'yi kopyala") { _, _ ->
                         val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                         clipboard.setPrimaryClip(android.content.ClipData.newPlainText("DID", parsed.did))
@@ -97,7 +97,7 @@ handler = r'''
         }
         if (duplicate != null) {
             renderSavedCameras()
-            statusView.text = "\${duplicate.name}: bu kamera zaten kayıtlı."
+            statusView.text = "${duplicate.name}: bu kamera zaten kayıtlı."
             android.widget.Toast.makeText(this, "Bu kamera zaten ekli.", android.widget.Toast.LENGTH_SHORT).show()
             return
         }
@@ -110,17 +110,17 @@ handler = r'''
                     username = user, rtspPath = camera.path, useSubStream = false
                 )
             }.getOrElse {
-                statusView.text = "QR kamera bilgileri geçersiz: \${it.message}"
+                statusView.text = "QR kamera bilgileri geçersiz: ${it.message}"
                 return
             }
             runCatching { cameraRepository.upsert(profile, passwordValue) }
                 .onSuccess {
                     renderSavedCameras()
-                    statusView.text = "\${camera.host}: QR kodundan RTSP kamera eklendi."
+                    statusView.text = "${camera.host}: QR kodundan RTSP kamera eklendi."
                     android.widget.Toast.makeText(this, "Kamera eklendi.", android.widget.Toast.LENGTH_SHORT).show()
                 }
                 .onFailure {
-                    statusView.text = "Kamera kaydedilemedi: \${it.message ?: it.javaClass.simpleName}"
+                    statusView.text = "Kamera kaydedilemedi: ${it.message ?: it.javaClass.simpleName}"
                 }
         }
 
@@ -133,7 +133,7 @@ handler = r'''
             }
             android.app.AlertDialog.Builder(this, R.style.BulutDialog)
                 .setTitle("Kamera şifresi")
-                .setMessage("\${camera.host} adresindeki kamera için şifre gerekli.")
+                .setMessage("${camera.host} adresindeki kamera için şifre gerekli.")
                 .setView(password)
                 .setPositiveButton("Ekle") { _, _ -> save(password.text.toString()) }
                 .setNegativeButton("İptal", null).show()
@@ -176,7 +176,7 @@ layout_new = '''        d.window?.setLayout(resources.displayMetrics.widthPixels
             if (duplicate != null) {
                 d.dismiss()
                 renderSavedCameras()
-                statusView.text = "\${duplicate.name}: bu kamera zaten kayıtlı."
+                statusView.text = "${duplicate.name}: bu kamera zaten kayıtlı."
                 android.widget.Toast.makeText(this, "Bu kamera zaten ekli.", android.widget.Toast.LENGTH_SHORT).show()
                 return
             }
