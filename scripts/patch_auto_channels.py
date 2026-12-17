@@ -416,6 +416,7 @@ grid_method = '''    /** Starts every discovered DVR channel automatically, with
             multiPlayers += tilePlayerView to exo
             tilePlayerView.player = exo
             exo.volume = if (index == 0) 1f else 0f
+            var alternateStreamTried = false
             exo.addListener(object : Player.Listener {
                 override fun onPlaybackStateChanged(state: Int) {
                     when (state) {
@@ -435,10 +436,29 @@ grid_method = '''    /** Starts every discovered DVR channel automatically, with
                     }
                 }
                 override fun onPlayerError(error: PlaybackException) {
-                    loading.visibility = View.GONE
-                    errorOverlay.text = "Bağlantı kurulamadı"
-                    errorOverlay.visibility = View.VISIBLE
-                    statusView.text = "Kanal ${channel.number} bağlantı hatası: ${error.errorCodeName}"
+                    if (p2p && !alternateStreamTried) {
+                        // Dahua recorders often expose H.264 on the substream while
+                        // the main stream may use a codec/profile unsupported by this player.
+                        alternateStreamTried = true
+                        loading.visibility = View.VISIBLE
+                        errorOverlay.visibility = View.GONE
+                        statusView.text = "Kanal ${channel.number}: ilk akış açılamadı; alternatif akış deneniyor..."
+                        val fallbackPort = P2pTunnel.LOCAL_PORT + index
+                        val fallbackUrl = buildRtspUrl(
+                            host, fallbackPort, user, pass, channel.number, !sub, pathOverride,
+                            brandSpinner.selectedItem?.toString() ?: "Dahua / Imou"
+                        )
+                        exo.setMediaSource(
+                            RtspMediaSource.Factory().setForceUseRtpTcp(true)
+                                .createMediaSource(MediaItem.fromUri(fallbackUrl))
+                        )
+                        exo.prepare()
+                    } else {
+                        loading.visibility = View.GONE
+                        errorOverlay.text = "RTSP hata: ${error.errorCodeName}"
+                        errorOverlay.visibility = View.VISIBLE
+                        statusView.text = "Kanal ${channel.number} bağlantı hatası: ${error.errorCodeName}"
+                    }
                 }
             })
 
