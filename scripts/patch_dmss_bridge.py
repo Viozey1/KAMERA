@@ -55,8 +55,8 @@ replacement = r'''object P2pTunnel {
             val command = mutableListOf(
                 binary.absolutePath,
                 "--cloud", "dahua",
-                // Let dh-fwd negotiate SmartPSS vs DMSS. A hard-pinned
-                // profile suppresses the upstream 404 fallback for P2P DVRs.
+                // Match the DMSS profile used by the working version 56.
+                "--app", "dmss",
                 "--type", deviceType.toString(),
                 "--username", username,
                 "--password", password,
