@@ -16,12 +16,12 @@ if MARK not in s:
     private val droppedPorts = java.util.Collections.synchronizedList(mutableListOf<String>())
 
     internal fun parseListeningPorts(line: String): Set<Int> {
-        val match = Regex("""Listening\\s+on\\s+:\\s*([0-9,\\s]+)""", RegexOption.IGNORE_CASE).find(line) ?: return emptySet()
+        val match = Regex("""Listening\s+on\s+:\s*([0-9,\s]+)""", RegexOption.IGNORE_CASE).find(line) ?: return emptySet()
         return match.groupValues[1].split(',').mapNotNull { it.trim().toIntOrNull() }.toSet()
     }
 
     internal fun parseDroppedPort(line: String): String? {
-        val match = Regex("""Dropping\\s+([^\\s:]+):(\\d+)\\s*\\(([^)]*)\\)""", RegexOption.IGNORE_CASE).find(line) ?: return null
+        val match = Regex("""Dropping\s+([^\s:]+):(\d+)\s*\(([^)]*)\)""", RegexOption.IGNORE_CASE).find(line) ?: return null
         return match.groupValues[1] + ":" + match.groupValues[2] + " (" + match.groupValues[3] + ")"
     }
 
