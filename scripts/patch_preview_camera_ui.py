@@ -243,6 +243,9 @@ render = r'''    private fun renderSavedCameras() {
         detailTitle.text=profile.name
         detailSubtitle.text=if(profile.isP2p) "P2P kamera" else "IP kamera"
         detailTypeValue.text=if(profile.isP2p) "P2P" else "IP"
+        playerView.resizeMode = if (profile.isP2p)
+            androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+        else androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
         detailOverlay.visibility=View.VISIBLE
         detailLiveHandler.removeCallbacks(detailLivePoll)
         detailLiveHandler.post(detailLivePoll)
