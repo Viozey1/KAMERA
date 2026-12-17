@@ -21,16 +21,13 @@ build_start = s.index("    private fun buildCameraDetailOverlay(")
 build_end = s.index("    private fun setDetailFullscreen(", build_start)
 build = s[build_start:build_end]
 old_body = "        val body=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(18),dp(12),dp(18),dp(12)) }"
-new_body = "        detailBody=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(18),dp(12),dp(18),dp(12)) }"
+new_body = "        val body=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(18),dp(12),dp(18),dp(12)) }\n        detailBody=body"
 if old_body in build:
     build = build.replace(old_body, new_body, 1)
 elif "detailBody=LinearLayout(this)" not in build:
     raise SystemExit("Camera detail body declaration missing")
 
-build = build.replace("body.addView(", "detailBody.addView(")
-build = build.replace("detailOverlay.addView(body,FrameLayout.LayoutParams(-1,-1))",
-                      "detailOverlay.addView(detailBody,FrameLayout.LayoutParams(-1,-1))")
-if "detailOverlay.addView(detailBody" not in build:
+if "detailOverlay.addView(body,FrameLayout.LayoutParams(-1,-1))" not in build:
     raise SystemExit("Camera detail body attachment missing")
 s = s[:build_start] + build + s[build_end:]
 
