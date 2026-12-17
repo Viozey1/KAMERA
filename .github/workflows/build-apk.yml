@@ -111,6 +111,9 @@ jobs:
       - name: Apply exact approved preview visual parity
         run: python3 scripts/patch_preview_exact_parity.py
 
+      - name: Improve P2P port detection and startup retries
+        run: python3 scripts/patch_p2p_speed.py
+
       - name: Add 500ms blue logo splash screen
         run: python3 scripts/patch_splash_screen.py
 
