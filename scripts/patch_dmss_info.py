@@ -19,3 +19,17 @@ new = """func probeDeviceInfo(u *UDP, serial string) []byte {
 """
 p.write_text(s[:start] + new + s[end:])
 print("Restored DMSS fire-and-forget probe + raw Info response read; no longer waits for a /probe reply.")
+
+# Mobile networks and cellular DNS can exceed dh-fwd's desktop-oriented
+# four-second cloud lookup budget. Keep the same lookup protocol but allow
+# a longer bounded window for the DMSS SN resolution.
+discovery = Path("vendor/dh-fwd/core/discovery.go")
+d = discovery.read_text()
+old_timeout = "const discoveryTimeout = 4 * time.Second"
+new_timeout = "const discoveryTimeout = 12 * time.Second"
+if old_timeout in d:
+    d = d.replace(old_timeout, new_timeout, 1)
+elif new_timeout not in d:
+    raise SystemExit("dh-fwd discovery timeout anchor missing")
+discovery.write_text(d)
+print("Extended the bounded DMSS serial-number lookup window to 12 seconds.")
