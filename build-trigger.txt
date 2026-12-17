@@ -4,3 +4,5 @@ Build request: home patch compatibility retry
 Build request: complete preview UI parity
 
 Build request: Wi-Fi camera discovery in plus menu and clean home screen
+
+Build request: Wi-Fi scan progress dialog
