@@ -63,8 +63,11 @@ object XmeyeFunSdkQrDecoder {
                 ?: throw IllegalStateException("FunSDK sağlayıcısı manifestte bulunamadı: $authority")
             val client = appContext.contentResolver.acquireContentProviderClient(uri)
                 ?: throw IllegalStateException("FunSDK ayrı süreç sağlayıcısına bağlanılamadı: ${providerInfo.processName}")
-            val result = client.use { it.call("decode", qr, null) }
-                ?: throw IllegalStateException("FunSDK sağlayıcısı boş yanıt döndürdü: ${providerInfo.processName}")
+            val result = try {
+                client.call("decode", qr, null)
+            } finally {
+                client.close()
+            } ?: throw IllegalStateException("FunSDK sağlayıcısı boş yanıt döndürdü: ${providerInfo.processName}")
             lastDiagnostic = result.getString("diagnostic") ?: "FunSDK yanıt verdi"
             if (!result.getBoolean("ok")) return null
             Result(
