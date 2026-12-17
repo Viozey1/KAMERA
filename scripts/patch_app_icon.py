@@ -32,11 +32,30 @@ for manifest in manifests:
     tag = xml[start:end + 1]
     for attr in ("icon", "roundIcon"):
         pattern = rf'android:{attr}="[^"]*"'
-        replacement = f'android:{attr}="@drawable/ic_launcher"'
+        replacement = f'android:{attr}="@mipmap/ic_launcher"'
         if re.search(pattern, tag):
             tag = re.sub(pattern, replacement, tag, count=1)
         else:
             tag = tag[:-1] + f' android:{attr}="@drawable/ic_launcher">'
     manifest.write_text(xml[:start] + tag + xml[end + 1:], encoding="utf-8")
 
-print("LOCKED approved Bulut Kamera image installed as the Android launcher icon.")
+# Point legacy and adaptive launcher resources at the approved cloud-camera artwork.
+mipmap = APP / "res/mipmap-anydpi"
+mipmap.mkdir(parents=True, exist_ok=True)
+(mipmap / "ic_launcher.xml").write_text(
+    '<layer-list xmlns:android="http://schemas.android.com/apk/res/android">'
+    '<item android:drawable="@color/launcher_background"/>'
+    '<item android:drawable="@drawable/ic_launcher"/>'
+    '</layer-list>', encoding="utf-8"
+)
+adaptive = APP / "res/mipmap-anydpi-v26"
+adaptive.mkdir(parents=True, exist_ok=True)
+(adaptive / "ic_launcher.xml").write_text(
+    '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">'
+    '<background android:drawable="@color/launcher_background"/>'
+    '<foreground android:drawable="@drawable/ic_launcher"/>'
+    '<monochrome android:drawable="@drawable/ic_launcher"/>'
+    '</adaptive-icon>', encoding="utf-8"
+)
+
+print("LOCKED approved Bulut Kamera image installed as legacy and adaptive Android launcher icon.")
