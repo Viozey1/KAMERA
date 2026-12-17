@@ -3,15 +3,16 @@ from pathlib import Path
 app = Path("source/bulutkamera-work/app/src/main/java/com/bulut/kamera/MainActivity.kt")
 s = app.read_text(encoding="utf-8")
 
-# Use the exact DMSS cloud identity instead of probing SmartPSS as well.
+# Preserve dh-fwd's Dahua cloud-family negotiation (SmartPSS -> DMSS).
+# Do not pin --app dmss: some Dahua serials are registered on the SmartPSS
+# endpoint even when the official DMSS app can view them. The family mode
+# tries both known profiles and is the version-56-compatible behavior.
 p2p = Path("source/bulutkamera-work/app/src/main/java/com/bulut/kamera/P2pTunnel.kt")
 t = p2p.read_text(encoding="utf-8")
-old = '"--cloud", "dahua",'
-new = '"--cloud", "dahua",\n                "--app", "dmss",'
-if old in t:
-    t = t.replace(old, new, 1)
-elif '"--app", "dmss"' not in t:
-    raise SystemExit("DMSS profile argument insertion point missing")
+t = t.replace('                "--app", "dmss",\n', '')
+t = t.replace('                "--app", "dmss",', '')
+if '"--cloud", "dahua",' not in t:
+    raise SystemExit("Dahua cloud-family argument missing")
 p2p.write_text(t, encoding="utf-8")
 
 # Apply the shared rounded translucent style directly to each action button.
