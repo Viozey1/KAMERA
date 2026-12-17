@@ -23,7 +23,7 @@ if "fun diagnostics(): String" not in t:
 ''', 1)
 
 old = "            var alternateStreamTried = false\n            exo.addListener(object : Player.Listener {"
-new = "            var alternateStreamTried = false\n            var firstStreamError = \"\"\n            exo.addListener(object : Player.Listener {"
+new = "            var alternateStreamTried = false\n            var firstStreamError = \"\"\n            var firstFrameRendered = false\n            exo.addListener(object : Player.Listener {"
 if old not in s: raise SystemExit("alternate-stream insertion point not found")
 s = s.replace(old, new, 1)
 
@@ -43,6 +43,13 @@ old = """                override fun onPlayerError(error: PlaybackException) {
                     if (p2p && !alternateStreamTried) {"""
 new = """                override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) {
                     if (p2p) statusView.text = "P2P video bilgisi alındı: kanal ${channel.number}, ${videoSize.width}x${videoSize.height}."
+                }
+                override fun onRenderedFirstFrame() {
+                    if (p2p) {
+                        firstFrameRendered = true
+                        errorOverlay.visibility = View.GONE
+                        loading.visibility = View.GONE
+                    }
                 }
                 override fun onPlayerError(error: PlaybackException) {
                     val detail = (error.message ?: error.cause?.message ?: error.errorCodeName).take(220)
