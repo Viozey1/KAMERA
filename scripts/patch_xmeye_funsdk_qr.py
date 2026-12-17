@@ -243,7 +243,7 @@ object XmeyeFunSdkQrDecoder {
         }
         walk(root)
         val deviceId = id?.takeIf { it.length >= 5 } ?: return null
-        val username = user?.takeIf { it.isNotBlank() } ?: return null
+        val username = user?.takeIf { it.isNotBlank() } ?: "admin"
         return Result(userId.orEmpty(), deviceId, username, pass.orEmpty(), type, time)
     }
 
@@ -256,7 +256,7 @@ object XmeyeFunSdkQrDecoder {
         val id = get(setOf("devid", "deviceid", "devmac", "devsn", "devno", "serial", "serialno", "serialnumber", "sn", "uid", "did", "mac"))
             ?.takeIf { it.length >= 5 } ?: return null
         val user = get(setOf("username", "loginname", "loginuser", "devuser", "user", "account"))
-            ?.takeIf { it.isNotBlank() } ?: return null
+            ?.takeIf { it.isNotBlank() } ?: "admin"
         val pass = get(setOf("password", "loginpwd", "loginpass", "devpwd", "pwd", "passwd", "pass")).orEmpty()
         return Result(userId, id, user, pass, 0, 0)
     }
@@ -362,7 +362,7 @@ p = PARSER.read_text(encoding="utf-8")
 if "data class Xmeye(" not in p:
     p = p.replace(
         "    data class Did(val did: String) : QrCamera()",
-        "    data class Did(val did: String) : QrCamera()\n    data class Xmeye(val deviceId: String, val username: String, val password: String, val deviceType: Int, val infoTime: Int) : QrCamera()",
+        "    data class Did(val did: String) : QrCamera()\n    data class Xmeye(val userId: String, val deviceId: String, val username: String, val password: String, val deviceType: Int, val infoTime: Int) : QrCamera()",
         1
     )
 if "XmeyeFunSdkQrDecoder.decode" not in p:
@@ -372,7 +372,7 @@ if "XmeyeFunSdkQrDecoder.decode" not in p:
     contextual_marker = "    fun parse(rawInput: String, context: android.content.Context): QrCamera {"
     p = p.replace(
         marker,
-        contextual_marker + "\n        XmeyeFunSdkQrDecoder.decode(context, rawInput)?.let { decoded ->\n            return QrCamera.Xmeye(decoded.deviceId, decoded.username, decoded.password, decoded.deviceType, decoded.infoTime)\n        }",
+        contextual_marker + "\n        XmeyeFunSdkQrDecoder.decode(context, rawInput)?.let { decoded ->\n            return QrCamera.Xmeye(decoded.userId, decoded.deviceId, decoded.username, decoded.password, decoded.deviceType, decoded.infoTime)\n        }",
         1
     )
 # Remove the unsafe 20-character substring heuristic. It could mistake random QR
