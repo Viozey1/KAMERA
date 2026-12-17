@@ -151,6 +151,8 @@ jobs:
         run: python3 scripts/patch_camera_viewer_sizing.py
       - name: Add per-channel fullscreen playback (tap tile, Back returns)
         run: python3 scripts/patch_channel_fullscreen.py
+      - name: Recover P2P RTSP sessions on camera re-entry and expose source causes
+        run: python3 scripts/patch_p2p_rtsp_recovery.py
       - name: Fix Android update permission and installer handoff
         run: python3 scripts/patch_ota_permission_flow.py
 
