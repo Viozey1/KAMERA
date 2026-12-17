@@ -16,12 +16,12 @@ sealed class QrCamera {
 }
 
 object QrCameraParser {
-    private val didPattern = Regex("^[A-Z]{3,8}-\\\\d{5,8}-[A-Z]{5,7}$")
+    private val didPattern = Regex("^[A-Z]{3,8}-\\d{5,8}-[A-Z]{5,7}$")
     private val dahuaPattern = Regex("^[0-9A-Z]{15}$")
 
     fun parse(rawInput: String): QrCamera {
         var value = rawInput.trim().replace('：', ':')
-        Regex("^(?:DID|UID|SN|SERIAL)\\\\s*[:=]\\\\s*(.+)$", RegexOption.IGNORE_CASE)
+        Regex("^(?:DID|UID|SN|SERIAL)\\s*[:=]\\s*(.+)$", RegexOption.IGNORE_CASE)
             .find(value)?.let { value = it.groupValues[1].trim() }
 
         if (value.startsWith("rtsp://", ignoreCase = true)) {
