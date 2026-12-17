@@ -211,6 +211,24 @@ render = r'''    private fun renderSavedCameras() {
         })
         meta.addView(actions)
         card.addView(meta)
+
+        // Make every visible part of the card an explicit hit target. Android
+        // does not bubble a child's touch to its clickable parent reliably
+        // when descendants later gain focus/click handling from UI patches.
+        fun bindCardOpenTarget(view: View) {
+            if (view !== card) {
+                view.isClickable = true
+                view.isFocusable = true
+                view.setOnClickListener { openSavedCamera(profile) }
+            }
+            if (view is ViewGroup) {
+                for (index in 0 until view.childCount) {
+                    bindCardOpenTarget(view.getChildAt(index))
+                }
+            }
+        }
+        bindCardOpenTarget(card)
+        card.contentDescription = "${profile.name} kamerasını aç"
         return card
     }
 
