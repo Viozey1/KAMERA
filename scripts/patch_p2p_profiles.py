@@ -19,15 +19,13 @@ old='        setContentView(ScrollView(this).apply { addView(root) })'
 new='''        val screen = FrameLayout(this)
         screen.addView(ScrollView(this).apply { addView(root) }, FrameLayout.LayoutParams(-1,-1))
         val fab = TextView(this).apply {
-            text = "+"; textSize = 34f; gravity = android.view.Gravity.CENTER
+            text = "+"; textSize = 42f; gravity = android.view.Gravity.CENTER
             setTextColor(Color.WHITE)
             background = GradientDrawable().apply { shape=GradientDrawable.OVAL; setColor(Color.rgb(35,112,220)) }
             elevation = 10f * resources.displayMetrics.density
-            setOnClickListener { PopupMenu(this@MainActivity,this).apply {
-                menu.add("Kamera ekle"); setOnMenuItemClickListener { showAddCameraScreen(); true }; show()
-            } }
+            setOnClickListener { showBulutAddMenu(this) }
         }
-        val size=(58*resources.displayMetrics.density).toInt()
+        val size=(72*resources.displayMetrics.density).toInt()
         screen.addView(fab,FrameLayout.LayoutParams(size,size,android.view.Gravity.BOTTOM or android.view.Gravity.END).apply {
             val m=(18*resources.displayMetrics.density).toInt(); setMargins(m,m,m,m)
         })
@@ -66,7 +64,50 @@ new='''                setOnClickListener {
 if old in s: s=s.replace(old,new,1)
 elif 'if(profile.isP2p)' not in s: raise SystemExit("saved profile click anchor missing")
 anchor='    private fun saveCameraProfile() {'
-methods=r'''    private fun showAddCameraScreen() {
+methods=r'''    private fun showBulutAddMenu(anchor: View) {
+        val d = Dialog(this)
+        val pad = (20 * resources.displayMetrics.density).toInt()
+        val panel = LinearLayout(this).apply {
+            orientation = 1
+            setPadding(pad, pad, pad, pad)
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(9,55,126), Color.rgb(22,105,196), Color.rgb(55,151,220))
+            ).apply { cornerRadius = 28f * resources.displayMetrics.density }
+        }
+        panel.addView(TextView(this).apply {
+            text = "Kamera ekle"; textSize = 20f; setTextColor(Color.WHITE)
+            setPadding(4, 0, 4, pad / 2)
+        })
+        fun menuButton(label: String, detail: String, action: () -> Unit) {
+            val item = LinearLayout(this).apply {
+                orientation = 1; setPadding(pad, pad / 2, pad, pad / 2)
+                background = GradientDrawable().apply {
+                    setColor(Color.argb(34,255,255,255)); cornerRadius = 18f * resources.displayMetrics.density
+                    setStroke((resources.displayMetrics.density).toInt(), Color.argb(90,255,255,255))
+                }
+                isClickable = true; isFocusable = true
+                setOnClickListener { d.dismiss(); action() }
+            }
+            item.addView(TextView(this).apply { text=label; textSize=17f; setTextColor(Color.WHITE) })
+            item.addView(TextView(this).apply { text=detail; textSize=12f; setTextColor(Color.rgb(215,237,255)) })
+            val lp=LinearLayout.LayoutParams(-1,-2); lp.bottomMargin=pad/2; panel.addView(item,lp)
+        }
+        menuButton("IP ile ekle", "Yerel ağ veya RTSP bağlantısı") { showAddCameraIpScreen() }
+        menuButton("P2P ile ekle", "Seri numarasıyla uzaktan bağlantı") { showAddCameraP2pScreen() }
+        panel.addView(TextView(this).apply {
+            text="Vazgeç"; textSize=14f; gravity=android.view.Gravity.CENTER
+            setTextColor(Color.WHITE); setPadding(0,pad/3,0,0); setOnClickListener { d.dismiss() }
+        })
+        d.setContentView(panel)
+        d.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        d.show()
+        d.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        d.window?.setLayout((resources.displayMetrics.widthPixels * 0.86f).toInt(), -2)
+        d.window?.setGravity(android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL)
+        d.window?.attributes = d.window?.attributes?.apply { y=(18*resources.displayMetrics.density).toInt() }
+    }
+
+    private fun showAddCameraScreen() {
         android.app.AlertDialog.Builder(this)
             .setTitle("Kamera türünü seç")
             .setItems(arrayOf("IP ile ekle", "P2P ile ekle")) { _, which ->
@@ -217,5 +258,17 @@ new='''        if (isP2p()) {
         }'''
 if old in s: s=s.replace(old,new,1)
 elif 'P2P kaydı için SN' not in s: raise SystemExit("P2P save stub missing")
+# Apply the same blue gradient and rounded bubble treatment to add forms.
+s=s.replace('setBackgroundColor(Color.WHITE)', '''background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+            intArrayOf(Color.rgb(9,55,126), Color.rgb(22,105,196), Color.rgb(55,151,220))
+        ).apply { cornerRadius = 26f * resources.displayMetrics.density }''')
+s=s.replace('text="IP kamera ekle"; textSize=24f; setTextColor(Color.BLACK)',
+            'text="IP kamera ekle"; textSize=24f; setTextColor(Color.WHITE)')
+s=s.replace('text="Yeni kamera ekle"; textSize=24f; setTextColor(Color.BLACK)',
+            'text="Yeni kamera ekle"; textSize=24f; setTextColor(Color.WHITE)')
+s=s.replace('d.setContentView(ScrollView(this).apply { addView(box) }); d.show(); d.window?.setLayout(-1,-1)',
+            'd.setContentView(ScrollView(this).apply { addView(box) }); d.window?.setBackgroundDrawableResource(android.R.color.transparent); d.show(); d.window?.setBackgroundDrawableResource(android.R.color.transparent); d.window?.setLayout(-1,-1)')
+s=s.replace('d.setContentView(ScrollView(this).apply { addView(box) }); d.show()',
+            'd.setContentView(ScrollView(this).apply { addView(box) }); d.window?.setBackgroundDrawableResource(android.R.color.transparent); d.show(); d.window?.setBackgroundDrawableResource(android.R.color.transparent)')
 p.write_text(s)
 print("P2P camera profiles and quick-add UI patched.")
