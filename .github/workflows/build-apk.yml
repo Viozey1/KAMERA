@@ -149,6 +149,7 @@ jobs:
 
       - name: Add XMEye QR decoding through the official FunSDK
         run: python3 scripts/patch_xmeye_funsdk_qr.py
+        # Uses settings.gradle repositories; no app-level repository declaration.
 
       - name: Add isolated V380 TCP/H.264 transport engine (verified Kotlin types)
         run: python3 scripts/patch_v380_engine.py
