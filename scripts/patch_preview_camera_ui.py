@@ -285,9 +285,12 @@ render = r'''    private fun renderSavedCameras() {
             background=GradientDrawable().apply { setColor(Color.argb(35,255,255,255)); cornerRadius=14f*density; setStroke(dp(1),Color.argb(90,255,255,255)) }
         }
         detailHeader.addView(detailLiveIndicator,LinearLayout.LayoutParams(-2,dp(38)).apply { rightMargin=dp(7) })
-        val deleteCameraButton=TextView(this).apply {
-            text="🗑"; textSize=20f; gravity=android.view.Gravity.CENTER; setTextColor(Color.WHITE)
-            background=GradientDrawable().apply { setColor(Color.argb(55,220,55,65)); cornerRadius=14f*density; setStroke(dp(1),Color.argb(145,255,170,170)) }
+        val deleteCameraButton=ImageView(this).apply {
+            setImageResource(R.drawable.ic_bulut_trash)
+            imageTintList=android.content.res.ColorStateList.valueOf(Color.WHITE)
+            scaleType=ImageView.ScaleType.CENTER
+            contentDescription="Kamerayı sil"
+            background=GradientDrawable().apply { setColor(Color.argb(48,220,55,65)); cornerRadius=14f*density; setStroke(dp(1),Color.argb(115,255,170,170)) }
             setOnClickListener {
                 android.app.AlertDialog.Builder(this@MainActivity)
                     .setTitle("Kamerayı sil")
@@ -514,6 +517,14 @@ if old_overlay in s:
 elif "multiViewBtn, multiCameraGrid, dvripTestBtn).forEach { view ->" not in s:
     raise SystemExit("Home legacy controls cleanup anchor missing")
 
+
+(p.parents[2] / "res/drawable").mkdir(parents=True, exist_ok=True)
+(p.parents[2] / "res/drawable/ic_bulut_trash.xml").write_text("""<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M7,21Q6.18,21 5.59,20.41Q5,19.82 5,19V6H4V4H9V3H15V4H20V6H19V19Q19,19.82 18.41,20.41Q17.82,21 17,21H7ZM7,19H17V6H7V19ZM9,17H11V8H9V17ZM13,17H15V8H13V17Z"/>
+</vector>
+""", encoding="utf-8")
 
 p.write_text(s, encoding="utf-8")
 print("Applied preview-matched camera cards, fixed header/scroll thumb, and camera detail/full-screen viewer.")
