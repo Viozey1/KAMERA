@@ -12,7 +12,6 @@ import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.widget.Toast
-import androidx.activity.result.contract.ActivityResultContracts
 import com.google.zxing.BinaryBitmap
 import com.google.zxing.MultiFormatReader
 import com.google.zxing.RGBLuminanceSource
@@ -25,18 +24,7 @@ s = s.replace(anchor, anchor + imports, 1)
 
 anchor = """        val density = resources.displayMetrics.density
 """
-insert = """        val galleryPicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
-            if (uri != null) {
-                val decoded = decodeQrFromImage(uri)
-                if (decoded != null) {
-                    setResult(Activity.RESULT_OK, Intent().putExtra(com.google.zxing.client.android.Intents.Scan.RESULT, decoded))
-                    finish()
-                } else {
-                    Toast.makeText(this, "Seçilen görselde geçerli bir QR kod bulunamadı.", Toast.LENGTH_LONG).show()
-                }
-            }
-        }
-        val density = resources.displayMetrics.density
+insert = """        val density = resources.displayMetrics.density
 """
 if anchor not in s:
     raise SystemExit("QR activity layout anchor missing")
@@ -45,7 +33,10 @@ s = s.replace(anchor, insert, 1)
 anchor = """        var torchOn = false
 """
 insert = """        val gallery = control("▧  Galeriden Seç").apply {
-            setOnClickListener { galleryPicker.launch("image/*") }
+            setOnClickListener {
+                val pick = Intent(Intent.ACTION_GET_CONTENT).apply { type = "image/*" }
+                startActivityForResult(Intent.createChooser(pick, "QR kodunu galeriden seç"), REQUEST_GALLERY_QR)
+            }
         }
         overlay.addView(gallery, FrameLayout.LayoutParams(-2, dp(50), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
             bottomMargin = dp(28)
@@ -61,6 +52,23 @@ anchor = """    }
 }
 """
 method = """    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQUEST_GALLERY_QR || resultCode != Activity.RESULT_OK) return
+        val uri = data?.data ?: return
+        val decoded = decodeQrFromImage(uri)
+        if (decoded != null) {
+            setResult(Activity.RESULT_OK, Intent().putExtra(com.google.zxing.client.android.Intents.Scan.RESULT, decoded))
+            finish()
+        } else {
+            Toast.makeText(this, "Seçilen görselde geçerli bir QR kod bulunamadı.", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    companion object {
+        private const val REQUEST_GALLERY_QR = 7312
+    }
 
     private fun decodeQrFromImage(uri: Uri): String? {
         return try {
