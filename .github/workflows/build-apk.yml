@@ -126,6 +126,9 @@ jobs:
       - name: Apply complete requested UI polish and visibility fixes
         run: python3 scripts/patch_ui_polish.py
 
+      - name: Pin Dahua P2P to DMSS and theme camera form actions
+        run: python3 scripts/patch_dmss_profile_and_form_buttons.py
+
       - name: Inspect Dahua P2P implementation
         working-directory: source/bulutkamera-work
         run: |
