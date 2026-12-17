@@ -48,6 +48,7 @@ object XmeyeFunSdkQrDecoder {
     private const val TAG = "XmeyeQrDecoder"
     @Volatile var lastDiagnostic: String = "Henüz denenmedi"
         private set
+    @Volatile private var sdkInitialized: Boolean = false
 
     fun decode(qr: String): Result? {
         if (qr.isBlank()) {
@@ -96,6 +97,25 @@ object XmeyeFunSdkQrDecoder {
                 lastDiagnostic = "FunSDK sınıfı yüklenemedi: ${e.javaClass.simpleName}"
                 Log.w(TAG, lastDiagnostic)
                 return null
+            }
+
+            // The FunSDK decoder JNI requires its network SDK core to be initialized first.
+            // Keep initialization inside the isolated provider process, never the camera UI process.
+            if (!sdkInitialized) {
+                synchronized(this) {
+                    if (!sdkInitialized) {
+                        try {
+                            val init = sdk.getMethod("MyInitNetSDK")
+                            init.invoke(null)
+                            sdkInitialized = true
+                            lastDiagnostic = "FunSDK çekirdeği başlatıldı"
+                        } catch (e: Throwable) {
+                            lastDiagnostic = "FunSDK başlatılamadı: ${e.cause?.javaClass?.simpleName ?: e.javaClass.simpleName}"
+                            Log.w(TAG, lastDiagnostic, e)
+                            return null
+                        }
+                    }
+                }
             }
 
             var foundMethod = false
