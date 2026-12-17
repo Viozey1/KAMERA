@@ -529,20 +529,14 @@ if "Ayrı XMEye FunSDK P2P bağlantı motoru henüz bağlanmadı" not in m:
 
 
 
-# Add the official FunSDK video widget used by XMEye's MediaRealPlay implementation.
-gradle_text = gradle.read_text(encoding="utf-8")
-ui_dependency = 'implementation("io.github.xmcamera:uilibrary:2.1")' if is_kts else "implementation 'io.github.xmcamera:uilibrary:2.1'"
-if "io.github.xmcamera:uilibrary" not in gradle_text:
-    gradle_text = gradle_text.replace("dependencies {", "dependencies {\n    " + ui_dependency, 1)
-    gradle.write_text(gradle_text, encoding="utf-8")
-
-# XMEye uses FunSDK's local-login mode. This class owns its own login handle and
-# video widget; it never calls the Dahua P2P tunnel or ExoPlayer RTSP path.
+# FunVideoView is sample-app source, not part of the published SDK AAR.
+# Use the documented FunSDK.MediaRealPlay API directly with an Android SurfaceView.
 connection = r'''package com.bulut.kamera
 
 import android.content.Context
 import android.graphics.Color
 import android.os.Message
+import android.view.SurfaceView
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.TextView
@@ -552,7 +546,6 @@ import com.lib.EUIMSG
 import com.lib.FunSDK
 import com.lib.IFunSDKResult
 import com.lib.MsgContent
-import com.lib.funsdk.support.widget.FunVideoView
 import com.lib.sdk.struct.SInitParam
 import java.io.File
 
@@ -569,10 +562,11 @@ class XmeyeFunSdkConnection(
     private val appContext = context.applicationContext
     private val requestSeq = (System.nanoTime().toInt() and 0x7fffffff).coerceAtLeast(1)
     private var userHandle = -1
+    private var playerHandle = 0
     private var loginRequested = false
     private var loginComplete = false
     private var stopped = false
-    private lateinit var videoView: FunVideoView
+    private lateinit var videoSurface: SurfaceView
     private val background = TextView(context).apply {
         text = "XMEye FunSDK hazırlanıyor…"
         setTextColor(Color.WHITE)
@@ -591,19 +585,10 @@ class XmeyeFunSdkConnection(
         loginRequested = true
         try {
             ensureLocalSdk()
-            videoView = FunVideoView(context)
-            videoView.setOnPreparedListener {
-                if (!stopped) {
-                    onStatus("XMEye canlı yayın")
-                    onReady()
-                }
-            }
-            videoView.setOnErrorListener { _, _, extra ->
-                if (!stopped) onStatus("XMEye yayın hatası: $extra")
-                true
-            }
+            videoSurface = SurfaceView(context)
+            videoSurface.setBackgroundColor(Color.BLACK)
             removeView(background)
-            addView(videoView, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            addView(videoSurface, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
             userHandle = FunSDK.RegUser(this)
             if (userHandle < 0) throw IllegalStateException("FunSDK kullanıcı oturumu açılamadı: $userHandle")
@@ -619,22 +604,51 @@ class XmeyeFunSdkConnection(
     }
 
     override fun OnFunSDKResult(msg: Message, msgContent: MsgContent?): Int {
-        if (stopped || msg.what != EUIMSG.DEV_LOGIN || msgContent?.seq != requestSeq) return 0
-        if (msg.arg1 == 0) {
-            loginComplete = true
-            post {
-                if (stopped) return@post
-                onStatus("XMEye girişi başarılı; canlı yayın açılıyor…")
-                try {
-                    // FunSDK channel indexes are zero-based. The saved app profile is one-based.
-                    videoView.setRealDevice(deviceId, channelIndex.coerceAtLeast(0))
-                } catch (error: Throwable) {
-                    onStatus("XMEye yayın başlatılamadı: \${error.message ?: error.javaClass.simpleName}")
+        if (stopped) return 0
+        when (msg.what) {
+            EUIMSG.DEV_LOGIN -> {
+                if (msgContent?.seq != requestSeq) return 0
+                if (msg.arg1 >= 0) {
+                    loginComplete = true
+                    post {
+                        if (stopped) return@post
+                        onStatus("XMEye girişi başarılı; canlı yayın açılıyor…")
+                        try {
+                            // Official FunSDK API: MediaRealPlay(hUser, devId, channel, stream, hWnd, seq).
+                            playerHandle = FunSDK.MediaRealPlay(
+                                userHandle,
+                                deviceId,
+                                channelIndex.coerceAtLeast(0),
+                                0,
+                                videoSurface,
+                                requestSeq
+                            )
+                            if (playerHandle < 0) {
+                                onStatus("XMEye canlı yayın isteği başarısız: $playerHandle")
+                            }
+                        } catch (error: Throwable) {
+                            onStatus("XMEye yayın başlatılamadı: \${error.message ?: error.javaClass.simpleName}")
+                        }
+                    }
+                } else {
+                    post {
+                        if (!stopped) onStatus("XMEye cihaz girişi başarısız (kod \${msg.arg1}). UID, kullanıcı adı ve şifreyi kontrol edin.")
+                    }
                 }
             }
-        } else {
-            post {
-                if (!stopped) onStatus("XMEye cihaz girişi başarısız (kod \${msg.arg1}). UID, kullanıcı adı ve şifreyi kontrol edin.")
+            EUIMSG.START_PLAY -> {
+                if (msg.arg1 >= 0) {
+                    post {
+                        if (!stopped) {
+                            onStatus("XMEye canlı yayın")
+                            onReady()
+                        }
+                    }
+                } else {
+                    post {
+                        if (!stopped) onStatus("XMEye canlı yayın başlatılamadı (kod \${msg.arg1}).")
+                    }
+                }
             }
         }
         return 0
@@ -643,14 +657,15 @@ class XmeyeFunSdkConnection(
     fun stop() {
         if (stopped) return
         stopped = true
-        if (::videoView.isInitialized) {
-            runCatching { videoView.stopPlayback() }
-            runCatching { removeView(videoView) } // FunVideoView releases its decoder and callback on detach.
+        if (playerHandle > 0) {
+            runCatching { FunSDK.MediaStop(playerHandle) }
+            playerHandle = 0
         }
         if (loginComplete && userHandle >= 0) {
             runCatching { FunSDK.DevLogout(userHandle, deviceId, requestSeq) }
         }
         releaseSdkUser()
+        if (::videoSurface.isInitialized) runCatching { removeView(videoSurface) }
     }
 
     private fun releaseSdkUser() {
