@@ -394,8 +394,21 @@ grid_method = '''    /** Starts every discovered DVR channel automatically, with
             .take(MAX_SIMULTANEOUS_CAMERAS)
         releaseMultiPlayers()
         multiCameraGrid.removeAllViews()
-        val columns = kotlin.math.ceil(kotlin.math.sqrt(streams.size.toDouble())).toInt().coerceAtLeast(1)
-        val rows = (streams.size + columns - 1) / columns
+        // Fixed DVR layouts: 2x2, 4x2, 4x4 and 8x4.
+        val capacity = when {
+            streams.size <= 4 -> 4
+            streams.size <= 8 -> 8
+            streams.size <= 16 -> 16
+            else -> 32
+        }
+        val columns = when (capacity) {
+            4 -> 2
+            8 -> 4
+            16 -> 4
+            else -> 8
+        }
+        val rows = capacity / columns
+        multiCameraGrid.setBackgroundColor(android.graphics.Color.BLACK)
         multiCameraGrid.columnCount = columns
         multiCameraGrid.rowCount = rows
         multiCameraGrid.visibility = View.VISIBLE
@@ -404,14 +417,13 @@ grid_method = '''    /** Starts every discovered DVR channel automatically, with
         connectBtn.text = "Durdur"
 
         streams.forEachIndexed { index, channel ->
-            val tileHeight = ((if (streams.size == 1) 240 else 165) * resources.displayMetrics.density).toInt()
             val tile = android.widget.FrameLayout(this).apply {
                 setBackgroundColor(android.graphics.Color.BLACK)
             }
             val tilePlayerView = PlayerView(this).apply {
                 useController = false
                 layoutParams = android.widget.FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, tileHeight
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
                 )
             }
             val loading = android.widget.ProgressBar(this).apply {
@@ -439,8 +451,8 @@ grid_method = '''    /** Starts every discovered DVR channel automatically, with
                 GridLayout.spec(index % columns, 1f)
             ).apply {
                 width = 0
-                height = tileHeight
-                setMargins(2, 2, 2, 2)
+                height = 0
+                setMargins(1, 1, 1, 1)
             }
             multiCameraGrid.addView(tile, params)
 
@@ -510,7 +522,22 @@ grid_method = '''    /** Starts every discovered DVR channel automatically, with
                 if (multiPlayers.any { it.second === exo }) exo.prepare()
             }, index * 650L)
         }
-        statusView.text = "${streams.size} kanal bulundu. Görüntüler otomatik bağlanıyor."
+        // Add black placeholders so every view always has the full recorder layout.
+        for (index in streams.size until capacity) {
+            val emptyCell = android.view.View(this).apply {
+                setBackgroundColor(android.graphics.Color.BLACK)
+            }
+            val params = GridLayout.LayoutParams(
+                GridLayout.spec(index / columns, 1f),
+                GridLayout.spec(index % columns, 1f)
+            ).apply {
+                width = 0
+                height = 0
+                setMargins(1, 1, 1, 1)
+            }
+            multiCameraGrid.addView(emptyCell, params)
+        }
+        statusView.text = "${streams.size} kanal bulundu. ${capacity} bölmeli görünüm hazır."
     }
 
 '''
