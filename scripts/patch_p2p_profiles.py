@@ -31,6 +31,10 @@ new='''        val screen = FrameLayout(this)
         screen.addView(fab,FrameLayout.LayoutParams(size,size,android.view.Gravity.BOTTOM or android.view.Gravity.END).apply {
             val m=(18*resources.displayMetrics.density).toInt(); setMargins(m,m,m,m)
         })
+        // Manual add fields are now available only from the floating + menu.
+        listOf<View>(modeGroup, serialInput, relayCheck, cameraNameInput, brandSpinner,
+            hostInput, portInput, rtspPathInput, channelSpinner, channelInput,
+            userInput, passInput, subCheck).forEach { it.visibility = View.GONE }
         setContentView(screen)'''
 if old in s: s=s.replace(old,new,1)
 elif 'showAddCameraScreen()' not in s: raise SystemExit("setContentView anchor missing")
@@ -130,7 +134,7 @@ methods=r'''    private fun showAddCameraScreen() {
         val d=Dialog(this); val pad=(22*resources.displayMetrics.density).toInt()
         val box=LinearLayout(this).apply { orientation=1; setPadding(pad,pad,pad,pad); setBackgroundColor(Color.WHITE) }
         box.addView(TextView(this).apply { text="Yeni kamera ekle"; textSize=24f; setTextColor(Color.BLACK) })
-        val name=EditText(this).apply { hint="Cihaz adı (isteğe bağlı)" }
+        val name=EditText(this).apply { hint="Cihaz adı" }
         val sn=EditText(this).apply { hint="Seri numarası (SN)"; inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS }
         val user=EditText(this).apply { hint="Kullanıcı adı"; setText("admin") }
         val pass=EditText(this).apply { hint="Şifre"; inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD }
