@@ -63,7 +63,22 @@ new_method = '''    private fun setDetailFullscreen(enabled:Boolean, showControl
 
         val density = resources.displayMetrics.density
         fun dp(value:Int) = (value * density).toInt()
-        val viewerParams = detailViewer.layoutParams as? LinearLayout.LayoutParams
+
+        // In fullscreen, detach the viewer from the weighted details column and
+        // attach it directly to the screen-sized overlay. This guarantees that
+        // the video surface is measured against the full landscape display.
+        if (enabled && detailViewer.parent === detailBody) {
+            detailBody.removeView(detailViewer)
+            detailOverlay.addView(detailViewer, FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            ))
+        } else if (!enabled && detailViewer.parent === detailOverlay) {
+            detailOverlay.removeView(detailViewer)
+            detailBody.addView(detailViewer, 1, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
+            ).apply { bottomMargin = dp(10) })
+        }
 
         if(!enabled) {
             detailHeader.visibility=View.VISIBLE
@@ -72,7 +87,6 @@ new_method = '''    private fun setDetailFullscreen(enabled:Boolean, showControl
             statusView.visibility=View.VISIBLE
             connectBtn.visibility=View.VISIBLE
             detailBody.setPadding(dp(18),dp(12),dp(18),dp(12))
-            viewerParams?.let { it.bottomMargin=dp(10); detailViewer.layoutParams=it }
             detailOverlay.setBackground(GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(Color.rgb(11,62,145),Color.rgb(18,101,197),Color.rgb(67,165,238))))
             detailExpandButton.text="⛶"
         } else {
@@ -83,11 +97,13 @@ new_method = '''    private fun setDetailFullscreen(enabled:Boolean, showControl
             statusView.visibility=visible
             connectBtn.visibility=View.GONE
             detailBody.setPadding(0,0,0,0)
-            viewerParams?.let { it.bottomMargin=0; detailViewer.layoutParams=it }
             // Keep the recorder's existing rowCount/columnCount: four feeds remain four equal cells.
             detailOverlay.setBackgroundColor(Color.BLACK)
             detailExpandButton.text="×"
         }
+        detailViewer.requestLayout()
+        playerView.requestLayout()
+        multiCameraGrid.requestLayout()
     }
 
 '''
