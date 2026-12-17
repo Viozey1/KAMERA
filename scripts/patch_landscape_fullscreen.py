@@ -24,7 +24,7 @@ old_body = "        val body=LinearLayout(this).apply { orientation=LinearLayout
 new_body = "        val body=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(18),dp(12),dp(18),dp(12)) }\n        detailBody=body"
 if old_body in build:
     build = build.replace(old_body, new_body, 1)
-elif "detailBody=LinearLayout(this)" not in build:
+elif "detailBody=body" not in build:
     raise SystemExit("Camera detail body declaration missing")
 
 if "detailOverlay.addView(body,FrameLayout.LayoutParams(-1,-1))" not in build:
