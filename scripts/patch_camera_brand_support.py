@@ -33,7 +33,9 @@ new = '''            "Dahua / Imou" -> "/cam/realmonitor?channel=$channel&subtyp
             "Axis" -> "/axis-media/media.amp?camera=$channel"
             "TP-Link Tapo" -> if (sub) "/stream2" else "/stream1"
             "Foscam" -> if (sub) "/videoSub" else "/videoMain"
-            "Vivotek" -> "/live.sdp"'''
+            "Vivotek" -> "/live.sdp"
+            "Hanwha / Wisenet", "Bosch", "Panasonic", "Milesight", "Tiandy", "TVT" -> "/"
+            "Genel RTSP" -> "/cam/realmonitor?channel=$channel&subtype=${if (sub) 1 else 0}"'''
 if old not in s:
     raise SystemExit("RTSP vendor mapping anchor missing; no changes written")
 s = s.replace(old, new, 1)
