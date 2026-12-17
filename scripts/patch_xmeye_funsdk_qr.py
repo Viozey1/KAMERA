@@ -527,4 +527,257 @@ if "Ayrı XMEye FunSDK P2P bağlantı motoru henüz bağlanmadı" not in m:
     m = m.replace(playback_marker, playback_guard + playback_marker, 1)
     MAIN.write_text(m, encoding="utf-8")
 
+
+
+# Add the official FunSDK video widget used by XMEye's MediaRealPlay implementation.
+gradle_text = gradle.read_text(encoding="utf-8")
+ui_dependency = 'implementation("io.github.xmcamera:uilibrary:2.1")' if is_kts else "implementation 'io.github.xmcamera:uilibrary:2.1'"
+if "io.github.xmcamera:uilibrary" not in gradle_text:
+    gradle_text = gradle_text.replace("dependencies {", "dependencies {\n    " + ui_dependency, 1)
+    gradle.write_text(gradle_text, encoding="utf-8")
+
+# XMEye uses FunSDK's local-login mode. This class owns its own login handle and
+# video widget; it never calls the Dahua P2P tunnel or ExoPlayer RTSP path.
+connection = r'''package com.bulut.kamera
+
+import android.content.Context
+import android.graphics.Color
+import android.os.Message
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.TextView
+import com.basic.G
+import com.lib.EFUN_ATTR
+import com.lib.EUIMSG
+import com.lib.FunSDK
+import com.lib.IFunSDKResult
+import com.lib.MsgContent
+import com.lib.funsdk.support.widget.FunVideoView
+import com.lib.sdk.struct.SInitParam
+import java.io.File
+
+class XmeyeFunSdkConnection(
+    context: Context,
+    private val deviceId: String,
+    private val username: String,
+    private val password: String,
+    private val channelIndex: Int,
+    private val onStatus: (String) -> Unit,
+    private val onReady: () -> Unit
+) : FrameLayout(context), IFunSDKResult {
+
+    private val appContext = context.applicationContext
+    private val requestSeq = (System.nanoTime().toInt() and 0x7fffffff).coerceAtLeast(1)
+    private var userHandle = -1
+    private var loginRequested = false
+    private var loginComplete = false
+    private var stopped = false
+    private lateinit var videoView: FunVideoView
+    private val background = TextView(context).apply {
+        text = "XMEye FunSDK hazırlanıyor…"
+        setTextColor(Color.WHITE)
+        textSize = 13f
+        gravity = android.view.Gravity.CENTER
+        setBackgroundColor(Color.BLACK)
+    }
+
+    init {
+        setBackgroundColor(Color.BLACK)
+        addView(background, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+    }
+
+    fun start() {
+        if (loginRequested || stopped) return
+        loginRequested = true
+        try {
+            ensureLocalSdk()
+            videoView = FunVideoView(context)
+            videoView.setOnPreparedListener {
+                if (!stopped) {
+                    onStatus("XMEye canlı yayın")
+                    onReady()
+                }
+            }
+            videoView.setOnErrorListener { _, _, extra ->
+                if (!stopped) onStatus("XMEye yayın hatası: $extra")
+                true
+            }
+            removeView(background)
+            addView(videoView, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+
+            userHandle = FunSDK.RegUser(this)
+            if (userHandle < 0) throw IllegalStateException("FunSDK kullanıcı oturumu açılamadı: $userHandle")
+            FunSDK.SetFunIntAttr(EFUN_ATTR.FUN_MSG_HANDLE, userHandle)
+
+            onStatus("XMEye cihazına giriş yapılıyor…")
+            val result = FunSDK.DevLogin(userHandle, deviceId, username, password, requestSeq)
+            if (result != 0) throw IllegalStateException("DevLogin isteği reddedildi: $result")
+        } catch (error: Throwable) {
+            onStatus("XMEye başlatılamadı: \${error.cause?.message ?: error.message ?: error.javaClass.simpleName}")
+            releaseSdkUser()
+        }
+    }
+
+    override fun OnFunSDKResult(msg: Message, msgContent: MsgContent?): Int {
+        if (stopped || msg.what != EUIMSG.DEV_LOGIN || msgContent?.seq != requestSeq) return 0
+        if (msg.arg1 == 0) {
+            loginComplete = true
+            post {
+                if (stopped) return@post
+                onStatus("XMEye girişi başarılı; canlı yayın açılıyor…")
+                try {
+                    // FunSDK channel indexes are zero-based. The saved app profile is one-based.
+                    videoView.setRealDevice(deviceId, channelIndex.coerceAtLeast(0))
+                } catch (error: Throwable) {
+                    onStatus("XMEye yayın başlatılamadı: \${error.message ?: error.javaClass.simpleName}")
+                }
+            }
+        } else {
+            post {
+                if (!stopped) onStatus("XMEye cihaz girişi başarısız (kod \${msg.arg1}). UID, kullanıcı adı ve şifreyi kontrol edin.")
+            }
+        }
+        return 0
+    }
+
+    fun stop() {
+        if (stopped) return
+        stopped = true
+        if (::videoView.isInitialized) {
+            runCatching { videoView.stopPlayback() }
+            runCatching { removeView(videoView) } // FunVideoView releases its decoder and callback on detach.
+        }
+        if (loginComplete && userHandle >= 0) {
+            runCatching { FunSDK.DevLogout(userHandle, deviceId, requestSeq) }
+        }
+        releaseSdkUser()
+    }
+
+    private fun releaseSdkUser() {
+        if (userHandle >= 0) {
+            runCatching { FunSDK.UnRegUser(userHandle) }
+            userHandle = -1
+        }
+    }
+
+    private fun ensureLocalSdk() {
+        synchronized(SDK_LOCK) {
+            if (sdkInitialized) return
+            val initParam = SInitParam().apply {
+                st_0_nAppType = SInitParam.LOGIN_TYPE_MOBILE
+            }
+            val initResult = FunSDK.Init(0, G.ObjToBytes(initParam))
+            if (initResult != 0) throw IllegalStateException("FunSDK.Init başarısız: $initResult")
+            FunSDK.MyInitNetSDK()
+
+            val appPath = File(appContext.filesDir, "funsdk").apply { mkdirs() }
+            val configPath = File(appPath, "local").apply { mkdirs() }
+            FunSDK.SetFunStrAttr(EFUN_ATTR.APP_PATH, appPath.absolutePath)
+            FunSDK.SetFunStrAttr(EFUN_ATTR.CONFIG_PATH, configPath.absolutePath)
+            val localResult = FunSDK.SysInitLocal(configPath.absolutePath)
+            if (localResult != 0) throw IllegalStateException("SysInitLocal başarısız: $localResult")
+            sdkInitialized = true
+        }
+    }
+
+    companion object {
+        private val SDK_LOCK = Any()
+        @Volatile private var sdkInitialized = false
+    }
+}
+'''
+(JAVA / "XmeyeFunSdkConnection.kt").write_text(connection, encoding="utf-8")
+
+# Wire only saved XMEye profiles to the independent FunSDK session.
+main = MAIN.read_text(encoding="utf-8")
+if "private var xmeyeConnection:" not in main:
+    anchor = "    private var p2pActive = false"
+    if anchor not in main:
+        raise SystemExit("XMEye connection state anchor not found")
+    main = main.replace(anchor, anchor + "\n    private var xmeyeConnection: XmeyeFunSdkConnection? = null", 1)
+
+old_guard = '''        if (!P2pTunnel.available(this)) {
+            statusView.text = "Hata: P2P kutuphanesi (libdhp2p.so) APK icinde yok. README'ye bakin."
+            connectBtn.text = "Baglan"
+            return
+        }
+
+        p2pRelayRetried = relay
+        p2pTcpRelayRetried = false
+        p2pLegacyTypeRetried = false
+        if (savedProfile?.brand.equals("XMEye", true)) {
+            statusView.text = "XMEye cihazı kayıtlı. Ayrı XMEye FunSDK P2P bağlantı motoru henüz bağlanmadı; Dahua P2P motoru kullanılmadı."
+            connectBtn.text = "Bağlan"
+            return
+        }
+'''
+new_guard = '''        if (savedProfile?.brand.equals("XMEye", true)) {
+            val xmeyeProfile = savedProfile ?: run {
+                statusView.text = "XMEye cihaz profili bulunamadı."
+                connectBtn.text = "Bağlan"
+                return
+            }
+            xmeyeConnection?.let { old ->
+                old.stop()
+                (old.parent as? ViewGroup)?.removeView(old)
+            }
+            playerView.player = null
+            playerView.visibility = View.GONE
+            multiCameraGrid.visibility = View.GONE
+            val session = XmeyeFunSdkConnection(
+                this,
+                xmeyeProfile.serialNumber,
+                xmeyeProfile.username,
+                pass,
+                (channel - 1).coerceAtLeast(0),
+                onStatus = { message ->
+                    statusView.text = message
+                    if (::detailStateValue.isInitialized) detailStateValue.text = message
+                },
+                onReady = { markLive() }
+            )
+            xmeyeConnection = session
+            detailViewer.addView(session, FrameLayout.LayoutParams(-1, -1))
+            connectBtn.text = "Durdur"
+            session.start()
+            return
+        }
+
+        if (!P2pTunnel.available(this)) {
+            statusView.text = "Hata: P2P kutuphanesi (libdhp2p.so) APK icinde yok. README'ye bakin."
+            connectBtn.text = "Baglan"
+            return
+        }
+
+        p2pRelayRetried = relay
+        p2pTcpRelayRetried = false
+        p2pLegacyTypeRetried = false
+'''
+if old_guard not in main:
+    raise SystemExit("Existing XMEye/Dahua routing anchor not found")
+main = main.replace(old_guard, new_guard, 1)
+
+if "xmeyeConnection != null" not in main:
+    main = main.replace(
+        "if (multiPlayers.isNotEmpty() || player != null || p2pActive) stopPlayback()",
+        "if (multiPlayers.isNotEmpty() || player != null || p2pActive || xmeyeConnection != null) stopPlayback()",
+        1
+    )
+
+if "val activeXmeye = xmeyeConnection" not in main:
+    stop_anchor = "    private fun stopPlayback(keepStatus: Boolean = false) {\n"
+    if stop_anchor not in main:
+        raise SystemExit("stopPlayback anchor not found")
+    main = main.replace(stop_anchor, stop_anchor + '''        val activeXmeye = xmeyeConnection
+        if (activeXmeye != null) {
+            activeXmeye.stop()
+            (activeXmeye.parent as? ViewGroup)?.removeView(activeXmeye)
+            xmeyeConnection = null
+            playerView.visibility = View.VISIBLE
+        }
+''', 1)
+MAIN.write_text(main, encoding="utf-8")
+
+print("Installed isolated XMEye FunSDK local-login and live-view connection flow.")
+
 print("Installed official FunSDK QR decoder adapter and XMEye credential result UI.")
