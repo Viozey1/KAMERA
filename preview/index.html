@@ -46,6 +46,13 @@ h1{font-size:22px;margin:0;font-weight:700;letter-spacing:.2px}
 html,body{height:100%;overflow:hidden}
 .phone{height:100dvh;min-height:100dvh;overflow:hidden}
 .content.has-cameras{display:block;flex:1 1 0;min-height:0;height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;align-self:stretch;padding:18px 0 calc(120px + env(safe-area-inset-bottom))}
+/* Slim inset scrollbar, matching the blue glass bubble controls */
+.content.has-cameras{scrollbar-width:thin;scrollbar-color:#8fd4ffb8 transparent;scrollbar-gutter:stable}
+.content.has-cameras::-webkit-scrollbar{width:12px}
+.content.has-cameras::-webkit-scrollbar-track{background:transparent;margin:8px 0 18px}
+.content.has-cameras::-webkit-scrollbar-thumb{border:3px solid transparent;border-radius:999px;background:linear-gradient(180deg,#d9f2ff,#58b9f5 48%,#1768bd);background-clip:padding-box;box-shadow:inset 0 0 0 1px #ffffff66}
+.content.has-cameras::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#ffffff,#83d0ff 48%,#287ed0);background-clip:padding-box}
+.content.has-cameras::-webkit-scrollbar-corner{background:transparent}
 .content.has-cameras #cameraList{display:grid}
 .camera-list{padding-bottom:12px}
 .note{position:fixed;left:0;right:0;bottom:10px;text-align:center;font-size:10px;color:#c6e2ff88;pointer-events:none}
