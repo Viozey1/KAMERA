@@ -47,7 +47,7 @@ DEX içinde aşağıdaki sınıf/metot/metin adları bulundu:
 - `SCAN_SHARE_QRCODE_MSG_CODE_INVALID`, `TR_QRCode_Is_Expired`
 - `https://d.jfapp.net/XMEye?shareInfo=`
 
-Bu izler QR çözme, doğrulama ve paylaşım işlemlerinin APK'da bulunduğunu gösterir. **İşlemlerin sırası ve birbirlerine aktardıkları gerçek nesneler/değerler henüz çıkarılmadı.**
+Bu izler QR çözme, doğrulama ve paylaşım işlemlerinin APK'da bulunduğunu gösterir. Aşağıdaki gerçek çağrı zinciri, DEX içindeki `AddDeviceFragment` metotlarının bytecode çağrılarından çıkarılmıştır.
 
 ## Resmî SDK belgelerinden doğrulananlar
 
@@ -71,23 +71,55 @@ Bunların XMEye'nin QR tarama ekranında hangi sırayla çağrıldığı henüz 
 - `DecQRCodeDevInfo` ve `DecDevInfo` metotlarını yansıma (reflection) ile arıyor.
 - Çözülen alanları ayrı bir sonuç penceresinde gösterip kopyalatıyor.
 
+### APK içinden çıkarılan gerçek çağrı zinciri
+
+DEX `classes3.dex` içindeki `com.mobile.myeye.device.adddevice.view.AddDeviceFragment` sınıfı incelendi. Metot descriptor'ları ve invoke kayıtları doğrudan bytecode üzerinden takip edildi.
+
+**1. Kamera QR taramasından dönen sonuç (`onActivityResult`)**
+
+- Sonuç `core_result` Intent extra alanından okunuyor.
+- Sonuç normal cihaz QR'si ise `FunSDK.DecQRCodeDevInfo(String)` çağrılıyor.
+- Dönen metin `Map` olarak ayrıştırılıyor; `sn`, `user`, `pwd` alanları okunuyor.
+- Bu değerler mevcut cihaz ekleme ekranındaki metin alanlarına `setText` ile yazılıyor. Varsayılan kullanıcı gerektiğinde `admin` olarak atanıyor.
+- Paylaşım bağlantısı `https://d.jfapp.net` içeriyorsa `shareInfo` parametresi alınıyor ve `AddDeviceFragment.r0(String)` metoduna aktarılıyor.
+- Alternatif `appsn` verisi varsa `n0(String)` metoduna gönderiliyor.
+
+**2. XMEye paylaşım QR'si (`r0(String)`)**
+
+- `FunSDK.DecGeneralDevInfo(String)` çağrısı yapılıyor.
+- Dönen JSON içinde şu alanlar okunuyor: `userId`, `devId`, `pwd`, `loginName`, `shareTimes`, `devType`.
+- Metot paylaşım süresi/geçerliliğiyle ilgili kontrol yapıyor ve süresi geçmiş durumda `TR_QRCode_Is_Expired` uyarısını gösteriyor.
+- Geçerli sonuçta alanlar mevcut cihaz ekleme formunun metin alanlarına aktarılıyor; ayrı bir kopyalama penceresi açılmıyor.
+
+**3. Alternatif seri/UID biçimi (`n0(String)`)**
+
+- `FunSDK.DecDevInfo(String)` çağrılıyor.
+- Çıktı virgülle ayrıştırılıyor; zaman/geçerlilik kontrolü yapılıyor ve cihaz bilgileri mevcut form alanlarına yazılıyor.
+
+**4. Kaydetme davranışı**
+
+- Formdaki gerçek ekleme işlemi ayrı kullanıcı etkileşiminde `onClick` içinden `FunSDK.SysAddDevice(...)` çağrısıyla yapılıyor.
+- Bu nedenle QR çözme ve formu doldurma, cihazı kaydetme işleminden ayrıdır. Kullanıcının istediği gibi QR okuma tek başına otomatik kayıt yapmıyor.
+
+**Önemli düzeltme:** XMEye paylaşım bağlantısında `DecQRCodeDevInfo` çağrısının ardından tahminî bir akış kurmak doğru değil. APK'nın bu bağlantı için açıkça izlenen yolu `shareInfo` → `r0(String)` → `DecGeneralDevInfo(String)` → JSON alanlarını mevcut forma yazma şeklindedir.
+
 ### Henüz çözülmemiş teknik riskler
 
-1. Yama, Java tarafında statik, tek String parametreli ve String döndüren metot imzasını varsayıyor. APK'nın gerçek Java imzası/call-site akışı henüz doğrulanmadı.
-2. `shareInfo` değerini doğrudan native QR çözümleyiciye vermek, paylaşım sunucusu doğrulamasının tamamlandığını göstermez.
-3. Mevcut sonuç penceresi, istenen mevcut **Kamera Ekle** formunu doldurma davranışı değildir.
-4. Paylaşım kabulü, paylaşılan cihaz listesini alma ve görüntü erişimi birbirinden ayrı işlemler olabilir; gerçek çağrı zinciri görülmeden bunları rastgele sırayla çağırmak doğru değildir.
-5. Kullanıcının bildirdiğine göre paylaşım QR'si yaklaşık 30 dakika sonra geçersiz oluyor; süre dolmuş token yeniden kullanılamaz.
+1. `DecGeneralDevInfo(String)` çağrısı ve JSON alan adları APK bytecode'unda doğrulandı. Ancak native kütüphanenin tüm iç ağ/server doğrulama davranışı bu statik incelemeyle bütünüyle açıklanamıyor.
+2. `shareTimes` alanının zaman birimi ve geçerlilik hesabının tüm ayrıntıları henüz tam çözümlenmedi; süre hesabını tahmin ederek yeniden yazmamak gerekir.
+3. Resmî SDK'daki `accpetShare`, `addDevFromShared` ve `getOtherShareDevList` işlemlerinin bu QR akışında ayrıca hangi koşulda çağrıldığı henüz kanıtlanmadı. Bu metotlar rastgele eklenmemeli.
+4. Mevcut Bulut Kamera yaması XMEye sonucunu ayrı pencerede gösteriyor; APK'nın yaptığı gibi mevcut Kamera Ekle formunu doldurmuyor.
+5. Kullanıcının bildirdiğine göre paylaşım QR'si yaklaşık 30 dakika sonra geçersiz oluyor; süresi dolmuş token yeniden kullanılamaz.
 
 ## Sonraki entegrasyon için güvenli sıra
 
-1. `ScanQRCodeActivity` içindeki gerçek çağrıyı ve çağrı parametrelerini çıkar.
-2. QR metninin `DecQRCodeDevInfo` / `DecDevInfo` üzerinden nasıl çözüldüğünü, ardından doğrulama ve paylaşım metotlarına hangi nesne/değerlerin aktarıldığını takip et.
-3. XMEye'nin cihazı ekleme formunu hangi alanlarla doldurduğunu belirle.
-4. Bulut Kamera'da yalnızca XMEye QR sonucunu mevcut kamera ekleme formuna bağla.
-5. Otomatik kayıt/otomatik bağlanma tetikleme; son onayı kullanıcıya bırak.
+1. Bulut Kamera yamasında XMEye URL'sini ayır ve yalnızca `shareInfo` değerini `DecGeneralDevInfo(String)` çözümleyicisine ver.
+2. Çıktı JSON'undan `userId`, `devId`, `pwd`, `loginName`, `shareTimes`, `devType` alanlarını çıkar.
+3. Bu alanları mevcut Kamera Ekle formunun uygun alanlarına aktar; kopyalama penceresi yerine formu göster.
+4. QR çözme ile `SysAddDevice`/kamera kaydetme işlemini ayrı tut; son onay kullanıcıda kalsın.
+5. Paylaşım süresi kontrolünün birimini/hesabını tam doğrulamadan yeniden yazma; FunSDK'nin doğruladığı hata durumlarını koru.
 6. Native çözümleyici ayrı süreçte ve hata koruması altında kalsın.
 
 ## Değişiklik sınırı
 
-Bu aşamada yalnızca bu araştırma belgesi eklendi. Uygulama kaynakları, QR yamaları, workflow, P2P, oynatıcı, logo ve ekran tasarımı değiştirilmedi. Derleme veya GitHub Actions çalıştırması başlatılmadı.
+Bu güncellemede yalnızca araştırma belgesi, APK bytecode'undan çıkarılan gerçek çağrı zinciriyle genişletildi. Uygulama kaynakları, QR yamaları, workflow, P2P, oynatıcı, logo ve ekran tasarımı değiştirilmedi. Derleme veya GitHub Actions çalıştırması başlatılmadı.
