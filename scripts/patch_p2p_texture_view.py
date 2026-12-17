@@ -13,7 +13,6 @@ marker = """            val tilePlayerView = PlayerView(this).apply {
             }"""
 replacement = """            val tilePlayerView = PlayerView(this).apply {
                 useController = false
-                if (p2p) setSurfaceType(PlayerView.SURFACE_TYPE_TEXTURE_VIEW)
                 layoutParams = android.widget.FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, tileHeight
                 )
