@@ -50,17 +50,15 @@ object XmeyeFunSdkQrDecoder {
         private set
     @Volatile private var sdkInitialized: Boolean = false
 
-    fun decode(qr: String): Result? {
+    fun decode(context: android.content.Context, qr: String): Result? {
         if (qr.isBlank()) {
             lastDiagnostic = "QR metni boş"
             return null
         }
         return try {
-            val context = Class.forName("android.app.ActivityThread")
-                .getMethod("currentApplication").invoke(null) as? android.content.Context
-                ?: throw IllegalStateException("Uygulama bağlamı alınamadı")
-            val uri = android.net.Uri.parse("content://${context.packageName}.funsdkqr")
-            val result = context.contentResolver.call(uri, "decode", qr, null)
+            val appContext = context.applicationContext
+            val uri = android.net.Uri.parse("content://${appContext.packageName}.funsdkqr")
+            val result = appContext.contentResolver.call(uri, "decode", qr, null)
                 ?: throw IllegalStateException("FunSDK korumalı işleminden yanıt alınamadı")
             lastDiagnostic = result.getString("diagnostic") ?: "FunSDK yanıt verdi"
             if (!result.getBoolean("ok")) return null
@@ -340,12 +338,12 @@ if "data class Xmeye(" not in p:
         1
     )
 if "XmeyeFunSdkQrDecoder.decode" not in p:
-    marker = "    fun parse(rawInput: String): QrCamera {"
+    marker = "    fun parse(rawInput: String, context: android.content.Context): QrCamera {"
     if marker not in p:
         raise SystemExit("QrCameraParser.parse anchor not found")
     p = p.replace(
         marker,
-        marker + "\n        XmeyeFunSdkQrDecoder.decode(rawInput)?.let { decoded ->\n            return QrCamera.Xmeye(decoded.deviceId, decoded.username, decoded.password, decoded.deviceType, decoded.infoTime)\n        }",
+        marker + "\n        XmeyeFunSdkQrDecoder.decode(context, rawInput)?.let { decoded ->\n            return QrCamera.Xmeye(decoded.deviceId, decoded.username, decoded.password, decoded.deviceType, decoded.infoTime)\n        }",
         1
     )
 # Remove the unsafe 20-character substring heuristic. It could mistake random QR
