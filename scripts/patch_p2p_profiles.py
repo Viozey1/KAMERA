@@ -193,8 +193,19 @@ methods=r'''    private fun showBulutAddMenu(anchor: View) {
             fun connect(deviceName:String) {
                 add.isEnabled=false; add.text="Bağlanılıyor..."; info.text="P2P bağlantısı ve cihaz girişi doğrulanıyor..."
                 if(!P2pTunnel.available(this)){ add.isEnabled=true; add.text="Tekrar dene"; info.text="P2P motoru bu uygulamada bulunamadı."; return }
-                if(!P2pTunnel.start(this,serial,u,pw,relay.isChecked,false,1)){ add.isEnabled=true; add.text="Tekrar dene"; info.text=P2pTunnel.lastError(); return }
-                val begin=System.currentTimeMillis()
+                var legacyTypeRetried=false
+                var activeType=1
+                if(!P2pTunnel.start(this,serial,u,pw,relay.isChecked,false,1)){
+                    val firstError=P2pTunnel.lastError()
+                    P2pTunnel.stop()
+                    legacyTypeRetried=true
+                    activeType=0
+                    info.text="Type 1 başarısız: $firstError\nEski tip (Type 0) deneniyor..."
+                    if(!P2pTunnel.start(this,serial,u,pw,relay.isChecked,false,0)){
+                        add.isEnabled=true; add.text="Tekrar dene"; info.text="Type 1 ve Type 0 başarısız: ${P2pTunnel.lastError()}"; return
+                    }
+                }
+                var begin=System.currentTimeMillis()
                 val poll=object:Runnable { override fun run() {
                     when(P2pTunnel.status()) {
                         P2pTunnel.STATUS_READY -> Thread {
@@ -216,7 +227,25 @@ methods=r'''    private fun showBulutAddMenu(anchor: View) {
                                 }.onFailure { add.isEnabled=true; add.text="Tekrar dene"; info.text="Kayıt hatası: ${it.message}" }
                             }
                         }.start()
-                        P2pTunnel.STATUS_ERROR -> { add.isEnabled=true; add.text="Tekrar dene"; info.text="P2P hatası: ${P2pTunnel.lastError()}" }
+                        P2pTunnel.STATUS_ERROR -> {
+                            val firstError=P2pTunnel.lastError()
+                            if(activeType==1 && !legacyTypeRetried){
+                                legacyTypeRetried=true
+                                P2pTunnel.stop()
+                                activeType=0
+                                info.text="Type 1 başarısız: $firstError\nEski tip (Type 0) deneniyor..."
+                                if(P2pTunnel.start(this@MainActivity,serial,u,pw,relay.isChecked,false,0)){
+                                    begin=System.currentTimeMillis()
+                                    handler.postDelayed(this,300)
+                                } else {
+                                    add.isEnabled=true; add.text="Tekrar dene"
+                                    info.text="Type 1 ve Type 0 başarısız: ${P2pTunnel.lastError()}"
+                                }
+                            } else {
+                                add.isEnabled=true; add.text="Tekrar dene"
+                                info.text="P2P hatası (Type $activeType): $firstError"
+                            }
+                        }
                         else -> if(System.currentTimeMillis()-begin>30000L) {
                             P2pTunnel.stop(); add.isEnabled=true; add.text="Tekrar dene"; info.text="Bağlantı zaman aşımına uğradı."
                         } else handler.postDelayed(this,300)
