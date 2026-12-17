@@ -16,9 +16,8 @@ new = '''        val splashStartedAt = android.os.SystemClock.uptimeMillis()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             splashScreenCompat.setKeepOnScreenCondition { android.os.SystemClock.uptimeMillis() - splashStartedAt < 2200L }
         }'''
-if old not in s:
-    if "splashScreenCompat.setKeepOnScreenCondition" not in s:
-        raise SystemExit("AndroidX SplashScreen insertion anchor missing")
+if old not in s and "splashScreenCompat.setKeepOnScreenCondition" not in s:
+    raise SystemExit("AndroidX SplashScreen insertion anchor missing")
 s = s.replace(old, new, 1)
 main.write_text(s, encoding="utf-8")
 
@@ -41,8 +40,6 @@ if "core-splashscreen" not in g:
     g = g[:m.end()] + "\\n" + dep + g[m.end():]
     gf.write_text(g, encoding="utf-8")
 
-# The AndroidX compatibility splash uses the same platform theme but does not
-# require the non-platform postSplashScreenTheme attribute.
 p = base / "res/values-v31/bulut_splash.xml"
 t = p.read_text(encoding="utf-8")
 t = t.replace('<item name="android:postSplashScreenTheme">@style/Theme.Material3.DayNight.NoActionBar</item>', '')
