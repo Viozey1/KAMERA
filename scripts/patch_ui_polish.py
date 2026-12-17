@@ -157,4 +157,4 @@ res = base / "res"
     </style>
 </resources>
 """, encoding="utf-8")
-print("Applied complete UI polish and camera visibility changes.")
+print("Applied complete UI polish, camera visibility, and requested button changes.")
