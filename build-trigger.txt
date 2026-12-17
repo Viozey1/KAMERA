@@ -6,3 +6,5 @@ Build request: complete preview UI parity
 Build request: Wi-Fi camera discovery in plus menu and clean home screen
 
 Build request: Wi-Fi scan progress dialog
+
+Build request: exact approved preview parity (home, cards, details, Wi-Fi menu)
