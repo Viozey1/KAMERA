@@ -159,7 +159,7 @@ object XmeyeFunSdkQrDecoder {
 
     private fun parseKeyValue(value: String): Result? {
         val fields = linkedMapOf<String, String>()
-        val regex = Regex("""(?i)([A-Za-z][A-Za-z0-9_ -]{1,24})\\s*[:=]\\s*["']?([^,;\\r\\n"'&]+)""")
+        val regex = Regex("""(?i)([A-Za-z][A-Za-z0-9_ -]{1,24})\s*[:=]\s*["']?([^,;\r\n"'&]+)""")
         for (match in regex.findAll(value)) fields[normalize(match.groupValues[1].trim())] = match.groupValues[2].trim()
         fun get(keys: Set<String>) = keys.firstNotNullOfOrNull { fields[it] }
         val id = get(setOf("devid", "deviceid", "devmac", "devsn", "devno", "serial", "serialno", "serialnumber", "sn", "uid", "did", "mac"))
