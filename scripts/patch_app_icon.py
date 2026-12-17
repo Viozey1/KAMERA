@@ -1,30 +1,38 @@
 from pathlib import Path
+import hashlib
 import re
-import shutil
 
-app = Path("source/bulutkamera-work/app/src/main")
-if not app.is_dir():
-    raise SystemExit(f"Android app source not found: {app}")
+APP = Path("source/bulutkamera-work/app/src/main")
+SOURCE = Path("assets/bulut_kamera_app_icon.xml")
+EXPECTED_SHA256 = "db304073706582469b254e0c89fffb5b9d3e9e621b904c2aef59db2726ddd710"
 
-source_icon = Path("assets/bulut_kamera_app_icon.png")
-if not source_icon.is_file():
-    raise SystemExit(f"Launcher PNG not found: {source_icon}")
+if not APP.is_dir():
+    raise SystemExit(f"Android app source not found: {APP}")
+if not SOURCE.is_file():
+    raise SystemExit(f"Locked Bulut Kamera logo is missing: {SOURCE}")
 
-target_dir = app / "res" / "drawable-nodpi"
-target_dir.mkdir(parents=True, exist_ok=True)
-shutil.copyfile(source_icon, target_dir / "ic_launcher.png")
+logo = SOURCE.read_bytes()
+actual = hashlib.sha256(logo).hexdigest()
+if actual != EXPECTED_SHA256:
+    raise SystemExit("LOGO LOCK: approved logo asset changed without approval; build stopped.")
 
-manifests = list(app.glob("**/AndroidManifest.xml"))
+drawable = APP / "res/drawable"
+drawable.mkdir(parents=True, exist_ok=True)
+(drawable / "ic_launcher.xml").write_bytes(logo)
+legacy_png = APP / "res/drawable-nodpi/ic_launcher.png"
+if legacy_png.exists():
+    legacy_png.unlink()
+
+manifests = list(APP.glob("**/AndroidManifest.xml"))
 if not manifests:
     raise SystemExit("AndroidManifest.xml not found")
-
 for manifest in manifests:
     xml = manifest.read_text(encoding="utf-8")
-    app_start = xml.find("<application")
-    app_end = xml.find(">", app_start)
-    if app_start < 0 or app_end < 0:
+    start = xml.find("<application")
+    end = xml.find(">", start)
+    if start < 0 or end < 0:
         continue
-    tag = xml[app_start:app_end + 1]
+    tag = xml[start:end + 1]
     for attr in ("icon", "roundIcon"):
         pattern = rf'android:{attr}="[^"]*"'
         replacement = f'android:{attr}="@drawable/ic_launcher"'
@@ -32,7 +40,6 @@ for manifest in manifests:
             tag = re.sub(pattern, replacement, tag, count=1)
         else:
             tag = tag[:-1] + f' android:{attr}="@drawable/ic_launcher">'
-    xml = xml[:app_start] + tag + xml[app_end + 1:]
-    manifest.write_text(xml, encoding="utf-8")
+    manifest.write_text(xml[:start] + tag + xml[end + 1:], encoding="utf-8")
 
-print("Bulut Kamera launcher icon installed in drawable-nodpi and manifest.")
+print("LOCKED Bulut Kamera cloud-camera logo installed as the launcher icon.")
