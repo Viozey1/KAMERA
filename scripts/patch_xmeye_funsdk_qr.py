@@ -608,7 +608,10 @@ class XmeyeFunSdkConnection(
         when (msg.what) {
             EUIMSG.DEV_LOGIN -> {
                 if (msgContent?.seq != requestSeq) return 0
-                if (msg.arg1 >= 0) {
+                // Android FunSDK returns the device-login result in MsgContent.arg3.
+                // Message.arg1 is not the login result (it can be 0 even on this callback).
+                val loginResult = msgContent?.arg3 ?: Int.MIN_VALUE
+                if (loginResult >= 0) {
                     loginComplete = true
                     post {
                         if (stopped) return@post
@@ -632,7 +635,7 @@ class XmeyeFunSdkConnection(
                     }
                 } else {
                     post {
-                        if (!stopped) onStatus("XMEye cihaz girişi başarısız (kod ${msg.arg1}). UID, kullanıcı adı ve şifreyi kontrol edin.")
+                        if (!stopped) onStatus("XMEye cihaz girişi başarısız (sonuç $loginResult, mesaj arg1=${msg.arg1}, arg2=${msg.arg2}, seq=${msgContent?.seq}). UID/kullanıcı/şifre ve P2P erişimini kontrol edin.")
                     }
                 }
             }
