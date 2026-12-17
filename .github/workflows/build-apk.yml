@@ -111,9 +111,6 @@ jobs:
       - name: Apply exact approved preview visual parity
         run: python3 scripts/patch_preview_exact_parity.py
 
-      - name: Make camera fullscreen landscape while preserving the channel grid
-        run: python3 scripts/patch_landscape_fullscreen.py
-
       - name: Add 500ms blue logo splash screen
         run: python3 scripts/patch_splash_screen.py
 
@@ -131,6 +128,9 @@ jobs:
 
       - name: Pin Dahua P2P to DMSS and theme camera form actions
         run: python3 scripts/patch_dmss_profile_and_form_buttons.py
+
+      - name: Make camera fullscreen landscape while preserving the channel grid
+        run: python3 scripts/patch_landscape_fullscreen.py
 
       - name: Inspect Dahua P2P implementation
         working-directory: source/bulutkamera-work
