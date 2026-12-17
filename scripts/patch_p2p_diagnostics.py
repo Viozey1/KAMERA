@@ -6,7 +6,10 @@ s = MAIN.read_text()
 t = TUNNEL.read_text()
 
 if "import java.net.InetSocketAddress" not in s:
-    s = s.replace("import java.net.URL\n", "import java.net.URL\nimport java.net.Socket\nimport java.net.InetSocketAddress\n", 1)
+    package_line = next((line for line in s.splitlines() if line.startswith("package ")), None)
+    if package_line is None:
+        raise SystemExit("MainActivity package declaration not found")
+    s = s.replace(package_line, package_line + "\\n\\nimport java.net.Socket\\nimport java.net.InetSocketAddress", 1)
 
 marker = '    fun lastError(): String = errorMessage.ifBlank { "DMSS P2P bağlantısı kurulamadı" }\n'
 if "fun diagnostics(): String" not in t:
