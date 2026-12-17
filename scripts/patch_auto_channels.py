@@ -236,8 +236,21 @@ grid_method = '''
         val streams = channels.ifEmpty { listOf(DahuaChannelDiscovery.Channel(1, "Kanal 1")) }
         releaseMultiPlayers()
         multiCameraGrid.removeAllViews()
-        val columns = kotlin.math.ceil(kotlin.math.sqrt(streams.size.toDouble())).toInt().coerceAtLeast(1)
-        val rows = (streams.size + columns - 1) / columns
+        // Recorder-style fixed layouts: 4, 8, 16 or 32 equal cells.
+        val capacity = when {
+            streams.size <= 4 -> 4
+            streams.size <= 8 -> 8
+            streams.size <= 16 -> 16
+            else -> 32
+        }
+        val columns = when (capacity) {
+            4 -> 2
+            8 -> 4
+            16 -> 4
+            else -> 8
+        }
+        val rows = capacity / columns
+        multiCameraGrid.setBackgroundColor(Color.BLACK)
         multiCameraGrid.columnCount = columns
         multiCameraGrid.rowCount = rows
         multiCameraGrid.visibility = View.VISIBLE
@@ -248,7 +261,8 @@ grid_method = '''
         streams.forEachIndexed { index, channel ->
             val tile = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding(3, 3, 3, 5)
+                setPadding(2, 2, 2, 2)
+                setBackgroundColor(Color.BLACK)
             }
             val tileStatus = TextView(this).apply {
                 text = "Kanal ${channel.number} - ${channel.name}: Bağlanıyor…"
@@ -258,8 +272,7 @@ grid_method = '''
             val tilePlayerView = PlayerView(this).apply {
                 useController = true
                 layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ((if (streams.size == 1) 240 else 165) * resources.displayMetrics.density).toInt()
+                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
                 )
             }
             tile.addView(tileStatus)
@@ -269,8 +282,8 @@ grid_method = '''
                 GridLayout.spec(index % columns, 1f)
             ).apply {
                 width = 0
-                height = ViewGroup.LayoutParams.WRAP_CONTENT
-                setMargins(2, 2, 2, 2)
+                height = 0
+                setMargins(1, 1, 1, 1)
             }
             multiCameraGrid.addView(tile, params)
 
