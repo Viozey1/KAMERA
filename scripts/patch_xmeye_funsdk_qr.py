@@ -491,8 +491,8 @@ profile_file = JAVA / "CameraProfile.kt"
 profile_text = profile_file.read_text(encoding="utf-8")
 if "val deviceUserId:" not in profile_text:
     profile_text = profile_text.replace(
-        '    val httpPort: Int = 80\\n',
-        '    val httpPort: Int = 80,\\n    val deviceUserId: String = "",\\n    val deviceType: Int = 0\\n',
+        '    val httpPort: Int = 80',
+        '    val httpPort: Int = 80,' + chr(10) + '    val deviceUserId: String = "",' + chr(10) + '    val deviceType: Int = 0',
         1
     )
 profile_file.write_text(profile_text, encoding="utf-8")
@@ -502,13 +502,13 @@ repo_text = repo_file.read_text(encoding="utf-8")
 if '.put("deviceUserId"' not in repo_text:
     repo_text = repo_text.replace(
         '.put("httpPort", profile.httpPort))',
-        '.put("httpPort", profile.httpPort)\\n                .put("deviceUserId", profile.deviceUserId)\\n                .put("deviceType", profile.deviceType))',
+        '.put("httpPort", profile.httpPort)' + chr(10) + '                .put("deviceUserId", profile.deviceUserId)' + chr(10) + '                .put("deviceType", profile.deviceType))',
         1
     )
 if 'deviceUserId = optString("deviceUserId"' not in repo_text:
     repo_text = repo_text.replace(
-        'httpPort = optInt("httpPort", 80)\\n',
-        'httpPort = optInt("httpPort", 80),\\n        deviceUserId = optString("deviceUserId", ""),\\n        deviceType = optInt("deviceType", 0)\\n',
+        'httpPort = optInt("httpPort", 80)',
+        'httpPort = optInt("httpPort", 80),' + chr(10) + '        deviceUserId = optString("deviceUserId", ""),' + chr(10) + '        deviceType = optInt("deviceType", 0)',
         1
     )
 repo_file.write_text(repo_text, encoding="utf-8")
