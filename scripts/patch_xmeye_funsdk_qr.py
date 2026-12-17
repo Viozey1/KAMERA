@@ -24,43 +24,150 @@ JAVA.mkdir(parents=True, exist_ok=True)
 decoder = r'''package com.bulut.kamera
 
 import android.util.Log
+import java.net.URLDecoder
+import java.util.Locale
+import java.util.Base64
 import java.lang.reflect.Modifier
+import org.json.JSONArray
 import org.json.JSONObject
 
-/** Android FunSDK: com.lib.FunSDK.DecQRCodeDevInfo(String): String. */
+/** Xiongmai FunSDK QR decoder. DecQRCodeDevInfo accepts the raw Base64 text read from the QR. */
 object XmeyeFunSdkQrDecoder {
     data class Result(val deviceId: String, val username: String, val password: String, val deviceType: Int, val infoTime: Int)
     private const val TAG = "XmeyeQrDecoder"
+    @Volatile var lastDiagnostic: String = "Henüz denenmedi"
+        private set
 
     fun decode(qr: String): Result? {
-        if (qr.isBlank()) return null
-        return runCatching {
-            runCatching { System.loadLibrary("FunSDK") }
-            val sdk = Class.forName("com.lib.FunSDK")
+        if (qr.isBlank()) {
+            lastDiagnostic = "QR metni boş"
+            return null
+        }
+        return try {
+            val sdk = try {
+                Class.forName("com.lib.FunSDK")
+            } catch (e: Throwable) {
+                lastDiagnostic = "FunSDK sınıfı yüklenemedi: ${e.javaClass.simpleName}"
+                Log.w(TAG, lastDiagnostic)
+                return null
+            }
+
+            var foundMethod = false
             for (name in listOf("DecQRCodeDevInfo", "DecDevInfo")) {
                 val method = sdk.methods.firstOrNull {
                     it.name.equals(name, true) && Modifier.isStatic(it.modifiers) &&
-                        it.parameterTypes.contentEquals(arrayOf(String::class.java)) && it.returnType == String::class.java
+                        it.parameterTypes.size == 1 && it.parameterTypes[0] == String::class.java &&
+                        it.returnType == String::class.java
                 } ?: continue
-                val decoded = (method.invoke(null, qr) as? String)?.trim().orEmpty()
-                if (decoded.isNotBlank()) parsePayload(decoded)?.let { return it }
+                foundMethod = true
+                val decoded = try {
+                    (method.invoke(null, qr) as? String)?.trim().orEmpty()
+                } catch (e: Throwable) {
+                    lastDiagnostic = "$name çağrısı başarısız: ${e.cause?.javaClass?.simpleName ?: e.javaClass.simpleName}"
+                    Log.w(TAG, lastDiagnostic)
+                    continue
+                }
+                if (decoded.isBlank()) {
+                    lastDiagnostic = "$name boş sonuç döndürdü"
+                    continue
+                }
+                parsePayload(decoded)?.let {
+                    lastDiagnostic = "$name ile cihaz bilgileri çözüldü"
+                    return it
+                }
+                lastDiagnostic = "$name veri döndürdü ancak cihaz alanları tanınmadı (çıktı biçimi: ${decoded.take(1)})"
+                // Some SDK builds wrap the decoder result in another Base64 layer.
+                val nested = runCatching {
+                    String(Base64.getDecoder().decode(decoded), Charsets.UTF_8).trim()
+                }.getOrNull()
+                if (!nested.isNullOrBlank()) {
+                    parsePayload(nested)?.let {
+                        lastDiagnostic = "$name çift kodlu sonucu çözdü"
+                        return it
+                    }
+                }
             }
+            if (!foundMethod) lastDiagnostic = "FunSDK içinde desteklenen QR çözme metodu bulunamadı"
+            Log.w(TAG, lastDiagnostic)
             null
-        }.getOrElse {
-            Log.w(TAG, "FunSDK QR decoder unavailable or rejected this QR", it)
+        } catch (e: Throwable) {
+            lastDiagnostic = "FunSDK QR çözme hatası: ${e.cause?.javaClass?.simpleName ?: e.javaClass.simpleName}"
+            Log.w(TAG, lastDiagnostic, e)
             null
         }
     }
 
-    private fun parsePayload(value: String): Result? {
-        val json = runCatching { JSONObject(value) }.getOrNull() ?: return null
-        fun pick(vararg keys: String): String? = keys.firstNotNullOfOrNull { key ->
-            json.optString(key).takeIf { it.isNotBlank() && it != "null" }
+    private fun parsePayload(input: String): Result? {
+        val candidates = listOf(input.trim(), runCatching { URLDecoder.decode(input, "UTF-8") }.getOrDefault(input).trim())
+        for (candidate in candidates.distinct()) {
+            val jsonStart = candidate.indexOf('{')
+            val jsonEnd = candidate.lastIndexOf('}')
+            if (jsonStart >= 0 && jsonEnd > jsonStart) {
+                val json = runCatching { JSONObject(candidate.substring(jsonStart, jsonEnd + 1)) }.getOrNull()
+                if (json != null) findDevice(json)?.let { return it }
+            }
+            val flat = parseKeyValue(candidate)
+            if (flat != null) return flat
         }
-        val id = pick("DevId", "devId", "deviceId", "DeviceID", "sn", "SN", "serial", "SerialNo", "uid", "UID") ?: return null
-        val user = pick("UserName", "username", "user", "User", "LoginName") ?: return null
-        return Result(id, user, pick("Password", "password", "pwd", "PassWord").orEmpty(),
-            json.optInt("type", json.optInt("nType", 0)), json.optInt("time", json.optInt("nInfoTime", 0)))
+        return null
+    }
+
+    private fun normalize(key: String): String =
+        key.lowercase(Locale.ROOT).filter { it.isLetterOrDigit() }
+
+    private fun findDevice(root: JSONObject): Result? {
+        val idKeys = setOf("devid", "deviceid", "devmac", "devsn", "devno", "serial", "serialno",
+            "serialnumber", "sn", "uid", "did", "mac", "p2puid", "deviceuid")
+        val userKeys = setOf("username", "loginname", "loginuser", "devuser", "user", "account", "loginaccount")
+        val passKeys = setOf("password", "loginpwd", "loginpass", "devpwd", "pwd", "passwd", "pass", "loginpassword")
+        var id: String? = null
+        var user: String? = null
+        var pass: String? = null
+        var type = 0
+        var time = 0
+
+        fun walk(value: Any?) {
+            when (value) {
+                is JSONObject -> {
+                    val keys = value.keys()
+                    while (keys.hasNext()) {
+                        val key = keys.next()
+                        val child = value.opt(key)
+                        val normalized = normalize(key)
+                        val text = when (child) {
+                            is String, is Number -> child.toString().trim().takeIf { it.isNotBlank() && it != "null" }
+                            else -> null
+                        }
+                        if (text != null) {
+                            if (id == null && normalized in idKeys) id = text
+                            if (user == null && normalized in userKeys) user = text
+                            if (pass == null && normalized in passKeys) pass = text
+                            if (normalized in setOf("type", "devicetype", "ntype")) type = text.toIntOrNull() ?: type
+                            if (normalized in setOf("time", "infotime", "ninfotime")) time = text.toIntOrNull() ?: time
+                        }
+                        if (child is JSONObject || child is JSONArray) walk(child)
+                    }
+                }
+                is JSONArray -> for (i in 0 until value.length()) walk(value.opt(i))
+            }
+        }
+        walk(root)
+        val deviceId = id?.takeIf { it.length >= 5 } ?: return null
+        val username = user?.takeIf { it.isNotBlank() } ?: return null
+        return Result(deviceId, username, pass.orEmpty(), type, time)
+    }
+
+    private fun parseKeyValue(value: String): Result? {
+        val fields = linkedMapOf<String, String>()
+        val regex = Regex("""(?i)([A-Za-z][A-Za-z0-9_ -]{1,24})\\s*[:=]\\s*["']?([^,;\\r\\n"'&]+)""")
+        for (match in regex.findAll(value)) fields[normalize(match.groupValues[1].trim())] = match.groupValues[2].trim()
+        fun get(keys: Set<String>) = keys.firstNotNullOfOrNull { fields[it] }
+        val id = get(setOf("devid", "deviceid", "devmac", "devsn", "devno", "serial", "serialno", "serialnumber", "sn", "uid", "did", "mac"))
+            ?.takeIf { it.length >= 5 } ?: return null
+        val user = get(setOf("username", "loginname", "loginuser", "devuser", "user", "account"))
+            ?.takeIf { it.isNotBlank() } ?: return null
+        val pass = get(setOf("password", "loginpwd", "loginpass", "devpwd", "pwd", "passwd", "pass")).orEmpty()
+        return Result(id, user, pass, 0, 0)
     }
 }
 '''
