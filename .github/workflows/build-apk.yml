@@ -147,6 +147,8 @@ jobs:
           python3 scripts/patch_user_corrections.py
       - name: Finish P2P reliability fixes and restore bottom navigation
         run: python3 scripts/patch_p2p_finish.py
+      - name: Fix Android update permission and installer handoff
+        run: python3 scripts/patch_ota_permission_flow.py
 
       - name: Inspect Dahua P2P implementation
         working-directory: source/bulutkamera-work
