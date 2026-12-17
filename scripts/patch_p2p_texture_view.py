@@ -36,7 +36,7 @@ LAYOUT.write_text("""<?xml version="1.0" encoding="utf-8"?>
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     app:surface_type="texture_view"
-    app:resize_mode="zoom"
+    app:resize_mode="fit"
     app:use_controller="false" />
 """, encoding="utf-8")
 
