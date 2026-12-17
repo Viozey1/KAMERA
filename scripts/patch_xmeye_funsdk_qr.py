@@ -274,6 +274,12 @@ class XmeyeFunSdkQrProvider : android.content.ContentProvider() {
             return out
         }
         val prefs = ctx.getSharedPreferences("funsdk_guard", android.content.Context.MODE_PRIVATE)
+        // Clear a stale crash-disable flag once after an app update. A crash in this
+        // version still disables FunSDK for the rest of this installation version.
+        val installedUpdateTime = ctx.packageManager.getPackageInfo(ctx.packageName, 0).lastUpdateTime
+        if (prefs.getLong("guard_update_time", -1L) != installedUpdateTime) {
+            prefs.edit().clear().putLong("guard_update_time", installedUpdateTime).commit()
+        }
         if (prefs.getBoolean("pending", false)) {
             prefs.edit().putBoolean("pending", false).putBoolean("disabled", true).commit()
         }
