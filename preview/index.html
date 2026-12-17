@@ -21,16 +21,30 @@ h1{font-size:22px;margin:0;font-weight:700;letter-spacing:.2px}
 .menu h3{margin:0 0 12px;font-size:18px}
 .menu-item{display:block;width:100%;padding:13px 14px;margin-top:8px;text-align:left;border:1px solid #ffffff55;border-radius:17px;background:#ffffff24;color:white;font-size:16px}
 .menu-item small{display:block;margin-top:4px;color:#d7edff;font-size:12px}
-.note{position:fixed;left:0;right:0;bottom:10px;text-align:center;font-size:10px;color:#c6e2ff88;pointer-events:none}
+.screen{position:fixed;inset:0;z-index:5;display:none;overflow:auto;padding:24px 20px calc(28px + env(safe-area-inset-bottom));background:linear-gradient(155deg,#0b3e91 0%,#1265c5 48%,#43a5ee 100%)}.screen.open{display:block}.form-card{max-width:520px;margin:12px auto;padding:22px;border:1px solid #ffffff55;border-radius:28px;background:linear-gradient(145deg,#09377eaa,#1669c4cc 58%,#3797dccc);box-shadow:0 12px 32px #052b6177;backdrop-filter:blur(14px)}.form-card h2{margin:0 0 6px;font-size:23px}.form-card p{margin:0 0 18px;color:#d7edff;font-size:13px;line-height:1.45}.field{display:block;margin:13px 0}.field span{display:block;margin:0 0 7px 3px;font-size:13px;color:#e5f3ff}.field input{width:100%;padding:14px 15px;border:1px solid #ffffff66;border-radius:16px;background:#ffffff20;color:#fff;font-size:16px;outline:none}.field input::placeholder{color:#d0e7ffad}.field input:focus{border-color:#fff;background:#ffffff30}.form-actions{display:flex;gap:10px;margin-top:20px}.pill{flex:1;padding:14px;border:1px solid #ffffff66;border-radius:18px;background:#ffffff25;color:white;font-size:15px;font-weight:600}.pill.primary{background:linear-gradient(145deg,#fff,#dceeff);color:#145ca8;box-shadow:0 6px 18px #052b6155}.checkrow{display:flex;align-items:center;gap:9px;margin-top:14px;color:#e5f3ff;font-size:14px}.checkrow input{width:18px;height:18px;accent-color:#fff}.form-hint{min-height:18px;margin-top:12px;color:#d7edff;font-size:12px}.note{position:fixed;left:0;right:0;bottom:10px;text-align:center;font-size:10px;color:#c6e2ff88;pointer-events:none}
 </style>
 </head>
 <body><main class="phone">
 <header class="top"><div class="logo"><svg width="29" height="29" viewBox="0 0 64 64" fill="none"><path d="M18 47h29a12 12 0 0 0 1-24 17 17 0 0 0-32-2 13 13 0 0 0 2 26Z" fill="white"/><circle cx="34" cy="35" r="8" fill="#1764b8"/><circle cx="34" cy="35" r="4" fill="#9dd8ff"/></svg></div><div><h1>Bulut Kamera</h1><div class="sub">Güvenli kamera bağlantısı</div></div></header>
 <section class="content"><div class="empty"><svg class="cloud" viewBox="0 0 100 78" fill="none"><path d="M26 64h48a18 18 0 0 0 2-36A27 27 0 0 0 26 24a20 20 0 0 0 0 40Z" stroke="white" stroke-width="4" opacity=".9"/><circle cx="51" cy="44" r="12" stroke="white" stroke-width="4"/><circle cx="51" cy="44" r="5" fill="white"/></svg><h2>Henüz kamera eklenmedi</h2><p>Kameralarını eklemek için sağ alttaki + düğmesine dokun.</p></div></section>
-<div class="menu" id="addMenu" role="menu" aria-hidden="true"><h3>Kamera ekle</h3><button class="menu-item" role="menuitem">IP ile ekle<small>Yerel ağ veya RTSP bağlantısı</small></button><button class="menu-item" role="menuitem">P2P ile ekle<small>Seri numarasıyla uzaktan bağlantı</small></button></div>
+<div class="menu" id="addMenu" role="menu" aria-hidden="true"><h3>Kamera ekle</h3><button class="menu-item" id="ipChoice" role="menuitem">IP ile ekle<small>Yerel ağ veya RTSP bağlantısı</small></button><button class="menu-item" role="menuitem">P2P ile ekle<small>Seri numarasıyla uzaktan bağlantı</small></button></div>
+<section class="screen" id="ipScreen"><div class="form-card"><h2>IP kamera ekle</h2><p>Yerel ağdaki kameranı RTSP bilgileriyle Bulut Kamera'ya ekle.</p>
+<label class="field"><span>Cihaz adı</span><input id="deviceName" placeholder="Örn. Depo Kamerası"></label>
+<label class="field"><span>IP adresi veya alan adı</span><input id="host" placeholder="Örn. 192.168.1.100"></label>
+<label class="field"><span>RTSP portu</span><input id="port" inputmode="numeric" value="554"></label>
+<label class="field"><span>RTSP yolu</span><input id="path" value="/cam/realmonitor?channel=1&subtype=0"></label>
+<label class="field"><span>Kanal</span><input id="channel" inputmode="numeric" value="1"></label>
+<label class="field"><span>Kullanıcı adı</span><input id="username" value="admin" autocomplete="username"></label>
+<label class="field"><span>Şifre</span><input id="password" type="password" placeholder="Kamera şifresi" autocomplete="current-password"></label>
+<label class="checkrow"><input type="checkbox" id="substream"> Alt akışı kullan</label>
+<div class="form-hint" id="ipHint">Bilgileri gir, sonra Kaydet'e dokun.</div>
+<div class="form-actions"><button class="pill" id="ipCancel">Vazgeç</button><button class="pill primary" id="ipSave">Kaydet</button></div></div></section>
 <button class="fab" id="addButton" aria-label="Kamera ekle" aria-expanded="false">+</button>
 <script>
-const addButton=document.getElementById("addButton"),addMenu=document.getElementById("addMenu");
+const addButton=document.getElementById("addButton"),addMenu=document.getElementById("addMenu"),ipScreen=document.getElementById("ipScreen");
+document.getElementById("ipChoice").addEventListener("click",()=>{addMenu.classList.remove("open");ipScreen.classList.add("open");});
+document.getElementById("ipCancel").addEventListener("click",()=>ipScreen.classList.remove("open"));
+document.getElementById("ipSave").addEventListener("click",()=>{const required=["host","port","path","channel","username","password"];const missing=required.some(id=>!document.getElementById(id).value.trim());const hint=document.getElementById("ipHint");if(missing){hint.textContent="IP, port, RTSP yolu, kanal, kullanıcı adı ve şifre zorunlu.";return;}if(!document.getElementById("deviceName").value.trim()){hint.textContent="Lütfen cihaz adı gir.";document.getElementById("deviceName").focus();return;}hint.textContent="Önizleme modu: Bilgiler tamam. Gerçek kaydetme APK içinde çalışacak.";});
 addButton.addEventListener("click",()=>{const open=addMenu.classList.toggle("open");addButton.setAttribute("aria-expanded",String(open));addMenu.setAttribute("aria-hidden",String(!open));});
 document.addEventListener("click",e=>{if(!addMenu.contains(e.target)&&e.target!==addButton){addMenu.classList.remove("open");addButton.setAttribute("aria-expanded","false");addMenu.setAttribute("aria-hidden","true");}});
 </script>
