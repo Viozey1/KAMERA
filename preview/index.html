@@ -21,12 +21,27 @@ h1{font-size:22px;margin:0;font-weight:700;letter-spacing:.2px}
 .menu h3{margin:0 0 12px;font-size:18px}
 .menu-item{display:block;width:100%;padding:13px 14px;margin-top:8px;text-align:left;border:1px solid #ffffff55;border-radius:17px;background:#ffffff24;color:white;font-size:16px}
 .menu-item small{display:block;margin-top:4px;color:#d7edff;font-size:12px}
-.screen{position:fixed;inset:0;z-index:5;display:none;overflow:auto;padding:24px 20px calc(28px + env(safe-area-inset-bottom));background:linear-gradient(155deg,#0b3e91 0%,#1265c5 48%,#43a5ee 100%)}.screen.open{display:block}.form-card{max-width:520px;margin:12px auto;padding:22px;border:1px solid #ffffff55;border-radius:28px;background:linear-gradient(145deg,#09377eaa,#1669c4cc 58%,#3797dccc);box-shadow:0 12px 32px #052b6177;backdrop-filter:blur(14px)}.form-card h2{margin:0 0 6px;font-size:23px}.form-card p{margin:0 0 18px;color:#d7edff;font-size:13px;line-height:1.45}.field{display:block;margin:13px 0}.field span{display:block;margin:0 0 7px 3px;font-size:13px;color:#e5f3ff}.field input{width:100%;padding:14px 15px;border:1px solid #ffffff66;border-radius:16px;background:#ffffff20;color:#fff;font-size:16px;outline:none}.field input::placeholder{color:#d0e7ffad}.field input:focus{border-color:#fff;background:#ffffff30}.form-actions{display:flex;gap:10px;margin-top:20px}.pill{flex:1;padding:14px;border:1px solid #ffffff66;border-radius:18px;background:#ffffff25;color:white;font-size:15px;font-weight:600}.pill.primary{background:linear-gradient(145deg,#fff,#dceeff);color:#145ca8;box-shadow:0 6px 18px #052b6155}.checkrow{display:flex;align-items:center;gap:9px;margin-top:14px;color:#e5f3ff;font-size:14px}.checkrow input{width:18px;height:18px;accent-color:#fff}.form-hint{min-height:18px;margin-top:12px;color:#d7edff;font-size:12px}.note{position:fixed;left:0;right:0;bottom:10px;text-align:center;font-size:10px;color:#c6e2ff88;pointer-events:none}
+.screen{position:fixed;inset:0;z-index:5;display:none;overflow:auto;padding:24px 20px calc(28px + env(safe-area-inset-bottom));background:linear-gradient(155deg,#0b3e91 0%,#1265c5 48%,#43a5ee 100%)}.screen.open{display:block}.form-card{max-width:520px;margin:12px auto;padding:22px;border:1px solid #ffffff55;border-radius:28px;background:linear-gradient(145deg,#09377eaa,#1669c4cc 58%,#3797dccc);box-shadow:0 12px 32px #052b6177;backdrop-filter:blur(14px)}.form-card h2{margin:0 0 6px;font-size:23px}.form-card p{margin:0 0 18px;color:#d7edff;font-size:13px;line-height:1.45}.field{display:block;margin:13px 0}.field span{display:block;margin:0 0 7px 3px;font-size:13px;color:#e5f3ff}.field input{width:100%;padding:14px 15px;border:1px solid #ffffff66;border-radius:16px;background:#ffffff20;color:#fff;font-size:16px;outline:none}.field input::placeholder{color:#d0e7ffad}.field input:focus{border-color:#fff;background:#ffffff30}.form-actions{display:flex;gap:10px;margin-top:20px}.pill{flex:1;padding:14px;border:1px solid #ffffff66;border-radius:18px;background:#ffffff25;color:white;font-size:15px;font-weight:600}.pill.primary{background:linear-gradient(145deg,#fff,#dceeff);color:#145ca8;box-shadow:0 6px 18px #052b6155}.checkrow{display:flex;align-items:center;gap:9px;margin-top:14px;color:#e5f3ff;font-size:14px}.checkrow input{width:18px;height:18px;accent-color:#fff}.form-hint{min-height:18px;margin-top:12px;color:#d7edff;font-size:12px}
+/* Added-camera home preview */
+.content.has-cameras{display:block;text-align:left;padding:26px 0 110px;overflow:auto}
+.camera-list{width:100%;max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.camera-card{min-width:0;overflow:hidden;border:1px solid #ffffff55;border-radius:23px;background:linear-gradient(145deg,#ffffff25,#ffffff12);box-shadow:0 9px 24px #052b6155;backdrop-filter:blur(12px)}
+.camera-shot{height:122px;position:relative;overflow:hidden;background:linear-gradient(160deg,#163d68,#4b8eb8 48%,#b4d6e9)}
+.camera-shot:before{content:"";position:absolute;left:-8%;right:-8%;bottom:-26px;height:83px;background:linear-gradient(160deg,#315d55,#183e3d);clip-path:polygon(0 55%,22% 18%,43% 48%,65% 8%,100% 46%,100% 100%,0 100%)}
+.camera-shot:after{content:"";position:absolute;left:0;right:0;bottom:0;height:38px;background:linear-gradient(180deg,transparent,#102c43aa)}
+.shot-label{position:absolute;z-index:1;left:10px;top:10px;padding:5px 8px;border-radius:10px;background:#071f38a8;color:#fff;font-size:10px;letter-spacing:.4px}
+.camera-meta{padding:11px 12px 13px}
+.camera-name{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.camera-status{display:flex;align-items:center;gap:6px;margin-top:7px;color:#d9efff;font-size:11px}
+.status-dot{width:7px;height:7px;border-radius:50%;background:#65f0b0;box-shadow:0 0 8px #65f0b0}
+.camera-type{margin-left:auto;color:#c5e5ff;font-size:10px}
+@media(max-width:360px){.camera-list{grid-template-columns:1fr}.camera-shot{height:150px}}
+.note{position:fixed;left:0;right:0;bottom:10px;text-align:center;font-size:10px;color:#c6e2ff88;pointer-events:none}
 </style>
 </head>
 <body><main class="phone">
 <header class="top"><div class="logo"><svg width="29" height="29" viewBox="0 0 64 64" fill="none"><path d="M18 47h29a12 12 0 0 0 1-24 17 17 0 0 0-32-2 13 13 0 0 0 2 26Z" fill="white"/><circle cx="34" cy="35" r="8" fill="#1764b8"/><circle cx="34" cy="35" r="4" fill="#9dd8ff"/></svg></div><div><h1>Bulut Kamera</h1><div class="sub">Güvenli kamera bağlantısı</div></div></header>
-<section class="content"><div class="empty"><svg class="cloud" viewBox="0 0 100 78" fill="none"><path d="M26 64h48a18 18 0 0 0 2-36A27 27 0 0 0 26 24a20 20 0 0 0 0 40Z" stroke="white" stroke-width="4" opacity=".9"/><circle cx="51" cy="44" r="12" stroke="white" stroke-width="4"/><circle cx="51" cy="44" r="5" fill="white"/></svg><h2>Henüz kamera eklenmedi</h2><p>Kameralarını eklemek için sağ alttaki + düğmesine dokun.</p></div></section>
+<section class="content" id="homeContent"><div class="empty" id="emptyState"><svg class="cloud" viewBox="0 0 100 78" fill="none"><path d="M26 64h48a18 18 0 0 0 2-36A27 27 0 0 0 26 24a20 20 0 0 0 0 40Z" stroke="white" stroke-width="4" opacity=".9"/><circle cx="51" cy="44" r="12" stroke="white" stroke-width="4"/><circle cx="51" cy="44" r="5" fill="white"/></svg><h2>Henüz kamera eklenmedi</h2><p>Kameralarını eklemek için sağ alttaki + düğmesine dokun.</p></div><div class="camera-list" id="cameraList" aria-live="polite"></div></section>
 <div class="menu" id="addMenu" role="menu" aria-hidden="true"><h3>Kamera ekle</h3><button type="button" class="menu-item" id="ipChoice" role="menuitem">IP ile ekle<small>Yerel ağ veya RTSP bağlantısı</small></button><button type="button" class="menu-item" id="p2pChoice" role="menuitem">P2P ile ekle<small>Seri numarasıyla uzaktan bağlantı</small></button></div>
 <section class="screen" id="ipScreen" aria-label="IP kamera ekleme"><div class="form-card"><h2>IP kamera ekle</h2><p>Yerel ağdaki kameranı RTSP bilgileriyle Bulut Kamera'ya ekle.</p>
 <label class="field"><span>Cihaz adı</span><input id="deviceName" placeholder="Örn. Depo Kamerası"></label>
@@ -51,18 +66,37 @@ h1{font-size:22px;margin:0;font-weight:700;letter-spacing:.2px}
 <button class="fab" id="addButton" aria-label="Kamera ekle" aria-expanded="false">+</button>
 <script>
 const addButton=document.getElementById("addButton"),addMenu=document.getElementById("addMenu"),ipScreen=document.getElementById("ipScreen");
+
+function addCameraToHome(name,type){
+  const list=document.getElementById("cameraList");
+  const card=document.createElement("article");card.className="camera-card";
+  const shot=document.createElement("div");shot.className="camera-shot";
+  const shotLabel=document.createElement("div");shotLabel.className="shot-label";shotLabel.textContent="CANLI GÖRÜNTÜ ÖNİZLEMESİ";shot.appendChild(shotLabel);
+  const meta=document.createElement("div");meta.className="camera-meta";
+  const title=document.createElement("div");title.className="camera-name";title.textContent=name;
+  const status=document.createElement("div");status.className="camera-status";
+  const dot=document.createElement("span");dot.className="status-dot";
+  const statusText=document.createElement("span");statusText.textContent="Bağlantı bilgileri kaydedildi";
+  const typeText=document.createElement("span");typeText.className="camera-type";typeText.textContent=type;
+  status.append(dot,statusText,typeText);meta.append(title,status);card.append(shot,meta);list.prepend(card);
+  document.getElementById("emptyState").style.display="none";
+  document.getElementById("homeContent").classList.add("has-cameras");
+  ipScreen.classList.remove("open");p2pScreen.classList.remove("open");
+  document.getElementById("addMenu").classList.remove("open");
+}
+
 function openIpScreen(e){if(e){e.preventDefault();e.stopPropagation();}addMenu.classList.remove("open");addMenu.setAttribute("aria-hidden","true");addButton.setAttribute("aria-expanded","false");ipScreen.classList.add("open");}
 document.getElementById("ipChoice").addEventListener("click",openIpScreen);
 document.getElementById("ipChoice").addEventListener("touchend",e=>{if(!ipScreen.classList.contains("open"))openIpScreen(e);},{passive:false});
 document.getElementById("ipCancel").addEventListener("click",()=>ipScreen.classList.remove("open"));
-document.getElementById("ipSave").addEventListener("click",()=>{const required=["host","port","path","channel","username","password"];const missing=required.some(id=>!document.getElementById(id).value.trim());const hint=document.getElementById("ipHint");if(missing){hint.textContent="IP, port, RTSP yolu, kanal, kullanıcı adı ve şifre zorunlu.";return;}if(!document.getElementById("deviceName").value.trim()){hint.textContent="Lütfen cihaz adı gir.";document.getElementById("deviceName").focus();return;}hint.textContent="Önizleme modu: Bilgiler tamam. Gerçek kaydetme APK içinde çalışacak.";});
+document.getElementById("ipSave").addEventListener("click",()=>{const required=["host","port","path","channel","username","password"];const missing=required.some(id=>!document.getElementById(id).value.trim());const hint=document.getElementById("ipHint");if(missing){hint.textContent="IP, port, RTSP yolu, kanal, kullanıcı adı ve şifre zorunlu.";return;}if(!document.getElementById("deviceName").value.trim()){hint.textContent="Lütfen cihaz adı gir.";document.getElementById("deviceName").focus();return;}addCameraToHome(document.getElementById("deviceName").value.trim(),"IP");});
 
 const p2pScreen=document.getElementById("p2pScreen");
 function openP2pScreen(e){if(e){e.preventDefault();e.stopPropagation();}addMenu.classList.remove("open");addMenu.setAttribute("aria-hidden","true");addButton.setAttribute("aria-expanded","false");p2pScreen.classList.add("open");}
 document.getElementById("p2pChoice").addEventListener("click",openP2pScreen);
 document.getElementById("p2pChoice").addEventListener("touchend",e=>{if(!p2pScreen.classList.contains("open"))openP2pScreen(e);},{passive:false});
 document.getElementById("p2pCancel").addEventListener("click",()=>p2pScreen.classList.remove("open"));
-document.getElementById("p2pSave").addEventListener("click",()=>{const name=document.getElementById("p2pDeviceName"),sn=document.getElementById("p2pSn"),username=document.getElementById("p2pUsername"),password=document.getElementById("p2pPassword"),hint=document.getElementById("p2pHint");if(!name.value.trim()){hint.textContent="Cihaz adı zorunlu";name.focus();return;}if(!sn.value.trim()||!username.value.trim()||!password.value.trim()){hint.textContent="Seri numarası, kullanıcı adı ve şifre zorunlu.";return;}hint.textContent="Önizleme modu: P2P cihaz bilgileri tamam. Gerçek kaydetme APK içinde çalışacak.";});
+document.getElementById("p2pSave").addEventListener("click",()=>{const name=document.getElementById("p2pDeviceName"),sn=document.getElementById("p2pSn"),username=document.getElementById("p2pUsername"),password=document.getElementById("p2pPassword"),hint=document.getElementById("p2pHint");if(!name.value.trim()){hint.textContent="Cihaz adı zorunlu";name.focus();return;}if(!sn.value.trim()||!username.value.trim()||!password.value.trim()){hint.textContent="Seri numarası, kullanıcı adı ve şifre zorunlu.";return;}addCameraToHome(name.value.trim(),"P2P");});
 addButton.addEventListener("click",()=>{const open=addMenu.classList.toggle("open");addButton.setAttribute("aria-expanded",String(open));addMenu.setAttribute("aria-hidden",String(!open));});
 document.addEventListener("click",e=>{if(!addMenu.contains(e.target)&&e.target!==addButton){addMenu.classList.remove("open");addButton.setAttribute("aria-expanded","false");addMenu.setAttribute("aria-hidden","true");}});
 </script>
