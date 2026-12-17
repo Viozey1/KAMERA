@@ -3,7 +3,7 @@ name: Build Bulut Kamera APK
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, camera-add-ip-or-p2p]
 
 permissions:
   contents: write
