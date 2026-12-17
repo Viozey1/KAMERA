@@ -62,8 +62,7 @@ replacement = r'''object P2pTunnel {
                 "--password", password,
                 "--port", "$LOCAL_PORT,18080,13777:554,80,37777",
                 "--log-retries",
-                "--heartbeat-timeout", "20",
-                "--yes"
+                "--heartbeat-timeout", "20"
             )
             if (tcpRelay) command.add("--tcp-relay") else if (relay) command.add("--relay")
             command.add(serial)
