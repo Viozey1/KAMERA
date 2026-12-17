@@ -101,6 +101,9 @@ jobs:
       - name: Add IP/P2P camera profiles and floating add button
         run: python3 scripts/patch_p2p_profiles.py
 
+      - name: Add 500ms blue logo splash screen
+        run: python3 scripts/patch_splash_screen.py
+
       - name: Add in-app OTA update support
         run: python3 scripts/patch_ota_updates.py
 
