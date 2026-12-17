@@ -9,7 +9,7 @@ if "import java.net.InetSocketAddress" not in s:
     package_line = next((line for line in s.splitlines() if line.startswith("package ")), None)
     if package_line is None:
         raise SystemExit("MainActivity package declaration not found")
-    s = s.replace(package_line, package_line + "\\n\\nimport java.net.Socket\\nimport java.net.InetSocketAddress", 1)
+    s = s.replace(package_line, package_line + "\n\nimport java.net.Socket\nimport java.net.InetSocketAddress", 1)
 
 marker = '    fun lastError(): String = errorMessage.ifBlank { "DMSS P2P bağlantısı kurulamadı" }\n'
 if "fun diagnostics(): String" not in t:
