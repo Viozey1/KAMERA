@@ -95,6 +95,9 @@ jobs:
       - name: Add automatic Dahua channel discovery
         run: python3 scripts/patch_auto_channels.py
 
+      - name: Add IP/P2P camera profiles and floating add button
+        run: python3 scripts/patch_p2p_profiles.py
+
       - name: Add in-app OTA update support
         run: python3 scripts/patch_ota_updates.py
 
