@@ -6,7 +6,7 @@ if marker in s:
     print("Settings version label already patched.")
     raise SystemExit(0)
 old = 'text = "Uygulama  •  Bulut Kamera"; textSize = 13f; setTextColor(Color.rgb(215,237,255))'
-new = 'text = "Sürüm: " + packageManager.getPackageInfo(packageName, 0).versionName.orEmpty(); textSize = 13f; setTextColor(Color.rgb(215,237,255))'
+new = 'text = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty(); textSize = 13f; setTextColor(Color.rgb(215,237,255))'
 if old not in s:
     raise SystemExit("Settings footer label anchor not found; refusing to modify another screen.")
 s = s.replace(old, new, 1)
