@@ -39,7 +39,7 @@ rep("    private fun openSavedCamera(profile: CameraProfile) {",
 
     private fun openSavedCamera(profile: CameraProfile) {""")
 rep("        detailOverlay.visibility=View.VISIBLE\n        detailLiveHandler.removeCallbacks(detailLivePoll)\n        detailLiveHandler.post(detailLivePoll)\n        setDetailFullscreen(false)\n        startPlayback()",
-    "        detailOverlay.visibility=View.VISIBLE\n        detailLiveHandler.removeCallbacks(detailLivePoll)\n        detailLiveHandler.post(detailLivePoll)\n        activeProfileId=profile.id\n        setLive(profile.id,false)\n        detailStateValue.text=\"Bağlanıyor\"\n        setDetailFullscreen(true)\n        startPlayback()")
+    "        detailOverlay.visibility=View.VISIBLE\n        detailLiveHandler.removeCallbacks(detailLivePoll)\n        detailLiveHandler.post(detailLivePoll)\n        activeProfileId=profile.id\n        setLive(profile.id,false)\n        detailStateValue.text=\"Bağlanıyor\"\n        setDetailFullscreen(false)\n        startPlayback()")
 rep("        stopPlayback()\n        detailOverlay.visibility=View.GONE",
     "        stopPlayback()\n        activeProfileId=null\n        renderSavedCameras()\n        detailOverlay.visibility=View.GONE")
 
