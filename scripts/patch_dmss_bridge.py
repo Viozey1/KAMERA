@@ -55,14 +55,13 @@ replacement = r'''object P2pTunnel {
             val command = mutableListOf(
                 binary.absolutePath,
                 "--cloud", "dahua",
-                // Match the DMSS profile used by the working version 56.
-                "--app", "dmss",
+                // Keep the version-56 dh-fwd profile negotiation; do not force --app.
                 "--type", deviceType.toString(),
                 "--username", username,
                 "--password", password,
                 "--port", "$LOCAL_PORT,18080,13777:554,80,37777",
                 "--log-retries",
-                "--heartbeat-timeout", "20"
+                "--yes"
             )
             if (tcpRelay) command.add("--tcp-relay") else if (relay) command.add("--relay")
             command.add(serial)
