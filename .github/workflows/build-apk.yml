@@ -330,6 +330,41 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: gradle assembleDebug -I "$RUNNER_TEMP/signing.init.gradle"
 
+      - name: Inspect FunSDK QR API (diagnostic, never fails the build)
+        continue-on-error: true
+        run: |
+          OUT="$GITHUB_STEP_SUMMARY"
+          {
+            echo "## FunSDK diagnostic"
+            AAR=$(find "$HOME" /home -name 'libxmfunsdk-*.aar' 2>/dev/null | head -1)
+            echo "AAR: ${AAR:-NOT FOUND}"
+            if [ -n "$AAR" ]; then
+              rm -rf /tmp/funsdk && mkdir -p /tmp/funsdk && cd /tmp/funsdk
+              unzip -q -o "$AAR"
+              echo '### Native libraries in AAR'
+              echo '```'
+              find . -name '*.so' | sort
+              echo '```'
+              echo '### com.lib.FunSDK methods matching QR / Dec / Init'
+              echo '```'
+              javap -public -classpath classes.jar com.lib.FunSDK 2>&1 | grep -i -E 'QR|Dec|Init|Load|Library' | head -60
+              echo '```'
+              echo '### Exported JNI symbols matching QR / Dec'
+              echo '```'
+              for so in $(find . -name 'libFunSDK*.so' -path '*arm64*'); do
+                echo "== $so"
+                nm -D --defined-only "$so" 2>/dev/null | grep -i -E 'QR|DecDev' | head -20
+                strings "$so" | grep -i -E 'DecQRCode|DecDevInfo' | head -10
+              done
+              echo '```'
+            fi
+            echo '### FunSDK/native libs actually packed in the APK'
+            echo '```'
+            unzip -l source/bulutkamera-work/app/build/outputs/apk/debug/app-debug.apk 2>/dev/null | grep -i -E 'funsdk|lib/arm64' | head -30
+            echo '```'
+          } >> "$OUT" 2>&1
+          cat "$OUT" | head -150
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
