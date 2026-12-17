@@ -123,6 +123,9 @@ jobs:
       - name: Apply blue rounded style to app buttons
         run: python3 scripts/patch_button_style.py
 
+      - name: Apply complete requested UI polish and visibility fixes
+        run: python3 scripts/patch_ui_polish.py
+
       - name: Inspect Dahua P2P implementation
         working-directory: source/bulutkamera-work
         run: |
