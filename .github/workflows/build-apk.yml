@@ -100,7 +100,7 @@ jobs:
 
       - name: Add IP/P2P camera profiles and floating add button
         run: python3 scripts/patch_p2p_profiles.py
-
+\n      - name: Match Android home screen to approved web preview\n        run: python3 scripts/patch_home_preview_design.py\n
       - name: Add 500ms blue logo splash screen
         run: python3 scripts/patch_splash_screen.py
 
