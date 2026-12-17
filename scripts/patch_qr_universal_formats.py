@@ -53,6 +53,11 @@ object QrCameraParser {
             }
         }
 
+        // XMEye UID: 20 karakterlik kimliği hem tek başına hem gömülü QR metninde tanı.
+        val xmeyeUid = Regex("""(?i)(?<![A-Z0-9])[A-Z0-9]{20}(?![A-Z0-9])""")
+            .find(raw)?.value?.uppercase()
+        if (xmeyeUid != null) return QrCamera.Did(xmeyeUid)
+
         val value = raw.removePrefix("DID:").removePrefix("UID:").trim().uppercase()
         return when {
             dahuaPattern.matches(value) -> QrCamera.DahuaSerial(value)
@@ -143,5 +148,19 @@ wifi = '''            is QrCamera.Wifi -> {
 if anchor not in s:
     raise SystemExit("Unknown QR handler anchor not found")
 s = s.replace(anchor, wifi + anchor, 1)
+
+old_unknown = '''                    android.widget.Toast.makeText(this, "QR kod tanınmadı veya desteklenmiyor.", android.widget.Toast.LENGTH_LONG).show()'''
+new_unknown = '''                    android.app.AlertDialog.Builder(this, R.style.BulutDialog)
+                        .setTitle("QR içeriği tanınamadı")
+                        .setMessage("Tarayıcının okuduğu içerik:\\n\\n$raw\\n\\nBu metin desteklenen UID biçimlerinden biri değil.")
+                        .setPositiveButton("İçeriği kopyala") { _, _ ->
+                            val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("QR içeriği", raw))
+                            android.widget.Toast.makeText(this, "QR içeriği kopyalandı", android.widget.Toast.LENGTH_SHORT).show()
+                        }
+                        .setNegativeButton("Kapat", null).show()'''
+if old_unknown not in s:
+    raise SystemExit("Unknown QR toast anchor not found")
+s = s.replace(old_unknown, new_unknown, 1)
 main_path.write_text(s, encoding="utf-8")
-print("Universal QR parser installed.")
+print("Universal QR parser installed with XMEye UID fallback.")
