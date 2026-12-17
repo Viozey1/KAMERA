@@ -138,6 +138,9 @@ jobs:
       - name: Add requested connection status, bottom navigation, QR scanner and launch experience
         run: python3 scripts/patch_requested_features.py
 
+      - name: Add gallery selection to QR camera scanner
+        run: python3 scripts/patch_qr_gallery_picker.py
+
       - name: Fix Android 12 splash theme compatibility
         run: python3 scripts/patch_splash_theme_fix.py
 
