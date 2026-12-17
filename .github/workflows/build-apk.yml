@@ -138,6 +138,9 @@ jobs:
       - name: Fix Android 12 splash theme compatibility
         run: python3 scripts/patch_splash_theme_fix.py
 
+      - name: Restore original icon and correct navigation/update feedback
+        run: python3 scripts/patch_user_corrections.py
+
       - name: Inspect Dahua P2P implementation
         working-directory: source/bulutkamera-work
         run: |
