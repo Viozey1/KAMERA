@@ -85,7 +85,11 @@ object XmeyeFunSdkQrDecoder {
         return try {
             // FunSDK JNI is loaded and called only inside the isolated provider process.
             val nativeLoad = runCatching { System.loadLibrary("FunSDK") }
-            if (nativeLoad.isFailure) Log.w(TAG, "FunSDK native library load failed", nativeLoad.exceptionOrNull())
+            if (nativeLoad.isFailure) {
+                lastDiagnostic = "FunSDK native kütüphanesi yüklenemedi: ${nativeLoad.exceptionOrNull()?.javaClass?.simpleName}"
+                Log.w(TAG, lastDiagnostic, nativeLoad.exceptionOrNull())
+                return null
+            }
             val sdk = try {
                 Class.forName("com.lib.FunSDK")
             } catch (e: Throwable) {
