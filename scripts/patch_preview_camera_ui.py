@@ -365,5 +365,89 @@ render = r'''    private fun renderSavedCameras() {
 '''
 s = s[:start] + render + s[end:]
 
+
+# Put local Wi-Fi camera discovery in the same blue + menu as IP and P2P.
+old_fab = """            setOnClickListener { PopupMenu(this@MainActivity,this).apply {
+                menu.add("Kamera ekle"); setOnMenuItemClickListener { showAddCameraScreen(); true }; show()
+            } }"""
+new_fab = """            setOnClickListener { showBulutAddMenu(this) }"""
+if old_fab in s:
+    s = s.replace(old_fab, new_fab, 1)
+elif 'setOnClickListener { showBulutAddMenu(this) }' not in s:
+    raise SystemExit("Floating plus action was not found")
+
+old_menu = """        menuButton("IP ile ekle", "Yerel ağ veya RTSP bağlantısı") { showAddCameraIpScreen() }
+        menuButton("P2P ile ekle", "Seri numarasıyla uzaktan bağlantı") { showAddCameraP2pScreen() }"""
+new_menu = """        menuButton("Wi-Fi ağında kamera ara", "Aynı yerel ağa bağlı ONVIF kameraları bul") { discoverBtn.performClick() }
+        menuButton("IP ile ekle", "Yerel ağ veya RTSP bağlantısı") { showAddCameraIpScreen() }
+        menuButton("P2P ile ekle", "Seri numarasıyla uzaktan bağlantı") { showAddCameraP2pScreen() }"""
+if old_menu in s:
+    s = s.replace(old_menu, new_menu, 1)
+elif 'menuButton("Wi-Fi ağında kamera ara"' not in s:
+    raise SystemExit("Add menu options were not found")
+
+old_ip_sig = "    private fun showAddCameraIpScreen() {"
+new_ip_sig = "    private fun showAddCameraIpScreen(initialHost: String = \\"\\") {"
+if old_ip_sig in s:
+    s = s.replace(old_ip_sig, new_ip_sig, 1)
+elif 'private fun showAddCameraIpScreen(initialHost: String' not in s:
+    raise SystemExit("IP add screen function signature missing")
+
+old_host = '        val host=EditText(this).apply { hint="IP adresi veya alan adı"; inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS }'
+new_host = '        val host=EditText(this).apply { hint="IP adresi veya alan adı"; setText(initialHost); inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS }'
+if old_host in s:
+    s = s.replace(old_host, new_host, 1)
+elif 'setText(initialHost); inputType=InputType.TYPE_CLASS_TEXT' not in s:
+    raise SystemExit("IP host input missing")
+
+old_discovery = """                when {
+                    devices.isNotEmpty() -> {
+                        hostInput.setText(devices.first())
+                        modeGroup.check(modeDirect.id)
+                        statusView.text = "ONVIF cihazı bulundu: \${devices.joinToString(", ")} (ilk cihaz IP alanına aktarıldı)"
+                    }
+                    error != null -> statusView.text = "ONVIF tarama hatası: $error"
+                    else -> statusView.text = "ONVIF cihazı bulunamadı. Kamera aynı Wi-Fi ağında ve ONVIF açık olmalı. IP adresini elle de ekleyebilirsiniz."
+                }"""
+new_discovery = """                when {
+                    devices.isNotEmpty() -> {
+                        android.app.AlertDialog.Builder(this@MainActivity)
+                            .setTitle("\${devices.size} kamera bulundu")
+                            .setItems(devices.toTypedArray()) { _, index ->
+                                showAddCameraIpScreen(devices[index])
+                            }
+                            .setNegativeButton("Kapat", null)
+                            .show()
+                    }
+                    error != null -> android.app.AlertDialog.Builder(this@MainActivity)
+                        .setTitle("Wi-Fi taraması başarısız")
+                        .setMessage(error)
+                        .setPositiveButton("Tamam", null)
+                        .show()
+                    else -> android.app.AlertDialog.Builder(this@MainActivity)
+                        .setTitle("Kamera bulunamadı")
+                        .setMessage("Aynı Wi-Fi ağına bağlı, ONVIF özelliği açık bir kamera bulunamadı. IP adresini elle ekleyebilirsin.")
+                        .setPositiveButton("Tamam", null)
+                        .show()
+                }"""
+if old_discovery in s:
+    s = s.replace(old_discovery, new_discovery, 1)
+elif 'setTitle("\${devices.size} kamera bulundu")' not in s:
+    raise SystemExit("ONVIF discovery result handler missing")
+
+old_overlay = "        buildCameraDetailOverlay(screen, root)"
+new_overlay = """        buildCameraDetailOverlay(screen, root)
+        listOf<View>(modeGroup, serialInput, relayCheck, cameraNameInput, brandSpinner,
+            hostInput, portInput, rtspPathInput, channelSpinner, channelInput,
+            userInput, passInput, subCheck, discoverBtn, saveCameraBtn,
+            multiViewBtn, multiCameraGrid, dvripTestBtn).forEach { view ->
+            (view.parent as? ViewGroup)?.removeView(view)
+        }"""
+if old_overlay in s:
+    s = s.replace(old_overlay, new_overlay, 1)
+elif "multiViewBtn, multiCameraGrid, dvripTestBtn).forEach { view ->" not in s:
+    raise SystemExit("Home legacy controls cleanup anchor missing")
+
+
 p.write_text(s, encoding="utf-8")
 print("Applied preview-matched camera cards, fixed header/scroll thumb, and camera detail/full-screen viewer.")
