@@ -349,6 +349,10 @@ jobs:
               echo '```'
               javap -public -classpath classes.jar com.lib.FunSDK 2>&1 | grep -i -E 'QR|Dec|Init|Load|Library' | head -60
               echo '```'
+              echo '### FunSDK initialization bytecode'
+              echo '```'
+              javap -c -p -classpath classes.jar com.lib.FunSDK 2>&1 | grep -A35 -E 'MyInitNetSDK\(\)|Init\(' | head -100
+              echo '```'
               echo '### Exported JNI symbols matching QR / Dec'
               echo '```'
               for so in $(find . -name 'libFunSDK*.so' -path '*arm64*'); do
@@ -360,7 +364,7 @@ jobs:
             fi
             echo '### FunSDK/native libs actually packed in the APK'
             echo '```'
-            unzip -l source/bulutkamera-work/app/build/outputs/apk/debug/app-debug.apk 2>/dev/null | grep -i -E 'funsdk|lib/arm64' | head -30
+            unzip -l "$GITHUB_WORKSPACE/source/bulutkamera-work/app/build/outputs/apk/debug/app-debug.apk" 2>/dev/null | grep -i -E 'funsdk|lib/arm64|lib/armeabi' | head -50
             echo '```'
           } >> "$OUT" 2>&1
           cat "$OUT" | head -150
