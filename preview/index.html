@@ -78,6 +78,19 @@ html,body{height:100%;overflow:hidden}
 .detail-toast{min-height:18px;margin:12px 4px 0;text-align:center;color:#e2f3ff;font-size:12px}
 @media(max-width:360px){.detail-controls{gap:7px}.detail-control{padding-left:2px;padding-right:2px}.detail-control span:last-child{font-size:10px}}
 
+
+/* Full-screen camera preview */
+.detail-screen.fullscreen{padding:0;overflow:hidden;background:#031a3d}
+.detail-screen.fullscreen .viewer{position:fixed;inset:0;z-index:1;width:100vw;height:100dvh;max-height:none;min-height:0;aspect-ratio:auto;margin:0;border:0;border-radius:0;box-shadow:none;background:radial-gradient(ellipse at 50% 48%,#2a8bd0 0%,#12549e 35%,#041b43 82%)}
+.detail-screen.fullscreen .viewer-lens{width:min(46vw,260px);height:min(46vw,260px)}
+.detail-screen.fullscreen .viewer-message{bottom:calc(22px + env(safe-area-inset-bottom));font-size:12px}
+.detail-screen.fullscreen .detail-top,.detail-screen.fullscreen .detail-controls{display:none}
+.detail-screen.fullscreen .detail-section-title,.detail-screen.fullscreen .detail-info,.detail-screen.fullscreen .detail-toast{display:none}
+.detail-screen.fullscreen .viewer-expand{z-index:4;top:calc(14px + env(safe-area-inset-top));right:16px;width:44px;height:44px;border-radius:16px;background:linear-gradient(145deg,#ffffff38,#ffffff18);box-shadow:0 6px 18px #00132f80;font-size:23px}
+.detail-screen.fullscreen.show-ui .detail-top{display:flex;position:fixed;z-index:3;top:env(safe-area-inset-top);left:16px;right:70px;padding:14px 0}
+.detail-screen.fullscreen.show-ui .detail-controls{display:grid;position:fixed;z-index:3;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));padding:10px;border:1px solid #ffffff44;border-radius:24px;background:linear-gradient(145deg,#09377ecc,#1669c4cc 58%,#0b3e91cc);backdrop-filter:blur(14px);box-shadow:0 10px 28px #00132f80}
+.detail-screen.fullscreen.show-ui .viewer-message{bottom:calc(105px + env(safe-area-inset-bottom))}
+
 </style>
 </head>
 <body><main class="phone">
@@ -154,7 +167,11 @@ document.getElementById("p2pCancel").addEventListener("click",()=>p2pScreen.clas
 document.getElementById("p2pSave").addEventListener("click",()=>{const name=document.getElementById("p2pDeviceName"),sn=document.getElementById("p2pSn"),username=document.getElementById("p2pUsername"),password=document.getElementById("p2pPassword"),hint=document.getElementById("p2pHint");if(!name.value.trim()){hint.textContent="Cihaz adı zorunlu";name.focus();return;}if(!sn.value.trim()||!username.value.trim()||!password.value.trim()){hint.textContent="Seri numarası, kullanıcı adı ve şifre zorunlu.";return;}addCameraToHome(name.value.trim(),"P2P");});
 document.getElementById("detailBack").addEventListener("click",()=>document.getElementById("detailScreen").classList.remove("open"));
 document.querySelectorAll(".detail-control").forEach(b=>b.addEventListener("click",()=>{document.getElementById("detailToast").textContent=b.dataset.action+" kontrolü önizlemede gösteriliyor.";}));
-document.getElementById("expandViewer").addEventListener("click",()=>{document.getElementById("detailToast").textContent="Tam ekran görünüm taslak önizlemede.";});
+const detailScreen=document.getElementById("detailScreen"),viewer=document.querySelector(".viewer"),expandViewer=document.getElementById("expandViewer");
+expandViewer.addEventListener("click",e=>{e.stopPropagation();if(!detailScreen.classList.contains("fullscreen")){detailScreen.classList.add("fullscreen");expandViewer.textContent="×";detailScreen.classList.remove("show-ui");}else{detailScreen.classList.remove("fullscreen","show-ui");expandViewer.textContent="⛶";}});
+viewer.addEventListener("click",e=>{if(detailScreen.classList.contains("fullscreen")&&e.target!==expandViewer)detailScreen.classList.toggle("show-ui");});
+document.getElementById("detailBack").addEventListener("click",()=>{detailScreen.classList.remove("open","fullscreen","show-ui");expandViewer.textContent="⛶";});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&detailScreen.classList.contains("fullscreen")){detailScreen.classList.remove("fullscreen","show-ui");expandViewer.textContent="⛶";}});
 addButton.addEventListener("click",()=>{const open=addMenu.classList.toggle("open");addButton.setAttribute("aria-expanded",String(open));addMenu.setAttribute("aria-hidden",String(!open));});
 document.addEventListener("click",e=>{if(!addMenu.contains(e.target)&&e.target!==addButton){addMenu.classList.remove("open");addButton.setAttribute("aria-expanded","false");addMenu.setAttribute("aria-hidden","true");}});
 </script>
