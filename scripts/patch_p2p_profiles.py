@@ -19,7 +19,7 @@ old='        setContentView(ScrollView(this).apply { addView(root) })'
 new='''        val screen = FrameLayout(this)
         screen.addView(ScrollView(this).apply { addView(root) }, FrameLayout.LayoutParams(-1,-1))
         val fab = TextView(this).apply {
-            text = "+"; textSize = 34f; gravity = android.view.Gravity.CENTER
+            text = "+"; textSize = 42f; gravity = android.view.Gravity.CENTER
             setTextColor(Color.WHITE)
             background = GradientDrawable().apply { shape=GradientDrawable.OVAL; setColor(Color.rgb(35,112,220)) }
             elevation = 10f * resources.displayMetrics.density
@@ -27,7 +27,7 @@ new='''        val screen = FrameLayout(this)
                 menu.add("Kamera ekle"); setOnMenuItemClickListener { showAddCameraScreen(); true }; show()
             } }
         }
-        val size=(58*resources.displayMetrics.density).toInt()
+        val size=(72*resources.displayMetrics.density).toInt()
         screen.addView(fab,FrameLayout.LayoutParams(size,size,android.view.Gravity.BOTTOM or android.view.Gravity.END).apply {
             val m=(18*resources.displayMetrics.density).toInt(); setMargins(m,m,m,m)
         })
