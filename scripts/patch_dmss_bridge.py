@@ -67,6 +67,12 @@ replacement = r'''object P2pTunnel {
                 "--log-retries",
                 "--yes"
             )
+            // dh-fwd 0.2.1 requires the combined --creds flag for authenticated Type-1 P2P.
+            // Keep legacy username/password flags for compatibility with the existing bridge.
+            if (deviceType == 1) {
+                command.add("--creds")
+                command.add("$username:$password")
+            }
             if (tcpRelay) command.add("--tcp-relay") else if (relay) command.add("--relay")
             command.add(serial)
             val process = ProcessBuilder(command)
