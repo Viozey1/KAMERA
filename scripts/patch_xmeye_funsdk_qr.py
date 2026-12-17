@@ -204,6 +204,12 @@ p = re.sub(
 PARSER.write_text(p, encoding="utf-8")
 
 m = MAIN.read_text(encoding="utf-8")
+# Surface the actual native decoder failure in the existing Unknown QR dialog.
+# This prevents a generic UID warning from hiding a missing JNI/API problem.
+m = m.replace(
+    "Bu metin desteklenen UID biçimlerinden biri değil.",
+    "Bu metin desteklenen UID biçimlerinden biri değil.\\n\\nFunSDK tanılama: ${XmeyeFunSdkQrDecoder.lastDiagnostic}"
+)
 if "is QrCamera.Xmeye ->" not in m:
     marker = "            is QrCamera.Did -> {"
     if marker not in m:
