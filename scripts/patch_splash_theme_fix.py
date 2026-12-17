@@ -25,7 +25,7 @@ main.write_text(s, encoding="utf-8")
 
 scanner = base / "java/com/bulut/kamera/BulutQrCaptureActivity.kt"
 q = scanner.read_text(encoding="utf-8")
-q = q.replace("com.journeyapps.barcodescanner.R.id.zxing_barcode_scanner", "R.id.zxing_barcode_scanner")
+q = q.replace("com.journeyapps.barcodescanner.R.id.zxing_barcode_scanner", "com.google.zxing.client.android.R.id.zxing_barcode_scanner")
 scanner.write_text(q, encoding="utf-8")
 
 app = base.parents[1]
