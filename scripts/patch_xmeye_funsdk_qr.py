@@ -55,7 +55,8 @@ object XmeyeFunSdkQrDecoder {
             return null
         }
         return try {
-            val context = android.app.ActivityThread.currentApplication()
+            val context = Class.forName("android.app.ActivityThread")
+                .getMethod("currentApplication").invoke(null) as? android.content.Context
                 ?: throw IllegalStateException("Uygulama bağlamı alınamadı")
             val uri = android.net.Uri.parse("content://${context.packageName}.funsdkqr")
             val result = context.contentResolver.call(uri, "decode", qr, null)
@@ -219,6 +220,22 @@ object XmeyeFunSdkQrDecoder {
  */
 class XmeyeFunSdkQrProvider : android.content.ContentProvider() {
     override fun onCreate(): Boolean = true
+
+    override fun query(
+        uri: android.net.Uri, projection: Array<out String>?, selection: String?,
+        selectionArgs: Array<out String>?, sortOrder: String?
+    ): android.database.Cursor? = null
+
+    override fun getType(uri: android.net.Uri): String? = null
+
+    override fun insert(uri: android.net.Uri, values: android.content.ContentValues?): android.net.Uri? = null
+
+    override fun delete(uri: android.net.Uri, selection: String?, selectionArgs: Array<out String>?): Int = 0
+
+    override fun update(
+        uri: android.net.Uri, values: android.content.ContentValues?, selection: String?,
+        selectionArgs: Array<out String>?
+    ): Int = 0
 
     override fun call(method: String, arg: String?, extras: android.os.Bundle?): android.os.Bundle {
         val out = android.os.Bundle()
