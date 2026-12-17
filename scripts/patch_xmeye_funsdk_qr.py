@@ -338,12 +338,13 @@ if "data class Xmeye(" not in p:
         1
     )
 if "XmeyeFunSdkQrDecoder.decode" not in p:
-    marker = "    fun parse(rawInput: String, context: android.content.Context): QrCamera {"
+    marker = "    fun parse(rawInput: String): QrCamera {"
     if marker not in p:
         raise SystemExit("QrCameraParser.parse anchor not found")
+    contextual_marker = "    fun parse(rawInput: String, context: android.content.Context): QrCamera {"
     p = p.replace(
         marker,
-        marker + "\n        XmeyeFunSdkQrDecoder.decode(context, rawInput)?.let { decoded ->\n            return QrCamera.Xmeye(decoded.deviceId, decoded.username, decoded.password, decoded.deviceType, decoded.infoTime)\n        }",
+        contextual_marker + "\n        XmeyeFunSdkQrDecoder.decode(context, rawInput)?.let { decoded ->\n            return QrCamera.Xmeye(decoded.deviceId, decoded.username, decoded.password, decoded.deviceType, decoded.infoTime)\n        }",
         1
     )
 # Remove the unsafe 20-character substring heuristic. It could mistake random QR
