@@ -186,6 +186,9 @@ jobs:
       - name: Add requested Settings sections and use the launcher icon on splash
         run: python3 scripts/patch_settings_expanded.py
 
+      - name: Re-apply locked Bulut Kamera launcher icon after all branding patches
+        run: python3 scripts/patch_app_icon.py
+
       - name: Inspect Dahua P2P implementation
         working-directory: source/bulutkamera-work
         run: |
