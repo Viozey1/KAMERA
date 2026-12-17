@@ -231,7 +231,7 @@ render = r'''    private fun renderSavedCameras() {
         detailSubtitle.text=if(profile.isP2p) "P2P kamera" else "IP kamera"
         detailTypeValue.text=if(profile.isP2p) "P2P" else "IP"
         detailOverlay.visibility=View.VISIBLE
-        setDetailFullscreen(false)
+        setDetailFullscreen(true)
         startPlayback()
     }
 
