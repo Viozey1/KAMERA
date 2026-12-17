@@ -329,9 +329,14 @@ p2p_text = p2p.read_text(encoding="utf-8")
 old_port_map = '"$LOCAL_PORT,18080,13777:554,80,37777"'
 new_port_map = '''(0 until 9).map { LOCAL_PORT + it }.joinToString(",") +
                     ",18080,13777:" + List(9) { "554" }.joinToString(",") + ",80,37777"'''
-if old_port_map not in p2p_text:
-    raise SystemExit("P2P port mapping anchor missing")
-p2p_text = p2p_text.replace(old_port_map, new_port_map, 1)
+if old_port_map in p2p_text:
+    p2p_text = p2p_text.replace(old_port_map, new_port_map, 1)
+elif 'List(9) { REMOTE_RTSP_PORT }' in p2p_text and 'LOCAL_PORT + it' in p2p_text:
+    # patch_dmss_bridge.py already installed the same nine-channel mapping.
+    # Do not fail just because the later channel-grid patch sees the newer form.
+    pass
+else:
+    raise SystemExit("P2P port mapping is neither the legacy nor the expected nine-channel form")
 if '"--threads", "3"' not in p2p_text:
     p2p_text = p2p_text.replace('"--log-retries",', '"--threads", "9",\n                "--log-retries",', 1)
 p2p.write_text(p2p_text, encoding="utf-8")
