@@ -2,3 +2,5 @@ One-time APK build trigger.
 Build request: preview parity verification
 Build request: home patch compatibility retry
 Build request: complete preview UI parity
+
+Build request: Wi-Fi camera discovery in plus menu and clean home screen
