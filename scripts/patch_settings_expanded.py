@@ -266,6 +266,7 @@ old = '''        screen.addView(settingsPanel, FrameLayout.LayoutParams(-1,-1).a
             topMargin=(78*density).toInt(); bottomMargin=(102*density).toInt()
         })'''
 new = '''        val settingsScroll = ScrollView(this).apply {
+            visibility = View.GONE
             isFillViewport = false
             clipToPadding = false
             setPadding(0,0,0,(12*density).toInt())
@@ -278,6 +279,15 @@ new = '''        val settingsScroll = ScrollView(this).apply {
 if old not in s:
     raise SystemExit("Settings panel ScrollView anchor missing")
 s = s.replace(old,new,1)
+
+# The full-screen settings ScrollView must not intercept home-screen card taps.
+# Keep its visibility synchronized with the existing Home/Settings navigation.
+nav_old = "            settingsPanel.visibility=if(home) View.GONE else View.VISIBLE"
+nav_new = """            settingsScroll.visibility=if(home) View.GONE else View.VISIBLE
+            settingsPanel.visibility=if(home) View.GONE else View.VISIBLE"""
+if nav_old not in s:
+    raise SystemExit("Settings navigation visibility anchor missing; no repository file updated.")
+s = s.replace(nav_old, nav_new, 1)
 
 s += "\n// BULUT_SETTINGS_BACKUP_V1\n"
 p.write_text(s, encoding="utf-8")
