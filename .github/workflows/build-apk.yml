@@ -48,6 +48,9 @@ jobs:
           unzip -q BulutKamera-1.5-dev-kaynak.zip -d source
           test -f source/bulutkamera-work/settings.gradle
 
+      - name: Set Bulut Kamera launcher icon
+        run: python3 scripts/patch_app_icon.py
+
       - name: Add Dahua per-device P2P authentication
         run: python3 scripts/patch_dahua_auth.py
 
@@ -95,11 +98,20 @@ jobs:
       - name: Add automatic Dahua channel discovery
         run: python3 scripts/patch_auto_channels.py
 
+      - name: Add IP/P2P camera profiles and floating add button
+        run: python3 scripts/patch_p2p_profiles.py
+
+      - name: Add 500ms blue logo splash screen
+        run: python3 scripts/patch_splash_screen.py
+
       - name: Add in-app OTA update support
         run: python3 scripts/patch_ota_updates.py
 
       - name: Add remote UI configuration
         run: python3 scripts/patch_remote_ui.py
+
+      - name: Apply blue rounded style to app buttons
+        run: python3 scripts/patch_button_style.py
 
       - name: Inspect Dahua P2P implementation
         working-directory: source/bulutkamera-work
