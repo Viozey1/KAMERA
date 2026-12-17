@@ -332,7 +332,7 @@ new_port_map = '''(0 until 9).map { LOCAL_PORT + it }.joinToString(",") +
 if old_port_map not in p2p_text:
     raise SystemExit("P2P port mapping anchor missing")
 p2p_text = p2p_text.replace(old_port_map, new_port_map, 1)
-if '"--threads", "9"' not in p2p_text:
+if '"--threads", "3"' not in p2p_text:
     p2p_text = p2p_text.replace('"--log-retries",', '"--threads", "9",\n                "--log-retries",', 1)
 p2p.write_text(p2p_text, encoding="utf-8")
 
