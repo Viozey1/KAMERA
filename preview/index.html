@@ -42,6 +42,12 @@ h1{font-size:22px;margin:0;font-weight:700;letter-spacing:.2px}
 .status-dot{width:7px;height:7px;border-radius:50%;background:#65f0b0;box-shadow:0 0 8px #65f0b0}
 .camera-type{margin-left:auto;color:#c5e5ff;font-size:10px}
 @media(max-width:360px){.camera-list{grid-template-columns:1fr}.camera-shot{height:150px}}
+/* Scrollable camera grid: keep the header and add button fixed while the list scrolls */
+html,body{height:100%;overflow:hidden}
+.phone{height:100dvh;min-height:100dvh;overflow:hidden}
+.content.has-cameras{display:block;flex:1 1 0;min-height:0;height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;align-self:stretch;padding:18px 0 calc(120px + env(safe-area-inset-bottom))}
+.content.has-cameras #cameraList{display:grid}
+.camera-list{padding-bottom:12px}
 .note{position:fixed;left:0;right:0;bottom:10px;text-align:center;font-size:10px;color:#c6e2ff88;pointer-events:none}
 </style>
 </head>
