@@ -61,14 +61,10 @@ if n == 0:
     raise SystemExit("UI polish: player ready callback missing")
 
 # 4) Side margins for camera cards and add forms.
-rep("savedCamerasView.setPadding(0, (8* density).toInt(), (8* density).toInt(), (14* density).toInt())",
-    "savedCamerasView.setPadding((22* density).toInt(), (8* density).toInt(), (12* density).toInt(), (14* density).toInt())")
-# Also accept the source's compact spacing variant.
-if "savedCamerasView.setPadding((22* density).toInt()" not in s:
-    s, n = re.subn(r"savedCamerasView\.setPadding\(0,\s*\(8\s*\*\s*density\)\.toInt\(\),\s*\(8\s*\*\s*density\)\.toInt\(\),\s*\(14\s*\*\s*density\)\.toInt\(\)\)",
-                   "savedCamerasView.setPadding((22*density).toInt(), (8*density).toInt(), (12*density).toInt(), (14*density).toInt())", s, count=1)
-    if n == 0:
-        raise SystemExit("UI polish: saved camera side-margin anchor missing")
+s, n = re.subn(r"savedCamerasView\.setPadding\(0,\s*\(8\s*\*\s*density\)\.toInt\(\),\s*\(8\s*\*\s*density\)\.toInt\(\),\s*\(14\s*\*\s*density\)\.toInt\(\)\)",
+               "savedCamerasView.setPadding((22*density).toInt(), (8*density).toInt(), (12*density).toInt(), (14*density).toInt())", s, count=1)
+if n == 0:
+    raise SystemExit("UI polish: saved camera side-margin anchor missing")
 
 s, n = re.subn(r"d\.window\?\.setLayout\(-1,\s*-1\)",
                "d.window?.setLayout(resources.displayMetrics.widthPixels - (32*resources.displayMetrics.density).toInt(), -2); d.window?.decorView?.let { applyBulutButtonStyle(it) }",
