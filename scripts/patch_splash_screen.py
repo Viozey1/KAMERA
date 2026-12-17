@@ -1,34 +1,14 @@
 from pathlib import Path
+import hashlib
 
+EXPECTED_SHA256 = "db304073706582469b254e0c89fffb5b9d3e9e621b904c2aef59db2726ddd710"
 base = Path("source/bulutkamera-work/app/src/main")
+source = Path("assets/bulut_kamera_app_icon.xml")
+if not source.is_file() or hashlib.sha256(source.read_bytes()).hexdigest() != EXPECTED_SHA256:
+    raise SystemExit("LOGO LOCK: splash logo differs from the approved launcher logo.")
 drawable = base / "res/drawable"
 drawable.mkdir(parents=True, exist_ok=True)
-logo = """<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="512dp"
-    android:height="512dp"
-    android:viewportWidth="512"
-    android:viewportHeight="512">
-    <path
-        android:fillColor="#A8E5FF"
-        android:strokeColor="#075ED8"
-        android:strokeWidth="12"
-        android:strokeLineJoin="round"
-        android:pathData="M130,358 C80,358 40,318 40,268 C40,218 78,178 128,176 C145,116 198,78 256,78 C320,78 370,122 385,180 C435,180 472,220 472,269 C472,319 432,358 382,358 Z" />
-    <path
-        android:fillColor="#075ED8"
-        android:pathData="M170,198 L214,198 L232,174 L280,174 L298,198 L342,198 C359,198 372,211 372,228 L372,310 C372,327 359,340 342,340 L170,340 C153,340 140,327 140,310 L140,228 C140,211 153,198 170,198 Z" />
-    <path
-        android:fillColor="#DDF7FF"
-        android:pathData="M256,218 A66,66 0,1 0,256 350 A66,66 0,1 0,256 218 Z" />
-    <path
-        android:fillColor="#1685E8"
-        android:pathData="M256,234 A50,50 0,1 0,256 334 A50,50 0,1 0,256 234 Z" />
-    <path
-        android:fillColor="#DDF7FF"
-        android:pathData="M322,220 L344,220 C352,220 358,226 358,234 C358,242 352,248 344,248 L322,248 C314,248 308,242 308,234 C308,226 314,220 322,220 Z" />
-</vector>
-"""
-(drawable / "bulut_splash_logo.xml").write_text(logo, encoding="utf-8")
+(drawable / "bulut_splash_logo.xml").write_bytes(source.read_bytes())
 
 main = Path("source/bulutkamera-work/app/src/main/java/com/bulut/kamera/MainActivity.kt")
 s = main.read_text(encoding="utf-8")
@@ -38,7 +18,7 @@ if "Bulut Kamera splash overlay" in s:
 else:
     if s.count(marker) != 1:
         raise SystemExit(f"Expected exactly one setContentView(screen), found {s.count(marker)}")
-    splash = r"""        // Bulut Kamera splash overlay: full blue screen, centered app mark, 500 ms fade.
+    splash = r"""        // Bulut Kamera splash overlay: full theme-blue screen, centered locked cloud-camera mark.
         val splashStatusBarColor = window.statusBarColor
         val splashNavigationBarColor = window.navigationBarColor
         val splashBlue = Color.rgb(35, 112, 220)
@@ -48,7 +28,7 @@ else:
             setBackgroundColor(splashBlue)
             elevation = 1000f
         }
-        val splashIconSize = (176 * resources.displayMetrics.density).toInt()
+        val splashIconSize = (220 * resources.displayMetrics.density).toInt()
         val splashIcon = android.widget.ImageView(this).apply {
             setImageResource(R.drawable.bulut_splash_logo)
             scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
@@ -73,4 +53,4 @@ else:
         }"""
     s = s.replace(marker, splash, 1)
     main.write_text(s, encoding="utf-8")
-    print("Splash overlay inserted into MainActivity.")
+    print("Installed centered locked cloud-camera splash logo on a full theme-blue background.")
