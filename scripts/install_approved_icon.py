@@ -34,11 +34,11 @@ image.save(nd / "app_logo.png", optimize=True)
 # Re-enable the same single uploaded icon in the Android application manifest.
 for manifest in ROOT.rglob("AndroidManifest.xml"):
     content = manifest.read_text(encoding="utf-8")
-    app = re.search(r"<application\\b[^>]*>", content, flags=re.S)
+    app = re.search(r"<application\b[^>]*>", content, flags=re.S)
     if not app:
         continue
     tag = app.group(0)
-    tag = re.sub(r'\\s+android:(?:icon|roundIcon|logo)="[^"]*"', "", tag)
+    tag = re.sub(r'\s+android:(?:icon|roundIcon|logo)="[^"]*"', "", tag)
     tag = tag[:-1] + ' android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round">'
     content = content[:app.start()] + tag + content[app.end():]
     manifest.write_text(content, encoding="utf-8")
