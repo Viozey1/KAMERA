@@ -25,10 +25,10 @@ methods=r'''    private fun refreshPresets() {
                 val body="<tptz:GetPresets><tptz:ProfileToken>"+xml(profileToken)+"</tptz:ProfileToken></tptz:GetPresets>"
                 val response=soap(ptzUrl,"http://www.onvif.org/ver20/ptz/wsdl/GetPresets",body)
                 val found=mutableListOf<Pair<String,String>>()
-                val regex=Regex("""(?is)<(?:[\\w.-]+:)?Preset\\b([^>]*)>(.*?)</(?:[\\w.-]+:)?Preset>""")
+                val regex=Regex("""(?is)<(?:[\w.-]+:)?Preset\b([^>]*)>(.*?)</(?:[\w.-]+:)?Preset>""")
                 for(match in regex.findAll(response)) {
                     val token=Regex("""token=["']([^"']+)["']""").find(match.groupValues[1])?.groupValues?.get(1) ?: continue
-                    val name=Regex("""(?is)<(?:[\\w.-]+:)?Name[^>]*>(.*?)</(?:[\\w.-]+:)?Name>""").find(match.groupValues[2])?.groupValues?.get(1)?.trim() ?: token
+                    val name=Regex("""(?is)<(?:[\w.-]+:)?Name[^>]*>(.*?)</(?:[\w.-]+:)?Name>""").find(match.groupValues[2])?.groupValues?.get(1)?.trim() ?: token
                     found.add(token to name)
                 }
                 runOnUiThread {
