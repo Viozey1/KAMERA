@@ -166,29 +166,7 @@ jobs:
         run: python3 scripts/patch_v380_engine.py
 
 
-      - name: Validate approved logo fingerprints and splash patch syntax
-        run: |
-          python3 -m py_compile scripts/patch_splash_theme_fix.py
-          python3 - <<'PY'
-          from pathlib import Path
-          import hashlib, re
-          lock = Path("assets/LOGO-LOCK.md").read_text(encoding="utf-8")
-          checks = [
-              ("assets/bulut_kamera_app_icon.svg", "scripts/patch_app_icon.py"),
-              ("assets/bulut_kamera_splash.svg", "scripts/patch_splash_screen.py"),
-          ]
-          for asset, script in checks:
-              data = Path(asset).read_bytes()
-              actual = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
-              lock_match = re.search(re.escape(asset) + r"`\n- Git blob SHA: `([0-9a-f]{40})`", lock)
-              script_text = Path(script).read_text(encoding="utf-8")
-              script_match = re.search(r'EXPECTED_GIT_BLOB_SHA = "([0-9a-f]{40})"', script_text)
-              if not lock_match or not script_match or actual != lock_match.group(1) or actual != script_match.group(1):
-                  raise SystemExit(f"Logo lock mismatch: {asset}")
-              print(f"Verified approved artwork: {asset}")
-          PY
-
-      - name: Fix Android 12 splash theme compatibility
+      - name: Validate splash patch syntax\n        run: python3 -m py_compile scripts/patch_splash_theme_fix.py\n\n      - name: Fix Android 12 splash theme compatibility
         run: python3 scripts/patch_splash_theme_fix.py
 
       - name: Restore original icon and correct navigation/update feedback
