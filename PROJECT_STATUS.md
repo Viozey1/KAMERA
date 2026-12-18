@@ -193,3 +193,10 @@ Run 460 (50365844529) `checkDebugAarMetadata` aşamasında `com.github.alexeyvas
 - Değişiklik kapsamı yalnızca UI dosyaları: `BulutVisualSystem.kt`, `MainActivity.kt`, `CameraBackupActivity.kt`, `RecordingLibraryActivity.kt`, `OnvifPtzActivity.kt` ve BulutDialog drawable/value kaynakları. QR/P2P/DMSS, XMEye FunSDK, RTSP istemci/oynatma, kayıt servisleri ve Rust/Go motor dosyaları yamada hedeflenmiyor.
 - Workflow tetikleyicisine bu geliştirme dalı eklendi; commit `ec5c5a9c11ea859fe2d78dc6d81ccbc9a33bbc61`. İlk sorguda bu commit için Actions çalışması henüz görünmüyordu; APK derleme sonucu doğrulanmadı.
 - Sıradaki iş: Actions çalışmasını takip etmek; Kotlin/Android derleme hatası varsa yalnızca UI yamasında düzeltmek; başarılı APK ve Release'i doğrulamak. Ardından gerçek cihazda her ekran ve etkileşimi kontrol etmek. Bu doğrulamalar olmadan tasarım tamamlandı veya APK hazır denmeyecek.
+
+
+### İlk UI derleme denemesi ve düzeltme
+- Build 474 (run 50400008771) koruma kontrollerini ve önceki tüm özellik yamalarını geçti; yeni UI yaması, mevcut `navItem` kodunun biçimi farklı olduğu için güvenli biçimde durdu. Kotlin derlemesine geçmedi ve APK üretmedi.
+- Yama, sabit biçim metni aramak yerine gerçek `navItem` oluşturucusunu ve Ev/Ayarlar seçim bloğunu bulacak şekilde düzeltildi. Build 475 (run 50400165262) bu yamayı, son kaynak paketini yakalamayı ve kaynak artifact yüklemeyi başarıyla geçti; Android/NDK/Rust/Gradle derleme zinciri sürüyor.
+- Kaynak artifact'ında gerçek ana ekran 2 sütunlu eşit kamera kutuları olarak doğrulandı. QR, P2P, XMEye, RTSP ve kayıt motorlarının kaynak dosyaları önceki patched-source artifact'ıyla aynı kaldı.
+- Ek son rötuş: Material3 DayNight yerine açık Material3 tema ve açık sistem çubuklarında koyu ikonlar eklendi. Bu ek değişiklik için bir sonraki CI çalışması henüz başlatılmadı.
