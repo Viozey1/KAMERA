@@ -48,10 +48,14 @@ Ayrı bir ekran eklendi. Kamera IP/HTTP portu ve kimlik bilgileriyle ONVIF Devic
 ### ONVIF PTZ preset yönetimi (yeni)
 PTZ ekranına kameranın preset noktalarını listeleme/yenileme, seçili preset konumuna gitme ve mevcut konumu isim vererek kaydetme eklendi. ONVIF GetPresets, GotoPreset ve SetPreset SOAP işlemlerini kullanır. Kamera modelinin preset desteği ve kullanıcı yetkisi gerekir.
 
+### Deneysel görüntü tabanlı hareket algılama (yeni)
+Canlı kamera görüntüsündeki PixelCopy örneklerini 1,2 saniyede bir düşük çözünürlüklü örneklerle karşılaştıran aç/kapat kontrollü bir hareket algılama eklendi. Değişen örnek oranı eşik üstüne çıkınca ekranda uyarı verir ve son olay zamanını yerel tercihlere yazar; tekrar uyarı için 12 saniye bekler. Sadece ekranda render edilen görüntüyü analiz eder, RTSP/P2P/XMEye akış protokollerine dokunmaz. Gürültü/ışık değişimi yalancı alarm üretebilir; cihaz üzerinde hassasiyet testi gerekir. Uygulama önizlemesi açıkken çalışır; tam zamanlı arka plan CCTV analizi değildir.
+
 ### Kamera görüntüsü kaydetme (geliştirme/derleme doğrulaması bekliyor)
 Canlı görüntü ekranındaki Fotoğraf düğmesi için Android PixelCopy ve kullanıcı tarafından seçilen dosya konumuna JPEG kaydı eklendi. Kamera akış motoruna dokunmadan ekrandaki görüntüyü yakalamayı hedefler. Cihazda test edilmeden tam çalışıyor kabul edilmez.
 
 ## Son bilinen derlemeler
+- 433–435: ONVIF PTZ + preset yamaları workflow adımlarını geçti; genel Android/Rust derlemeleri devam ediyor. Sonuçlar henüz tamamlanmadı.
 - 422: ilk PTZ taslağında port alanı argüman tipi hatası nedeniyle Kotlin derlemesi başarısız oldu; hata 423 öncesi yamada düzeltildi.
 - 422: ilk PTZ taslağında port alanı argüman tipi hatası nedeniyle Kotlin derlemesi başarısız oldu; 423 öncesi yamada düzeltildi.
 - 427–431: ONVIF preset yama betiğinde Python üçlü tırnak çakışması ve Kotlin regex kaçışları nedeniyle adım başarısız oldu; Python string sınırı ve regex kaçışları düzeltildi.
@@ -72,7 +76,7 @@ Canlı görüntü ekranındaki Fotoğraf düğmesi için Android PixelCopy ve ku
 ## Geliştirme öncelikleri
 1. 417/418 derlemelerinin sonucunu ve APK artefaktlarını doğrula; hata varsa günlüklerden düzelt.
 2. Fotoğraf yakalamayı gerçek cihazda doğrula.
-3. Canlı görüntü için güvenilir yerel video kaydı, kayıt listesi ve oynatma/arşiv.
+3. Hareket algılama hassasiyetini cihazda test et; ardından yerel video kaydı, kayıt listesi ve oynatma/arşiv.
 4. ONVIF PTZ için Digest/PasswordDigest kimlik doğrulaması ve preset desteği.
 5. Hareket algılama, olay zaman çizelgesi ve bildirimler.
 6. Çoklu kamera düzenleri, gruplar, favoriler ve kolay yerleşim.
