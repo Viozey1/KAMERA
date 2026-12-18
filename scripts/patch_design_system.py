@@ -1,0 +1,175 @@
+#!/usr/bin/env python3
+"""Move existing UI color/typography/radius literals into shared tokens without changing values."""
+from pathlib import Path
+import re
+import xml.etree.ElementTree as ET
+
+ROOT = Path("source/bulutkamera-work/app/src/main")
+JAVA = ROOT / "java/com/bulut/kamera"
+VALUES = ROOT / "res/values"
+if not JAVA.exists() or not VALUES.exists():
+    raise SystemExit("Expected extracted Android source tree was not found")
+
+files = sorted(JAVA.rglob("*.kt"))
+color_values = {}
+for path in files:
+    source = path.read_text(encoding="utf-8")
+    for match in re.finditer(r"Color\.(rgb|argb)\(([^)]*)\)", source):
+        nums = [int(x.strip()) for x in match.group(2).split(",")]
+        if match.group(1) == "rgb" and len(nums) == 3:
+            a, r, g, b = 255, *nums
+        elif match.group(1) == "argb" and len(nums) == 4:
+            a, r, g, b = nums
+        else:
+            continue
+        color_values[(a, r, g, b)] = True
+
+def token_name(rgba):
+    a, r, g, b = rgba
+    return "color_" + "".join(f"{x:02x}" for x in (a, r, g, b))
+
+def signed_int(rgba):
+    a, r, g, b = rgba
+    value = (a << 24) | (r << 16) | (g << 8) | b
+    return value if value < 2**31 else value - 2**32
+
+# Semantic aliases for common palette colors; all other colors retain stable value names.
+semantic = {
+    (255,239,246,253): "color_background",
+    (255,255,255,255): "color_surface",
+    (255,18,54,92): "color_text_primary",
+    (255,111,137,164): "color_text_secondary",
+    (255,36,139,225): "color_primary",
+    (255,22,119,223): "color_accent",
+    (255,105,255,160): "color_online",
+    (255,255,105,105): "color_offline",
+    (255,190,215,240): "color_outline",
+    (255,231,243,255): "color_badge",
+}
+names = {rgba: semantic.get(rgba, token_name(rgba)) for rgba in color_values}
+kotlin = ["package com.bulut.kamera", "", "/** Exact-value UI tokens generated from the existing interface; do not alter values during migration. */", "object BulutDesignTokens {"]
+for rgba, name in sorted(names.items(), key=lambda x: x[1]):
+    kotlin.append(f"    const val {name.upper()} = {signed_int(rgba)}")
+# Typography tokens retain the exact existing SP values used by programmatic TextViews.
+text_sizes = set()
+for path in files:
+    src = path.read_text(encoding="utf-8")
+    for m in re.finditer(r"textSize\s*=\s*(\d+(?:\.\d+)?)f", src):
+        text_sizes.add(m.group(1))
+for size in sorted(text_sizes, key=float):
+    ident = size.replace(".", "_")
+    kotlin.append(f"    const val TEXT_SIZE_{ident}_SP = {size}f")
+# Radius tokens are dimension values in dp; density conversion remains at the original call site.
+radius_values = set()
+for path in files:
+    src = path.read_text(encoding="utf-8")
+    for m in re.finditer(r"cornerRadius\s*=\s*(\d+(?:\.\d+)?)f\s*\*\s*(?:density|resources\.displayMetrics\.density)", src):
+        radius_values.add(m.group(1))
+for size in sorted(radius_values, key=float):
+    ident = size.replace(".", "_")
+    kotlin.append(f"    const val RADIUS_{ident}_DP = {size}f")
+kotlin.append("}")
+(JAVA / "BulutDesignTokens.kt").write_text("\n".join(kotlin) + "\n", encoding="utf-8")
+
+# Replace direct Color.rgb/argb calls with constants, preserving exact ARGB values.
+for path in files:
+    src = path.read_text(encoding="utf-8")
+    def replace_color(match):
+        nums = [int(x.strip()) for x in match.group(2).split(",")]
+        if match.group(1) == "rgb" and len(nums) == 3:
+            rgba = (255, *nums)
+        elif match.group(1) == "argb" and len(nums) == 4:
+            rgba = tuple(nums)
+        else:
+            return match.group(0)
+        return "BulutDesignTokens." + names[rgba].upper()
+    updated = re.sub(r"Color\.(rgb|argb)\(([^)]*)\)", replace_color, src)
+    updated = re.sub(r"textSize\s*=\s*(\d+(?:\.\d+)?)f", lambda m: "textSize = BulutDesignTokens.TEXT_SIZE_" + m.group(1).replace(".", "_") + "_SP", updated)
+    updated = re.sub(r"(\d+(?:\.\d+)?)f\s*\*\s*density(?=\s*[;}])", lambda m: "BulutDesignTokens.RADIUS_" + m.group(1).replace(".", "_") + "_DP * density", updated)
+    updated = re.sub(r"(\d+(?:\.\d+)?)f\s*\*\s*resources\.displayMetrics\.density", lambda m: "BulutDesignTokens.RADIUS_" + m.group(1).replace(".", "_") + "_DP * resources.displayMetrics.density", updated)
+    if updated != src:
+        path.write_text(updated, encoding="utf-8")
+
+# Central XML color resources mirror the exact same values for XML styles/drawables.
+color_xml = ["<?xml version=\"1.0\" encoding=\"utf-8\"?>", "<resources>"]
+for rgba, name in sorted(names.items(), key=lambda x: x[1]):
+    color_xml.append(f'    <color name="{name}">#{rgba[0]:02X}{rgba[1]:02X}{rgba[2]:02X}{rgba[3]:02X}</color>')
+color_xml.append("</resources>")
+(VALUES / "colors.xml").write_text("\n".join(color_xml) + "\n", encoding="utf-8")
+
+# Shared dimensions retain values already used by the UI.
+dimens = ["<?xml version=\"1.0\" encoding=\"utf-8\"?>", "<resources>"]
+for size in sorted(text_sizes, key=float):
+    ident = size.replace(".", "_")
+    dimens.append(f'    <dimen name="text_size_{ident}_sp">{size}sp</dimen>')
+for size in sorted(radius_values, key=float):
+    ident = size.replace(".", "_")
+    dimens.append(f'    <dimen name="radius_{ident}_dp">{size}dp</dimen>')
+for name, value in [("space_4",4),("space_8",8),("space_12",12),("space_16",16),("space_20",20),("space_24",24),("icon_20",20),("icon_24",24),("button_height",48)]:
+    dimens.append(f'    <dimen name="{name}">{value}dp</dimen>')
+dimens.append("</resources>")
+(VALUES / "dimens.xml").write_text("\n".join(dimens) + "\n", encoding="utf-8")
+
+styles = """<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="TextAppearance.Bulut.Title" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:textSize">@dimen/text_size_24_sp</item>
+        <item name="android:textColor">@color/color_text_primary</item>
+    </style>
+    <style name="TextAppearance.Bulut.Subtitle" parent="TextAppearance.Material3.TitleMedium">
+        <item name="android:textSize">@dimen/text_size_16_sp</item>
+        <item name="android:textColor">@color/color_text_primary</item>
+    </style>
+    <style name="TextAppearance.Bulut.Body" parent="TextAppearance.Material3.BodyLarge">
+        <item name="android:textSize">@dimen/text_size_14_sp</item>
+        <item name="android:textColor">@color/color_text_primary</item>
+    </style>
+    <style name="TextAppearance.Bulut.Caption" parent="TextAppearance.Material3.BodySmall">
+        <item name="android:textSize">@dimen/text_size_12_sp</item>
+        <item name="android:textColor">@color/color_text_secondary</item>
+    </style>
+    <style name="TextAppearance.Bulut.Button" parent="TextAppearance.Material3.LabelLarge">
+        <item name="android:textSize">@dimen/text_size_14_sp</item>
+        <item name="android:textColor">@color/color_text_primary</item>
+    </style>
+    <style name="Widget.Bulut.Button.Primary" parent="Widget.Material3.Button">
+        <item name="android:minHeight">@dimen/button_height</item>
+        <item name="android:textColor">@color/color_surface</item>
+    </style>
+    <style name="Widget.Bulut.Button.Secondary" parent="Widget.Material3.OutlinedButton">
+        <item name="android:minHeight">@dimen/button_height</item>
+        <item name="android:textColor">@color/color_primary</item>
+    </style>
+    <style name="Widget.Bulut.Card" parent="Widget.Material3.CardView.Elevated">
+        <item name="cardCornerRadius">@dimen/radius_16_dp</item>
+    </style>
+</resources>
+"""
+(VALUES / "styles.xml").write_text(styles, encoding="utf-8")
+
+themes = """<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.BulutKamera" parent="Theme.Material3.Light.NoActionBar" />
+</resources>
+"""
+(VALUES / "themes.xml").write_text(themes, encoding="utf-8")
+
+# Move existing dialog color literals and dimensions to shared resources, preserving values.
+dialog = VALUES / "bulut_dialog.xml"
+if dialog.exists():
+    src = dialog.read_text(encoding="utf-8")
+    for rgba, name in names.items():
+        hex6 = f"#{rgba[1]:02X}{rgba[2]:02X}{rgba[3]:02X}"
+        hex8 = f"#{rgba[0]:02X}{rgba[1]:02X}{rgba[2]:02X}{rgba[3]:02X}"
+        src = src.replace(hex6, f"@color/{name}").replace(hex8, f"@color/{name}")
+    src = src.replace("8dp</item>", "@dimen/space_8</item>")
+    dialog.write_text(src, encoding="utf-8")
+
+manifest = ROOT / "AndroidManifest.xml"
+if manifest.exists():
+    src = manifest.read_text(encoding="utf-8")
+    src = src.replace('android:theme="@style/Theme.Material3.Light.NoActionBar"', 'android:theme="@style/Theme.BulutKamera"')
+    manifest.write_text(src, encoding="utf-8")
+
+print(f"Design tokens applied: {len(names)} colors, {len(text_sizes)} text sizes, {len(radius_values)} radii.")
+print("Generated colors.xml, dimens.xml, styles.xml, themes.xml and BulutDesignTokens.kt.")
