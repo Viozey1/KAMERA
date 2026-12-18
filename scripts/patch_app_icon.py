@@ -1,49 +1,18 @@
 from pathlib import Path
-import hashlib
 import re
-import cairosvg
 
 APP = Path("source/bulutkamera-work/app/src/main")
-SOURCE = Path("assets/bulut_kamera_app_icon.svg")
-EXPECTED_GIT_BLOB_SHA = "4c67187df162d46584d3303a75919eb20d41e879"
-
 if not APP.is_dir():
     raise SystemExit(f"Android app source not found: {APP}")
-if not SOURCE.is_file():
-    raise SystemExit(f"Locked Bulut Kamera SVG is missing: {SOURCE}")
 
-data = SOURCE.read_bytes()
-actual_git_sha = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
-if actual_git_sha != EXPECTED_GIT_BLOB_SHA:
-    raise SystemExit("LOGO LOCK: approved launcher artwork changed without approval; build stopped.")
+# Remove the custom launcher artwork and its manifest references entirely.
+for name in ("ic_launcher.png", "ic_launcher.webp", "bulut_splash_logo.png"):
+    for p in APP.glob("**/" + name):
+        p.unlink(missing_ok=True)
 
-drawable = APP / "res/drawable-nodpi"
-drawable.mkdir(parents=True, exist_ok=True)
-old_webp = drawable / "ic_launcher.webp"
-if old_webp.exists():
-    old_webp.unlink()
-
-cairosvg.svg2png(bytestring=data, write_to=str(drawable / "ic_launcher.png"),
-                 output_width=1024, output_height=1024)
-
-manifests = list(APP.glob("**/AndroidManifest.xml"))
-if not manifests:
-    raise SystemExit("AndroidManifest.xml not found")
-
-for manifest in manifests:
+for manifest in APP.glob("**/AndroidManifest.xml"):
     xml = manifest.read_text(encoding="utf-8")
-    match = re.search(r"<application\b[^>]*>", xml, flags=re.DOTALL)
-    if not match:
-        raise SystemExit(f"AndroidManifest.xml has no application opening tag: {manifest}")
-    tag = match.group(0)
-    for attr in ("icon", "roundIcon"):
-        pattern = rf"""android:{attr}\s*=\s*["'][^"']*["']"""
-        replacement = f'android:{attr}="@drawable/ic_launcher"'
-        if re.search(pattern, tag):
-            tag = re.sub(pattern, replacement, tag, count=1)
-        else:
-            tag = tag[:-1] + f' android:{attr}="@drawable/ic_launcher">'
-    xml = xml[:match.start()] + tag + xml[match.end():]
+    xml = re.sub(r'\s+android:(?:icon|roundIcon)="[^"]*"', "", xml)
     manifest.write_text(xml, encoding="utf-8")
 
-print("Installed the locked 1024px Bulut Kamera launcher icon.")
+print("Removed custom launcher and splash logo assets and manifest icon references.")
