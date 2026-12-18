@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+"""Inventory Android UI literals and repeated components without modifying app sources."""
+from pathlib import Path
+import re
+import json
+
+ROOT = Path("source/bulutkamera-work/app/src/main")
+if not ROOT.exists():
+    raise SystemExit(f"Android source root not found: {ROOT}")
+
+patterns = {
+    "hex_colors": re.compile(r"#[0-9A-Fa-f]{3,8}\\b"),
+    "Color.rgb/argb/parseColor": re.compile(r"Color\\.(?:rgb|argb|parseColor)\\s*\\([^\\n)]*"),
+    "dp_dimensions": re.compile(r"(?<![\\w.])\\d+(?:\\.\\d+)?\\s*dp\\b"),
+    "sp_dimensions": re.compile(r"(?<![\\w.])\\d+(?:\\.\\d+)?\\s*sp\\b"),
+    "corner_radius": re.compile(r"(?:cornerRadius|radius)\\s*=\\s*[^,;\\n]+"),
+    "text_size": re.compile(r"(?:textSize|setTextSize)\\s*(?:=|\\()\\s*[^,;\\n)]+"),
+    "typeface_font": re.compile(r"(?:fontFamily|Typeface\\.(?:create|DEFAULT))[^\\n]*"),
+}
+component_terms = {
+    "button": re.compile(r"\\b(?:Button|MaterialButton|AppCompatButton)\\b"),
+    "card": re.compile(r"\\b(?:CardView|MaterialCardView)\\b"),
+    "list_item": re.compile(r"\\b(?:RecyclerView|ListView|ListItem)\\b"),
+    "toolbar": re.compile(r"\\b(?:Toolbar|MaterialToolbar)\\b"),
+    "bottom_navigation": re.compile(r"\\b(?:BottomNavigationView|NavigationBarView)\\b"),
+    "chip": re.compile(r"\\b(?:Chip|ChipGroup)\\b"),
+    "text_input": re.compile(r"\\b(?:TextInputLayout|TextInputEditText|EditText)\\b"),
+    "dialog": re.compile(r"\\b(?:AlertDialog|Dialog|BottomSheetDialog)\\b"),
+}
+records = []
+counts = {k: 0 for k in patterns}
+components = {k: [] for k in component_terms}
+files = sorted(p for p in ROOT.rglob("*") if p.is_file() and p.suffix.lower() in {".xml", ".kt", ".java"})
+for path in files:
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except (UnicodeDecodeError, OSError):
+        continue
+    rel = path.relative_to(ROOT).as_posix()
+    for number, line in enumerate(lines, 1):
+        for kind, pattern in patterns.items():
+            for match in pattern.finditer(line):
+                counts[kind] += 1
+                records.append({"file": rel, "line": number, "kind": kind, "value": match.group(0).strip()[:180]})
+        for kind, pattern in component_terms.items():
+            if pattern.search(line):
+                components[kind].append(f"{rel}:{number}: {line.strip()[:180]}")
+
+out = Path("inspect/design-system-audit")
+out.mkdir(parents=True, exist_ok=True)
+(out / "inventory.json").write_text(json.dumps({"files_scanned": len(files), "counts": counts, "literals": records, "components": components}, ensure_ascii=False, indent=2), encoding="utf-8")
+md = ["# Android UI design-system audit", "", f"- Scanned source files: **{len(files)}**", "- This is a read-only inventory; no Android source file is modified.", "", "## Literal inventory"]
+for kind, count in counts.items():
+    md += [f"### {kind} ({count})"]
+    matches = [r for r in records if r["kind"] == kind]
+    md += [f"- `{r['file']}:{r['line']}` — `{r['value']}`" for r in matches[:500]]
+    if len(matches) > 500:
+        md.append(f"- ... {len(matches)-500} additional matches; see inventory.json")
+md += ["", "## Reusable component occurrences"]
+for kind, occurrences in components.items():
+    md += [f"### {kind} ({len(occurrences)})"]
+    md += [f"- {x}" for x in occurrences[:300]]
+    if len(occurrences) > 300:
+        md.append(f"- ... {len(occurrences)-300} additional matches; see inventory.json")
+(out / "inventory.md").write_text("\n".join(md) + "\n", encoding="utf-8")
+print(f"Design-system audit complete: {len(files)} source files; {sum(counts.values())} literal matches.")
+print("Reports: inspect/design-system-audit/inventory.md and inventory.json")
