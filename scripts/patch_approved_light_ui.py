@@ -72,7 +72,7 @@ object BulutVisualSystem {
             gravity = android.view.Gravity.CENTER_VERTICAL
             setPadding(px(12f), px(10f), px(12f), px(10f))
             background = GradientDrawable().apply {
-                setColor(Color.argb(210, 26, 63, 158))
+                setColor(Color.argb(217, 26, 63, 158))
                 cornerRadius = px(12f).toFloat()
                 setStroke(px(1f).coerceAtLeast(1), Color.argb(77, 77, 163, 255))
             }
@@ -175,7 +175,7 @@ object BulutVisualSystem {
                         view.background = GradientDrawable(
                             GradientDrawable.Orientation.TOP_BOTTOM,
                             if (circle) intArrayOf(Color.rgb(61, 139, 255), Color.rgb(108, 184, 255))
-                            else intArrayOf(Color.rgb(26, 63, 158), Color.rgb(26, 63, 158))
+                            else intArrayOf(Color.argb(217, 26, 63, 158), Color.argb(217, 26, 63, 158))
                         ).apply {
                             shape = if (circle) GradientDrawable.OVAL else GradientDrawable.RECTANGLE
                             if (!circle) cornerRadius = dp(activity, 12f)
