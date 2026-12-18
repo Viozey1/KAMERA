@@ -54,15 +54,20 @@ Canlı kamera görüntüsündeki PixelCopy örneklerini 1,2 saniyede bir düşü
 ### Ekran tabanlı video kaydı ve arşiv (445 derlemesinde başarılı)
 Canlı kamera görüntüsü açıkken Kayıt düğmesi Android MediaProjection onay ekranını açar; izin verilirse foreground service H.264/MP4 ekran kaydı başlatır. Dosyalar Movies/Bulut Kamera konumuna yazılır. Ayrı Kayıtlar ekranı videoları tarih, süre ve dosya boyutuyla listeler; harici oynatıcıda açar, Android paylaşım menüsüyle paylaşır ve silebilir. Süre bilgisi MediaStore DURATION alanından okunur. Bu ilk sürüm RTSP paketlerini doğrudan kaydetmez; Android ekranını kaydeder, dolayısıyla uygulama kontrolleri de videoda görünebilir. Android 10+ gerekir ve kullanıcı onayı zorunludur. Cihazda gerçek kayıt/oynatma testi yapılmadan çalışıyor kabul edilmez.
 
+### Doğrudan RTSP kayıt mimarisi araştırması (uygulamaya henüz eklenmedi)
+Mevcut Media3 ExoPlayer RTSP oynatımı orijinal sıkıştırılmış RTP/NAL paketlerini doğrudan dosyaya sunmadığından, ekran kaydı gerçek akış kaydı yerine geçmez. İncelenen aday: [alexeyvasilyev/rtsp-client-android](https://github.com/alexeyvasilyev/rtsp-client-android), Apache-2.0 lisanslı, aktif ve 7.3.0 sürümü 13 Aralık 2026 tarihinde yayımlanmış. Kütüphane RTSP Basic/Digest kimlik doğrulama, TCP/UDP ve ham H.264/H.265 NAL ile AAC örnek callback'leri sunuyor. Bakımcısı [#136 numaralı tartışmada](https://github.com/alexeyvasilyev/rtsp-client-android/issues/136) ham NAL seviyesinde AndroidX Media3 Mp4Muxer/MediaMuxerCompat kullanılmasını öneriyor. Bu, ana ExoPlayer motorunu değiştirmeden ayrı RTSP oturumu + MP4 muxer kurmak için daha olgun aday. Ancak MediaMuxer için SPS/PPS, codec/çözünürlük, NAL erişim birimi birleştirme ve zaman damgası doğrulaması gerekir; yalnızca H.264/AAC ile başlayıp cihaz testinden sonra codec kapsamı genişletilmelidir. Alternatif [rtsp-native](https://github.com/stekrdzavac/rtsp-native) Apache-2.0 ve yerleşik RtspRecorder sunuyor, fakat pre-1.0 ve çok az kullanıldığı için şu an doğrudan bağımlılık olarak seçilmedi. Kütüphane bağımlılığı eklenmeden önce mevcut app Gradle/Media3 sürümü ve JitPack uyumluluğu doğrulanacak.
+
 ### Kamera görüntüsü kaydetme (geliştirme/derleme doğrulaması bekliyor)
 Canlı görüntü ekranındaki Fotoğraf düğmesi için Android PixelCopy ve kullanıcı tarafından seçilen dosya konumuna JPEG kaydı eklendi. Kamera akış motoruna dokunmadan ekrandaki görüntüyü yakalamayı hedefler. Cihazda test edilmeden tam çalışıyor kabul edilmez.
 
 - 443: ekran kaydı arşivindeki `dp` fonksiyon referansı nedeniyle Kotlin derlemesi başarısız oldu; APK üretilmedi.
 - 444: `dp` → `::dp` düzeltmesi sonrası birim testleri, Kotlin derlemesi, APK oluşturma, artifact yükleme ve GitHub Release yayımlama başarılı. APK: `Bulut-Kamera-1.5-bk-444.apk`.
 - 445: aynı düzeltilmiş kaynak ve geliştirme defteri commit'iyle birim testleri, APK oluşturma, artifact ve Release yayımlama başarılı. APK: `Bulut-Kamera-1.5-bk-445.apk`.
-- 446: kayıt arşivinde video süresi bilgisi ve `Paylaş` eylemi eklendi; bu sürümün derleme sonucu henüz bekleniyor.
-- 447: geliştirme defteri güncellemesinin tetiklediği derleme; 446 ile aynı kaynak değişikliklerini içerir, henüz tamamlanmadı.
-- 448: kayıt paylaşımı geliştirmesi sonrası tetiklenecek derleme; henüz sonuç yok.
+- 446 (run 50353165804): kayıt arşivine video süresi bilgisi eklendi; derleme, birim testleri, APK ve Release başarılı.
+- 447 (run 50353191344): 446 ile aynı kaynak değişiklikleri; derleme ve Release başarılı.
+- 448 (run 50353460613): kayıt arşivine Android paylaşım menüsü eklendi; derleme ve Release başarılı.
+- 449 (run 50353486213): kayıt paylaşımı ve süre bilgisi dahil güncel kaynak; derleme ve Release başarılı. APK: `Bulut-Kamera-1.5-bk-449.apk`.
+- 450 (run 50353545412): geliştirme defteri biçim düzeltmesi; Kotlin derlemesi ve APK assemble başarılı, son tanılama/yükleme/Release adımları hâlâ devam ediyor.
 
 
 ## Son bilinen derlemeler
@@ -87,9 +92,9 @@ Canlı görüntü ekranındaki Fotoğraf düğmesi için Android PixelCopy ve ku
 - Yama betikleri: scripts/
 
 ## Geliştirme öncelikleri
-1. 446/447/448/449 Actions sonuçlarını takip et; en yeni kaynak commit'inin APK'sını doğrula.
+1. 450 Actions sonucunu takip et; 449 APK ve Release doğrulandı, 450 henüz tamamlanmadı.
 2. Ekran kaydını, arşiv süresini, paylaşmayı ve fotoğraf yakalamayı gerçek Android cihazda test et.
-3. Ana oynatıcıdan bağımsız doğrudan RTSP kayıt mimarisini araştır; RTSP paketlerini/akışını uygulama UI'sinden ayrı kaydetmeyi hedefle.
+3. Alexey RTSP client + Media3 Muxer yaklaşımını mevcut Gradle sürümüyle uyumluluk açısından doğrula; önce ayrı H.264/AAC deneysel kayıt servisi geliştir, ana oynatıcıya dokunma.
 4. ONVIF PTZ için Digest/PasswordDigest kimlik doğrulaması ve preset desteği.
 5. Hareket algılama, olay zaman çizelgesi ve bildirimler.
 6. Çoklu kamera düzenleri, gruplar, favoriler ve kolay yerleşim.
