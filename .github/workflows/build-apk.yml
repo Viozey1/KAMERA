@@ -239,6 +239,9 @@ jobs:
       - name: Apply approved app-wide light-blue design and equal camera grid
         run: python3 scripts/patch_approved_light_ui.py
 
+      - name: Centralize existing UI values without visual changes
+        run: python3 scripts/patch_design_system.py
+
       - name: Audit Android UI literals and reusable components (read-only)
         run: python3 scripts/audit_design_system.py
 
