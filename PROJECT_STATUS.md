@@ -300,3 +300,10 @@ Run 460 (50365844529) `checkDebugAarMetadata` aşamasında `com.github.alexeyvas
 - Filled TextInputLayout, şifre görünürlük anahtarı, cam kart, ortak buton ve dialog rolleri XML stillerine eklendi. Ham EditText alanları hâlâ dinamik stil katmanıyla çiziliyor; her alan henüz TextInputLayout'a dönüştürülmedi.
 - Run 525 (commit `7090fe636b`) son denetimde 31 kaynak dosyada hex renk, doğrudan Color çağrısı, dp/sp, köşe, textSize ve font sabiti için sıfır eşleşme gösterdi. Birim testleri ve assembleDebug sonucu bu son snapshot için hâlâ bekleniyor.
 - PR #6 taslak olarak açık tutuluyor; son snapshot'ın derlemesi ve cihaz testi tamamlanmadan hazır/merge edilmeyecek.
+
+
+### Son derleme ve kapsamlı baseline taraması
+- Run 525 (commit `7090fe636b`) **başarılı**: birim testleri geçti ve `assembleDebug` tamamlandı. Bu snapshot; koyu Material 3 tema, bağlantı yüklenme butonu, ortak durum/hata kartı, cam yüzeyler, dialog scrim/klavye ayarları ve degrade token'ını içeriyor.
+- Run 530 (commit `266a1a7219`) logo başlık kırpılma düzeltmesini, primary button style düzeltmesini ve oval online/offline göstergelerini koruma değişikliğini içeriyor; derleme sonucu bekleniyor.
+- İlk baseline adımı ham kaynak arşivinde yalnızca 8 dosya bulduğu için yetersizdi. Adım, tüm kaynak/ekran yamaları üretildikten hemen sonra ve merkezi token dönüşümünden önce çalışacak şekilde taşındı. Böylece gerçek 31 dosyalık arayüzün orijinal sabitleri dosya/satır numarasıyla raporlanacak.
+- Run 531 (commit `30549b99cb`) bu tam baseline taramasını ve final taramasını ayrı klasörlerde artifact olarak yayınlayacak.
