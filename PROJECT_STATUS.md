@@ -315,3 +315,10 @@ Run 460 (50365844529) `checkDebugAarMetadata` aşamasında `com.github.alexeyvas
 - Aynı run'ın final taraması 31 dosyada tüm bu sabit kategorilerinde 0 eşleşme gösterdi.
 - Denetim paketi: `design-system-audit-run531.zip` (baseline ve final raporları birlikte).
 - Başlık metni için gerçek kaynak varyantında önceki eşleşme başarısız olduğu fark edildi; raw kaynak satırına yönelik düzeltme yapıldı. Run 532 (commit `91ab136c59`) bu düzeltmeyi doğrulayacak; derleme bekleniyor.
+
+
+### Başlık düzeltmesi ve gerçek filled input dönüşümü
+- Run 532 (commit `91ab136c59`) **başarılı**: birim testleri ve `assembleDebug` geçti. Son kaynakta ana başlık ve alt başlık tek satır, font padding kapalı ve ellipsize ile korunuyor.
+- Önceki 52 EditText alanı için gerçek Material TextInputLayout dönüşümü başlatıldı. Ortak görünüm katmanı artık iç içe ViewGroup'ları tarayıp EditText'i mevcut referansını koruyarak filled TextInputLayout içine alıyor; şifre alanlarında password toggle, odakta accent stroke uygulanıyor.
+- Kamera ekleme, QR/XMEye, yedek parola ve ONVIF preset dialog'larındaki doğrudan setView(EditText) kullanımları da ortak wrapper'a geçiriliyor.
+- Run 533–536 bu dönüşümün farklı adımlarını derliyor; son snapshot (536) test/assemble sonucu henüz bekleniyor.
