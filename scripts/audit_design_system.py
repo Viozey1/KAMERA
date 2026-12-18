@@ -9,23 +9,23 @@ if not ROOT.exists():
     raise SystemExit(f"Android source root not found: {ROOT}")
 
 patterns = {
-    "hex_colors": re.compile(r"#[0-9A-Fa-f]{3,8}\\b"),
-    "Color.rgb/argb/parseColor": re.compile(r"Color\\.(?:rgb|argb|parseColor)\\s*\\([^\\n)]*"),
-    "dp_dimensions": re.compile(r"(?<![\\w.])\\d+(?:\\.\\d+)?\\s*dp\\b"),
-    "sp_dimensions": re.compile(r"(?<![\\w.])\\d+(?:\\.\\d+)?\\s*sp\\b"),
-    "corner_radius": re.compile(r"(?:cornerRadius|radius)\\s*=\\s*[^,;\\n]+"),
-    "text_size": re.compile(r"(?:textSize|setTextSize)\\s*(?:=|\\()\\s*[^,;\\n)]+"),
-    "typeface_font": re.compile(r"(?:fontFamily|Typeface\\.(?:create|DEFAULT))[^\\n]*"),
+    "hex_colors": re.compile(r"#[0-9A-Fa-f]{3,8}\b"),
+    "Color.rgb/argb/parseColor": re.compile(r"Color\.(?:rgb|argb|parseColor)\s*\([^\n)]*"),
+    "dp_dimensions": re.compile(r"(?<![\w.])\d+(?:\.\d+)?\s*dp\b"),
+    "sp_dimensions": re.compile(r"(?<![\w.])\d+(?:\.\d+)?\s*sp\b"),
+    "corner_radius": re.compile(r"(?:cornerRadius|radius)\s*=\s*[^,;\n]+"),
+    "text_size": re.compile(r"(?:textSize|setTextSize)\s*(?:=|\()\s*[^,;\n)]+"),
+    "typeface_font": re.compile(r"(?:fontFamily|Typeface\.(?:create|DEFAULT))[^\n]*"),
 }
 component_terms = {
-    "button": re.compile(r"\\b(?:Button|MaterialButton|AppCompatButton)\\b"),
-    "card": re.compile(r"\\b(?:CardView|MaterialCardView)\\b"),
-    "list_item": re.compile(r"\\b(?:RecyclerView|ListView|ListItem)\\b"),
-    "toolbar": re.compile(r"\\b(?:Toolbar|MaterialToolbar)\\b"),
-    "bottom_navigation": re.compile(r"\\b(?:BottomNavigationView|NavigationBarView)\\b"),
-    "chip": re.compile(r"\\b(?:Chip|ChipGroup)\\b"),
-    "text_input": re.compile(r"\\b(?:TextInputLayout|TextInputEditText|EditText)\\b"),
-    "dialog": re.compile(r"\\b(?:AlertDialog|Dialog|BottomSheetDialog)\\b"),
+    "button": re.compile(r"\b(?:Button|MaterialButton|AppCompatButton)\b"),
+    "card": re.compile(r"\b(?:CardView|MaterialCardView)\b"),
+    "list_item": re.compile(r"\b(?:RecyclerView|ListView|ListItem)\b"),
+    "toolbar": re.compile(r"\b(?:Toolbar|MaterialToolbar)\b"),
+    "bottom_navigation": re.compile(r"\b(?:BottomNavigationView|NavigationBarView)\b"),
+    "chip": re.compile(r"\b(?:Chip|ChipGroup)\b"),
+    "text_input": re.compile(r"\b(?:TextInputLayout|TextInputEditText|EditText)\b"),
+    "dialog": re.compile(r"\b(?:AlertDialog|Dialog|BottomSheetDialog)\b"),
 }
 records = []
 counts = {k: 0 for k in patterns}
