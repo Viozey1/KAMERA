@@ -26,7 +26,7 @@ if repo_line not in settings:
     SETTINGS.write_text(settings, encoding="utf-8")
 
 gradle = GRADLE.read_text(encoding="utf-8")
-dependency = "    implementation 'com.github.alexeyvasilyev:rtsp-client-android:3.1.0'"
+dependency = "    implementation 'com.github.alexeyvasilyev.rtsp-client-android:library-client-rtsp:3.1.0'"
 if dependency not in gradle:
     anchor = "    implementation 'androidx.media3:media3-ui:1.3.1'\n"
     if gradle.count(anchor) != 1:
@@ -65,7 +65,7 @@ method = r'''
             return
         }
         val password = cameraRepository.readPassword(profile.id)
-        val url = buildRtspUrl(profile.host, profile.rtspPort, profile.username, password,
+        val url = buildRtspUrl(profile.host, profile.rtspPort, "", "",
             profile.channel, profile.useSubStream, profile.rtspPath, profile.brand)
         val intent = android.content.Intent(this, DirectRtspRecordingService::class.java).apply {
             action = DirectRtspRecordingService.ACTION_START
@@ -267,7 +267,7 @@ class DirectRtspRecordingService : Service() {
                     fail("Kamera kullanıcı adı veya şifreyi reddetti.")
                 }
                 override fun onRtspFailed(message: String?) {
-                    fail(message ?: "RTSP bağlantısı başarısız.")
+                    if (!exitFlag.get()) fail(message ?: "RTSP bağlantısı başarısız.")
                 }
             }
 
@@ -473,6 +473,11 @@ class DirectRtspRecordingService : Service() {
     }
 }
 '''
+license_source = Path("scripts/licenses/rtsp-client-android-LICENSE.txt")
+assets_dir = APP / "src/main/assets"
+assets_dir.mkdir(parents=True, exist_ok=True)
+(assets_dir / "rtsp-client-android-LICENSE.txt").write_text(license_source.read_text(encoding="utf-8"), encoding="utf-8")
+
 service_path = JAVA / "DirectRtspRecordingService.kt"
 if service_path.exists():
     existing = service_path.read_text(encoding="utf-8")
