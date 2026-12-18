@@ -15,10 +15,16 @@ gradle = gradle_files[0]
 g = gradle.read_text(encoding="utf-8")
 is_kts = gradle.suffix == ".kts"
 dependency = 'implementation("io.github.xmcamera:libxmfunsdk:2.1")' if is_kts else "implementation 'io.github.xmcamera:libxmfunsdk:2.1'"
+ui_dependency = 'implementation("io.github.xmcamera:uilibrary:2.1")' if is_kts else "implementation 'io.github.xmcamera:uilibrary:2.1'"
 if "io.github.xmcamera:libxmfunsdk" not in g:
     if "dependencies {" not in g:
         raise SystemExit("Gradle dependencies block not found")
     g = g.replace("dependencies {", "dependencies {\n    " + dependency, 1)
+# GLSurfaceView20 is supplied by Xiongmai's UI library, not by android.view.SurfaceView.
+if "io.github.xmcamera:uilibrary" not in g:
+    if "dependencies {" not in g:
+        raise SystemExit("Gradle dependencies block not found")
+    g = g.replace("dependencies {", "dependencies {\n    " + ui_dependency, 1)
 
 # FunSDK only ships arm64-v8a / armeabi-v7a native libraries (no x86).
 if "abiFilters" not in g and "defaultConfig {" in g:
@@ -566,7 +572,7 @@ class XmeyeFunSdkConnection(
     private var loginRequested = false
     private var loginComplete = false
     private var stopped = false
-    private lateinit var videoSurface: SurfaceView
+    private lateinit var videoSurface: GLSurfaceView20
     private val background = TextView(context).apply {
         text = "XMEye FunSDK hazırlanıyor…"
         setTextColor(Color.WHITE)
@@ -585,7 +591,7 @@ class XmeyeFunSdkConnection(
         loginRequested = true
         try {
             ensureLocalSdk()
-            videoSurface = SurfaceView(context)
+            videoSurface = GLSurfaceView20(context)
             videoSurface.setBackgroundColor(Color.BLACK)
             removeView(background)
             addView(videoSurface, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
