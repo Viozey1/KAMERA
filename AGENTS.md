@@ -10,4 +10,4 @@
 
 
 ## Zorunlu tasarım sistemi kuralı
-Sabit renk/boyut/font yasak. Yeni ekran veya bileşen eklerken sadece tasarım sistemindeki stilleri kullan. Yeni stil gerekiyorsa önce tema dosyasına ekle.
+Sabit renk/boyut/font yasak. Sadece tema rolleri ve ortak stiller. Yeni ekran/bileşen eklerken önce bu stillere bak, yeni stil gerekirse önce tema dosyasına ekle.
