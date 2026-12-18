@@ -187,6 +187,8 @@ jobs:
         run: python3 scripts/patch_camera_snapshot.py
       - name: Add experimental isolated ONVIF PTZ controls
         run: python3 scripts/patch_onvif_ptz.py
+      - name: Add ONVIF PTZ preset management
+        run: python3 scripts/patch_onvif_presets.py
       - name: Add per-channel fullscreen playback (tap tile, Back returns)
         run: python3 scripts/patch_channel_fullscreen.py
       - name: Fill all camera PlayerViews without letterboxing
