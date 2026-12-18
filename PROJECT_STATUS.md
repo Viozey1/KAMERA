@@ -272,3 +272,10 @@ Run 460 (50365844529) `checkDebugAarMetadata` aşamasında `com.github.alexeyvas
 - Henüz `assembleDebug` başarısı doğrulanmadı. Tüm Activity/Fragment ve popup'ların yeni tema ile eksiksiz görsel/etkileşim eşitliği tamamlanmış değil; PR taslak tutuluyor.
 - QR, P2P/DMSS, XMEye FunSDK, RTSP, kayıt ve oynatma motorlarına bilerek dokunulmadı.
 - Sıradaki adım: son Actions çalıştırmasında Python yama, AAPT kaynak bağlama, birim testleri ve `assembleDebug` sonuçlarını doğrulamak; sonra denetim raporundaki kalan ham değerleri ve ekran bağlarını tamamlamak.
+
+
+### Ortak ölçü token'ları ve son denetim güncellemesi
+- 511 numaralı audit 31 Android kaynak dosyasını taradı; doğrudan renk fonksiyonu/hex, sp, textSize ve font sabitleri sıfırdı. İlk dp taramasında 162 programatik `dp(n)`/ölçü kullanımı ve birkaç token referansı tespit edildi.
+- `patch_design_system.py` bu sayısal dp çağrılarını ve density çarpımlarını `BulutDesignTokens.DP_n` sabitlerine taşıyacak şekilde genişletildi; karşılıkları `dimens.xml` içine de ekleniyor.
+- Audit filtresi token referanslarını sabit değer gibi saymamak ve density çarpımlarını da taramak üzere düzeltildi.
+- Son doğrulama çalıştırması 514 (run 50407366834) bu yeni ölçü geçişini içeriyor; henüz test/assemble sonucu bekleniyor.
