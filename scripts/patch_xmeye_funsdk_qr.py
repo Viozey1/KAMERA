@@ -542,7 +542,7 @@ connection = r'''package com.bulut.kamera
 import android.content.Context
 import android.graphics.Color
 import android.os.Message
-import android.view.SurfaceView
+import com.video.opengl.GLSurfaceView20
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.TextView
