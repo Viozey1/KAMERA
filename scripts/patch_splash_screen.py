@@ -8,7 +8,7 @@ source = Path("assets/bulut_kamera_splash.svg")
 if not source.is_file():
     raise SystemExit("LOGO LOCK: approved splash SVG is missing.")
 data = source.read_bytes()
-actual_git_sha = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\\0" + data).hexdigest()
+actual_git_sha = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
 if actual_git_sha != EXPECTED_GIT_BLOB_SHA:
     raise SystemExit("LOGO LOCK: approved splash artwork changed without approval.")
 drawable = base / "res/drawable-nodpi"
