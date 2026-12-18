@@ -137,3 +137,14 @@ Run 460 (50365844529) `checkDebugAarMetadata` aşamasında `com.github.alexeyvas
 - Kamera görüntüsü yüzeyleri (SurfaceView/TextureView/PlayerView) görsel dönüşümden hariç tutulur. Mevcut view ID'leri, tıklama dinleyicileri, görünürlükleri, yerleşim koordinatları ve bağlantı mantığı değiştirilmez.
 - QR, P2P ve XMEye kodlarına dokunulmaz. Ortak katman yalnızca görünümü değiştirmeyi hedefler.
 - Doğrulama: yeni CI derlemesi bekleniyor. APK ancak testler, Kotlin derlemesi ve artifact/Release adımları başarılı olduktan sonra hazır sayılacak; gerçek cihaz görünümü ayrıca kontrol edilmelidir.
+
+
+### Görsel yenileme derlemesi — 466
+- `scripts/patch_visual_finish.py` eklendi ve workflow'da tüm özellik yamalarından sonra çalışacak şekilde bağlandı.
+- Ortak `BulutVisualSystem.kt`, kaynakta bulunan Activity tabanlı ekranlara uygulanıyor; ana ekran, kamera detayları ve ayrı araç ekranları aynı mavi görsel sisteme geçiriliyor.
+- Koyu lacivert/mavi yüzeyler, mavi kenarlıklar ve düğmeler, açık mavi metinler ve giriş alanları uygulandı. Beyaz/açık renkli panel yüzeyleri koyu maviye dönüştürülüyor.
+- Dairesel sağ-alt + düğmesi özel olarak korunuyor. Video görüntü yüzeyleri (SurfaceView/TextureView/PlayerView) dönüşüm dışında.
+- 466 (run 50368326512): ortak görsel yama adımı başarılı; birim testleri başarılı; APK assemble başarılı; APK artifact yükleme başarılı; GitHub Release yayımlandı.
+- APK: `Bulut-Kamera-1.5-bk-466.apk`; Release: https://github.com/Viozey1/KAMERA/releases/tag/build-466
+- QR/P2P/XMEye korumalı motorları değişmedi. Görsel dönüşüm yalnızca sunum katmanına yöneliktir.
+- Fiziksel Android cihazında ekran ekran görsel ve etkileşim testi henüz yapılmadı; derleme başarısı cihaz testi yerine geçmez.
