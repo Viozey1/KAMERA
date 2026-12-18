@@ -7,3 +7,7 @@
 - Preserve QR, P2P/DMSS, XMEye FunSDK, RTSP, recording, and playback implementations. UI refactors must not alter camera engines or protocol bridges.
 - Keep video rendering surfaces and their overlays behaviorally intact.
 - Run the design-system audit, unit tests, and `./gradlew assembleDebug` (or the repository's documented Gradle wrapper equivalent) before reporting completion.
+
+
+## Zorunlu tasarım sistemi kuralı
+Sabit renk/boyut/font yasak. Yeni ekran veya bileşen eklerken sadece tasarım sistemindeki stilleri kullan. Yeni stil gerekiyorsa önce tema dosyasına ekle.
