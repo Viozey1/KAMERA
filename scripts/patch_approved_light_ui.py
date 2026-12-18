@@ -464,6 +464,19 @@ m = m.replace('connectBtn.text = "Baglan"', 'BulutVisualSystem.setLoading(connec
 m = m.replace('connectBtn.text = "Bağlan"', 'BulutVisualSystem.setLoading(connectBtn, false, "Bağlan")')
 
 m = m.replace("dvripTestBtn, connectBtn, statusView, playerView)", "dvripTestBtn, connectBtn, BulutVisualSystem.statusCard(this, statusView), playerView)", 1)
+# Keep the app mark and title fully visible on narrow and scaled displays.
+m = m.replace(
+    'labels.addView(TextView(this@MainActivity).apply { text="Bulut Kamera"; textSize = BulutDesignTokens.TEXT_SIZE_21_SP; setTextColor(BulutDesignTokens.COLOR_ON_SURFACE_VARIANT); setTypeface(null, android.graphics.Typeface.BOLD) })',
+    'labels.addView(TextView(this@MainActivity).apply { text="Bulut Kamera"; textSize = BulutDesignTokens.TEXT_SIZE_21_SP; includeFontPadding = false; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END; setTextColor(BulutDesignTokens.COLOR_ON_SURFACE); setTypeface(null, android.graphics.Typeface.BOLD) })',
+    1
+)
+m = m.replace(
+    'labels.addView(TextView(this@MainActivity).apply { text="AKILLI GÖZETİM MERKEZİ"; textSize = BulutDesignTokens.TEXT_SIZE_10_SP; letterSpacing=0.10f; setTextColor(BulutDesignTokens.COLOR_ACCENT) })',
+    'labels.addView(TextView(this@MainActivity).apply { text="AKILLI GÖZETİM MERKEZİ"; textSize = BulutDesignTokens.TEXT_SIZE_10_SP; includeFontPadding = false; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END; letterSpacing=0.10f; setTextColor(BulutDesignTokens.COLOR_ACCENT) })',
+    1
+)
+m = m.replace('            addView(labels)\n        }\n        (updateBtn.parent as? ViewGroup)?.removeView(updateBtn)',
+              '            addView(labels, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))\n        }\n        (updateBtn.parent as? ViewGroup)?.removeView(updateBtn)', 1)
 main_path.write_text(m, encoding="utf-8")
 
 for name in ["CameraBackupActivity.kt", "RecordingLibraryActivity.kt"]:
