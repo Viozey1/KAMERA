@@ -67,6 +67,40 @@ h1{max-width:980px;margin:0 auto 8px;font-size:clamp(26px,4vw,38px);letter-spaci
 .theme-e .add-fab{border-radius:18px;background:linear-gradient(135deg,#6558df,#8176ef);color:#fff;box-shadow:0 9px 24px #6558df40}
 .theme-e .section-heading h2{letter-spacing:-.8px}
 
+
+/* Concept F — LIVE WALL: camera feeds are the home screen */
+.app.theme-f{--bg:#080b10;--panel:#111923;--panel2:#172331;--text:#f2f6fb;--muted:#91a0b2;--accent:#45d6b0;--line:#263544}
+.theme-f .app-header{padding:12px 16px 10px}
+.theme-f .app-logo{width:34px;height:34px}
+.theme-f .app-brand strong{font-size:15px}
+.theme-f .app-brand small{font-size:8px;letter-spacing:1px}
+.theme-f .header-action{background:#111923;border-color:#263544}
+.theme-f .hero{display:none}
+.theme-f .scroll{padding:0 10px 90px}
+.theme-f .section-heading{margin:8px 3px 11px;align-items:center}
+.theme-f .section-heading h2{font-size:19px;letter-spacing:-.6px;margin-top:4px}
+.theme-f .eyebrow{color:#45d6b0;font-size:9px}
+.theme-f .section-heading small{border:1px solid #314354;border-radius:9px;padding:7px 9px;color:#d5e0eb}
+.theme-f .camera-grid{grid-template-columns:1fr 1fr;gap:8px}
+.theme-f .camera-card{background:#111923;border:1px solid #263544;border-radius:13px}
+.theme-f .camera-art{height:150px;background:linear-gradient(145deg,#647d8b 0%,#354b5b 42%,#111e2b 100%)}
+.theme-f .camera-art:before{background:linear-gradient(0deg,#050a10e8,transparent 54%),linear-gradient(90deg,#ffffff09 1px,transparent 1px),linear-gradient(0deg,#ffffff09 1px,transparent 1px);background-size:auto,28px 28px,28px 28px}
+.theme-f .camera-art:after{left:0;right:0;bottom:0;height:42%;border-radius:0;background:linear-gradient(0deg,#111923 0%,#23313a 48%,transparent 49%);border:0;box-shadow:none;opacity:.65}
+.theme-f .camera-card:nth-child(2) .camera-art{background:linear-gradient(145deg,#87958a,#526b62 45%,#182a2a)}
+.theme-f .camera-card:nth-child(3) .camera-art{background:linear-gradient(145deg,#7c858e,#4a5668 45%,#1a2335)}
+.theme-f .camera-card:nth-child(4) .camera-art{background:linear-gradient(145deg,#a18b70,#665b51 45%,#292b31)}
+.theme-f .camera-info{padding:9px 9px 10px}
+.theme-f .camera-info strong{font-size:11px}
+.theme-f .camera-info small{font-size:8px;margin-top:4px}
+.theme-f .camera-row .mini-state{font-size:7px;color:#45d6b0;border-color:#45d6b055}
+.theme-f .cam-badge{font-size:7px;letter-spacing:.7px}
+.theme-f .bottom-nav{background:#0b1119;border-color:#263544;height:66px}
+.theme-f .nav-item{font-size:8px}
+.theme-f .nav-item b{font-size:17px}
+.theme-f .nav-item.active{color:#45d6b0}
+.theme-f .add-fab{width:48px;height:48px;right:14px;bottom:77px;border-radius:14px;background:#45d6b0;color:#071611}
+.theme-f .toast{bottom:132px}
+
 @media(max-width:540px){body{padding:12px 8px 24px}.intro{padding:0 5px}.intro-tag{font-size:9px;padding:7px 9px}.lead{padding:0 5px;font-size:13px}.selector{gap:6px}.selector button{flex:1;padding:10px 8px;font-size:11px}.preview-shell{padding:8px;border-radius:23px}.preview-head{padding:4px 5px 10px;font-size:9px}.device{height:780px;max-height:calc(100dvh - 220px);min-height:620px;border-width:5px;border-radius:31px}.app-header{padding-left:16px;padding-right:16px}.scroll{padding-left:14px;padding-right:14px}.hero{padding:15px}.camera-art{height:104px}}
 @media(max-height:760px){.device{height:690px;min-height:580px}}
 </style>
@@ -78,13 +112,14 @@ h1{max-width:980px;margin:0 auto 8px;font-size:clamp(26px,4vw,38px);letter-spaci
     <span class="intro-tag">SADECE ÖNİZLEME · APK DEĞİL</span>
   </header>
   <h1>Yeni görünümünü seç.</h1>
-  <p class="lead">Beş ayrı tasarım yönü hazırladım. Üstteki seçeneklere dokunarak aynı uygulama ekranını farklı düzen ve görsel dillerle incele. Bu sayfa prototiptir; kamera bağlantısı kurmaz ve mevcut APK'yı değiştirmez.</p>
+  <p class="lead">Altı ayrı tasarım yönü hazırladım. Üstteki seçeneklere dokunarak aynı uygulama ekranını farklı düzen ve görsel dillerle incele. 06 · LIVE WALL konsepti canlı görüntü odaklıdır. Bu sayfa prototiptir; gerçek kamera bağlantısı kurmaz ve mevcut APK'yı değiştirmez.</p>
   <nav class="selector" aria-label="Tasarım seçenekleri">
     <button type="button" data-theme="a" aria-pressed="true">01 · FIELD / Modern</button>
     <button type="button" data-theme="b" aria-pressed="false">02 · ATELIER / Sade</button>
     <button type="button" data-theme="c" aria-pressed="false">03 · COMMAND / Pro</button>
     <button type="button" data-theme="d" aria-pressed="false">04 · NOIR / Premium</button>
     <button type="button" data-theme="e" aria-pressed="false">05 · AURA / Fresh</button>
+    <button type="button" data-theme="f" aria-pressed="false">06 · LIVE WALL / Kamera</button>
   </nav>
   <section class="preview-shell">
     <div class="preview-head"><b id="conceptName">01 / FIELD — MODERN GÖZETİM</b><span>ANDROID HOME · 1:1 MOCKUP</span></div>
@@ -124,7 +159,8 @@ const configs={
  b:{cls:'theme-b',name:'02 / ATELIER — SADE VE ZAMANSIZ',brand:'EVİN VE İŞ YERİN GÜVENDE',title:'Günün nasıl geçiyor?',copy:'Tüm alanların tek bakışta. Sade, anlaşılır ve dikkat dağıtmayan bir kontrol deneyimi.',eyebrow:'CİHAZLARIN',section:'Kayıtlı kameralar',view:'Düzenle　›',layout:'list'},
  c:{cls:'theme-c',name:'03 / COMMAND — PROFESYONEL KONTROL',brand:'SURVEILLANCE / CONTROL',title:'Gözetim ağı aktif.',copy:'Çoklu kamera görünümü, anlık durum ve hızlı kontrol. Operasyonun tamamı tek ekranda.',eyebrow:'MONITOR WALL',section:'Tüm kanallar',view:'KANALLAR　↗',layout:'grid'},
  d:{cls:'theme-d',name:'04 / NOIR — PREMIUM GECE MODU',brand:'AKILLI GÜVENLİK DENEYİMİ',title:'Güvenlik, zarif bir kontrolle.',copy:'Kameralarını sade bir listede takip et. Sıcak vurgu renkleri ve geceye uygun premium görünüm.',eyebrow:'KAMERA LİSTESİ',section:'Tüm alanlar',view:'YÖNET　›',layout:'grid'},
- e:{cls:'theme-e',name:'05 / AURA — FERAH BULUT DENEYİMİ',brand:'AKILLI EV VE GÜVENLİK',title:'Her alan, tek bir dokunuş uzağında.',copy:'Aydınlık kartlar, yumuşak renkler ve net durum bilgileriyle kameralarını zahmetsizce yönet.',eyebrow:'CANLI KAMERALAR',section:'Güvenlik panon',view:'TÜMÜNÜ GÖR　›',layout:'grid'}
+ e:{cls:'theme-e',name:'05 / AURA — FERAH BULUT DENEYİMİ',brand:'AKILLI EV VE GÜVENLİK',title:'Her alan, tek bir dokunuş uzağında.',copy:'Aydınlık kartlar, yumuşak renkler ve net durum bilgileriyle kameralarını zahmetsizce yönet.',eyebrow:'CANLI KAMERALAR',section:'Güvenlik panon',view:'TÜMÜNÜ GÖR　›',layout:'grid'},
+ f:{cls:'theme-f',name:'06 / LIVE WALL — KAMERA ODAKLI ANA EKRAN',brand:'CANLI GÖRÜNTÜLER',title:'Canlı görüntüler bir arada.',copy:'Ana ekran doğrudan kamera duvarı olarak açılır. Kontroller görüntünün önüne geçmez.',eyebrow:'CANLI YAYINLAR · 03 AKTİF',section:'Tüm kameralar',view:'İZLEME DÜZENİ　▦',layout:'grid'}
 };
 function setTheme(key){
  const c=configs[key];app.className='app '+c.cls;name.textContent=c.name;
