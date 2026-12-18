@@ -307,3 +307,11 @@ Run 460 (50365844529) `checkDebugAarMetadata` aşamasında `com.github.alexeyvas
 - Run 530 (commit `266a1a7219`) logo başlık kırpılma düzeltmesini, primary button style düzeltmesini ve oval online/offline göstergelerini koruma değişikliğini içeriyor; derleme sonucu bekleniyor.
 - İlk baseline adımı ham kaynak arşivinde yalnızca 8 dosya bulduğu için yetersizdi. Adım, tüm kaynak/ekran yamaları üretildikten hemen sonra ve merkezi token dönüşümünden önce çalışacak şekilde taşındı. Böylece gerçek 31 dosyalık arayüzün orijinal sabitleri dosya/satır numarasıyla raporlanacak.
 - Run 531 (commit `30549b99cb`) bu tam baseline taramasını ve final taramasını ayrı klasörlerde artifact olarak yayınlayacak.
+
+
+### Run 530 ve gerçek başlangıç envanteri
+- Run 530 (commit `266a1a7219`) **başarılı**: birim testleri ve `assembleDebug` geçti. Bu snapshot; primary buton stilinin düzeltilmesini, başlık satırı genişliğini, online/offline dairesel göstergelerin korunmasını içerir.
+- Run 531'de tam arayüz yamaları token dönüşümünden önce tarandı: 26 Kotlin/XML/Java dosyasında 10 hex renk, 149 Color.rgb/argb/parseColor, 300 dp/density ölçüsü, 27 köşe yarıçapı ve 58 textSize sabiti bulundu. Dosya/satır listesi baseline raporunda yer alıyor.
+- Aynı run'ın final taraması 31 dosyada tüm bu sabit kategorilerinde 0 eşleşme gösterdi.
+- Denetim paketi: `design-system-audit-run531.zip` (baseline ve final raporları birlikte).
+- Başlık metni için gerçek kaynak varyantında önceki eşleşme başarısız olduğu fark edildi; raw kaynak satırına yönelik düzeltme yapıldı. Run 532 (commit `91ab136c59`) bu düzeltmeyi doğrulayacak; derleme bekleniyor.
