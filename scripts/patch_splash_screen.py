@@ -2,11 +2,15 @@ from pathlib import Path
 import hashlib
 import cairosvg
 
-EXPECTED_SHA256 = "098400a5635834516efc724bb1a685cd65d8e23fd9060ef2a8647962a5fbc1c9"
+EXPECTED_GIT_BLOB_SHA = "63014ef1e38d0f49f2b7df3eac856e3c18ad40ac"
 base = Path("source/bulutkamera-work/app/src/main")
 source = Path("assets/bulut_kamera_splash.svg")
-if not source.is_file() or hashlib.sha256(source.read_bytes()).hexdigest() != EXPECTED_SHA256:
-    raise SystemExit("LOGO LOCK: splash logo differs from the approved launcher logo.")
+if not source.is_file():
+    raise SystemExit("LOGO LOCK: approved splash SVG is missing.")
+data = source.read_bytes()
+actual_git_sha = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\\0" + data).hexdigest()
+if actual_git_sha != EXPECTED_GIT_BLOB_SHA:
+    raise SystemExit("LOGO LOCK: approved splash artwork changed without approval.")
 drawable = base / "res/drawable-nodpi"
 drawable.mkdir(parents=True, exist_ok=True)
 # Transparent, high-resolution cloud-camera symbol only; no outer app tile.
