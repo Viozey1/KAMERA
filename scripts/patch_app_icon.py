@@ -34,12 +34,12 @@ if not manifests:
 for manifest in manifests:
     # Preserve original XML and update only the application icon attributes.
     xml = manifest.read_text(encoding="utf-8")
-    match = re.search(r"<application\\b[^>]*>", xml, flags=re.DOTALL)
+    match = re.search(r"<application\b[^>]*>", xml, flags=re.DOTALL)
     if not match:
         raise SystemExit(f"AndroidManifest.xml has no application opening tag: {manifest}")
     tag = match.group(0)
     for attr in ("icon", "roundIcon"):
-        pattern = rf'android:{attr}\\s*=\\s*["\'][^"\']*["\']'
+        pattern = rf'android:{attr}\s*=\s*["\'][^"\']*["\']'
         replacement = f'android:{attr}="@drawable/ic_launcher"'
         if re.search(pattern, tag):
             tag = re.sub(pattern, replacement, tag, count=1)
