@@ -12,13 +12,13 @@ s = main.read_text(encoding="utf-8")
 old = """        super.onCreate(savedInstanceState)
         val splashStartedAt = android.os.SystemClock.uptimeMillis()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            splashScreen.setKeepOnScreenCondition { android.os.SystemClock.uptimeMillis() - splashStartedAt < 2200L }
+            splashScreen.setKeepOnScreenCondition { android.os.SystemClock.uptimeMillis() - splashStartedAt < 1500L }
         }"""
 new = """        val splashStartedAt = android.os.SystemClock.uptimeMillis()
         val splashScreenCompat = installSplashScreen()
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            splashScreenCompat.setKeepOnScreenCondition { android.os.SystemClock.uptimeMillis() - splashStartedAt < 2200L }
+            splashScreenCompat.setKeepOnScreenCondition { android.os.SystemClock.uptimeMillis() - splashStartedAt < 1500L }
         }"""
 
 if old in s:
