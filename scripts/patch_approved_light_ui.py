@@ -20,64 +20,211 @@ import android.widget.CheckBox
 import android.widget.CompoundButton
 import android.widget.EditText
 import android.widget.TextView
+import android.widget.ProgressBar
+import android.widget.LinearLayout
+import com.google.android.material.textfield.TextInputLayout
+import android.text.TextWatcher
+import android.text.Editable
 import java.util.WeakHashMap
 
-/** Shared light-blue presentation only. Camera engines and view actions are not changed. */
+/** Shared dark-blue presentation only. Camera engines and view actions are not changed. */
 object BulutVisualSystem {
     private val styled = WeakHashMap<View, Boolean>()
     private val attached = WeakHashMap<Activity, Boolean>()
 
     fun apply(activity: Activity) {
-        activity.window.statusBarColor = Color.rgb(239, 246, 253)
-        activity.window.navigationBarColor = Color.WHITE
-        activity.window.decorView.systemUiVisibility = activity.window.decorView.systemUiVisibility or
-            View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        activity.window.statusBarColor = Color.rgb(11, 34, 102)
+        activity.window.navigationBarColor = Color.rgb(11, 34, 102)
+        activity.window.decorView.systemUiVisibility = activity.window.decorView.systemUiVisibility and
+            View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR.inv() and View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR.inv()
         val decor = activity.window.decorView
         if (attached[activity] != true) {
             attached[activity] = true
-            decor.viewTreeObserver.addOnGlobalLayoutListener { styleTree(activity, decor) }
+            decor.viewTreeObserver.addOnGlobalLayoutListener { wrapTextInputs(activity, decor); styleTree(activity, decor) }
         }
+        wrapTextInputs(activity, decor)
         styleTree(activity, decor)
     }
 
     fun applyTo(activity: Activity, root: View) {
+        prepareInputs(activity, root)
+    }
+
+    fun prepareInputs(activity: Activity, root: View): View {
+        wrapTextInputs(activity, root)
         styleTree(activity, root)
+        return root
+    }
+
+    fun wrapSingleInput(activity: Activity, input: EditText): View {
+        val holder = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        holder.addView(input, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+        return prepareInputs(activity, holder)
+    }
+
+    fun setLoading(button: Button, loading: Boolean, idleText: String = "Bağlan", loadingText: String = "Bağlanılıyor...") {
+        button.isEnabled = !loading
+        button.text = if (loading) loadingText else idleText
+        if (loading) {
+            val drawable = ProgressBar(button.context, null, android.R.attr.progressBarStyleSmall).indeterminateDrawable?.mutate()
+            drawable?.setTint(Color.WHITE)
+            val activity = button.context as? Activity
+            val size = activity?.let { dp(it, 16f).toInt() } ?: 48
+            drawable?.setBounds(0, 0, size, size)
+            button.compoundDrawablePadding = activity?.let { dp(it, 8f).toInt() } ?: 16
+            button.setCompoundDrawables(drawable, null, null, null)
+        } else {
+            button.setCompoundDrawables(null, null, null, null)
+        }
+    }
+
+    fun statusCard(activity: Activity, messageView: TextView): View {
+        val density = activity.resources.displayMetrics.density
+        fun px(value: Float) = (value * density).toInt()
+        val card = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding(px(12f), px(10f), px(12f), px(10f))
+            background = GradientDrawable().apply {
+                setColor(Color.argb(217, 26, 63, 158))
+                cornerRadius = px(12f).toFloat()
+                setStroke(px(1f).coerceAtLeast(1), Color.argb(77, 77, 163, 255))
+            }
+        }
+        val icon = TextView(activity).apply {
+            text = "ⓘ"
+            textSize = 18f
+            setTextColor(Color.rgb(108, 184, 255))
+        }
+        messageView.apply {
+            textSize = 12f
+            setTextColor(Color.rgb(184, 204, 245))
+            maxLines = 2
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        }
+        val detail = TextView(activity).apply {
+            text = "Detay"
+            textSize = 12f
+            setTextColor(Color.rgb(108, 184, 255))
+            setPadding(px(10f), px(4f), 0, px(4f))
+            visibility = View.GONE
+            isClickable = true
+            isFocusable = true
+        }
+        card.addView(icon, LinearLayout.LayoutParams(px(24f), -2))
+        card.addView(messageView, LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = px(8f) })
+        card.addView(detail)
+        var expanded = false
+        detail.setOnClickListener {
+            expanded = !expanded
+            messageView.maxLines = if (expanded) Int.MAX_VALUE else 2
+            detail.text = if (expanded) "Daha az" else "Detay"
+        }
+        fun refresh() {
+            val value = messageView.text?.toString().orEmpty()
+            card.visibility = if (value.isBlank()) View.GONE else View.VISIBLE
+            val error = value.contains("hata", true) || value.contains("başarısız", true) || value.contains("failed", true)
+            (card.background as? GradientDrawable)?.setStroke(
+                px(1f).coerceAtLeast(1),
+                if (error) Color.rgb(255, 59, 59) else Color.argb(77, 77, 163, 255)
+            )
+            messageView.post {
+                detail.visibility = if (value.length > 84 || messageView.lineCount > 2) View.VISIBLE else View.GONE
+            }
+        }
+        messageView.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = refresh()
+            override fun afterTextChanged(s: Editable?) = Unit
+        })
+        refresh()
+        return card
+    }
+
+    private fun wrapTextInputs(activity: Activity, view: View) {
+        if (view is TextInputLayout || view !is ViewGroup) return
+        var index = 0
+        while (index < view.childCount) {
+            val child = view.getChildAt(index)
+            if (child is EditText && child.parent !is TextInputLayout) {
+                val oldParams = child.layoutParams
+                val originalHint = child.hint
+                val wrapper = TextInputLayout(activity).apply {
+                    boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_FILLED
+                    setBoxBackgroundColor(BulutDesignTokens.COLOR_SURFACE)
+                    setBoxCornerRadii(dp(activity, 12f), dp(activity, 12f), dp(activity, 12f), dp(activity, 12f))
+                    setBoxStrokeColorStateList(ColorStateList(
+                        arrayOf(intArrayOf(android.R.attr.state_focused), intArrayOf()),
+                        intArrayOf(BulutDesignTokens.COLOR_ACCENT, BulutDesignTokens.COLOR_OUTLINE)
+                    ))
+                    setDefaultHintTextColor(ColorStateList.valueOf(BulutDesignTokens.COLOR_ON_SURFACE_VARIANT))
+                    hint = originalHint
+                }
+                val variation = child.inputType and android.text.InputType.TYPE_MASK_VARIATION
+                val password = variation == android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD ||
+                    variation == android.text.InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD ||
+                    variation == android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD
+                if (password) {
+                    wrapper.endIconMode = TextInputLayout.END_ICON_PASSWORD_TOGGLE
+                    wrapper.setEndIconTintList(ColorStateList.valueOf(BulutDesignTokens.COLOR_ACCENT))
+                }
+                view.removeViewAt(index)
+                child.hint = null
+                child.background = null
+                wrapper.addView(child, ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ))
+                view.addView(wrapper, index, oldParams)
+            } else if (child is ViewGroup) {
+                wrapTextInputs(activity, child)
+            }
+            index++
+        }
     }
 
     private fun dp(activity: Activity, value: Float): Float =
         value * activity.resources.displayMetrics.density
 
     private fun styleTree(activity: Activity, view: View) {
-        if (view.tag == "bulut-video-overlay") return
+        if (view.tag == "bulut-video-overlay" || (view !is TextView && (view.background as? GradientDrawable)?.shape == GradientDrawable.OVAL)) return
         if (styled[view] != true) {
             styled[view] = true
             when (view) {
                 is EditText -> {
-                    view.setTextColor(Color.rgb(18, 54, 92))
-                    view.setHintTextColor(Color.rgb(111, 137, 164))
-                    view.background = GradientDrawable().apply {
-                        setColor(Color.WHITE)
-                        cornerRadius = dp(activity, 12f)
-                        setStroke(dp(activity, 1f).toInt().coerceAtLeast(1), Color.rgb(190, 215, 240))
+                    view.setTextColor(Color.WHITE)
+                    view.setHintTextColor(Color.rgb(184, 204, 245))
+                    if (view.parent is TextInputLayout) {
+                        view.background = null
+                        view.backgroundTintList = null
+                    } else {
+                        view.background = GradientDrawable().apply {
+                            setColor(Color.rgb(26, 63, 158))
+                            cornerRadius = dp(activity, 12f)
+                            setStroke(dp(activity, 1f).toInt().coerceAtLeast(1), Color.argb(77, 77, 163, 255))
+                        }
+                        view.backgroundTintList = null
                     }
-                    view.backgroundTintList = null
                 }
                 is CheckBox -> {
-                    view.setTextColor(Color.rgb(25, 61, 98))
-                    view.buttonTintList = ColorStateList.valueOf(Color.rgb(36, 139, 225))
+                    view.setTextColor(Color.WHITE)
+                    view.buttonTintList = ColorStateList.valueOf(Color.rgb(61, 139, 255))
                 }
                 is CompoundButton -> {
-                    view.setTextColor(Color.rgb(25, 61, 98))
-                    view.buttonTintList = ColorStateList.valueOf(Color.rgb(36, 139, 225))
+                    view.setTextColor(Color.WHITE)
+                    view.buttonTintList = ColorStateList.valueOf(Color.rgb(61, 139, 255))
                 }
                 is Button -> {
                     view.setTextColor(Color.WHITE)
                     view.background = GradientDrawable(
                         GradientDrawable.Orientation.TOP_BOTTOM,
-                        intArrayOf(Color.rgb(36, 139, 225), Color.rgb(18, 105, 194))
+                        intArrayOf(Color.rgb(61, 139, 255), Color.rgb(18, 105, 194))
                     ).apply {
                         cornerRadius = dp(activity, 13f)
-                        setStroke(dp(activity, 1f).toInt().coerceAtLeast(1), Color.rgb(91, 169, 231))
+                        setStroke(dp(activity, 1f).toInt().coerceAtLeast(1), Color.rgb(108, 184, 255))
                     }
                     view.stateListAnimator = null
                 }
@@ -88,18 +235,18 @@ object BulutVisualSystem {
                         view.setTextColor(Color.WHITE)
                     } else if (view.isClickable && view.background != null) {
                         val circle = view.text.toString().trim() == "+"
-                        view.setTextColor(if (circle) Color.WHITE else Color.rgb(18, 54, 92))
+                        view.setTextColor(if (circle) Color.WHITE else Color.WHITE)
                         view.background = GradientDrawable(
                             GradientDrawable.Orientation.TOP_BOTTOM,
-                            if (circle) intArrayOf(Color.rgb(45, 151, 235), Color.rgb(17, 105, 195))
-                            else intArrayOf(Color.rgb(231, 243, 255), Color.rgb(220, 237, 253))
+                            if (circle) intArrayOf(Color.rgb(61, 139, 255), Color.rgb(108, 184, 255))
+                            else intArrayOf(Color.argb(217, 26, 63, 158), Color.argb(217, 26, 63, 158))
                         ).apply {
                             shape = if (circle) GradientDrawable.OVAL else GradientDrawable.RECTANGLE
                             if (!circle) cornerRadius = dp(activity, 12f)
-                            setStroke(dp(activity, 1f).toInt().coerceAtLeast(1), Color.rgb(190, 215, 240))
+                            setStroke(dp(activity, 1f).toInt().coerceAtLeast(1), Color.argb(77, 77, 163, 255))
                         }
-                    } else if (lightText) {
-                        view.setTextColor(Color.rgb(18, 54, 92))
+                    } else {
+                        view.setTextColor(Color.WHITE)
                     }
                 }
                 else -> {
@@ -109,22 +256,22 @@ object BulutVisualSystem {
                             is GradientDrawable -> {
                                 if (view.tag == "bulut-nav-active") {
                                     val active = bg.mutate() as GradientDrawable
-                                    active.setColor(Color.rgb(34, 132, 218))
-                                    active.setStroke(dp(activity, 1f).toInt().coerceAtLeast(1), Color.rgb(91, 169, 231))
+                                    active.setColor(Color.rgb(61, 139, 255))
+                                    active.setStroke(dp(activity, 1f).toInt().coerceAtLeast(1), Color.rgb(108, 184, 255))
                                     view.background = active
-                                } else if (view.tag != "bulut-nav") {
+                                } else if (view.tag != "bulut-nav" && view.tag != "bulut-main-screen") {
                                     val copy = bg.mutate() as GradientDrawable
                                     copy.colors = if (view.isClickable)
-                                        intArrayOf(Color.rgb(231, 243, 255), Color.rgb(220, 237, 253))
-                                    else intArrayOf(Color.WHITE, Color.rgb(242, 248, 255))
-                                    copy.setStroke(dp(activity, 1f).toInt().coerceAtLeast(1), Color.rgb(195, 218, 241))
+                                        intArrayOf(Color.rgb(26, 63, 158), Color.rgb(26, 63, 158))
+                                    else intArrayOf(Color.rgb(26, 63, 158), Color.rgb(26, 63, 158))
+                                    copy.setStroke(dp(activity, 1f).toInt().coerceAtLeast(1), Color.argb(77, 77, 163, 255))
                                     if (view.isClickable) copy.cornerRadius = dp(activity, 16f)
                                     view.background = copy
                                 }
                             }
                             is ColorDrawable -> {
                                 if (Color.luminance(bg.color) < 0.32f && view.tag != "bulut-nav") {
-                                    view.setBackgroundColor(Color.rgb(239, 246, 253))
+                                    view.setBackgroundColor(Color.rgb(11, 34, 102))
                                 }
                             }
                         }
@@ -364,6 +511,73 @@ grid_functions = r'''    private fun renderSavedCameras() {
 
 '''
 m = m[:render_start] + grid_functions + m[render_end:]
+# Use the shared loading-button behavior only during an actual connection attempt.
+mark_anchor = "    private fun markLive() {"
+if mark_anchor not in m:
+    raise SystemExit("markLive anchor missing")
+m = m.replace(mark_anchor, mark_anchor + '\n        BulutVisualSystem.setLoading(connectBtn, false, "Bağlan")\n        connectBtn.text = "Durdur"', 1)
+start_anchor = "    private fun startPlayback() {"
+start_index = m.index(start_anchor)
+stop_index = m.index("    private fun stopPlayback(", start_index)
+start_body = m[start_index:stop_index]
+if 'connectBtn.text = "Durdur"' not in start_body:
+    raise SystemExit("startPlayback button anchor missing")
+start_body = start_body.replace('connectBtn.text = "Durdur"', 'BulutVisualSystem.setLoading(connectBtn, true, "Bağlan", "Bağlanılıyor...")', 1)
+m = m[:start_index] + start_body + m[stop_index:]
+m = m.replace('connectBtn.text = "Baglan"', 'BulutVisualSystem.setLoading(connectBtn, false, "Baglan")')
+m = m.replace('connectBtn.text = "Bağlan"', 'BulutVisualSystem.setLoading(connectBtn, false, "Bağlan")')
+
+m = m.replace("dvripTestBtn, connectBtn, statusView, playerView)", "dvripTestBtn, connectBtn, BulutVisualSystem.statusCard(this, statusView), playerView)", 1)
+# Keep the app mark and title fully visible on narrow and scaled displays.
+m = m.replace(
+    'labels.addView(TextView(this@MainActivity).apply { text="Bulut Kamera"; textSize = BulutDesignTokens.TEXT_SIZE_21_SP; setTextColor(BulutDesignTokens.COLOR_ON_SURFACE_VARIANT); setTypeface(null, android.graphics.Typeface.BOLD) })',
+    'labels.addView(TextView(this@MainActivity).apply { text="Bulut Kamera"; textSize = BulutDesignTokens.TEXT_SIZE_21_SP; includeFontPadding = false; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END; setTextColor(BulutDesignTokens.COLOR_ON_SURFACE); setTypeface(null, android.graphics.Typeface.BOLD) })',
+    1
+)
+m = m.replace(
+    'labels.addView(TextView(this@MainActivity).apply { text="AKILLI GÖZETİM MERKEZİ"; textSize = BulutDesignTokens.TEXT_SIZE_10_SP; letterSpacing=0.10f; setTextColor(BulutDesignTokens.COLOR_ACCENT) })',
+    'labels.addView(TextView(this@MainActivity).apply { text="AKILLI GÖZETİM MERKEZİ"; textSize = BulutDesignTokens.TEXT_SIZE_10_SP; includeFontPadding = false; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END; letterSpacing=0.10f; setTextColor(BulutDesignTokens.COLOR_ACCENT) })',
+    1
+)
+m = m.replace('            addView(labels)\n        }\n        (updateBtn.parent as? ViewGroup)?.removeView(updateBtn)',
+              '            addView(labels, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))\n        }\n        (updateBtn.parent as? ViewGroup)?.removeView(updateBtn)', 1)
+m = m.replace(
+    'labels.addView(TextView(this@MainActivity).apply { text="Bulut Kamera"; textSize=21f; setTextColor(Color.rgb(244,249,255)); setTypeface(null, android.graphics.Typeface.BOLD) })',
+    'labels.addView(TextView(this@MainActivity).apply { text="Bulut Kamera"; textSize=21f; includeFontPadding=false; maxLines=1; ellipsize=android.text.TextUtils.TruncateAt.END; setTextColor(Color.WHITE); setTypeface(null, android.graphics.Typeface.BOLD) })',
+    1
+)
+m = m.replace(
+    'labels.addView(TextView(this@MainActivity).apply { text="AKILLI GÖZETİM MERKEZİ"; textSize=10f; letterSpacing=0.10f; setTextColor(Color.rgb(133,177,216)) })',
+    'labels.addView(TextView(this@MainActivity).apply { text="AKILLI GÖZETİM MERKEZİ"; textSize=10f; includeFontPadding=false; maxLines=1; ellipsize=android.text.TextUtils.TruncateAt.END; letterSpacing=0.10f; setTextColor(Color.rgb(108,184,255)) })',
+    1
+)
+m = m.replace('.setView(fields)', '.setView(BulutVisualSystem.prepareInputs(this, fields))')
+m = m.replace('.setView(password)', '.setView(BulutVisualSystem.wrapSingleInput(this, password))')
+m = m.replace('.setView(nameInput)', '.setView(BulutVisualSystem.wrapSingleInput(this, nameInput))')
+m = m.replace(
+    'setPadding(24, 8, 24, 8)',
+    'setPadding((BulutDesignTokens.DP_24 * resources.displayMetrics.density).toInt(), (BulutDesignTokens.DP_8 * resources.displayMetrics.density).toInt(), (BulutDesignTokens.DP_24 * resources.displayMetrics.density).toInt(), (BulutDesignTokens.DP_8 * resources.displayMetrics.density).toInt())'
+)
+m = m.replace(
+    'setPadding(4, 0, 4, pad / 2)',
+    'setPadding((BulutDesignTokens.DP_4 * resources.displayMetrics.density).toInt(), 0, (BulutDesignTokens.DP_4 * resources.displayMetrics.density).toInt(), pad / 2)'
+)
+m = m.replace(
+    'setPadding(4, 4, 4, 8)',
+    'setPadding((BulutDesignTokens.DP_4 * resources.displayMetrics.density).toInt(), (BulutDesignTokens.DP_4 * resources.displayMetrics.density).toInt(), (BulutDesignTokens.DP_4 * resources.displayMetrics.density).toInt(), (BulutDesignTokens.DP_8 * resources.displayMetrics.density).toInt())'
+)
+m = m.replace(
+    'setMargins(3, 3, 3, 3)',
+    'setMargins((BulutDesignTokens.DP_3 * resources.displayMetrics.density).toInt(), (BulutDesignTokens.DP_3 * resources.displayMetrics.density).toInt(), (BulutDesignTokens.DP_3 * resources.displayMetrics.density).toInt(), (BulutDesignTokens.DP_3 * resources.displayMetrics.density).toInt())'
+)
+m = m.replace(
+    'setMargins(1, 1, 1, 1)',
+    'setMargins((BulutDesignTokens.DP_1 * resources.displayMetrics.density).toInt(), (BulutDesignTokens.DP_1 * resources.displayMetrics.density).toInt(), (BulutDesignTokens.DP_1 * resources.displayMetrics.density).toInt(), (BulutDesignTokens.DP_1 * resources.displayMetrics.density).toInt())'
+)
+m = m.replace(
+    'LinearLayout.LayoutParams(0, 1, 1f)',
+    'LinearLayout.LayoutParams(0, (BulutDesignTokens.DP_1 * resources.displayMetrics.density).toInt(), 1f)'
+)
 main_path.write_text(m, encoding="utf-8")
 
 for name in ["CameraBackupActivity.kt", "RecordingLibraryActivity.kt"]:
@@ -383,6 +597,7 @@ for name in ["CameraBackupActivity.kt", "RecordingLibraryActivity.kt"]:
     t = t.replace('setTextColor(-1)', 'setTextColor(Color.rgb(18,54,92))')
     t = t.replace('AlertDialog.Builder(this@RecordingLibraryActivity)',
                   'AlertDialog.Builder(this@RecordingLibraryActivity, R.style.BulutDialog)')
+    t = t.replace('.setView(input)', '.setView(BulutVisualSystem.wrapSingleInput(this, input))')
     p.write_text(t, encoding="utf-8")
 
 values = BASE / "res/values/bulut_dialog.xml"
@@ -412,6 +627,7 @@ if onvif.exists():
         'android.app.AlertDialog.Builder(this).setTitle("Mevcut konumu kaydet")',
         'android.app.AlertDialog.Builder(this, R.style.BulutDialog).setTitle("Mevcut konumu kaydet")'
     )
+    x = x.replace('.setView(input)', '.setView(BulutVisualSystem.wrapSingleInput(this, input))')
     onvif.write_text(x, encoding="utf-8")
 
 manifest = BASE / "AndroidManifest.xml"

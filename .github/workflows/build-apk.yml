@@ -3,7 +3,7 @@ name: Build Bulut Kamera APK # requested UI correction validation
 on:
   workflow_dispatch:
   push:
-    branches: [main, camera-add-ip-or-p2p, ui-full-app-refresh]
+    branches: [main, camera-add-ip-or-p2p, ui-full-app-refresh, yeni-tasarim]
 
 permissions:
   contents: write
@@ -238,6 +238,24 @@ jobs:
       # Validate the final Material3 light-mode and system-bar icon pass.
       - name: Apply approved app-wide light-blue design and equal camera grid
         run: python3 scripts/patch_approved_light_ui.py
+
+      - name: Inventory full generated Android UI before token migration (read-only)
+        run: AUDIT_OUTPUT_DIR=inspect/design-system-audit-baseline python3 scripts/audit_design_system.py
+
+      - name: Centralize existing UI values without visual changes
+        run: python3 scripts/patch_design_system.py
+
+      - name: Audit Android UI literals and reusable components (read-only)
+        run: python3 scripts/audit_design_system.py
+
+      - name: Upload design-system audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: bulut-kamera-design-system-audit
+          path: |
+            inspect/design-system-audit/
+            inspect/design-system-audit-baseline/
+          if-no-files-found: error
 
       - name: Capture patched sources used for APK
         working-directory: source/bulutkamera-work

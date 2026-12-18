@@ -231,3 +231,122 @@ Run 460 (50365844529) `checkDebugAarMetadata` aşamasında `com.github.alexeyvas
 - Ana dal Release: https://github.com/Viozey1/KAMERA/releases/tag/build-480
 - APK dosyası: `Bulut-Kamera-1.5-bk-480.apk`.
 - Ana dala birleştirilen tam uygulama açık mavi tasarımı artık ana sürümde; cihaz üzerinde kamera bağlantısı ve ekran ekran görsel doğrulama kullanıcı tarafından yapılmayı bekliyor.
+
+
+## 2026-12-19 — Tasarım sistemi hazırlık dalı
+- Kullanıcının açık talebi: yalnızca tasarım sistemi altyapısı; mevcut ekran görünümü, akışlar ve işlevler bu adımda değişmeyecek.
+- `yeni-tasarim` dalı `main` üzerinden açıldı. Çalışma yalnızca bu dalda yürütülüyor.
+- Repo yapısı incelendi: Android kaynakları kökte ayrı Kotlin/XML dosyaları olarak tutulmuyor; `BulutKamera-1.5-dev-kaynak.zip` içinden CI sırasında `source/bulutkamera-work` dizinine çıkarılıyor ve ardından çok sayıda Python yaması uygulanıyor.
+- Bu nedenle tasarım denetimi, tüm yama adımları tamamlandıktan sonra gerçek derleme kaynakları üzerinde çalışacak şekilde `scripts/audit_design_system.py` eklendi. Renk, dp/sp, radius, text size, font ve ortak bileşen kullanımlarını Markdown/JSON raporuna çıkarır; Android kaynaklarını değiştirmez.
+- Repo köküne `AGENTS.md` eklendi: UI sabit değerlerini yasaklar ve yeni stilin önce merkezi tema kaynaklarına eklenmesini şart koşar.
+- `docs/DESIGN_SYSTEM_FOUNDATION.md` merkezi colors/dimens/styles/themes kaynaklarının hedef yapısını ve görünüm eşitliğini koruyarak geçiş sırasını tanımlar.
+- Workflow, `yeni-tasarim` dalında çalışacak ve denetim raporunu artifact olarak yayımlayacak şekilde güncellendi.
+- Bu hazırlık commitlerinde Activity/Fragment/layout/drawable ekranlarının görünümü, gezinme akışı, tıklama davranışı veya kamera motorları değiştirilmedi. Henüz merkezi renk/boyut/stil kaynaklarına geçiş yapılmadı; bu işlem ilk gerçek kaynak envanteri görüldükten sonra, mevcut değerler aynen korunarak yapılacak.
+- Derleme doğrulaması, dal workflow çalışmasıyla alınacak. CI sonucu gerçek cihaz testi yerine geçmez.
+
+- Denetim betiğinin regex kaçışları kaynakta doğrulandı ve düzeltildi; en son dal commit'i `7040903eceb7e3ae1aa2e433eec1a626c4909f5c`. Güncel workflow koşusu bu sürümle tekrar doğrulanacak.
+
+## 2026-12-19 — Merkezi tasarım değerlerine ilk taşıma
+- Build 483'ün denetim artifact'i indirildi ve incelendi: gerçek, son yamalanmış kaynakta 26 Kotlin/XML dosyası taranmış; başlangıçta 145 Color.rgb/argb kullanımı, 55 programatik textSize, 33 radius ve tekrarlanan buton/metin kutusu/dialog örüntüleri bulunmuş.
+- `scripts/patch_design_system.py` eklendi ve derleme akışında son UI yamasından sonra, salt okunur denetimden önce çalışacak şekilde bağlandı.
+- Bu yama mevcut RGB/ARGB renklerini birebir ARGB tamsayı tokenlarına taşıyor; yaygın renkler semantik isim alıyor, diğerleri sabit değer kimliğiyle tutuluyor. `Color.WHITE/BLACK/TRANSPARENT` da tokenlara taşınıyor.
+- Programatik TextView yazı boyutları aynı SP değerlerini koruyan ortak Kotlin tokenlarına bağlanıyor. Köşe yarıçapları için dp tokenları hazırlanıyor.
+- Merkezi `colors.xml`, `dimens.xml`, `styles.xml`, `themes.xml` ve `BulutDesignTokens.kt` derleme sırasında üretiliyor. Dialog renkleri merkezi kaynaklara bağlanıyor; mevcut tema yalnızca aynı Material3 parent'ı kullanan isimlendirilmiş tema stiline yönlendiriliyor.
+- Tekrar kullanılabilir metin, birincil/ikincil buton, ikon butonu, FAB, kart, toolbar, alt menü, chip, durum kapsülü, metin kutusu, dialog ve menü stilleri tanımlandı.
+- İlk token uygulaması sonrası denetimde Color.rgb/argb sayısı sıfıra indi; rapor şu an token tanımlarını da ham literal olarak saydığı için denetim filtresi iyileştirilecek. Henüz tüm ekranların ortak component stillerini kullanacak şekilde bağlanması tamamlanmış sayılmıyor.
+- Build 486: token üretim adımı ve denetim adımı başarılı; Rust native derlemesi sürüyor, unit test ve assembleDebug henüz başlamadı. Sonraki güncel patch commit'i: `2520114408d37b3a7b89cd92d338d064df5ba4d0`.
+- Görsel değerler kasıtlı olarak değiştirilmedi. Kamera/protokol/recording/playback kodları hedeflenmedi.
+
+
+## 2026-12-19 — Yeni ortak koyu tema çalışması (PR #6, devam ediyor)
+
+- Çalışma yalnızca `yeni-tasarim` dalında yürütülüyor; `main` değiştirilmedi.
+- Kök `AGENTS.md` içindeki zorunlu kural kullanıcı tarafından son verilen ifadeyle güncellendi: sabit renk/boyut/font yok; yalnızca tema rolleri ve ortak stiller.
+- `scripts/patch_design_system.py`, kullanıcının istediği koyu mavi semantik renk paletini `colors.xml` ve `BulutDesignTokens.kt` içine üretmek üzere güncellendi: primary #3D8BFF, accent #6CB8FF, background #0B2266, surface #1A3F9E, %30 outline #4DA3FF, beyaz/açık mavi metin, error/online/offline durum renkleri.
+- `themes.xml` artık Material 3 Dark NoActionBar temasını kullanıyor. `dimens.xml` için 12/16/24dp köşe, 48dp buton ve ortak metin ölçüleri garanti altına alındı.
+- `styles.xml` ortak metin, birincil/ikincil buton, kart, ikon butonu, FAB, toolbar, alt gezinme, filtre çipi, durum kapsülü, metin girişi, dialog ve menü stillerini içeriyor.
+- Dialog arka planı opak surface + ince outline + 24dp köşe olacak şekilde degrade olmadan üretiliyor.
+- `scripts/patch_approved_light_ui.py` içindeki ortak Activity görünüm katmanı açık temadan istenen koyu mavi palete çevrildi; ana ekran arka planı `#0B2266 → #123A9C` degrade olarak güncellendi. Kamera görüntü yüzeyleri/akış motorları hedeflenmedi.
+- `scripts/audit_design_system.py` mevcut kaynaklarda dosya ve satır numarasıyla renk, dp/sp, köşe, font ve bileşen envanteri üretiyor. Denetim filtresinin token referansları ile gerçek sabit değerleri ayrı raporlaması ve ekranların tümünün ortak stillere bağlandığının doğrulanması hâlâ gerekiyor.
+- Derleme geçmişi: 495 ve öncesi, stil miras zincirindeki eksik kaynaklar nedeniyle başarısız oldu. 498/499, tasarım sistemi yama betiğindeki Python newline kaçışı nedeniyle başarısız oldu. Bu iki sorun düzeltildi. 500–504 çalıştırmaları eski ara commit'leri test ediyor; 505 (run 50406437819) son stil/dimens değişikliklerini test etmek üzere sırada.
+- Henüz `assembleDebug` başarısı doğrulanmadı. Tüm Activity/Fragment ve popup'ların yeni tema ile eksiksiz görsel/etkileşim eşitliği tamamlanmış değil; PR taslak tutuluyor.
+- QR, P2P/DMSS, XMEye FunSDK, RTSP, kayıt ve oynatma motorlarına bilerek dokunulmadı.
+- Sıradaki adım: son Actions çalıştırmasında Python yama, AAPT kaynak bağlama, birim testleri ve `assembleDebug` sonuçlarını doğrulamak; sonra denetim raporundaki kalan ham değerleri ve ekran bağlarını tamamlamak.
+
+
+### Ortak ölçü token'ları ve son denetim güncellemesi
+- 511 numaralı audit 31 Android kaynak dosyasını taradı; doğrudan renk fonksiyonu/hex, sp, textSize ve font sabitleri sıfırdı. İlk dp taramasında 162 programatik `dp(n)`/ölçü kullanımı ve birkaç token referansı tespit edildi.
+- `patch_design_system.py` bu sayısal dp çağrılarını ve density çarpımlarını `BulutDesignTokens.DP_n` sabitlerine taşıyacak şekilde genişletildi; karşılıkları `dimens.xml` içine de ekleniyor.
+- Audit filtresi token referanslarını sabit değer gibi saymamak ve density çarpımlarını da taramak üzere düzeltildi.
+- Son doğrulama çalıştırması 514 (run 50407366834) bu yeni ölçü geçişini içeriyor; henüz test/assemble sonucu bekleniyor.
+
+
+### 514 numaralı tasarım sistemi denetimi
+- 31 Kotlin/XML/Java dosyası tarandı.
+- Renk hex sabitleri: 0; doğrudan Color.rgb/argb/parseColor: 0; sp/textSize: 0; font sabitleri: 0; ham köşe yarıçapı: 0.
+- 162 programatik dp()/density ölçüsü ortak DP token'larına taşındı. Son denetimde yalnızca 4 dp değeri yeni üretilen dialog/bubble drawable XML'lerinde kaldı (inset/stroke/corner); bunlar da `@dimen` kaynaklarına çevrildi.
+- Son kod snapshot'ı için Actions run 516 (50407535329) beklemede. Birim testleri ve assembleDebug sonucu henüz doğrulanmadı.
+- UI bileşenlerinin tekil özel davranışları (yükleniyor butonu, genişletilebilir durum/hata kartı, filled TextInputLayout/şifre görünürlüğü) ve logo başlık kırpılmasının cihaz üzerinde doğrulanması hâlâ açık işlerdir.
+
+
+### Devam çalışması — derleme hatası düzeltildi ve ortak bileşenler genişletildi
+- Run 516'da görülen Kotlin hatasının nedeni, `android.graphics.Color.WHITE/BLACK` gibi tam nitelikli renk sabitlerinin hatalı biçimde `android.graphics.BulutDesignTokens` olarak dönüştürülmesiydi.
+- `patch_design_system.py` artık hem `Color.*` hem `android.graphics.Color.*` biçimlerini doğru şekilde merkezi token'a dönüştürüyor.
+- Run 518 (commit `659dba82`) birim testlerini ve `assembleDebug` adımını başarıyla tamamladı. Bu, renk sabiti dönüşüm hatasının giderildiğini doğrulayan ara snapshot'tır; sonraki tema ve bileşen geliştirmeleri henüz bu build'e dahil değildi.
+- İstenen ekran degrade bitişi `#123A9C` ayrı `color_background_gradient_end` rolüne taşındı.
+- Poppins font dosyası projede bulunmadığından ortak tema Roboto/sans geri dönüşünü açıkça belirtiyor.
+- Birincil bağlantı butonuna sol spinner, pasif yüklenme durumu ve "Bağlanılıyor..." metni eklendi; canlı görüntü hazır olduğunda "Durdur" durumuna dönüyor.
+- Ortak durum/hata kartı eklendi: ikon, iki satır kısaltma, Detay aç/kapat, boş mesajda gizleme ve hata halinde kırmızı kenarlık. Ana kamera ekranındaki durum metni bu karta sarıldı.
+- Filled TextInputLayout, şifre görünürlük anahtarı, cam kart, ortak buton ve dialog rolleri XML stillerine eklendi. Ham EditText alanları hâlâ dinamik stil katmanıyla çiziliyor; her alan henüz TextInputLayout'a dönüştürülmedi.
+- Run 525 (commit `7090fe636b`) son denetimde 31 kaynak dosyada hex renk, doğrudan Color çağrısı, dp/sp, köşe, textSize ve font sabiti için sıfır eşleşme gösterdi. Birim testleri ve assembleDebug sonucu bu son snapshot için hâlâ bekleniyor.
+- PR #6 taslak olarak açık tutuluyor; son snapshot'ın derlemesi ve cihaz testi tamamlanmadan hazır/merge edilmeyecek.
+
+
+### Son derleme ve kapsamlı baseline taraması
+- Run 525 (commit `7090fe636b`) **başarılı**: birim testleri geçti ve `assembleDebug` tamamlandı. Bu snapshot; koyu Material 3 tema, bağlantı yüklenme butonu, ortak durum/hata kartı, cam yüzeyler, dialog scrim/klavye ayarları ve degrade token'ını içeriyor.
+- Run 530 (commit `266a1a7219`) logo başlık kırpılma düzeltmesini, primary button style düzeltmesini ve oval online/offline göstergelerini koruma değişikliğini içeriyor; derleme sonucu bekleniyor.
+- İlk baseline adımı ham kaynak arşivinde yalnızca 8 dosya bulduğu için yetersizdi. Adım, tüm kaynak/ekran yamaları üretildikten hemen sonra ve merkezi token dönüşümünden önce çalışacak şekilde taşındı. Böylece gerçek 31 dosyalık arayüzün orijinal sabitleri dosya/satır numarasıyla raporlanacak.
+- Run 531 (commit `30549b99cb`) bu tam baseline taramasını ve final taramasını ayrı klasörlerde artifact olarak yayınlayacak.
+
+
+### Run 530 ve gerçek başlangıç envanteri
+- Run 530 (commit `266a1a7219`) **başarılı**: birim testleri ve `assembleDebug` geçti. Bu snapshot; primary buton stilinin düzeltilmesini, başlık satırı genişliğini, online/offline dairesel göstergelerin korunmasını içerir.
+- Run 531'de tam arayüz yamaları token dönüşümünden önce tarandı: 26 Kotlin/XML/Java dosyasında 10 hex renk, 149 Color.rgb/argb/parseColor, 300 dp/density ölçüsü, 27 köşe yarıçapı ve 58 textSize sabiti bulundu. Dosya/satır listesi baseline raporunda yer alıyor.
+- Aynı run'ın final taraması 31 dosyada tüm bu sabit kategorilerinde 0 eşleşme gösterdi.
+- Denetim paketi: `design-system-audit-run531.zip` (baseline ve final raporları birlikte).
+- Başlık metni için gerçek kaynak varyantında önceki eşleşme başarısız olduğu fark edildi; raw kaynak satırına yönelik düzeltme yapıldı. Run 532 (commit `91ab136c59`) bu düzeltmeyi doğrulayacak; derleme bekleniyor.
+
+
+### Başlık düzeltmesi ve gerçek filled input dönüşümü
+- Run 532 (commit `91ab136c59`) **başarılı**: birim testleri ve `assembleDebug` geçti. Son kaynakta ana başlık ve alt başlık tek satır, font padding kapalı ve ellipsize ile korunuyor.
+- Önceki 52 EditText alanı için gerçek Material TextInputLayout dönüşümü başlatıldı. Ortak görünüm katmanı artık iç içe ViewGroup'ları tarayıp EditText'i mevcut referansını koruyarak filled TextInputLayout içine alıyor; şifre alanlarında password toggle, odakta accent stroke uygulanıyor.
+- Kamera ekleme, QR/XMEye, yedek parola ve ONVIF preset dialog'larındaki doğrudan setView(EditText) kullanımları da ortak wrapper'a geçiriliyor.
+- Run 533–536 bu dönüşümün farklı adımlarını derliyor; son snapshot (536) test/assemble sonucu henüz bekleniyor.
+
+
+### Filled Material TextInputLayout uygulaması doğrulandı
+- Run 536 (commit `eb6dc50cb5`) **başarılı**: birim testleri ve `assembleDebug` geçti.
+- Ortak `BulutVisualSystem`, iç içe layout'larda EditText kontrollerini referanslarını koruyarak filled `TextInputLayout` içine alıyor; hint floating label'a taşınıyor, odak rengi accent, parola alanlarında göster/gizle ikonu açılıyor.
+- Kamera ekleme ve XMEye QR bilgi formları, parola/isim AlertDialog'ları, yedek parola ve ONVIF preset alanları da ortak input wrapper'a bağlandı.
+- Son dp/px denetiminde kalan 7 ham piksel ölçüsü tespit edildi; run 539 için ortak DP token'larına taşındı. Audit font-family regex'inde setTypeface(BOLD) yanlış pozitifini ayıran düzeltme run 540'ta doğrulanacak.
+
+
+### Son eksik ölçülerin ve audit yanlış pozitifinin kapatılması
+- Ham `dp(activity, 12f)`, `px(12f)`, `setPadding`, `setMargins` ve sabit LayoutParams değerleri ortak `DP_n` token'larına taşındı.
+- Audit, raw pixel padding/margin ölçülerini de tarayacak şekilde genişletildi. `setTypeface(null, Typeface.BOLD)` gerçek font ailesi sabiti olmadığı için font-family denetiminden ayrıldı.
+- Run 540 final audit: 31 kaynak dosyasında hex renk, Color çağrısı, dp/density, raw pixel, sp, radius, textSize ve font-family literal eşleşmelerinin tamamı **0**.
+- Run 540 baseline: 26 kaynak dosyasında 10 hex renk, 148 Color çağrısı, 327 dp/density ölçüsü, 33 radius, 58 textSize ve 32 raw pixel padding/margin/layout ölçüsü bulundu. Tüm eşleşmeler baseline inventory'de dosya/satır numarasıyla listelenir.
+- Run 540'ın birim testleri ve assembleDebug sonucu hâlâ bekleniyor. Önceki run 536, filled TextInputLayout + password toggle + dialog input entegrasyonlarıyla başarılıydı.
+
+
+## 2026-12-19 — Run 530 doğrulaması ve arayüz mimarisi kararı
+- GitHub Actions run 50408881577, commit 266a1a721910d78f2ada7b897643425d87fc4780, `yeni-tasarim` dalında tamamen başarılı tamamlandı.
+- Doğrulanan adımlar: QR/P2P/XMEye koruma kontrolü, kaynak çıkarma ve yamalar, Go/DMSS ve Rust yerel derlemeleri, birim testleri, imzalı APK assemble, APK artifact yükleme ve GitHub Release.
+- APK artifact adı: `Bulut-Kamera-1.5-bk-530`; gerçek cihaz testi yapılmış değildir.
+- Run 530 tasarım denetimi: yamalar sonrası 31 Kotlin kaynak dosyası tarandı; sabit renk, doğrudan Color çağrısı, dp/sp, köşe yarıçapı, metin boyutu ve font literal eşleşmesi sıfır. Bu sonuç yalnızca literal merkezileştirmesini kanıtlar; tam bir bileşen tasarım sistemi bulunduğunu kanıtlamaz.
+- Denetimde ortak Button ve TextInput kullanımları görülüyor; Card, ListItem, Toolbar, BottomNavigation ve Chip aileleri için ortak bileşen kullanımı görünmüyor. Dolayısıyla ekranlar arası görsel tutarlılık hâlâ eksik.
+- Teknik karar: Compose'a toplu geçiş veya uygulamayı sıfırdan yazma yapılmayacak. Mevcut Kotlin Views korunacak. Önce tek bir ortak View bileşen katmanı (BulutButton, BulutTextField, BulutCard, BulutToolbar, BulutBottomNavigation, BulutStatusPill) oluşturulacak; sonra ekranlar tek tek bu bileşenlere taşınacak.
+- Risk azaltma: genel `onContentChanged` sonrası tüm görünüm ağacını türüne göre yeniden boyayan runtime stil yaklaşımı yeni ekranlar için kullanılmayacak. Bu yaklaşımın mevcut kaynaklarda geriye dönük etkisi ayrıca ölçülecek; ilk pilot ekran dışında değiştirilmeden bırakılacak.
+- İlk pilot: ana ekranın yalnızca görsel bileşenleri. Kamera repository, click listener/işlemler, navigation, QR, P2P/DMSS, XMEye, RTSP, playback ve recording dosyaları koruma listesinde kalacak.
+- Her pilot değişikliği öncesi/sonrası kaynak karşılaştırması, korumalı dosya hash kontrolü, unit test ve APK assemble yapılacak. Gerçek cihaz kontrolü ayrı kabul adımıdır.
+- Bu kararın amacı: görünümü tek seferde zorla dönüştürmek yerine, çalışan uygulamanın davranışını koruyarak her ekranı aynı tasarım sistemine kontrollü biçimde taşımak.
