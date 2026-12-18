@@ -165,6 +165,8 @@ object BulutVisualSystem {
                     ViewGroup.LayoutParams.WRAP_CONTENT
                 ))
                 view.addView(wrapper, index, oldParams)
+            } else if (child is ViewGroup) {
+                wrapTextInputs(activity, child)
             }
             index++
         }
