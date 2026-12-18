@@ -22,16 +22,16 @@ import android.widget.EditText
 import android.widget.TextView
 import java.util.WeakHashMap
 
-/** Shared light-blue presentation only. Camera engines and view actions are not changed. */
+/** Shared dark-blue presentation only. Camera engines and view actions are not changed. */
 object BulutVisualSystem {
     private val styled = WeakHashMap<View, Boolean>()
     private val attached = WeakHashMap<Activity, Boolean>()
 
     fun apply(activity: Activity) {
-        activity.window.statusBarColor = Color.rgb(239, 246, 253)
-        activity.window.navigationBarColor = Color.WHITE
-        activity.window.decorView.systemUiVisibility = activity.window.decorView.systemUiVisibility or
-            View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        activity.window.statusBarColor = Color.rgb(11, 34, 102)
+        activity.window.navigationBarColor = Color.rgb(11, 34, 102)
+        activity.window.decorView.systemUiVisibility = activity.window.decorView.systemUiVisibility and
+            View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR.inv() and View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR.inv()
         val decor = activity.window.decorView
         if (attached[activity] != true) {
             attached[activity] = true
@@ -53,31 +53,31 @@ object BulutVisualSystem {
             styled[view] = true
             when (view) {
                 is EditText -> {
-                    view.setTextColor(Color.rgb(18, 54, 92))
-                    view.setHintTextColor(Color.rgb(111, 137, 164))
+                    view.setTextColor(Color.WHITE)
+                    view.setHintTextColor(Color.rgb(184, 204, 245))
                     view.background = GradientDrawable().apply {
-                        setColor(Color.WHITE)
+                        setColor(Color.rgb(26, 63, 158))
                         cornerRadius = dp(activity, 12f)
-                        setStroke(dp(activity, 1f).toInt().coerceAtLeast(1), Color.rgb(190, 215, 240))
+                        setStroke(dp(activity, 1f).toInt().coerceAtLeast(1), Color.argb(77, 77, 163, 255))
                     }
                     view.backgroundTintList = null
                 }
                 is CheckBox -> {
-                    view.setTextColor(Color.rgb(25, 61, 98))
-                    view.buttonTintList = ColorStateList.valueOf(Color.rgb(36, 139, 225))
+                    view.setTextColor(Color.WHITE)
+                    view.buttonTintList = ColorStateList.valueOf(Color.rgb(61, 139, 255))
                 }
                 is CompoundButton -> {
-                    view.setTextColor(Color.rgb(25, 61, 98))
-                    view.buttonTintList = ColorStateList.valueOf(Color.rgb(36, 139, 225))
+                    view.setTextColor(Color.WHITE)
+                    view.buttonTintList = ColorStateList.valueOf(Color.rgb(61, 139, 255))
                 }
                 is Button -> {
                     view.setTextColor(Color.WHITE)
                     view.background = GradientDrawable(
                         GradientDrawable.Orientation.TOP_BOTTOM,
-                        intArrayOf(Color.rgb(36, 139, 225), Color.rgb(18, 105, 194))
+                        intArrayOf(Color.rgb(61, 139, 255), Color.rgb(18, 105, 194))
                     ).apply {
                         cornerRadius = dp(activity, 13f)
-                        setStroke(dp(activity, 1f).toInt().coerceAtLeast(1), Color.rgb(91, 169, 231))
+                        setStroke(dp(activity, 1f).toInt().coerceAtLeast(1), Color.rgb(108, 184, 255))
                     }
                     view.stateListAnimator = null
                 }
@@ -88,18 +88,18 @@ object BulutVisualSystem {
                         view.setTextColor(Color.WHITE)
                     } else if (view.isClickable && view.background != null) {
                         val circle = view.text.toString().trim() == "+"
-                        view.setTextColor(if (circle) Color.WHITE else Color.rgb(18, 54, 92))
+                        view.setTextColor(if (circle) Color.WHITE else Color.WHITE)
                         view.background = GradientDrawable(
                             GradientDrawable.Orientation.TOP_BOTTOM,
-                            if (circle) intArrayOf(Color.rgb(45, 151, 235), Color.rgb(17, 105, 195))
-                            else intArrayOf(Color.rgb(231, 243, 255), Color.rgb(220, 237, 253))
+                            if (circle) intArrayOf(Color.rgb(61, 139, 255), Color.rgb(108, 184, 255))
+                            else intArrayOf(Color.rgb(26, 63, 158), Color.rgb(26, 63, 158))
                         ).apply {
                             shape = if (circle) GradientDrawable.OVAL else GradientDrawable.RECTANGLE
                             if (!circle) cornerRadius = dp(activity, 12f)
-                            setStroke(dp(activity, 1f).toInt().coerceAtLeast(1), Color.rgb(190, 215, 240))
+                            setStroke(dp(activity, 1f).toInt().coerceAtLeast(1), Color.argb(77, 77, 163, 255))
                         }
                     } else if (lightText) {
-                        view.setTextColor(Color.rgb(18, 54, 92))
+                        view.setTextColor(Color.WHITE)
                     }
                 }
                 else -> {
@@ -109,22 +109,22 @@ object BulutVisualSystem {
                             is GradientDrawable -> {
                                 if (view.tag == "bulut-nav-active") {
                                     val active = bg.mutate() as GradientDrawable
-                                    active.setColor(Color.rgb(34, 132, 218))
-                                    active.setStroke(dp(activity, 1f).toInt().coerceAtLeast(1), Color.rgb(91, 169, 231))
+                                    active.setColor(Color.rgb(61, 139, 255))
+                                    active.setStroke(dp(activity, 1f).toInt().coerceAtLeast(1), Color.rgb(108, 184, 255))
                                     view.background = active
                                 } else if (view.tag != "bulut-nav") {
                                     val copy = bg.mutate() as GradientDrawable
                                     copy.colors = if (view.isClickable)
-                                        intArrayOf(Color.rgb(231, 243, 255), Color.rgb(220, 237, 253))
-                                    else intArrayOf(Color.WHITE, Color.rgb(242, 248, 255))
-                                    copy.setStroke(dp(activity, 1f).toInt().coerceAtLeast(1), Color.rgb(195, 218, 241))
+                                        intArrayOf(Color.rgb(26, 63, 158), Color.rgb(26, 63, 158))
+                                    else intArrayOf(Color.rgb(26, 63, 158), Color.rgb(26, 63, 158))
+                                    copy.setStroke(dp(activity, 1f).toInt().coerceAtLeast(1), Color.argb(77, 77, 163, 255))
                                     if (view.isClickable) copy.cornerRadius = dp(activity, 16f)
                                     view.background = copy
                                 }
                             }
                             is ColorDrawable -> {
                                 if (Color.luminance(bg.color) < 0.32f && view.tag != "bulut-nav") {
-                                    view.setBackgroundColor(Color.rgb(239, 246, 253))
+                                    view.setBackgroundColor(Color.rgb(11, 34, 102))
                                 }
                             }
                         }
