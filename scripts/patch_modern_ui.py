@@ -213,5 +213,18 @@ segment = segment.replace('Color.argb(145,9,55,126),Color.argb(145,22,105,196),C
                           'Color.rgb(13,31,52),Color.rgb(15,42,68),Color.rgb(17,48,76)')
 s = s[:start] + segment + s[end:]
 
+# Bring the Settings tab into the same restrained visual language.
+settings_start = s.index('        val settingsPanel = LinearLayout(this).apply')
+settings_end = s.index('        screen.addView(settingsPanel,', settings_start)
+settings_segment = s[settings_start:settings_end]
+settings_segment = settings_segment.replace(
+    'intArrayOf(Color.rgb(10,57,130), Color.rgb(18,101,197), Color.rgb(48,145,218))',
+    'intArrayOf(Color.rgb(9,24,41), Color.rgb(12,35,57), Color.rgb(15,45,70))'
+)
+settings_segment = settings_segment.replace('Color.argb(110,255,255,255)', 'Color.rgb(31,65,99)')
+settings_segment = settings_segment.replace('Color.argb(38,255,255,255)', 'Color.rgb(15,48,77)')
+settings_segment = settings_segment.replace('Color.argb(90,255,255,255)', 'Color.rgb(31,79,117)')
+s = s[:settings_start] + settings_segment + s[settings_end:]
+
 p.write_text(s, encoding='utf-8')
 print('Applied Bulut Kamera midnight-blue UI: truthful one-row camera cards, clearer hierarchy, refined navigation/FAB and matching camera viewer surfaces.')
