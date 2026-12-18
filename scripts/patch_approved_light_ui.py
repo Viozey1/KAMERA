@@ -554,6 +554,30 @@ m = m.replace(
 m = m.replace('.setView(fields)', '.setView(BulutVisualSystem.prepareInputs(this, fields))')
 m = m.replace('.setView(password)', '.setView(BulutVisualSystem.wrapSingleInput(this, password))')
 m = m.replace('.setView(nameInput)', '.setView(BulutVisualSystem.wrapSingleInput(this, nameInput))')
+m = m.replace(
+    'setPadding(24, 8, 24, 8)',
+    'setPadding((BulutDesignTokens.DP_24 * resources.displayMetrics.density).toInt(), (BulutDesignTokens.DP_8 * resources.displayMetrics.density).toInt(), (BulutDesignTokens.DP_24 * resources.displayMetrics.density).toInt(), (BulutDesignTokens.DP_8 * resources.displayMetrics.density).toInt())'
+)
+m = m.replace(
+    'setPadding(4, 0, 4, pad / 2)',
+    'setPadding((BulutDesignTokens.DP_4 * resources.displayMetrics.density).toInt(), 0, (BulutDesignTokens.DP_4 * resources.displayMetrics.density).toInt(), pad / 2)'
+)
+m = m.replace(
+    'setPadding(4, 4, 4, 8)',
+    'setPadding((BulutDesignTokens.DP_4 * resources.displayMetrics.density).toInt(), (BulutDesignTokens.DP_4 * resources.displayMetrics.density).toInt(), (BulutDesignTokens.DP_4 * resources.displayMetrics.density).toInt(), (BulutDesignTokens.DP_8 * resources.displayMetrics.density).toInt())'
+)
+m = m.replace(
+    'setMargins(3, 3, 3, 3)',
+    'setMargins((BulutDesignTokens.DP_3 * resources.displayMetrics.density).toInt(), (BulutDesignTokens.DP_3 * resources.displayMetrics.density).toInt(), (BulutDesignTokens.DP_3 * resources.displayMetrics.density).toInt(), (BulutDesignTokens.DP_3 * resources.displayMetrics.density).toInt())'
+)
+m = m.replace(
+    'setMargins(1, 1, 1, 1)',
+    'setMargins((BulutDesignTokens.DP_1 * resources.displayMetrics.density).toInt(), (BulutDesignTokens.DP_1 * resources.displayMetrics.density).toInt(), (BulutDesignTokens.DP_1 * resources.displayMetrics.density).toInt(), (BulutDesignTokens.DP_1 * resources.displayMetrics.density).toInt())'
+)
+m = m.replace(
+    'LinearLayout.LayoutParams(0, 1, 1f)',
+    'LinearLayout.LayoutParams(0, (BulutDesignTokens.DP_1 * resources.displayMetrics.density).toInt(), 1f)'
+)
 main_path.write_text(m, encoding="utf-8")
 
 for name in ["CameraBackupActivity.kt", "RecordingLibraryActivity.kt"]:
