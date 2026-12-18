@@ -54,7 +54,8 @@ Canlı görüntü ekranındaki Fotoğraf düğmesi için Android PixelCopy ve ku
 ## Son bilinen derlemeler
 - 422: ilk PTZ taslağında port alanı argüman tipi hatası nedeniyle Kotlin derlemesi başarısız oldu; hata 423 öncesi yamada düzeltildi.
 - 422: ilk PTZ taslağında port alanı argüman tipi hatası nedeniyle Kotlin derlemesi başarısız oldu; 423 öncesi yamada düzeltildi.
-- 427/428: preset yama betiğinde Python üçlü tırnak çakışması nedeniyle adım başarısız oldu; Python string sınırı ve Kotlin regex kaçışları düzeltildi. 429/430 ve sonraki çalışmalarda doğrulanacak.
+- 427–431: ONVIF preset yama betiğinde Python üçlü tırnak çakışması ve Kotlin regex kaçışları nedeniyle adım başarısız oldu; Python string sınırı ve regex kaçışları düzeltildi.
+- 433: düzeltilmiş preset yaması adımları başarıyla geçti; Android NDK kurulumu/derleme devam ediyor. Nihai Kotlin derleme ve APK sonucu bekleniyor.
 - 418: başarılı (Actions run 50348757943); PixelCopy ekran görüntüsü kodu derleme zincirinden geçti.
 - 414: başarılı.
 - 416: başarılı; şifreli kamera yedeği yamaları derleme zincirinden geçti.
