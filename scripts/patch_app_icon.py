@@ -36,6 +36,13 @@ for folder in RES.glob("mipmap-*"):
             if path.is_file():
                 path.unlink()
 
+# Remove any other stale drawable launcher layers, including bitmap variants.
+for folder in RES.glob("drawable*"):
+    if folder.is_dir():
+        for path in folder.glob("ic_launcher*"):
+            if path.is_file():
+                path.unlink()
+
 # Render and install the approved blue tile with the white cloud-camera mark.
 svg_bytes = SVG.read_bytes()
 for density, size in [("mdpi", 48), ("hdpi", 72), ("xhdpi", 96),
