@@ -19,9 +19,11 @@ if actual_git_sha != EXPECTED_GIT_BLOB_SHA:
 
 drawable = APP / "res/drawable-nodpi"
 drawable.mkdir(parents=True, exist_ok=True)
-old_webp = drawable / "ic_launcher.webp"
-if old_webp.exists():
-    old_webp.unlink()
+# Remove every legacy launcher asset so Android cannot fall back to an old logo.
+for old_icon in APP.glob("res/**/ic_launcher*"):
+    if old_icon.is_file():
+        old_icon.unlink()
+# The approved artwork is the only launcher image retained.
 
 cairosvg.svg2png(bytestring=data, write_to=str(drawable / "ic_launcher.png"),
                  output_width=1024, output_height=1024)
