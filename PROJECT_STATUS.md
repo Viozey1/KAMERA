@@ -42,14 +42,17 @@ Bazı ağlarda TCP taşıma başarısızken UDP'nin çalışabilmesi nedeniyle e
 ### Şifreli kamera yedeği
 Kamera profillerini ve parolaları taşımak için AES-GCM ve PBKDF2 tabanlı parola korumalı yedekleme/geri yükleme ekranı eklendi. Amaç cihaz değişiminde kamera ayarlarını güvenli taşımak.
 
+### Deneysel ONVIF PTZ kontrolü (yeni)
+Ayrı bir ekran eklendi. Kamera IP/HTTP portu ve kimlik bilgileriyle ONVIF Device/Media/PTZ servislerini sorgular; medya profilini bulduğunda pan/tilt/zoom ve Stop SOAP komutları gönderir. Ana canlı görüntü motoruna, QR, P2P veya XMEye yollarına dokunmaz. İlk sürüm WS-Security PasswordText kullanır; Digest/PasswordDigest isteyen cihazlar desteklenmeyebilir. Kamera uyumluluğu cihaz üzerinde test edilmelidir.
+
 ### Kamera görüntüsü kaydetme (geliştirme/derleme doğrulaması bekliyor)
 Canlı görüntü ekranındaki Fotoğraf düğmesi için Android PixelCopy ve kullanıcı tarafından seçilen dosya konumuna JPEG kaydı eklendi. Kamera akış motoruna dokunmadan ekrandaki görüntüyü yakalamayı hedefler. Cihazda test edilmeden tam çalışıyor kabul edilmez.
 
 ## Son bilinen derlemeler
 - 414: başarılı.
 - 416: başarılı; şifreli kamera yedeği yamaları derleme zincirinden geçti.
-- 417: son kontrolde devam ediyor; unit test aşamasındaydı.
-- 418: son kontrolde devam ediyor; unit test aşamasındaydı. PixelCopy ekran görüntüsü yaması bu çalışmada yer alıyor.
+- 417: başarılı (Actions run 50348750137).
+- 418: APK artefaktı oluşmuş; nihai run durumu ayrıca kontrol edilmeli. PixelCopy ekran görüntüsü yaması bu çalışmada yer alıyor.
 - 417 ve 418'in nihai sonuçları henüz doğrulanmış değil. Yeni konuşmada ilk iş GitHub Actions durumunu kontrol et.
 
 ## Bilinen çalışma deposu
@@ -62,7 +65,7 @@ Canlı görüntü ekranındaki Fotoğraf düğmesi için Android PixelCopy ve ku
 1. 417/418 derlemelerinin sonucunu ve APK artefaktlarını doğrula; hata varsa günlüklerden düzelt.
 2. Fotoğraf yakalamayı gerçek cihazda doğrula.
 3. Canlı görüntü için güvenilir yerel video kaydı, kayıt listesi ve oynatma/arşiv.
-4. ONVIF PTZ (pan/tilt/zoom), kamera yeteneklerine göre.
+4. ONVIF PTZ için Digest/PasswordDigest kimlik doğrulaması ve preset desteği.
 5. Hareket algılama, olay zaman çizelgesi ve bildirimler.
 6. Çoklu kamera düzenleri, gruplar, favoriler ve kolay yerleşim.
 7. Kamera keşfi ve protokol kapsamını genişletme.
