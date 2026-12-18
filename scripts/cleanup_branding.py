@@ -30,7 +30,7 @@ for p in (RES / "values/colors_launcher.xml",
 # Remove any custom launcher/splash references from every manifest.
 for manifest in ROOT.rglob("AndroidManifest.xml"):
     s = manifest.read_text(encoding="utf-8")
-    s = re.sub(r'\\s+android:(?:icon|roundIcon|logo)="[^"]*"', "", s)
+    s = re.sub(r'\s+android:(?:icon|roundIcon|logo)="[^"]*"', "", s)
     manifest.write_text(s, encoding="utf-8")
 
 # Remove the old header mark and empty-state logo artwork, preserving labels,
@@ -38,12 +38,12 @@ for manifest in ROOT.rglob("AndroidManifest.xml"):
 if MAIN.is_file():
     s = MAIN.read_text(encoding="utf-8")
     s, n1 = re.subn(
-        r'            val logo = FrameLayout\\(this@MainActivity\\)\\.apply \\{.*?'
-        r'            addView\\(logo, LinearLayout\\.LayoutParams\\(\\(42\\*density\\)\\.toInt\\(\\), \\(42\\*density\\)\\.toInt\\(\\)\\)\\)\\n',
+        r'            val logo = FrameLayout\(this@MainActivity\)\.apply \{.*?'
+        r'            addView\(logo, LinearLayout\.LayoutParams\(\(42\*density\)\.toInt\(\), \(42\*density\)\.toInt\(\)\)\)\n',
         "", s, count=1, flags=re.S)
     s, n2 = re.subn(
-        r'            val icon = android\\.widget\\.ImageView\\(this@MainActivity\\)\\.apply \\{.*?'
-        r'            addView\\(icon, LinearLayout\\.LayoutParams\\(\\(78\\*density\\)\\.toInt\\(\\), \\(62\\*density\\)\\.toInt\\(\\)\\)\\.apply \\{ bottomMargin=\\(18\\*density\\)\\.toInt\\(\\) \\}\\)\\n',
+        r'            val icon = android\.widget\.ImageView\(this@MainActivity\)\.apply \{.*?'
+        r'            addView\(icon, LinearLayout\.LayoutParams\(\(78\*density\)\.toInt\(\), \(62\*density\)\.toInt\(\)\)\.apply \{ bottomMargin=\(18\*density\)\.toInt\(\) \}\)\n',
         "", s, count=1, flags=re.S)
     if n1 != 1 or n2 != 1:
         raise SystemExit(f"Branding cleanup anchors mismatch: header={n1}, empty_state={n2}")
