@@ -31,6 +31,10 @@ nd = RES / "drawable-nodpi"
 nd.mkdir(parents=True, exist_ok=True)
 image.save(nd / "app_logo.png", optimize=True)
 
+# Recreate legacy in-app and splash resource names from the same uploaded artwork.
+for resource_name in ("ic_cloud_camera_mark.png", "ic_cloud_camera_outline.png", "bulut_splash_logo.png", "bulut_kamera_app_icon.png"):
+    image.save(nd / resource_name, optimize=True)
+
 # Re-enable the same single uploaded icon in the Android application manifest.
 for manifest in ROOT.rglob("AndroidManifest.xml"):
     content = manifest.read_text(encoding="utf-8")
