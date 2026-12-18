@@ -10,7 +10,8 @@ s = s.replace("R.drawable.ic_launcher_foreground", "R.drawable.ic_launcher")
 splash = Path("source/bulutkamera-work/app/src/main/res/values-v31/bulut_splash.xml")
 if splash.exists():
     x = splash.read_text(encoding="utf-8")
-    x = x.replace("@drawable/ic_launcher_foreground", "@drawable/bulut_splash_logo")\n    x = x.replace("@drawable/ic_launcher", "@drawable/bulut_splash_logo")
+    x = x.replace("@drawable/ic_launcher_foreground", "@drawable/bulut_splash_logo")
+    x = x.replace("@drawable/ic_launcher", "@drawable/bulut_splash_logo")
     splash.write_text(x, encoding="utf-8")
 
 # Imports used by the real Settings actions and JSON backup/restore.
