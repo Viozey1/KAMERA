@@ -5,7 +5,7 @@ import cairosvg
 
 APP = Path("source/bulutkamera-work/app/src/main")
 SOURCE = Path("assets/bulut_kamera_app_icon.svg")
-EXPECTED_GIT_BLOB_SHA = "6143cd0a4c0517b26ba12f90d9617b6e61ab3e02"
+EXPECTED_GIT_BLOB_SHA = "60022d93312a76f5e0a6972357fc59541e1e7f3f"
 
 if not APP.is_dir():
     raise SystemExit(f"Android app source not found: {APP}")
@@ -23,8 +23,7 @@ old_webp = drawable / "ic_launcher.webp"
 if old_webp.exists():
     old_webp.unlink()
 
-# Render the vector master at 1024px. The old 128px PNG had an excessive
-# transparent inset; the vector fills the launcher tile and stays crisp.
+# Render the approved full-tile vector master at 1024px for a crisp launcher icon.
 cairosvg.svg2png(bytestring=data, write_to=str(drawable / "ic_launcher.png"),
                  output_width=1024, output_height=1024)
 
@@ -33,14 +32,13 @@ if not manifests:
     raise SystemExit("AndroidManifest.xml not found")
 
 for manifest in manifests:
-    # Preserve original XML and update only the application icon attributes.
     xml = manifest.read_text(encoding="utf-8")
-    match = re.search(r"<application\b[^>]*>", xml, flags=re.DOTALL)
+    match = re.search(r"<application\\b[^>]*>", xml, flags=re.DOTALL)
     if not match:
         raise SystemExit(f"AndroidManifest.xml has no application opening tag: {manifest}")
     tag = match.group(0)
     for attr in ("icon", "roundIcon"):
-        pattern = rf'android:{attr}\s*=\s*["\'][^"\']*["\']'
+        pattern = rf'android:{attr}\\s*=\\s*["\\'][^"\\']*["\\']'
         replacement = f'android:{attr}="@drawable/ic_launcher"'
         if re.search(pattern, tag):
             tag = re.sub(pattern, replacement, tag, count=1)
@@ -49,4 +47,4 @@ for manifest in manifests:
     xml = xml[:match.start()] + tag + xml[match.end():]
     manifest.write_text(xml, encoding="utf-8")
 
-print("LOCKED 1024px vector-rendered launcher icon installed; only application icon attributes were updated.")
+print("Installed the locked 1024px Bulut Kamera launcher icon.")
