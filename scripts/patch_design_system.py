@@ -44,6 +44,7 @@ palette = {
     (255,61,139,255): "color_primary",
     (255,108,184,255): "color_accent",
     (255,26,63,158): "color_surface",
+    (217,26,63,158): "color_surface_glass",
     (77,77,163,255): "color_outline",
     (255,255,255,255): "color_on_surface",
     (255,184,204,245): "color_on_surface_variant",
@@ -192,12 +193,15 @@ styles = """<?xml version="1.0" encoding="utf-8"?>
         <item name="android:minHeight">@dimen/button_height</item>
         <item name="android:textColor">@color/color_surface</item>
     </style>
-    <style name="Widget.Bulut.Button.Secondary" parent="Widget.MaterialComponents.Button.OutlinedButton">
+    <style name="Widget.Bulut.Button.Secondary" parent="Widget.MaterialComponents.Button.TextButton">
         <item name="android:minHeight">@dimen/button_height</item>
         <item name="android:textColor">@color/color_on_surface_variant</item>
     </style>
     <style name="Widget.Bulut.Card" parent="Widget.MaterialComponents.CardView">
         <item name="cardCornerRadius">@dimen/radius_16_dp</item>
+        <item name="cardBackgroundColor">@color/color_surface_glass</item>
+        <item name="strokeColor">@color/color_outline</item>
+        <item name="strokeWidth">@dimen/dimen_1_dp</item>
     </style>
     <style name="Widget.Bulut.Button.Icon">
         <item name="android:minWidth">@dimen/icon_24</item>
@@ -227,8 +231,26 @@ styles = """<?xml version="1.0" encoding="utf-8"?>
         <item name="android:textColor">@color/color_on_surface</item>
         <item name="android:textColorHint">@color/color_on_surface_variant</item>
     </style>
+    <style name="Widget.Bulut.TextInput.Filled" parent="Widget.MaterialComponents.TextInputLayout.FilledBox">
+        <item name="boxBackgroundColor">@color/color_surface</item>
+        <item name="boxStrokeColor">@color/color_accent</item>
+        <item name="boxCornerRadiusTopStart">@dimen/radius_12_dp</item>
+        <item name="boxCornerRadiusTopEnd">@dimen/radius_12_dp</item>
+        <item name="boxCornerRadiusBottomStart">@dimen/radius_12_dp</item>
+        <item name="boxCornerRadiusBottomEnd">@dimen/radius_12_dp</item>
+        <item name="hintTextColor">@color/color_on_surface_variant</item>
+        <item name="passwordToggleEnabled">true</item>
+        <item name="passwordToggleTint">@color/color_accent</item>
+    </style>
+    <style name="Widget.Bulut.TextInput.EditText" parent="Widget.MaterialComponents.TextInputEditText.FilledBox">
+        <item name="android:textColor">@color/color_on_surface</item>
+        <item name="android:textColorHint">@color/color_on_surface_variant</item>
+        <item name="android:fontFamily">sans</item>
+    </style>
     <style name="Widget.Bulut.Dialog">
         <item name="android:windowBackground">@drawable/bulut_dialog_bg</item>
+        <item name="android:backgroundDimAmount">0.6</item>
+        <item name="android:windowSoftInputMode">adjustResize</item>
         <item name="android:textColorPrimary">@color/color_on_surface</item>
         <item name="android:textColorSecondary">@color/color_on_surface_variant</item>
     </style>
