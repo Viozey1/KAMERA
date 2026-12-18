@@ -53,6 +53,9 @@ jobs:
           unzip -q BulutKamera-1.5-dev-kaynak.zip -d source
           test -f source/bulutkamera-work/settings.gradle
 
+      - name: Inventory original Android UI literals before changes (read-only)
+        run: AUDIT_OUTPUT_DIR=inspect/design-system-audit-baseline python3 scripts/audit_design_system.py
+
       - name: Add Dahua per-device P2P authentication
         run: python3 scripts/patch_dahua_auth.py
 
@@ -249,7 +252,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: bulut-kamera-design-system-audit
-          path: inspect/design-system-audit/
+          path: |
+            inspect/design-system-audit/
+            inspect/design-system-audit-baseline/
           if-no-files-found: error
 
       - name: Capture patched sources used for APK
