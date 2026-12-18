@@ -160,11 +160,8 @@ jobs:
         run: python3 scripts/patch_v380_engine.py
 
 
-      - name: Validate splash patch syntax
-        run: python3 -m py_compile scripts/patch_splash_theme_fix.py
-
-      - name: Fix Android 12 splash theme compatibility
-        run: python3 scripts/patch_splash_theme_fix.py
+      - name: Fix QR scanner resource compatibility
+        run: python3 scripts/patch_qr_resource_compat.py
 
       - name: Restore original icon and correct navigation/update feedback
         run: |
