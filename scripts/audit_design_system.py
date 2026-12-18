@@ -11,10 +11,10 @@ if not ROOT.exists():
 patterns = {
     "hex_colors": re.compile(r"#[0-9A-Fa-f]{3,8}\b"),
     "Color.rgb/argb/parseColor": re.compile(r"Color\.(?:rgb|argb|parseColor)\s*\([^\n)]*"),
-    "dp_dimensions": re.compile(r"(?<![\w.])\d+(?:\.\d+)?\s*dp\b"),
+    "dp_dimensions": re.compile(r"(?<![\w.])\d+(?:\.\d+)?\s*dp\b|\bdp\(\s*\d+(?:\.\d+)?\s*\)"),
     "sp_dimensions": re.compile(r"(?<![\w.])\d+(?:\.\d+)?\s*sp\b"),
-    "corner_radius": re.compile(r"(?:cornerRadius|radius)\s*=\s*[^,;\n]+"),
-    "text_size": re.compile(r"(?:textSize|setTextSize)\s*(?:=|\()\s*[^,;\n)]+"),
+    "corner_radius": re.compile(r"cornerRadius\s*=\s*(?:dp\([^)]*\)|\d+(?:\.\d+)?f?)"),
+    "text_size": re.compile(r"textSize\s*=\s*\d+(?:\.\d+)?f?|setTextSize\([^)]*\b\d+(?:\.\d+)?f?\b"),
     "typeface_font": re.compile(r"(?:fontFamily|Typeface\.(?:create|DEFAULT))[^\n]*"),
 }
 component_terms = {
@@ -37,6 +37,8 @@ for path in files:
     except (UnicodeDecodeError, OSError):
         continue
     rel = path.relative_to(ROOT).as_posix()
+    if rel in {"res/values/colors.xml", "res/values/dimens.xml", "res/values/styles.xml", "res/values/themes.xml"}:
+        continue
     for number, line in enumerate(lines, 1):
         for kind, pattern in patterns.items():
             for match in pattern.finditer(line):
