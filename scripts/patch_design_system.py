@@ -125,6 +125,10 @@ dimens.append("</resources>")
 
 styles = """<?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <style name="TextAppearance">
+    </style>
+    <style name="Widget">
+    </style>
     <style name="TextAppearance.Bulut">
     </style>
     <style name="TextAppearance.Bulut.Title" parent="TextAppearance.Material3.TitleLarge">
