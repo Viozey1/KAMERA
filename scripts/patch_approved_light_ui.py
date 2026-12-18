@@ -477,6 +477,16 @@ m = m.replace(
 )
 m = m.replace('            addView(labels)\n        }\n        (updateBtn.parent as? ViewGroup)?.removeView(updateBtn)',
               '            addView(labels, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))\n        }\n        (updateBtn.parent as? ViewGroup)?.removeView(updateBtn)', 1)
+m = m.replace(
+    'labels.addView(TextView(this@MainActivity).apply { text="Bulut Kamera"; textSize=21f; setTextColor(Color.rgb(244,249,255)); setTypeface(null, android.graphics.Typeface.BOLD) })',
+    'labels.addView(TextView(this@MainActivity).apply { text="Bulut Kamera"; textSize=21f; includeFontPadding=false; maxLines=1; ellipsize=android.text.TextUtils.TruncateAt.END; setTextColor(Color.WHITE); setTypeface(null, android.graphics.Typeface.BOLD) })',
+    1
+)
+m = m.replace(
+    'labels.addView(TextView(this@MainActivity).apply { text="AKILLI GÖZETİM MERKEZİ"; textSize=10f; letterSpacing=0.10f; setTextColor(Color.rgb(133,177,216)) })',
+    'labels.addView(TextView(this@MainActivity).apply { text="AKILLI GÖZETİM MERKEZİ"; textSize=10f; includeFontPadding=false; maxLines=1; ellipsize=android.text.TextUtils.TruncateAt.END; letterSpacing=0.10f; setTextColor(Color.rgb(108,184,255)) })',
+    1
+)
 main_path.write_text(m, encoding="utf-8")
 
 for name in ["CameraBackupActivity.kt", "RecordingLibraryActivity.kt"]:
