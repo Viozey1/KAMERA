@@ -231,3 +231,15 @@ Run 460 (50365844529) `checkDebugAarMetadata` aşamasında `com.github.alexeyvas
 - Ana dal Release: https://github.com/Viozey1/KAMERA/releases/tag/build-480
 - APK dosyası: `Bulut-Kamera-1.5-bk-480.apk`.
 - Ana dala birleştirilen tam uygulama açık mavi tasarımı artık ana sürümde; cihaz üzerinde kamera bağlantısı ve ekran ekran görsel doğrulama kullanıcı tarafından yapılmayı bekliyor.
+
+
+## 2026-12-19 — Tasarım sistemi hazırlık dalı
+- Kullanıcının açık talebi: yalnızca tasarım sistemi altyapısı; mevcut ekran görünümü, akışlar ve işlevler bu adımda değişmeyecek.
+- `yeni-tasarim` dalı `main` üzerinden açıldı. Çalışma yalnızca bu dalda yürütülüyor.
+- Repo yapısı incelendi: Android kaynakları kökte ayrı Kotlin/XML dosyaları olarak tutulmuyor; `BulutKamera-1.5-dev-kaynak.zip` içinden CI sırasında `source/bulutkamera-work` dizinine çıkarılıyor ve ardından çok sayıda Python yaması uygulanıyor.
+- Bu nedenle tasarım denetimi, tüm yama adımları tamamlandıktan sonra gerçek derleme kaynakları üzerinde çalışacak şekilde `scripts/audit_design_system.py` eklendi. Renk, dp/sp, radius, text size, font ve ortak bileşen kullanımlarını Markdown/JSON raporuna çıkarır; Android kaynaklarını değiştirmez.
+- Repo köküne `AGENTS.md` eklendi: UI sabit değerlerini yasaklar ve yeni stilin önce merkezi tema kaynaklarına eklenmesini şart koşar.
+- `docs/DESIGN_SYSTEM_FOUNDATION.md` merkezi colors/dimens/styles/themes kaynaklarının hedef yapısını ve görünüm eşitliğini koruyarak geçiş sırasını tanımlar.
+- Workflow, `yeni-tasarim` dalında çalışacak ve denetim raporunu artifact olarak yayımlayacak şekilde güncellendi.
+- Bu hazırlık commitlerinde Activity/Fragment/layout/drawable ekranlarının görünümü, gezinme akışı, tıklama davranışı veya kamera motorları değiştirilmedi. Henüz merkezi renk/boyut/stil kaynaklarına geçiş yapılmadı; bu işlem ilk gerçek kaynak envanteri görüldükten sonra, mevcut değerler aynen korunarak yapılacak.
+- Derleme doğrulaması, dal workflow çalışmasıyla alınacak. CI sonucu gerçek cihaz testi yerine geçmez.
