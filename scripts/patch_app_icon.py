@@ -5,7 +5,7 @@ import cairosvg
 
 APP = Path("source/bulutkamera-work/app/src/main")
 SOURCE = Path("assets/bulut_kamera_app_icon.svg")
-EXPECTED_GIT_BLOB_SHA = "60022d93312a76f5e0a6972357fc59541e1e7f3f"
+EXPECTED_GIT_BLOB_SHA = "2f7db85f678cb7d63a359445572cdbe6efc623b6"
 
 if not APP.is_dir():
     raise SystemExit(f"Android app source not found: {APP}")

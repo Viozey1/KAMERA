@@ -2,7 +2,7 @@ from pathlib import Path
 import hashlib
 import cairosvg
 
-EXPECTED_GIT_BLOB_SHA = "4c7981073bb34c3f093af0c5dcbf91c8709d6699"
+EXPECTED_GIT_BLOB_SHA = "43438f7f5e10d91cbe675909ebdfc092d5912382"
 base = Path("source/bulutkamera-work/app/src/main")
 source = Path("assets/bulut_kamera_splash.svg")
 if not source.is_file():
