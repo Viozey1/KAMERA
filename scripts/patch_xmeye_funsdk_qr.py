@@ -700,6 +700,21 @@ class XmeyeFunSdkConnection(
             if (initResult != 0) throw IllegalStateException("FunSDK.Init başarısız: $initResult")
             FunSDK.MyInitNetSDK()
 
+            // Match the XMEye app's own P2P/RPS encryption setup before local device sessions.
+            // Reflection keeps this compatible with FunSDK 2.1 builds that may omit the optional wrapper.
+            val p2pEncryptMethod = FunSDK::class.java.methods.firstOrNull { method ->
+                method.name == "SetP2PDataEncryptEnable" && method.parameterTypes.size == 1 &&
+                    (method.parameterTypes[0] == Int::class.javaPrimitiveType || method.parameterTypes[0] == Int::class.java)
+            }
+            if (p2pEncryptMethod != null) {
+                runCatching { p2pEncryptMethod.invoke(null, 1) }
+                    .onFailure { Log.w("XmeyeFunSDK", "SetP2PDataEncryptEnable failed", it) }
+            } else {
+                Log.w("XmeyeFunSDK", "SetP2PDataEncryptEnable is not exposed by this FunSDK build")
+            }
+            runCatching { FunSDK.SetFunIntAttr(26, 1) }
+                .onFailure { Log.w("XmeyeFunSDK", "SET_RPS_DATA_ENCRYPT_ENABLE failed", it) }
+
             val appPath = File(appContext.filesDir, "funsdk").apply { mkdirs() }
             val configPath = File(appPath, "local").apply { mkdirs() }
             FunSDK.SetFunStrAttr(EFUN_ATTR.APP_PATH, appPath.absolutePath)
