@@ -30,7 +30,7 @@ object BulutVisualSystem {
     fun apply(activity: Activity) {
         activity.window.statusBarColor = Color.rgb(239, 246, 253)
         activity.window.navigationBarColor = Color.WHITE
-        val decor = activity.window.decorView
+        activity.window.decorView.systemUiVisibility = activity.window.decorView.systemUiVisibility or\n            View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR\n        val decor = activity.window.decorView
         if (attached[activity] != true) {
             attached[activity] = true
             decor.viewTreeObserver.addOnGlobalLayoutListener { styleTree(activity, decor) }
@@ -411,5 +411,15 @@ if onvif.exists():
         'android.app.AlertDialog.Builder(this, R.style.BulutDialog).setTitle("Mevcut konumu kaydet")'
     )
     onvif.write_text(x, encoding="utf-8")
+
+manifest = BASE / "AndroidManifest.xml"
+if not manifest.exists():
+    raise SystemExit("AndroidManifest.xml missing")
+manifest_text = manifest.read_text(encoding="utf-8")
+manifest_text = manifest_text.replace(
+    "@style/Theme.Material3.DayNight.NoActionBar",
+    "@style/Theme.Material3.Light.NoActionBar"
+)
+manifest.write_text(manifest_text, encoding="utf-8")
 
 print("Applied approved light-blue UI to all native screens, custom dialogs, and equal two-column home camera tiles.")
