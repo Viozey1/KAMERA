@@ -133,11 +133,11 @@ styles = """<?xml version="1.0" encoding="utf-8"?>
     </style>
     <style name="TextAppearance.Bulut.Subtitle" parent="TextAppearance.Material3.TitleMedium">
         <item name="android:textSize">@dimen/text_size_16_sp</item>
-        <item name="android:textColor">@color/color_text_primary</item>
+        <item name="android:textColor">@color/color_on_surface</item>
     </style>
     <style name="TextAppearance.Bulut.Body" parent="TextAppearance.Material3.BodyLarge">
         <item name="android:textSize">@dimen/text_size_14_sp</item>
-        <item name="android:textColor">@color/color_text_primary</item>
+        <item name="android:textColor">@color/color_on_surface</item>
     </style>
     <style name="TextAppearance.Bulut.Caption" parent="TextAppearance.Material3.BodySmall">
         <item name="android:textSize">@dimen/text_size_12_sp</item>
@@ -145,7 +145,7 @@ styles = """<?xml version="1.0" encoding="utf-8"?>
     </style>
     <style name="TextAppearance.Bulut.Button" parent="TextAppearance.Material3.LabelLarge">
         <item name="android:textSize">@dimen/text_size_14_sp</item>
-        <item name="android:textColor">@color/color_text_primary</item>
+        <item name="android:textColor">@color/color_on_surface</item>
     </style>
     <style name="Widget.Bulut">
     </style>
@@ -179,21 +179,21 @@ styles = """<?xml version="1.0" encoding="utf-8"?>
         <item name="android:background">@color/color_surface</item>
     </style>
     <style name="Widget.Bulut.FilterChip">
-        <item name="android:backgroundTint">@color/color_badge</item>
-        <item name="android:textColor">@color/color_text_primary</item>
+        <item name="android:backgroundTint">@color/color_surface</item>
+        <item name="android:textColor">@color/color_on_surface</item>
     </style>
     <style name="Widget.Bulut.StatusPill">
         <item name="android:background">@drawable/bulut_bubble</item>
-        <item name="android:textColor">@color/color_text_primary</item>
+        <item name="android:textColor">@color/color_on_surface</item>
     </style>
     <style name="Widget.Bulut.TextInput">
-        <item name="android:textColor">@color/color_text_primary</item>
-        <item name="android:textColorHint">@color/color_text_secondary</item>
+        <item name="android:textColor">@color/color_on_surface</item>
+        <item name="android:textColorHint">@color/color_on_surface_variant</item>
     </style>
     <style name="Widget.Bulut.Dialog">
         <item name="android:windowBackground">@drawable/bulut_dialog_bg</item>
-        <item name="android:textColorPrimary">@color/color_text_primary</item>
-        <item name="android:textColorSecondary">@color/color_text_secondary</item>
+        <item name="android:textColorPrimary">@color/color_on_surface</item>
+        <item name="android:textColorSecondary">@color/color_on_surface_variant</item>
     </style>
     <style name="Widget.Bulut.Menu">
         <item name="android:background">@color/color_surface</item>
@@ -243,7 +243,7 @@ dialog_bg.write_text("""<inset xmlns:android="http://schemas.android.com/apk/res
 # Ensure required shape/spacing values exist even when legacy source did not use them.
 dimens_path = VALUES / "dimens.xml"
 dimens_text = dimens_path.read_text(encoding="utf-8")
-for name, value in [("radius_12_dp", "12dp"), ("radius_16_dp", "16dp"), ("radius_24_dp", "24dp"), ("space_24", "24dp"), ("button_height", "48dp")]:
+for name, value in [("radius_12_dp", "12dp"), ("radius_16_dp", "16dp"), ("radius_24_dp", "24dp"), ("space_24", "24dp"), ("button_height", "48dp"), ("text_size_12_sp", "12sp"), ("text_size_14_sp", "14sp"), ("text_size_16_sp", "16sp"), ("text_size_24_sp", "24sp")]:
     if f'name="{name}"' not in dimens_text:
         dimens_text = dimens_text.replace("</resources>", f'    <dimen name="{name}">{value}</dimen>\n</resources>')
 dimens_path.write_text(dimens_text, encoding="utf-8")
