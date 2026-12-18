@@ -64,8 +64,8 @@ for manifest in manifests:
         xml = xml.replace("<application", '<application android:icon="@mipmap/ic_launcher"', 1)
     xml, count_round = re.subn(r'android:roundIcon="[^"]*"', 'android:roundIcon="@mipmap/ic_launcher"', xml)
     if count_round == 0:
-        xml = re.sub(r'(<application\\b)', r'\\1 android:roundIcon="@mipmap/ic_launcher"', xml, count=1)
-    xml = re.sub(r'\\s+android:logo="[^"]*"', "", xml)
+        xml = re.sub(r'(<application\b)', r'\1 android:roundIcon="@mipmap/ic_launcher"', xml, count=1)
+    xml = re.sub(r'\s+android:logo="[^"]*"', "", xml)
     manifest.write_text(xml, encoding="utf-8")
 
 # Fail loudly if a higher-priority adaptive icon can still restore old artwork.
