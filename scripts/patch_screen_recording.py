@@ -12,7 +12,7 @@ if "private lateinit var screenRecordingLauncher:" not in s:
     if s.count(a)!=1: raise SystemExit("Launcher field anchor mismatch")
     s=s.replace(a,a+"    private lateinit var screenRecordingLauncher: androidx.activity.result.ActivityResultLauncher<Intent>\n",1)
 if "screenRecordingLauncher = registerForActivityResult" not in s:
-    a="    override fun onCreate(savedInstanceState: Bundle?) {\n        super.onCreate(savedInstanceState)\n"
+    a="        super.onCreate(savedInstanceState)\n"
     code='''        screenRecordingLauncher = registerForActivityResult(
             androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
         ) { result ->
@@ -27,7 +27,7 @@ if "screenRecordingLauncher = registerForActivityResult" not in s:
             } else android.widget.Toast.makeText(this, "Kayıt izni verilmedi.", android.widget.Toast.LENGTH_SHORT).show()
         }
 '''
-    if s.count(a)!=1: raise SystemExit("onCreate anchor mismatch")
+    if s.count(a)!=1: raise SystemExit("super.onCreate anchor mismatch")
     s=s.replace(a,a+code,1)
 methods=r'''
     private fun toggleScreenRecording() {
