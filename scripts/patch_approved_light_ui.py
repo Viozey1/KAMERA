@@ -175,26 +175,24 @@ m = m.replace('''        val screen = FrameLayout(this).apply {
             tag = "bulut-main-screen"
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,''', 1)
 
-old = '''                background=GradientDrawable().apply {
-                    setColor(if(selected) Color.rgb(24, 132, 220) else Color.TRANSPARENT)
-                    cornerRadius=20f*density
-                }'''
-new = '''                tag = if (selected) "bulut-nav-active" else "bulut-nav"
-                background=GradientDrawable().apply {
-                    setColor(if(selected) Color.rgb(24, 132, 220) else Color.TRANSPARENT)
-                    cornerRadius=20f*density
-                }'''
-if old not in m:
-    raise SystemExit("Navigation item anchor missing")
-m = m.replace(old, new, 1)
-m = m.replace('homeNav.background=GradientDrawable().apply { setColor(if(home) Color.rgb(24, 132, 220) else Color.TRANSPARENT); cornerRadius=20f*density }',
-              'homeNav.tag = if (home) "bulut-nav-active" else "bulut-nav"\n            homeNav.background=GradientDrawable().apply { setColor(if(home) Color.rgb(24, 132, 220) else Color.TRANSPARENT); cornerRadius=20f*density }', 1)
-m = m.replace('settingsNav.background=GradientDrawable().apply { setColor(if(!home) Color.rgb(24, 132, 220) else Color.TRANSPARENT); cornerRadius=20f*density }',
-              'settingsNav.tag = if (!home) "bulut-nav-active" else "bulut-nav"\n            settingsNav.background=GradientDrawable().apply { setColor(if(!home) Color.rgb(24, 132, 220) else Color.TRANSPARENT); cornerRadius=20f*density }', 1)
-anchor = '            settingsNav.background=GradientDrawable().apply { setColor(if(!home) Color.rgb(24, 132, 220) else Color.TRANSPARENT); cornerRadius=20f*density }'
-if anchor not in m:
-    raise SystemExit("Navigation selection color anchor missing")
-m = m.replace(anchor, anchor + '\n            fun tintNav(item: LinearLayout, active: Boolean) {\n                for (i in 0 until item.childCount) (item.getChildAt(i) as? TextView)?.setTextColor(\n                    if (active) Color.WHITE else Color.rgb(91, 116, 145)\n                )\n            }\n            tintNav(homeNav, home)\n            tintNav(settingsNav, !home)', 1)
+# Tag nav items by locating their builder rather than relying on formatting-sensitive source text.
+nav_builder = m.index("fun navItem(")
+nav_return = m.index("return LinearLayout(this).apply {", nav_builder)
+nav_line_end = m.index("\n", nav_return)
+m = m[:nav_line_end + 1] + '                tag = if (selected) "bulut-nav-active" else "bulut-nav"\n' + m[nav_line_end + 1:]
+select_anchor = "            homeScroll.visibility=if(home) View.VISIBLE else View.GONE"
+if select_anchor not in m:
+    raise SystemExit("Home/Settings selection anchor missing")
+m = m.replace(select_anchor, '''            homeNav.tag = if (home) "bulut-nav-active" else "bulut-nav"
+            settingsNav.tag = if (!home) "bulut-nav-active" else "bulut-nav"
+            fun tintNav(item: LinearLayout, active: Boolean) {
+                for (i in 0 until item.childCount) (item.getChildAt(i) as? TextView)?.setTextColor(
+                    if (active) Color.WHITE else Color.rgb(91, 116, 145)
+                )
+            }
+            tintNav(homeNav, home)
+            tintNav(settingsNav, !home)
+''' + select_anchor, 1)
 
 for dark, light in [
     ('intArrayOf(Color.rgb(9,55,126), Color.rgb(22,105,196), Color.rgb(55,151,220))', 'intArrayOf(Color.rgb(239,246,253), Color.rgb(230,241,252), Color.rgb(220,235,250))'),
