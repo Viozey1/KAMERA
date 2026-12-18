@@ -199,11 +199,8 @@ jobs:
           echo "=== Dahua protocol references ==="
           grep -RniE -C 8 'p2p-channel|Easy4ip|RandSalt|DevAuth|relay-channel|online/p2psrv' rust/src app/src/main || true
 
-      - name: Install approved launcher icon and blue native splash after all source patches
-        run: |
-          python3 -m pip install --break-system-packages cairosvg
-          python3 scripts/patch_app_icon.py
-          python3 scripts/patch_splash_screen.py
+      - name: Remove all legacy app branding and splash artwork
+        run: python3 scripts/cleanup_branding.py
 
       - name: Capture patched sources used for APK
         working-directory: source/bulutkamera-work
