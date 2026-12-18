@@ -55,4 +55,18 @@ for density in ("mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi"):
 for manifest in ROOT.rglob("AndroidManifest.xml"):
     if "<application" in manifest.read_text(encoding="utf-8") and 'android:icon="@mipmap/ic_launcher"' not in manifest.read_text(encoding="utf-8"):
         raise SystemExit(f"Launcher icon not assigned in {manifest}")
+# Android's anydpi adaptive-icon XML takes precedence over the density PNGs on modern launchers.
+# Remove those templates so Android resolves the exact uploaded bitmap from mipmap-* instead.
+for adaptive_dir in (RES / "mipmap-anydpi", RES / "mipmap-anydpi-v26"):
+    for adaptive_name in ("ic_launcher.xml", "ic_launcher_round.xml"):
+        adaptive_file = adaptive_dir / adaptive_name
+        if adaptive_file.exists():
+            adaptive_file.unlink()
+
+# Remove stale monochrome/foreground layers that can cause launchers to show a different mark.
+for stale_name in ("ic_launcher_foreground.xml", "ic_launcher_monochrome.xml"):
+    stale_file = RES / "drawable" / stale_name
+    if stale_file.exists():
+        stale_file.unlink()
+
 print("Installed the single approved 1000063709.png as Android launcher artwork in all density buckets.")
