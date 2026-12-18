@@ -647,7 +647,7 @@ class XmeyeFunSdkConnection(
                 }
             }
             EUIMSG.START_PLAY -> {
-                val callbackInfo = "what=${msg.what}, arg1=${msg.arg1}, arg2=${msg.arg2}, arg3=${msg.arg3}, seq=${msgContent?.seq}, playerHandle=$playerHandle, requestSeq=$requestSeq"
+                val callbackInfo = "what=${msg.what}, arg1=${msg.arg1}, arg2=${msg.arg2}, seq=${msgContent?.seq}, playerHandle=$playerHandle, requestSeq=$requestSeq"
                 Log.i("XmeyeFunSDK", "DIAG_V298 START_PLAY $callbackInfo")
                 if (msg.arg1 == 0) {
                     post {
