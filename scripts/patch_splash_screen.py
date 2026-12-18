@@ -1,14 +1,17 @@
 from pathlib import Path
 import hashlib
+import cairosvg
 
-EXPECTED_SHA256 = "db304073706582469b254e0c89fffb5b9d3e9e621b904c2aef59db2726ddd710"
+EXPECTED_SHA256 = "098400a5635834516efc724bb1a685cd65d8e23fd9060ef2a8647962a5fbc1c9"
 base = Path("source/bulutkamera-work/app/src/main")
-source = Path("assets/bulut_kamera_app_icon.xml")
+source = Path("assets/bulut_kamera_splash.svg")
 if not source.is_file() or hashlib.sha256(source.read_bytes()).hexdigest() != EXPECTED_SHA256:
     raise SystemExit("LOGO LOCK: splash logo differs from the approved launcher logo.")
-drawable = base / "res/drawable"
+drawable = base / "res/drawable-nodpi"
 drawable.mkdir(parents=True, exist_ok=True)
-(drawable / "bulut_splash_logo.xml").write_bytes(source.read_bytes())
+# Transparent, high-resolution cloud-camera symbol only; no outer app tile.
+cairosvg.svg2png(url=str(source), write_to=str(drawable / "bulut_splash_logo.png"),
+                 output_width=1024, output_height=1024)
 
 main = Path("source/bulutkamera-work/app/src/main/java/com/bulut/kamera/MainActivity.kt")
 s = main.read_text(encoding="utf-8")
