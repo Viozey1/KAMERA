@@ -2,7 +2,7 @@ from pathlib import Path
 import hashlib
 import cairosvg
 
-EXPECTED_GIT_BLOB_SHA = "43438f7f5e10d91cbe675909ebdfc092d5912382"
+EXPECTED_GIT_BLOB_SHA = "f785d15b39c53905f0a4b06fe3232177ba0af501"
 base = Path("source/bulutkamera-work/app/src/main")
 source = Path("assets/bulut_kamera_splash.svg")
 if not source.is_file():
@@ -15,7 +15,7 @@ drawable = base / "res/drawable-nodpi"
 drawable.mkdir(parents=True, exist_ok=True)
 # Transparent cloud-camera symbol only; the splash theme supplies the blue background.
 cairosvg.svg2png(bytestring=data, write_to=str(drawable / "bulut_splash_logo.png"),
-                 output_width=1024, output_height=1024)
+                 output_width=1024, output_height=680)
 
 main = Path("source/bulutkamera-work/app/src/main/java/com/bulut/kamera/MainActivity.kt")
 s = main.read_text(encoding="utf-8")
