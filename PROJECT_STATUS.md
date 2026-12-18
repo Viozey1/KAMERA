@@ -127,3 +127,13 @@ Run 460 (50365844529) `checkDebugAarMetadata` aşamasında `com.github.alexeyvas
 
 ### Görsel geliştirme durumu
 `patch_premium_ui.py` ana ekrandaki ortak buton yüzeyini daha kompakt mavi stile taşır; ana yerleşim, buton eylemleri ve kamera bağlantı kodlarına dokunmaz. Bu yalnızca ilk görsel düzenlemedir; tüm ekranların görsel geliştirmesi tamamlanmış değildir. Sonraki aşama MainActivity ve diğer Activity/Fragment ekranlarının kaynaklarını inceleyip mevcut tema ve sabit kullanıcı yerleşimi korunarak tutarlı görsel iyileştirmeleri küçük gruplar halinde eklemek, ardından APK derlemesi ve ekran görüntüsü/cihaz testi yapmaktır.
+
+
+## 2026-12-18 — Tek seferlik kapsamlı arayüz yenilemesi
+- Kullanıcının talebi: tüm yerel Android ekranlarının tek bir tamamlanmış tasarım diliyle yenilenmesi; Bulut Kamera kimliği ve mavi palet korunurken beyaz yüzeylerin kaldırılması.
+- Yeni `scripts/patch_visual_finish.py`, CI'da tüm özellik yamalarından sonra çalışacak şekilde eklendi.
+- Yama, `BulutVisualSystem.kt` ortak görsel katmanını üretir ve kaynakta bulunan Activity tabanlı ekranlara `onContentChanged` üzerinden uygular.
+- Metinler açık maviye, giriş alanları koyu lacivert yüzeylere, düğmeler orta maviye, paneller derin mavi tonlarına geçirilir; durum ve gezinme çubukları da koyu mavi olur.
+- Kamera görüntüsü yüzeyleri (SurfaceView/TextureView/PlayerView) görsel dönüşümden hariç tutulur. Mevcut view ID'leri, tıklama dinleyicileri, görünürlükleri, yerleşim koordinatları ve bağlantı mantığı değiştirilmez.
+- QR, P2P ve XMEye kodlarına dokunulmaz. Ortak katman yalnızca görünümü değiştirmeyi hedefler.
+- Doğrulama: yeni CI derlemesi bekleniyor. APK ancak testler, Kotlin derlemesi ve artifact/Release adımları başarılı olduktan sonra hazır sayılacak; gerçek cihaz görünümü ayrıca kontrol edilmelidir.
