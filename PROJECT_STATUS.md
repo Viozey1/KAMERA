@@ -43,7 +43,7 @@ Bazı ağlarda TCP taşıma başarısızken UDP'nin çalışabilmesi nedeniyle e
 Kamera profillerini ve parolaları taşımak için AES-GCM ve PBKDF2 tabanlı parola korumalı yedekleme/geri yükleme ekranı eklendi. Amaç cihaz değişiminde kamera ayarlarını güvenli taşımak.
 
 ### Deneysel ONVIF PTZ kontrolü (yeni)
-Ayrı bir ekran eklendi. Kamera IP/HTTP portu ve kimlik bilgileriyle ONVIF Device/Media/PTZ servislerini sorgular; medya profilini bulduğunda pan/tilt/zoom ve Stop SOAP komutları gönderir. Ana canlı görüntü motoruna, QR, P2P veya XMEye yollarına dokunmaz. İlk sürüm WS-Security PasswordText kullanır; Digest/PasswordDigest isteyen cihazlar desteklenmeyebilir. Kamera uyumluluğu cihaz üzerinde test edilmelidir.
+Ayrı bir ekran eklendi. Kamera IP/HTTP portu ve kimlik bilgileriyle ONVIF Device/Media/PTZ servislerini sorgular; medya profilini bulduğunda pan/tilt/zoom ve Stop SOAP komutları gönderir. Ana canlı görüntü motoruna, QR, P2P veya XMEye yollarına dokunmaz. WS-Security UsernameToken PasswordDigest (nonce + zaman damgası + SHA-1) kullanır; bazı üreticilerin ek kimlik doğrulama/özel servis davranışları ayrıca uyarlanmalıdır. Kamera uyumluluğu cihaz üzerinde test edilmelidir.
 
 ### Kamera görüntüsü kaydetme (geliştirme/derleme doğrulaması bekliyor)
 Canlı görüntü ekranındaki Fotoğraf düğmesi için Android PixelCopy ve kullanıcı tarafından seçilen dosya konumuna JPEG kaydı eklendi. Kamera akış motoruna dokunmadan ekrandaki görüntüyü yakalamayı hedefler. Cihazda test edilmeden tam çalışıyor kabul edilmez.
