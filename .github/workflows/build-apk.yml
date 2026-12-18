@@ -321,6 +321,7 @@ jobs:
                 stable.keyPassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
                 androidExt.buildTypes.getByName("debug").signingConfig = stable
                 androidExt.defaultConfig.versionCode = Integer.parseInt(System.getenv("GITHUB_RUN_NUMBER"))
+                androidExt.defaultConfig.versionName = "1.5.BK.${System.getenv('GITHUB_RUN_NUMBER')}"
               }
             }
           }
