@@ -49,7 +49,7 @@ class OnvifPtzActivity : Activity() {
         root.addView(TextView(this).apply { text="ONVIF PTZ KONTROLÜ";textSize=20f;setTextColor(-1) })
         root.addView(TextView(this).apply { text="Deneysel ekran. Kamera ONVIF PTZ ve kullanıcı yetkisi gerektirir.";setTextColor(0xffdceeff.toInt()) })
         host=field("Kamera IP / alan adı")
-        port=field("HTTP portu","", "80")
+        port=field("HTTP portu",default="80")
         user=field("Kullanıcı adı",default="admin")
         pass=field("Şifre",true)
         status=TextView(this).apply { text="Önce kameraya bağlan.";setTextColor(-1);setPadding(0,dp(12),0,dp(12)) }
