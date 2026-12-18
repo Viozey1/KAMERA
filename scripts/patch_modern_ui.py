@@ -97,6 +97,7 @@ replacement = r'''    private fun renderSavedCameras() {
                 cornerRadius = 21f * density
                 setStroke(dp(1), Color.rgb(31, 66, 101))
             }
+            tag = "bulut-modern"
             elevation = 2f * density
             isClickable = true
             isFocusable = true
@@ -225,6 +226,18 @@ settings_segment = settings_segment.replace('Color.argb(110,255,255,255)', 'Colo
 settings_segment = settings_segment.replace('Color.argb(38,255,255,255)', 'Color.rgb(15,48,77)')
 settings_segment = settings_segment.replace('Color.argb(90,255,255,255)', 'Color.rgb(31,79,117)')
 s = s[:settings_start] + settings_segment + s[settings_end:]
+
+# Preserve the deliberately authored camera-card colors from the generic runtime skin.
+visual_file = p.parent / "BulutVisualSystem.kt"
+if visual_file.exists():
+    visual_source = visual_file.read_text(encoding="utf-8")
+    style_anchor = "    private fun styleTree(activity: Activity, view: View) {\n"
+    style_guard = '        if (view.tag == "bulut-modern") return\n'
+    if style_guard not in visual_source:
+        if style_anchor not in visual_source:
+            raise SystemExit("Visual system styleTree anchor missing")
+        visual_source = visual_source.replace(style_anchor, style_anchor + style_guard, 1)
+        visual_file.write_text(visual_source, encoding="utf-8")
 
 p.write_text(s, encoding='utf-8')
 print('Applied Bulut Kamera midnight-blue UI: truthful one-row camera cards, clearer hierarchy, refined navigation/FAB and matching camera viewer surfaces.')
