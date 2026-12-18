@@ -287,3 +287,16 @@ Run 460 (50365844529) `checkDebugAarMetadata` aşamasında `com.github.alexeyvas
 - 162 programatik dp()/density ölçüsü ortak DP token'larına taşındı. Son denetimde yalnızca 4 dp değeri yeni üretilen dialog/bubble drawable XML'lerinde kaldı (inset/stroke/corner); bunlar da `@dimen` kaynaklarına çevrildi.
 - Son kod snapshot'ı için Actions run 516 (50407535329) beklemede. Birim testleri ve assembleDebug sonucu henüz doğrulanmadı.
 - UI bileşenlerinin tekil özel davranışları (yükleniyor butonu, genişletilebilir durum/hata kartı, filled TextInputLayout/şifre görünürlüğü) ve logo başlık kırpılmasının cihaz üzerinde doğrulanması hâlâ açık işlerdir.
+
+
+### Devam çalışması — derleme hatası düzeltildi ve ortak bileşenler genişletildi
+- Run 516'da görülen Kotlin hatasının nedeni, `android.graphics.Color.WHITE/BLACK` gibi tam nitelikli renk sabitlerinin hatalı biçimde `android.graphics.BulutDesignTokens` olarak dönüştürülmesiydi.
+- `patch_design_system.py` artık hem `Color.*` hem `android.graphics.Color.*` biçimlerini doğru şekilde merkezi token'a dönüştürüyor.
+- Run 518 (commit `659dba82`) birim testlerini ve `assembleDebug` adımını başarıyla tamamladı. Bu, renk sabiti dönüşüm hatasının giderildiğini doğrulayan ara snapshot'tır; sonraki tema ve bileşen geliştirmeleri henüz bu build'e dahil değildi.
+- İstenen ekran degrade bitişi `#123A9C` ayrı `color_background_gradient_end` rolüne taşındı.
+- Poppins font dosyası projede bulunmadığından ortak tema Roboto/sans geri dönüşünü açıkça belirtiyor.
+- Birincil bağlantı butonuna sol spinner, pasif yüklenme durumu ve "Bağlanılıyor..." metni eklendi; canlı görüntü hazır olduğunda "Durdur" durumuna dönüyor.
+- Ortak durum/hata kartı eklendi: ikon, iki satır kısaltma, Detay aç/kapat, boş mesajda gizleme ve hata halinde kırmızı kenarlık. Ana kamera ekranındaki durum metni bu karta sarıldı.
+- Filled TextInputLayout, şifre görünürlük anahtarı, cam kart, ortak buton ve dialog rolleri XML stillerine eklendi. Ham EditText alanları hâlâ dinamik stil katmanıyla çiziliyor; her alan henüz TextInputLayout'a dönüştürülmedi.
+- Run 525 (commit `7090fe636b`) son denetimde 31 kaynak dosyada hex renk, doğrudan Color çağrısı, dp/sp, köşe, textSize ve font sabiti için sıfır eşleşme gösterdi. Birim testleri ve assembleDebug sonucu bu son snapshot için hâlâ bekleniyor.
+- PR #6 taslak olarak açık tutuluyor; son snapshot'ın derlemesi ve cihaz testi tamamlanmadan hazır/merge edilmeyecek.
