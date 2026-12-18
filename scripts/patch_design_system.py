@@ -360,6 +360,7 @@ if dialog_style.exists():
     src = src.replace('<item name="android:textColorPrimary">@color/color_primary</item>', '<item name="android:textColorPrimary">@color/color_on_surface</item>')
     src = src.replace('<item name="android:textColorSecondary">@color/color_primary</item>', '<item name="android:textColorSecondary">@color/color_on_surface_variant</item>')
     src = src.replace('<item name="android:colorAccent">@color/color_primary</item>', '<item name="android:colorAccent">@color/color_accent</item>')
+    src = src.replace('<item name="android:windowBackground">@drawable/bulut_dialog_bg</item>', '<item name="android:windowBackground">@drawable/bulut_dialog_bg</item>\n        <item name="android:backgroundDimAmount">0.6</item>\n        <item name="android:windowSoftInputMode">adjustResize</item>')
     src = src.replace('<item name="android:background">@drawable/bulut_bubble</item>', '<item name="android:background">@android:color/transparent</item>')
     src = src.replace('<item name="android:textColor">@color/color_primary</item>', '<item name="android:textColor">@color/color_on_surface_variant</item>')
     dialog_style.write_text(src, encoding="utf-8")
