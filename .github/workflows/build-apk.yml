@@ -234,6 +234,9 @@ jobs:
       - name: Apply final Bulut Kamera midnight-blue redesign
         run: python3 scripts/patch_modern_ui.py
 
+      - name: Apply approved app-wide light-blue design and equal camera grid
+        run: python3 scripts/patch_approved_light_ui.py
+
       - name: Capture patched sources used for APK
         working-directory: source/bulutkamera-work
         run: |
