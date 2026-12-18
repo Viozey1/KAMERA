@@ -95,7 +95,7 @@ for path in files:
     updated = re.sub(r"(cornerRadius\s*=\s*)(\d+(?:\.\d+)?)f\s*\*\s*density", lambda m: m.group(1) + "BulutDesignTokens.RADIUS_" + m.group(2).replace(".", "_") + "_DP * density", updated)
     updated = re.sub(r"(cornerRadius\s*=\s*)(\d+(?:\.\d+)?)f\s*\*\s*resources\.displayMetrics\.density", lambda m: m.group(1) + "BulutDesignTokens.RADIUS_" + m.group(2).replace(".", "_") + "_DP * resources.displayMetrics.density", updated)
     updated = re.sub(r"(cornerRadius\s*=\s*)dp\(activity,\s*(\d+(?:\.\d+)?)f\)", lambda m: m.group(1) + "dp(activity, BulutDesignTokens.RADIUS_" + m.group(2).replace(".", "_") + "_DP)", updated)
-    updated = re.sub(r"(cornerRadius\s*=\s*)dp\((\d+)\)\.toFloat\(\)", lambda m: m.group(1) + "dp(BulutDesignTokens.RADIUS_" + m.group(2) + "_DP).toFloat()", updated)
+    updated = re.sub(r"(cornerRadius\s*=\s*)dp\((\d+)\)\.toFloat\(\)", lambda m: m.group(1) + "dp(BulutDesignTokens.RADIUS_" + m.group(2) + "_DP.toInt()).toFloat()", updated)
     updated = re.sub(r"(cornerRadius\s*=\s*)(\d+(?:\.\d+)?)f(?=\s*[;}])", lambda m: m.group(1) + "BulutDesignTokens.RADIUS_" + m.group(2).replace(".", "_") + "_DP", updated)
     if updated != src:
         path.write_text(updated, encoding="utf-8")
@@ -174,6 +174,15 @@ if dialog.exists():
         src = src.replace(hex6, f"@color/{name}").replace(hex8, f"@color/{name}")
     src = src.replace("8dp</item>", "@dimen/space_8</item>")
     dialog.write_text(src, encoding="utf-8")
+
+# Existing drawable geometry now points to the shared dimensions, with identical dp values.
+for drawable in (ROOT / "res/drawable").glob("*.xml"):
+    src = drawable.read_text(encoding="utf-8")
+    for size in sorted(set(int(float(x)) for x in radius_values)):
+        src = src.replace(f'radius="{size}dp"', f'radius="@dimen/radius_{str(size).replace(".", "_")}_dp"')
+    src = src.replace('width="24dp"', 'width="@dimen/icon_24"').replace('height="24dp"', 'height="@dimen/icon_24"')
+    src = src.replace('width="24dp"', 'width="@dimen/icon_24"').replace('height="24dp"', 'height="@dimen/icon_24"')
+    drawable.write_text(src, encoding="utf-8")
 
 manifest = ROOT / "AndroidManifest.xml"
 if manifest.exists():
