@@ -23,6 +23,10 @@ for path in files:
         else:
             continue
         color_values[(a, r, g, b)] = True
+# Android platform color constants are also centralized.
+color_values[(255,255,255,255)] = True
+color_values[(255,0,0,0)] = True
+color_values[(0,0,0,0)] = True
 
 def token_name(rgba):
     a, r, g, b = rgba
@@ -37,6 +41,8 @@ def signed_int(rgba):
 semantic = {
     (255,239,246,253): "color_background",
     (255,255,255,255): "color_surface",
+    (255,0,0,0): "color_black",
+    (0,0,0,0): "color_transparent",
     (255,18,54,92): "color_text_primary",
     (255,111,137,164): "color_text_secondary",
     (255,36,139,225): "color_primary",
