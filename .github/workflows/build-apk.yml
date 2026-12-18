@@ -214,6 +214,8 @@ jobs:
       - name: Add generic IP RTSP TCP-to-UDP recovery (P2P/XMEye remain unchanged)
         run: python3 scripts/patch_generic_rtsp_udp_fallback.py
 
+      - name: Apply complete blue visual system across native screens
+        run: python3 scripts/patch_visual_finish.py
       - name: Inspect Dahua P2P implementation
         working-directory: source/bulutkamera-work
         run: |
