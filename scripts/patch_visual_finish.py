@@ -81,8 +81,12 @@ object BulutVisualSystem {
                     val neutral = (r > 210 && g > 210 && b > 210) || (r < 55 && g < 55 && b < 55)
                     if (neutral) view.setTextColor(Color.rgb(220, 238, 255))
                     if (view.isClickable && view.background != null) {
-                        val circle = view.width > dp(activity, 42f) &&
-                            kotlin.math.abs(view.width - view.height) < dp(activity, 8f)
+                        val lp = view.layoutParams
+                        val circle = view.text.toString().trim() == "+" ||
+                            (lp != null && lp.width > 0 && lp.height > 0 &&
+                                kotlin.math.abs(lp.width - lp.height) < dp(activity, 8f)) ||
+                            (view.width > dp(activity, 42f) &&
+                                kotlin.math.abs(view.width - view.height) < dp(activity, 8f))
                         view.background = GradientDrawable(
                             GradientDrawable.Orientation.TOP_BOTTOM,
                             if (circle) intArrayOf(Color.rgb(67, 165, 238), Color.rgb(28, 112, 194))
