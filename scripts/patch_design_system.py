@@ -75,7 +75,9 @@ for size in sorted(radius_values, key=float):
     ident = size.replace(".", "_")
     kotlin.append(f"    const val RADIUS_{ident}_DP = {size}f")
 kotlin.append("}")
-(JAVA / "BulutDesignTokens.kt").write_text("\n".join(kotlin) + "\n", encoding="utf-8")
+(JAVA / "BulutDesignTokens.kt").write_text("
+".join(kotlin) + "
+", encoding="utf-8")
 
 # Replace direct Color.rgb/argb calls with constants, preserving exact ARGB values.
 for path in files:
@@ -105,7 +107,9 @@ color_xml = ["<?xml version=\"1.0\" encoding=\"utf-8\"?>", "<resources>"]
 for rgba, name in sorted(names.items(), key=lambda x: x[1]):
     color_xml.append(f'    <color name="{name}">#{rgba[0]:02X}{rgba[1]:02X}{rgba[2]:02X}{rgba[3]:02X}</color>')
 color_xml.append("</resources>")
-(VALUES / "colors.xml").write_text("\n".join(color_xml) + "\n", encoding="utf-8")
+(VALUES / "colors.xml").write_text("
+".join(color_xml) + "
+", encoding="utf-8")
 
 # Shared dimensions retain values already used by the UI.
 dimens = ["<?xml version=\"1.0\" encoding=\"utf-8\"?>", "<resources>"]
@@ -118,11 +122,15 @@ for size in sorted(radius_values, key=float):
 for name, value in [("space_4",4),("space_8",8),("space_12",12),("space_16",16),("space_20",20),("space_24",24),("icon_20",20),("icon_24",24),("button_height",48)]:
     dimens.append(f'    <dimen name="{name}">{value}dp</dimen>')
 dimens.append("</resources>")
-(VALUES / "dimens.xml").write_text("\n".join(dimens) + "\n", encoding="utf-8")
+(VALUES / "dimens.xml").write_text("
+".join(dimens) + "
+", encoding="utf-8")
 
 styles = """<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="TextAppearance.Bulut">\n    </style>\n    <style name="TextAppearance.Bulut.Title" parent="TextAppearance.Material3.TitleLarge">
+    <style name="TextAppearance.Bulut">
+    </style>
+    <style name="TextAppearance.Bulut.Title" parent="TextAppearance.Material3.TitleLarge">
         <item name="android:textSize">@dimen/text_size_24_sp</item>
         <item name="android:textColor">@color/color_text_primary</item>
     </style>
@@ -142,7 +150,11 @@ styles = """<?xml version="1.0" encoding="utf-8"?>
         <item name="android:textSize">@dimen/text_size_14_sp</item>
         <item name="android:textColor">@color/color_text_primary</item>
     </style>
-    <style name="Widget.Bulut">\n    </style>\n    <style name="Widget.Bulut.Button">\n    </style>\n    <style name="Widget.Bulut.Button.Primary" parent="Widget.MaterialComponents.Button">
+    <style name="Widget.Bulut">
+    </style>
+    <style name="Widget.Bulut.Button">
+    </style>
+    <style name="Widget.Bulut.Button.Primary" parent="Widget.MaterialComponents.Button">
         <item name="android:minHeight">@dimen/button_height</item>
         <item name="android:textColor">@color/color_surface</item>
     </style>
