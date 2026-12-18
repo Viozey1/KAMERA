@@ -206,6 +206,9 @@ jobs:
       - name: Fix Android update permission and installer handoff
         run: python3 scripts/patch_ota_permission_flow.py
 
+      - name: Apply restrained premium blue UI finishing pass
+        run: python3 scripts/patch_premium_ui.py
+
       - name: Show installed version only in Settings footer
         run: python3 scripts/patch_settings_version_label.py
       - name: Add generic IP RTSP TCP-to-UDP recovery (P2P/XMEye remain unchanged)
