@@ -57,7 +57,15 @@ Canlı kamera görüntüsü açıkken Kayıt düğmesi Android MediaProjection o
 ### Kamera görüntüsü kaydetme (geliştirme/derleme doğrulaması bekliyor)
 Canlı görüntü ekranındaki Fotoğraf düğmesi için Android PixelCopy ve kullanıcı tarafından seçilen dosya konumuna JPEG kaydı eklendi. Kamera akış motoruna dokunmadan ekrandaki görüntüyü yakalamayı hedefler. Cihazda test edilmeden tam çalışıyor kabul edilmez.
 
-- 443: ekran kaydı arşivindeki `dp` fonksiyon referansı nedeniyle Kotlin derlemesi başarısız oldu; APK üretilmedi.\n- 444: `dp` → `::dp` düzeltmesi sonrası birim testleri, Kotlin derlemesi, APK oluşturma, artifact yükleme ve GitHub Release yayımlama başarılı. APK: `Bulut-Kamera-1.5-bk-444.apk`.\n- 445: aynı düzeltilmiş kaynak ve geliştirme defteri commit'iyle birim testleri, APK oluşturma, artifact ve Release yayımlama başarılı. APK: `Bulut-Kamera-1.5-bk-445.apk`.\n- 446: kayıt arşivinde video süresi bilgisi ve `Paylaş` eylemi eklendi; bu sürümün derleme sonucu henüz bekleniyor.\n- 447: geliştirme defteri güncellemesinin tetiklediği derleme; 446 ile aynı kaynak değişikliklerini içerir, henüz tamamlanmadı.\n- 448: kayıt paylaşımı geliştirmesi sonrası tetiklenecek derleme; henüz sonuç yok.\n\n## Son bilinen derlemeler
+- 443: ekran kaydı arşivindeki `dp` fonksiyon referansı nedeniyle Kotlin derlemesi başarısız oldu; APK üretilmedi.
+- 444: `dp` → `::dp` düzeltmesi sonrası birim testleri, Kotlin derlemesi, APK oluşturma, artifact yükleme ve GitHub Release yayımlama başarılı. APK: `Bulut-Kamera-1.5-bk-444.apk`.
+- 445: aynı düzeltilmiş kaynak ve geliştirme defteri commit'iyle birim testleri, APK oluşturma, artifact ve Release yayımlama başarılı. APK: `Bulut-Kamera-1.5-bk-445.apk`.
+- 446: kayıt arşivinde video süresi bilgisi ve `Paylaş` eylemi eklendi; bu sürümün derleme sonucu henüz bekleniyor.
+- 447: geliştirme defteri güncellemesinin tetiklediği derleme; 446 ile aynı kaynak değişikliklerini içerir, henüz tamamlanmadı.
+- 448: kayıt paylaşımı geliştirmesi sonrası tetiklenecek derleme; henüz sonuç yok.
+
+
+## Son bilinen derlemeler
 - 435: başarılı; run 50350552309. ONVIF/PTZ yamaları, testler ve APK yükleme adımları geçti.
 - 437–438: hareket algılama patch adımı geçti; run 438 son kontroller aşamasındaydı. Nihai APK sonucu ayrıca doğrulanmalı.
 - 433–435: ONVIF PTZ + preset yamaları workflow adımlarını geçti; genel Android/Rust derlemeleri devam ediyor. Sonuçlar henüz tamamlanmadı.
@@ -79,9 +87,9 @@ Canlı görüntü ekranındaki Fotoğraf düğmesi için Android PixelCopy ve ku
 - Yama betikleri: scripts/
 
 ## Geliştirme öncelikleri
-1. 417/418 derlemelerinin sonucunu ve APK artefaktlarını doğrula; hata varsa günlüklerden düzelt.
-2. Fotoğraf yakalamayı gerçek cihazda doğrula.
-3. Ekran tabanlı MP4 kaydını gerçek cihazda test et; sonraki aşamada doğrudan RTSP akış kaydı için ana oynatıcıdan bağımsız decoder/encoder tasarımını değerlendir.
+1. 446/447/448/449 Actions sonuçlarını takip et; en yeni kaynak commit'inin APK'sını doğrula.
+2. Ekran kaydını, arşiv süresini, paylaşmayı ve fotoğraf yakalamayı gerçek Android cihazda test et.
+3. Ana oynatıcıdan bağımsız doğrudan RTSP kayıt mimarisini araştır; RTSP paketlerini/akışını uygulama UI'sinden ayrı kaydetmeyi hedefle.
 4. ONVIF PTZ için Digest/PasswordDigest kimlik doğrulaması ve preset desteği.
 5. Hareket algılama, olay zaman çizelgesi ve bildirimler.
 6. Çoklu kamera düzenleri, gruplar, favoriler ve kolay yerleşim.
