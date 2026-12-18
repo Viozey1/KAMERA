@@ -271,6 +271,7 @@ themes = """<?xml version="1.0" encoding="utf-8"?>
         <item name="android:colorAccent">@color/color_accent</item>
         <item name="colorPrimary">@color/color_primary</item>
         <item name="colorSecondary">@color/color_accent</item>
+        <item name="textInputStyle">@style/Widget.Bulut.TextInput.Filled</item>
         <item name="android:statusBarColor">@color/color_background</item>
         <item name="android:navigationBarColor">@color/color_background</item>
         <item name="android:windowLightStatusBar">false</item>
