@@ -22,6 +22,7 @@ import android.widget.EditText
 import android.widget.TextView
 import android.widget.ProgressBar
 import android.widget.LinearLayout
+import com.google.android.material.textfield.TextInputLayout
 import android.text.TextWatcher
 import android.text.Editable
 import java.util.WeakHashMap
@@ -39,12 +40,14 @@ object BulutVisualSystem {
         val decor = activity.window.decorView
         if (attached[activity] != true) {
             attached[activity] = true
-            decor.viewTreeObserver.addOnGlobalLayoutListener { styleTree(activity, decor) }
+            decor.viewTreeObserver.addOnGlobalLayoutListener { wrapTextInputs(activity, decor); styleTree(activity, decor) }
         }
+        wrapTextInputs(activity, decor)
         styleTree(activity, decor)
     }
 
     fun applyTo(activity: Activity, root: View) {
+        wrapTextInputs(activity, root)
         styleTree(activity, root)
     }
 
@@ -127,6 +130,46 @@ object BulutVisualSystem {
         return card
     }
 
+    private fun wrapTextInputs(activity: Activity, view: View) {
+        if (view is TextInputLayout || view !is ViewGroup) return
+        var index = 0
+        while (index < view.childCount) {
+            val child = view.getChildAt(index)
+            if (child is EditText && child.parent !is TextInputLayout) {
+                val oldParams = child.layoutParams
+                val originalHint = child.hint
+                val wrapper = TextInputLayout(activity).apply {
+                    boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_FILLED
+                    setBoxBackgroundColor(BulutDesignTokens.COLOR_SURFACE)
+                    setBoxCornerRadii(dp(activity, 12f), dp(activity, 12f), dp(activity, 12f), dp(activity, 12f))
+                    setBoxStrokeColorStateList(ColorStateList(
+                        arrayOf(intArrayOf(android.R.attr.state_focused), intArrayOf()),
+                        intArrayOf(BulutDesignTokens.COLOR_ACCENT, BulutDesignTokens.COLOR_OUTLINE)
+                    ))
+                    setDefaultHintTextColor(ColorStateList.valueOf(BulutDesignTokens.COLOR_ON_SURFACE_VARIANT))
+                    hint = originalHint
+                }
+                val variation = child.inputType and android.text.InputType.TYPE_MASK_VARIATION
+                val password = variation == android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD ||
+                    variation == android.text.InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD ||
+                    variation == android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD
+                if (password) {
+                    wrapper.endIconMode = TextInputLayout.END_ICON_PASSWORD_TOGGLE
+                    wrapper.setEndIconTintList(ColorStateList.valueOf(BulutDesignTokens.COLOR_ACCENT))
+                }
+                view.removeViewAt(index)
+                child.hint = null
+                child.background = null
+                wrapper.addView(child, ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ))
+                view.addView(wrapper, index, oldParams)
+            }
+            index++
+        }
+    }
+
     private fun dp(activity: Activity, value: Float): Float =
         value * activity.resources.displayMetrics.density
 
@@ -138,12 +181,17 @@ object BulutVisualSystem {
                 is EditText -> {
                     view.setTextColor(Color.WHITE)
                     view.setHintTextColor(Color.rgb(184, 204, 245))
-                    view.background = GradientDrawable().apply {
-                        setColor(Color.rgb(26, 63, 158))
-                        cornerRadius = dp(activity, 12f)
-                        setStroke(dp(activity, 1f).toInt().coerceAtLeast(1), Color.argb(77, 77, 163, 255))
+                    if (view.parent is TextInputLayout) {
+                        view.background = null
+                        view.backgroundTintList = null
+                    } else {
+                        view.background = GradientDrawable().apply {
+                            setColor(Color.rgb(26, 63, 158))
+                            cornerRadius = dp(activity, 12f)
+                            setStroke(dp(activity, 1f).toInt().coerceAtLeast(1), Color.argb(77, 77, 163, 255))
+                        }
+                        view.backgroundTintList = null
                     }
-                    view.backgroundTintList = null
                 }
                 is CheckBox -> {
                     view.setTextColor(Color.WHITE)
