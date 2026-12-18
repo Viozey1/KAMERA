@@ -3,6 +3,7 @@
 from pathlib import Path
 import re
 import json
+import os
 
 ROOT = Path("source/bulutkamera-work/app/src/main")
 if not ROOT.exists():
@@ -48,7 +49,7 @@ for path in files:
             if pattern.search(line):
                 components[kind].append(f"{rel}:{number}: {line.strip()[:180]}")
 
-out = Path("inspect/design-system-audit")
+out = Path(os.environ.get("AUDIT_OUTPUT_DIR", "inspect/design-system-audit"))
 out.mkdir(parents=True, exist_ok=True)
 (out / "inventory.json").write_text(json.dumps({"files_scanned": len(files), "counts": counts, "literals": records, "components": components}, ensure_ascii=False, indent=2), encoding="utf-8")
 md = ["# Android UI design-system audit", "", f"- Scanned source files: **{len(files)}**", "- This is a read-only inventory; no Android source file is modified.", "", "## Literal inventory"]
