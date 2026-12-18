@@ -48,12 +48,6 @@ jobs:
           unzip -q BulutKamera-1.5-dev-kaynak.zip -d source
           test -f source/bulutkamera-work/settings.gradle
 
-      - name: Install SVG rendering dependency for high-resolution locked logos
-        run: python3 -m pip install --break-system-packages CairoSVG
-
-      - name: Install locked Bulut Kamera launcher icon
-        run: python3 scripts/patch_app_icon.py
-
       - name: Add Dahua per-device P2P authentication
         run: python3 scripts/patch_dahua_auth.py
 
@@ -166,7 +160,10 @@ jobs:
         run: python3 scripts/patch_v380_engine.py
 
 
-      - name: Validate splash patch syntax\n        run: python3 -m py_compile scripts/patch_splash_theme_fix.py\n\n      - name: Fix Android 12 splash theme compatibility
+      - name: Validate splash patch syntax
+        run: python3 -m py_compile scripts/patch_splash_theme_fix.py
+
+      - name: Fix Android 12 splash theme compatibility
         run: python3 scripts/patch_splash_theme_fix.py
 
       - name: Restore original icon and correct navigation/update feedback
@@ -193,15 +190,6 @@ jobs:
 
       - name: Show installed version only in Settings footer
         run: python3 scripts/patch_settings_version_label.py
-
-      - name: Add requested Settings sections and use the launcher icon on splash
-        run: python3 scripts/patch_settings_expanded.py
-
-      - name: Add 500ms blue logo splash screen
-        run: python3 scripts/patch_splash_screen.py
-
-      - name: Re-apply locked Bulut Kamera launcher icon after all branding patches
-        run: python3 scripts/patch_app_icon.py
 
       - name: Inspect Dahua P2P implementation
         working-directory: source/bulutkamera-work
