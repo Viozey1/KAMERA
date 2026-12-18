@@ -313,6 +313,8 @@ for xml_path in ROOT.rglob("*.xml"):
             return match.group(0)
         return "@color/" + names.get(rgba, role_for(rgba))
     updated = re.sub(r"#[0-9A-Fa-f]{3,8}\b", replace_xml_color, src)
+    updated = re.sub(r"(\d+(?:\.\d+)?)dp\b", lambda m: "@dimen/dimen_" + m.group(1).replace(".", "_") + "_dp", updated)
+    updated = re.sub(r"(\d+(?:\.\d+)?)sp\b", lambda m: "@dimen/text_size_" + m.group(1).replace(".", "_") + "_sp", updated)
     if updated != src:
         xml_path.write_text(updated, encoding="utf-8")
 
