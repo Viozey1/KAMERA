@@ -191,7 +191,9 @@ styles = """<?xml version="1.0" encoding="utf-8"?>
     </style>
     <style name="Widget.Bulut.Button.Primary" parent="Widget.MaterialComponents.Button">
         <item name="android:minHeight">@dimen/button_height</item>
-        <item name="android:textColor">@color/color_surface</item>
+        <item name="android:backgroundTint">@color/color_primary</item>
+        <item name="android:textColor">@color/color_on_surface</item>
+        <item name="cornerRadius">@dimen/radius_12_dp</item>
     </style>
     <style name="Widget.Bulut.Button.Secondary" parent="Widget.MaterialComponents.Button.TextButton">
         <item name="android:minHeight">@dimen/button_height</item>
@@ -224,7 +226,7 @@ styles = """<?xml version="1.0" encoding="utf-8"?>
         <item name="android:textColor">@color/color_on_surface</item>
     </style>
     <style name="Widget.Bulut.StatusPill">
-        <item name="android:background">@android:color/transparent</item>
+        <item name="android:background">@drawable/bulut_bubble</item>
         <item name="android:textColor">@color/color_on_surface</item>
     </style>
     <style name="Widget.Bulut.TextInput">
