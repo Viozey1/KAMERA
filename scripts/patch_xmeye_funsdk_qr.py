@@ -14,13 +14,13 @@ if not gradle_files:
 gradle = gradle_files[0]
 g = gradle.read_text(encoding="utf-8")
 is_kts = gradle.suffix == ".kts"
-dependency = 'implementation("io.github.xmcamera:libxmfunsdk:4.7.5.3")' if is_kts else "implementation 'io.github.xmcamera:libxmfunsdk:4.7.5.3'"
+dependency = 'implementation("io.github.xmcamera:libxmfunsdk:2.1")' if is_kts else "implementation 'io.github.xmcamera:libxmfunsdk:2.1'"
 if "io.github.xmcamera:libxmfunsdk" not in g:
     if "dependencies {" not in g:
         raise SystemExit("Gradle dependencies block not found")
     g = g.replace("dependencies {", "dependencies {\n    " + dependency, 1)
-# GLSurfaceView20 is provided by the matching UILibrary dependency of FunSDK 4.7.5.3.
-# Do not add a second standalone UILibrary AAR: older SDK AARs duplicate its classes.
+# Use the vendor-documented stable FunSDK 2.1 package. It already contains the
+# matching UI classes; adding a separate UILibrary AAR duplicates those classes.
 
 # FunSDK only ships arm64-v8a / armeabi-v7a native libraries (no x86).
 if "abiFilters" not in g and "defaultConfig {" in g:
@@ -532,7 +532,7 @@ if "Ayrı XMEye FunSDK P2P bağlantı motoru henüz bağlanmadı" not in m:
 
 
 # FunVideoView is sample-app source, not part of the published SDK AAR.
-# Use the documented FunSDK.MediaRealPlay API directly with an Android SurfaceView.
+# Use the documented FunSDK.MediaRealPlay API with the vendor GLSurfaceView20.
 connection = r'''package com.bulut.kamera
 
 import android.content.Context
