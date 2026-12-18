@@ -231,7 +231,7 @@ class RecordingLibraryActivity:Activity() {
                     val id=c.getLong(0);val name=c.getString(1)?: "Video"
                     val date=c.getLong(2)*1000L;val size=c.getLong(3)
                     val uri=Uri.withAppendedPath(MediaStore.Video.Media.EXTERNAL_CONTENT_URI,id.toString())
-                    row(name,date,size,uri,dp);count++
+                    row(name,date,size,uri,::dp);count++
                 }
             }
         }catch(e:Exception){list.addView(TextView(this).apply{text="Kayıtlar okunamadı: "+(e.message?: "hata");setTextColor(-1)});return}
