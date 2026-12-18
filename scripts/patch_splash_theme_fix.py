@@ -70,7 +70,7 @@ p = base / "res/values-v31/bulut_splash.xml"
 t = p.read_text(encoding="utf-8")
 
 def set_item(text, name, value):
-    pattern = rf'<item\b(?=[^>]*\bname=["\\'](?:android:)?{re.escape(name)}["\\'])[^>]*/>'
+    pattern = rf'<item\b(?=[^>]*\bname="(?:android:)?{re.escape(name)}")[^>]*/>'
     item = f'<item name="android:{name}">{value}</item>'
     if re.search(pattern, text):
         return re.sub(pattern, item, text, count=1)
