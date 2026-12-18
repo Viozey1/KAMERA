@@ -231,6 +231,8 @@ jobs:
           mkdir -p ../../inspect-patched
           cp -R rust/src ../../inspect-patched/rust-src
           cp -R app/src/main ../../inspect-patched/android-main
+          mkdir -p ../../inspect-patched/gradle-config
+          find . -maxdepth 3 -type f \\( -name "build.gradle" -o -name "build.gradle.kts" -o -name "settings.gradle" -o -name "settings.gradle.kts" -o -name "gradle.properties" \\) -exec cp --parents {} ../../inspect-patched/gradle-config/ \\\;
           {
             echo "Commit: $GITHUB_SHA"
             echo "This artifact is captured AFTER all source patches and is the source used by the APK build."
