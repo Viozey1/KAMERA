@@ -2,10 +2,11 @@ from pathlib import Path
 import hashlib
 import re
 import shutil
+import cairosvg
 
 APP = Path("source/bulutkamera-work/app/src/main")
-SOURCE = Path("assets/bulut_kamera_app_icon.png")
-EXPECTED_GIT_BLOB_SHA = "5b4f25d10cfdd6cce80aeac84ebe2017403c6f3e"
+SOURCE = Path("assets/bulut_kamera_app_icon.svg")
+EXPECTED_SHA256 = "0a0a8c7714a48d23885f1033c7302b6fbffa1c1617865a66e27c3b11c3207810"
 
 if not APP.is_dir():
     raise SystemExit(f"Android app source not found: {APP}")
@@ -24,7 +25,10 @@ drawable.mkdir(parents=True, exist_ok=True)
 old_webp = drawable / "ic_launcher.webp"
 if old_webp.exists():
     old_webp.unlink()
-shutil.copyfile(SOURCE, drawable / "ic_launcher.png")
+# Render the vector master at 1024px. This removes the old PNG's excessive
+# transparent inset and avoids enlarging a low-resolution 128px bitmap.
+cairosvg.svg2png(bytestring=data, write_to=str(drawable / "ic_launcher.png"),
+                 output_width=1024, output_height=1024)
 
 manifests = list(APP.glob("**/AndroidManifest.xml"))
 if not manifests:
