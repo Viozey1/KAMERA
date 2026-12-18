@@ -223,3 +223,11 @@ Run 460 (50365844529) `checkDebugAarMetadata` aşamasında `com.github.alexeyvas
 - Ana dal APK doğrulama derlemesi build 480 olarak kuyruğa alındı: https://github.com/Viozey1/KAMERA/actions/runs/50400896958
 - Build 478 (aynı son açık Material3 UI yaması) birim testleri, APK assemble, artifact ve release adımlarını başarıyla tamamladı. Ana dal build 480 ayrıca doğrulanacak.
 - Cihaz üzerinde gerçek kamera bağlantısı ve her ekranın etkileşim testi kullanıcı cihazında henüz yapılmadı.
+
+
+### Ana dal build 480 — başarılı
+- Build 480 tamamlandı: https://github.com/Viozey1/KAMERA/actions/runs/50400896958
+- UI patch, kaynak artifact, Go/Rust motor derlemeleri, birim testleri ve APK assemble başarıyla geçti.
+- Ana dal Release: https://github.com/Viozey1/KAMERA/releases/tag/build-480
+- APK dosyası: `Bulut-Kamera-1.5-bk-480.apk`.
+- Ana dala birleştirilen tam uygulama açık mavi tasarımı artık ana sürümde; cihaz üzerinde kamera bağlantısı ve ekran ekran görsel doğrulama kullanıcı tarafından yapılmayı bekliyor.
