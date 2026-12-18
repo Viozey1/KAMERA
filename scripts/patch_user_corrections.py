@@ -13,17 +13,7 @@ def rep(old, new, count=1):
         raise SystemExit("Requested correction anchor missing: " + old[:140])
     s = s.replace(old, new, count)
 
-# Keep the approved launcher logo untouched; patch_app_icon.py verifies its locked SHA-256.
-icon = RES / "drawable-nodpi/ic_launcher.png"
-if not icon.is_file():
-    raise SystemExit("Locked cloud-camera launcher PNG is missing")
-m = MANIFEST.read_text(encoding="utf-8")
-m = re.sub(r'android:(icon|roundIcon)="[^"]*"', r'android:\1="@drawable/ic_launcher"', m)
-if '@drawable/ic_launcher' not in m:
-    raise SystemExit("Could not verify the locked launcher logo in the manifest")
-MANIFEST.write_text(m, encoding="utf-8")
-
-# Move Ev/Ayarlar navigation to the top, below the app title; keep it over normal screens.
+# Custom app branding is intentionally disabled; preserve the platform's default launcher behavior.\n\n# Move Ev/Ayarlar navigation to the top, below the app title; keep it over normal screens.
 rep("    private lateinit var detailOverlay: FrameLayout",
     "    private lateinit var detailOverlay: FrameLayout\n    private lateinit var mainNavBar: LinearLayout\n    private var updateStatusView: TextView? = null")
 rep("        val navBar = LinearLayout(this).apply {",
