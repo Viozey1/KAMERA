@@ -14,17 +14,13 @@ if not gradle_files:
 gradle = gradle_files[0]
 g = gradle.read_text(encoding="utf-8")
 is_kts = gradle.suffix == ".kts"
-dependency = 'implementation("io.github.xmcamera:libxmfunsdk:2.1")' if is_kts else "implementation 'io.github.xmcamera:libxmfunsdk:2.1'"
-ui_dependency = 'implementation("io.github.xmcamera:uilibrary:2.1")' if is_kts else "implementation 'io.github.xmcamera:uilibrary:2.1'"
+dependency = 'implementation("io.github.xmcamera:libxmfunsdk:4.7.5.3")' if is_kts else "implementation 'io.github.xmcamera:libxmfunsdk:4.7.5.3'"
 if "io.github.xmcamera:libxmfunsdk" not in g:
     if "dependencies {" not in g:
         raise SystemExit("Gradle dependencies block not found")
     g = g.replace("dependencies {", "dependencies {\n    " + dependency, 1)
-# GLSurfaceView20 is supplied by Xiongmai's UI library, not by android.view.SurfaceView.
-if "io.github.xmcamera:uilibrary" not in g:
-    if "dependencies {" not in g:
-        raise SystemExit("Gradle dependencies block not found")
-    g = g.replace("dependencies {", "dependencies {\n    " + ui_dependency, 1)
+# GLSurfaceView20 is provided by the matching UILibrary dependency of FunSDK 4.7.5.3.
+# Do not add a second standalone UILibrary AAR: older SDK AARs duplicate its classes.
 
 # FunSDK only ships arm64-v8a / armeabi-v7a native libraries (no x86).
 if "abiFilters" not in g and "defaultConfig {" in g:
