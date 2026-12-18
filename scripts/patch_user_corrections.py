@@ -14,9 +14,9 @@ def rep(old, new, count=1):
     s = s.replace(old, new, count)
 
 # Keep the approved launcher logo untouched; patch_app_icon.py verifies its locked SHA-256.
-icon = RES / "drawable-nodpi/ic_launcher.webp"
+icon = RES / "drawable-nodpi/ic_launcher.png"
 if not icon.is_file():
-    raise SystemExit("Locked cloud-camera launcher logo is missing")
+    raise SystemExit("Locked cloud-camera launcher PNG is missing")
 m = MANIFEST.read_text(encoding="utf-8")
 m = re.sub(r'android:(icon|roundIcon)="[^"]*"', r'android:\\1="@drawable/ic_launcher"', m)
 if '@drawable/ic_launcher' not in m:
