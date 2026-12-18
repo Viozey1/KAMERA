@@ -263,8 +263,12 @@ styles = """<?xml version="1.0" encoding="utf-8"?>
         <item name="android:textColorPrimary">@color/color_on_surface</item>
         <item name="android:textColorSecondary">@color/color_on_surface_variant</item>
     </style>
-    <style name="Widget.Bulut.Menu">
+    <style name="Widget.Bulut.Menu" parent="Widget.AppCompat.PopupMenu">
+        <item name="android:popupBackground">@color/color_surface</item>
+    </style>
+    <style name="Widget.Bulut.Snackbar" parent="Widget.MaterialComponents.Snackbar">
         <item name="android:background">@color/color_surface</item>
+        <item name="android:textColor">@color/color_on_surface</item>
     </style>
 </resources>
 """
@@ -279,6 +283,8 @@ themes = """<?xml version="1.0" encoding="utf-8"?>
         <item name="colorPrimary">@color/color_primary</item>
         <item name="colorSecondary">@color/color_accent</item>
         <item name="textInputStyle">@style/Widget.Bulut.TextInput.Filled</item>
+        <item name="popupMenuStyle">@style/Widget.Bulut.Menu</item>
+        <item name="snackbarStyle">@style/Widget.Bulut.Snackbar</item>
         <item name="android:statusBarColor">@color/color_background</item>
         <item name="android:navigationBarColor">@color/color_background</item>
         <item name="android:windowLightStatusBar">false</item>
