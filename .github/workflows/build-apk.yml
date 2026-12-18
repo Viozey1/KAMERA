@@ -199,6 +199,11 @@ jobs:
       - name: Remove all legacy app branding and splash artwork
         run: python3 scripts/cleanup_branding.py
 
+      - name: Install the single approved app icon
+        run: |
+          python3 -m pip install --break-system-packages Pillow
+          python3 scripts/install_approved_icon.py
+
       - name: Capture patched sources used for APK
         working-directory: source/bulutkamera-work
         run: |
