@@ -43,6 +43,30 @@ h1{max-width:980px;margin:0 auto 8px;font-size:clamp(26px,4vw,38px);letter-spaci
 .theme-d .header-action{background:#201d29}
 .theme-d .section-heading h2{letter-spacing:-.9px}
 .theme-d .eyebrow{letter-spacing:2px}.theme-c .section-heading h2{font-size:23px}.theme-c .camera-grid{gap:9px}.theme-c .camera-info{padding:10px}
+/* Concept E — AURA: airy cloud-white with violet / aqua accents */
+.app.theme-e{--bg:#f5f8fc;--panel:#ffffff;--panel2:#e8effb;--text:#17243a;--muted:#71819a;--accent:#6558df;--line:#dce5f1;color:var(--text)}
+.theme-e .statusbar{color:#71819a}
+.theme-e .app-header{padding-top:19px}
+.theme-e .header-action{background:#fff;border-color:#dce5f1;color:#34415b;box-shadow:0 4px 14px #273b5b0b}
+.theme-e .hero{background:linear-gradient(135deg,#e9eaff 0%,#e4f6f8 100%);border:1px solid #d8def8;border-radius:26px;color:#17243a;box-shadow:0 12px 30px #5146b510}
+.theme-e .hero:after{border-color:#6558df35;box-shadow:0 0 0 20px #6558df0b,0 0 0 40px #22b8c20b}
+.theme-e .hero-top,.theme-e .hero p,.theme-e .hero .stat small{color:#64748b}
+.theme-e .pulse{background:#18a9a5;box-shadow:0 0 10px #18a9a5}
+.theme-e .eyebrow{color:#6558df}
+.theme-e .camera-card{background:#fff;border-color:#e0e8f2;border-radius:19px;box-shadow:0 7px 20px #243b5b0a}
+.theme-e .camera-art{background:linear-gradient(145deg,#9cc9d8,#526b9b 75%)}
+.theme-e .camera-art:before{background:linear-gradient(0deg,#14233c99,transparent 60%),repeating-linear-gradient(0deg,transparent 0 18px,#ffffff16 19px 20px)}
+.theme-e .camera-art:after{background:#263c59;border-color:#ffffff66}
+.theme-e .camera-card:nth-child(2) .camera-art{background:linear-gradient(145deg,#b8c6ee,#6879b7)}
+.theme-e .camera-card:nth-child(3) .camera-art{background:linear-gradient(145deg,#a6d9d1,#4d8e91)}
+.theme-e .camera-card:nth-child(4) .camera-art{background:linear-gradient(145deg,#c7b9e9,#7766a8)}
+.theme-e .camera-info small{color:#71819a}
+.theme-e .camera-row .mini-state{color:#168b88;border-color:#9bd9d3;background:#effbf9}
+.theme-e .bottom-nav{background:#ffffffed;border-color:#e0e8f2}
+.theme-e .nav-item.active{color:#6558df}
+.theme-e .add-fab{border-radius:18px;background:linear-gradient(135deg,#6558df,#8176ef);color:#fff;box-shadow:0 9px 24px #6558df40}
+.theme-e .section-heading h2{letter-spacing:-.8px}
+
 @media(max-width:540px){body{padding:12px 8px 24px}.intro{padding:0 5px}.intro-tag{font-size:9px;padding:7px 9px}.lead{padding:0 5px;font-size:13px}.selector{gap:6px}.selector button{flex:1;padding:10px 8px;font-size:11px}.preview-shell{padding:8px;border-radius:23px}.preview-head{padding:4px 5px 10px;font-size:9px}.device{height:780px;max-height:calc(100dvh - 220px);min-height:620px;border-width:5px;border-radius:31px}.app-header{padding-left:16px;padding-right:16px}.scroll{padding-left:14px;padding-right:14px}.hero{padding:15px}.camera-art{height:104px}}
 @media(max-height:760px){.device{height:690px;min-height:580px}}
 </style>
@@ -54,12 +78,13 @@ h1{max-width:980px;margin:0 auto 8px;font-size:clamp(26px,4vw,38px);letter-spaci
     <span class="intro-tag">SADECE ÖNİZLEME · APK DEĞİL</span>
   </header>
   <h1>Yeni görünümünü seç.</h1>
-  <p class="lead">Üç ayrı tasarım yönü hazırladım. Üstteki seçeneklere dokunarak aynı uygulama ekranını farklı düzen ve görsel dillerle incele. Bu sayfa prototiptir; kamera bağlantısı kurmaz ve mevcut APK'yı değiştirmez.</p>
+  <p class="lead">Beş ayrı tasarım yönü hazırladım. Üstteki seçeneklere dokunarak aynı uygulama ekranını farklı düzen ve görsel dillerle incele. Bu sayfa prototiptir; kamera bağlantısı kurmaz ve mevcut APK'yı değiştirmez.</p>
   <nav class="selector" aria-label="Tasarım seçenekleri">
     <button type="button" data-theme="a" aria-pressed="true">01 · FIELD / Modern</button>
     <button type="button" data-theme="b" aria-pressed="false">02 · ATELIER / Sade</button>
     <button type="button" data-theme="c" aria-pressed="false">03 · COMMAND / Pro</button>
     <button type="button" data-theme="d" aria-pressed="false">04 · NOIR / Premium</button>
+    <button type="button" data-theme="e" aria-pressed="false">05 · AURA / Fresh</button>
   </nav>
   <section class="preview-shell">
     <div class="preview-head"><b id="conceptName">01 / FIELD — MODERN GÖZETİM</b><span>ANDROID HOME · 1:1 MOCKUP</span></div>
@@ -98,7 +123,8 @@ const configs={
  a:{cls:'theme-a',name:'01 / FIELD — MODERN GÖZETİM',brand:'GÜVENLİK MERKEZİ',title:'Her şey kontrol altında.',copy:'Kameraların tek merkezde. Bağlantı durumlarını ve kayıtlarını hızlıca yönet.',eyebrow:'CANLI İZLEME',section:'Kameraların',view:'Tümünü gör　›',layout:'grid'},
  b:{cls:'theme-b',name:'02 / ATELIER — SADE VE ZAMANSIZ',brand:'EVİN VE İŞ YERİN GÜVENDE',title:'Günün nasıl geçiyor?',copy:'Tüm alanların tek bakışta. Sade, anlaşılır ve dikkat dağıtmayan bir kontrol deneyimi.',eyebrow:'CİHAZLARIN',section:'Kayıtlı kameralar',view:'Düzenle　›',layout:'list'},
  c:{cls:'theme-c',name:'03 / COMMAND — PROFESYONEL KONTROL',brand:'SURVEILLANCE / CONTROL',title:'Gözetim ağı aktif.',copy:'Çoklu kamera görünümü, anlık durum ve hızlı kontrol. Operasyonun tamamı tek ekranda.',eyebrow:'MONITOR WALL',section:'Tüm kanallar',view:'KANALLAR　↗',layout:'grid'},
- d:{cls:'theme-d',name:'04 / NOIR — PREMIUM GECE MODU',brand:'AKILLI GÜVENLİK DENEYİMİ',title:'Güvenlik, zarif bir kontrolle.',copy:'Kameralarını sade bir listede takip et. Sıcak vurgu renkleri ve geceye uygun premium görünüm.',eyebrow:'KAMERA LİSTESİ',section:'Tüm alanlar',view:'YÖNET　›',layout:'grid'}
+ d:{cls:'theme-d',name:'04 / NOIR — PREMIUM GECE MODU',brand:'AKILLI GÜVENLİK DENEYİMİ',title:'Güvenlik, zarif bir kontrolle.',copy:'Kameralarını sade bir listede takip et. Sıcak vurgu renkleri ve geceye uygun premium görünüm.',eyebrow:'KAMERA LİSTESİ',section:'Tüm alanlar',view:'YÖNET　›',layout:'grid'},
+ e:{cls:'theme-e',name:'05 / AURA — FERAH BULUT DENEYİMİ',brand:'AKILLI EV VE GÜVENLİK',title:'Her alan, tek bir dokunuş uzağında.',copy:'Aydınlık kartlar, yumuşak renkler ve net durum bilgileriyle kameralarını zahmetsizce yönet.',eyebrow:'CANLI KAMERALAR',section:'Güvenlik panon',view:'TÜMÜNÜ GÖR　›',layout:'grid'}
 };
 function setTheme(key){
  const c=configs[key];app.className='app '+c.cls;name.textContent=c.name;
