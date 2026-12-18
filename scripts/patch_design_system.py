@@ -277,6 +277,32 @@ if dialog_theme.exists():
     src = src.replace("#9DD8FF", "@color/color_accent")
     dialog_theme.write_text(src, encoding="utf-8")
 
+# Convert XML drawable/layout color literals to semantic roles as well.
+def rgba_from_hex(raw):
+    value = raw[1:]
+    if len(value) == 3:
+        value = "FF" + "".join(ch * 2 for ch in value)
+    elif len(value) == 4:
+        value = "".join(ch * 2 for ch in value)
+    elif len(value) == 6:
+        value = "FF" + value
+    elif len(value) != 8:
+        return None
+    return tuple(int(value[i:i+2], 16) for i in (0, 2, 4, 6))
+
+for xml_path in ROOT.rglob("*.xml"):
+    if xml_path.name in {"colors.xml", "dimens.xml", "styles.xml", "themes.xml"}:
+        continue
+    src = xml_path.read_text(encoding="utf-8")
+    def replace_xml_color(match):
+        rgba = rgba_from_hex(match.group(0))
+        if rgba is None:
+            return match.group(0)
+        return "@color/" + names.get(rgba, role_for(rgba))
+    updated = re.sub(r"#[0-9A-Fa-f]{3,8}\\b", replace_xml_color, src)
+    if updated != src:
+        xml_path.write_text(updated, encoding="utf-8")
+
 manifest = ROOT / "AndroidManifest.xml"
 if manifest.exists():
     src = manifest.read_text(encoding="utf-8")
