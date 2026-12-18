@@ -337,3 +337,16 @@ Run 460 (50365844529) `checkDebugAarMetadata` aşamasında `com.github.alexeyvas
 - Run 540 final audit: 31 kaynak dosyasında hex renk, Color çağrısı, dp/density, raw pixel, sp, radius, textSize ve font-family literal eşleşmelerinin tamamı **0**.
 - Run 540 baseline: 26 kaynak dosyasında 10 hex renk, 148 Color çağrısı, 327 dp/density ölçüsü, 33 radius, 58 textSize ve 32 raw pixel padding/margin/layout ölçüsü bulundu. Tüm eşleşmeler baseline inventory'de dosya/satır numarasıyla listelenir.
 - Run 540'ın birim testleri ve assembleDebug sonucu hâlâ bekleniyor. Önceki run 536, filled TextInputLayout + password toggle + dialog input entegrasyonlarıyla başarılıydı.
+
+
+## 2026-12-19 — Run 530 doğrulaması ve arayüz mimarisi kararı
+- GitHub Actions run 50408881577, commit 266a1a721910d78f2ada7b897643425d87fc4780, `yeni-tasarim` dalında tamamen başarılı tamamlandı.
+- Doğrulanan adımlar: QR/P2P/XMEye koruma kontrolü, kaynak çıkarma ve yamalar, Go/DMSS ve Rust yerel derlemeleri, birim testleri, imzalı APK assemble, APK artifact yükleme ve GitHub Release.
+- APK artifact adı: `Bulut-Kamera-1.5-bk-530`; gerçek cihaz testi yapılmış değildir.
+- Run 530 tasarım denetimi: yamalar sonrası 31 Kotlin kaynak dosyası tarandı; sabit renk, doğrudan Color çağrısı, dp/sp, köşe yarıçapı, metin boyutu ve font literal eşleşmesi sıfır. Bu sonuç yalnızca literal merkezileştirmesini kanıtlar; tam bir bileşen tasarım sistemi bulunduğunu kanıtlamaz.
+- Denetimde ortak Button ve TextInput kullanımları görülüyor; Card, ListItem, Toolbar, BottomNavigation ve Chip aileleri için ortak bileşen kullanımı görünmüyor. Dolayısıyla ekranlar arası görsel tutarlılık hâlâ eksik.
+- Teknik karar: Compose'a toplu geçiş veya uygulamayı sıfırdan yazma yapılmayacak. Mevcut Kotlin Views korunacak. Önce tek bir ortak View bileşen katmanı (BulutButton, BulutTextField, BulutCard, BulutToolbar, BulutBottomNavigation, BulutStatusPill) oluşturulacak; sonra ekranlar tek tek bu bileşenlere taşınacak.
+- Risk azaltma: genel `onContentChanged` sonrası tüm görünüm ağacını türüne göre yeniden boyayan runtime stil yaklaşımı yeni ekranlar için kullanılmayacak. Bu yaklaşımın mevcut kaynaklarda geriye dönük etkisi ayrıca ölçülecek; ilk pilot ekran dışında değiştirilmeden bırakılacak.
+- İlk pilot: ana ekranın yalnızca görsel bileşenleri. Kamera repository, click listener/işlemler, navigation, QR, P2P/DMSS, XMEye, RTSP, playback ve recording dosyaları koruma listesinde kalacak.
+- Her pilot değişikliği öncesi/sonrası kaynak karşılaştırması, korumalı dosya hash kontrolü, unit test ve APK assemble yapılacak. Gerçek cihaz kontrolü ayrı kabul adımıdır.
+- Bu kararın amacı: görünümü tek seferde zorla dönüştürmek yerine, çalışan uygulamanın davranışını koruyarak her ekranı aynı tasarım sistemine kontrollü biçimde taşımak.
