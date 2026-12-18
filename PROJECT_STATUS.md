@@ -256,3 +256,19 @@ Run 460 (50365844529) `checkDebugAarMetadata` aşamasında `com.github.alexeyvas
 - İlk token uygulaması sonrası denetimde Color.rgb/argb sayısı sıfıra indi; rapor şu an token tanımlarını da ham literal olarak saydığı için denetim filtresi iyileştirilecek. Henüz tüm ekranların ortak component stillerini kullanacak şekilde bağlanması tamamlanmış sayılmıyor.
 - Build 486: token üretim adımı ve denetim adımı başarılı; Rust native derlemesi sürüyor, unit test ve assembleDebug henüz başlamadı. Sonraki güncel patch commit'i: `2520114408d37b3a7b89cd92d338d064df5ba4d0`.
 - Görsel değerler kasıtlı olarak değiştirilmedi. Kamera/protokol/recording/playback kodları hedeflenmedi.
+
+
+## 2026-12-19 — Yeni ortak koyu tema çalışması (PR #6, devam ediyor)
+
+- Çalışma yalnızca `yeni-tasarim` dalında yürütülüyor; `main` değiştirilmedi.
+- Kök `AGENTS.md` içindeki zorunlu kural kullanıcı tarafından son verilen ifadeyle güncellendi: sabit renk/boyut/font yok; yalnızca tema rolleri ve ortak stiller.
+- `scripts/patch_design_system.py`, kullanıcının istediği koyu mavi semantik renk paletini `colors.xml` ve `BulutDesignTokens.kt` içine üretmek üzere güncellendi: primary #3D8BFF, accent #6CB8FF, background #0B2266, surface #1A3F9E, %30 outline #4DA3FF, beyaz/açık mavi metin, error/online/offline durum renkleri.
+- `themes.xml` artık Material 3 Dark NoActionBar temasını kullanıyor. `dimens.xml` için 12/16/24dp köşe, 48dp buton ve ortak metin ölçüleri garanti altına alındı.
+- `styles.xml` ortak metin, birincil/ikincil buton, kart, ikon butonu, FAB, toolbar, alt gezinme, filtre çipi, durum kapsülü, metin girişi, dialog ve menü stillerini içeriyor.
+- Dialog arka planı opak surface + ince outline + 24dp köşe olacak şekilde degrade olmadan üretiliyor.
+- `scripts/patch_approved_light_ui.py` içindeki ortak Activity görünüm katmanı açık temadan istenen koyu mavi palete çevrildi; ana ekran arka planı `#0B2266 → #123A9C` degrade olarak güncellendi. Kamera görüntü yüzeyleri/akış motorları hedeflenmedi.
+- `scripts/audit_design_system.py` mevcut kaynaklarda dosya ve satır numarasıyla renk, dp/sp, köşe, font ve bileşen envanteri üretiyor. Denetim filtresinin token referansları ile gerçek sabit değerleri ayrı raporlaması ve ekranların tümünün ortak stillere bağlandığının doğrulanması hâlâ gerekiyor.
+- Derleme geçmişi: 495 ve öncesi, stil miras zincirindeki eksik kaynaklar nedeniyle başarısız oldu. 498/499, tasarım sistemi yama betiğindeki Python newline kaçışı nedeniyle başarısız oldu. Bu iki sorun düzeltildi. 500–504 çalıştırmaları eski ara commit'leri test ediyor; 505 (run 50406437819) son stil/dimens değişikliklerini test etmek üzere sırada.
+- Henüz `assembleDebug` başarısı doğrulanmadı. Tüm Activity/Fragment ve popup'ların yeni tema ile eksiksiz görsel/etkileşim eşitliği tamamlanmış değil; PR taslak tutuluyor.
+- QR, P2P/DMSS, XMEye FunSDK, RTSP, kayıt ve oynatma motorlarına bilerek dokunulmadı.
+- Sıradaki adım: son Actions çalıştırmasında Python yama, AAPT kaynak bağlama, birim testleri ve `assembleDebug` sonuçlarını doğrulamak; sonra denetim raporundaki kalan ham değerleri ve ekran bağlarını tamamlamak.
