@@ -131,7 +131,7 @@ object BulutVisualSystem {
         value * activity.resources.displayMetrics.density
 
     private fun styleTree(activity: Activity, view: View) {
-        if (view.tag == "bulut-video-overlay") return
+        if (view.tag == "bulut-video-overlay" || (view !is TextView && (view.background as? GradientDrawable)?.shape == GradientDrawable.OVAL)) return
         if (styled[view] != true) {
             styled[view] = true
             when (view) {
