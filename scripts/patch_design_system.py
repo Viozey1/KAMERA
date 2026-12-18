@@ -121,7 +121,7 @@ for path in files:
 
 # Central XML color resources mirror the exact same values for XML styles/drawables.
 color_xml = ["<?xml version=\"1.0\" encoding=\"utf-8\"?>", "<resources>"]
-for rgba, name in sorted(names.items(), key=lambda x: x[1]):
+for rgba, name in sorted(palette.items(), key=lambda x: x[1]):
     color_xml.append(f'    <color name="{name}">#{rgba[0]:02X}{rgba[1]:02X}{rgba[2]:02X}{rgba[3]:02X}</color>')
 color_xml.append("</resources>")
 (VALUES / "colors.xml").write_text("\n".join(color_xml) + "\n", encoding="utf-8")
