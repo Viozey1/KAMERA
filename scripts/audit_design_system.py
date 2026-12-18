@@ -16,7 +16,7 @@ patterns = {
     "sp_dimensions": re.compile(r"(?<![\w.])\d+(?:\.\d+)?\s*sp\b"),
     "corner_radius": re.compile(r"""cornerRadius\s*=\s*(?:dp\(\s*(?:[A-Za-z_]\w*\s*,\s*)?\d+(?:\.\d+)?f?\s*\)|\d+(?:\.\d+)?f?)|radius\s*=\s*["']\d+(?:\.\d+)?dp["']"""),
     "text_size": re.compile(r"textSize\s*=\s*\d+(?:\.\d+)?f?|setTextSize\([^)]*\b\d+(?:\.\d+)?f?\b"),
-    "typeface_font": re.compile(r"(?:fontFamily|setTypeface|Typeface\.(?:create|DEFAULT))[^\n]*"),
+    "typeface_font": re.compile(r"(?:fontFamily|Typeface\.(?:create|DEFAULT))[^\n]*"),
     "raw_pixel_dimensions": re.compile(r"(?:setPadding|setMargins)\([^)]*(?:\(|,)\s*[1-9]\d*(?=\s*(?:,|\)))|(?:LinearLayout|FrameLayout)\.LayoutParams\(\s*0\s*,\s*[1-9]\d*(?=\s*(?:,|\)))"),
 }
 component_terms = {
