@@ -8,52 +8,28 @@ source = Path("assets/bulut_kamera_splash.svg")
 if not source.is_file():
     raise SystemExit("LOGO LOCK: approved splash SVG is missing.")
 data = source.read_bytes()
-actual_git_sha = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
+actual_git_sha = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\\0" + data).hexdigest()
 if actual_git_sha != EXPECTED_GIT_BLOB_SHA:
     raise SystemExit("LOGO LOCK: approved splash artwork changed without approval.")
 drawable = base / "res/drawable-nodpi"
 drawable.mkdir(parents=True, exist_ok=True)
-# Transparent cloud-camera symbol only; the splash theme supplies the blue background.
+# Render the single approved cloud-camera mark. Android 12+ system splash
+# displays it on the blue theme background; do not add a second Activity overlay.
 cairosvg.svg2png(bytestring=data, write_to=str(drawable / "bulut_splash_logo.png"),
                  output_width=1024, output_height=680)
 
+# Remove the previous duplicate in-app splash overlay if an older source
+# already contains it. The native Android system splash remains the sole
+# startup logo, avoiding sequential/repeated logos during launch.
 main = Path("source/bulutkamera-work/app/src/main/java/com/bulut/kamera/MainActivity.kt")
 s = main.read_text(encoding="utf-8")
-marker = "        setContentView(screen)"
-if "Bulut Kamera splash overlay" in s:
-    print("Splash screen patch already present.")
-else:
-    if s.count(marker) != 1:
-        raise SystemExit(f"Expected exactly one setContentView(screen), found {s.count(marker)}")
-    splash = r"""        // Bulut Kamera splash overlay: full theme-blue screen, centered cloud-camera mark.
-        val splashStatusBarColor = window.statusBarColor
-        val splashNavigationBarColor = window.navigationBarColor
-        val splashBlue = Color.rgb(35, 112, 220)
-        window.statusBarColor = splashBlue
-        window.navigationBarColor = splashBlue
-        val splashOverlay = FrameLayout(this).apply {
-            setBackgroundColor(splashBlue)
-            elevation = 1000f
-        }
-        val splashIconSize = (220 * resources.displayMetrics.density).toInt()
-        val splashIcon = android.widget.ImageView(this).apply {
-            setImageResource(R.drawable.bulut_splash_logo)
-            scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-            contentDescription = "Bulut Kamera"
-        }
-        splashOverlay.addView(
-            splashIcon,
-            FrameLayout.LayoutParams(splashIconSize, splashIconSize, android.view.Gravity.CENTER)
-        )
-        screen.addView(splashOverlay, FrameLayout.LayoutParams(-1, -1))
-        setContentView(screen)
-        splashOverlay.post {
-            splashOverlay.animate().alpha(0f).setDuration(500L).withEndAction {
-                screen.removeView(splashOverlay)
-                window.statusBarColor = splashStatusBarColor
-                window.navigationBarColor = splashNavigationBarColor
-            }.start()
-        }"""
-    s = s.replace(marker, splash, 1)
+start_marker = "        // Bulut Kamera splash overlay: full theme-blue screen, centered cloud-camera mark."
+if start_marker in s:
+    start = s.index(start_marker)
+    end_marker = "        }"
+    end = s.index(end_marker, s.index("splashOverlay.post", start)) + len(end_marker)
+    s = s[:start] + "        setContentView(screen)" + s[end:]
     main.write_text(s, encoding="utf-8")
-    print("Installed the locked cloud-camera splash logo on the blue background.")
+    print("Removed duplicate in-app splash overlay; native Android splash is the only startup logo.")
+else:
+    print("No duplicate in-app splash overlay found; native Android splash remains the only startup logo.")
