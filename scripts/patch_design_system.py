@@ -93,6 +93,13 @@ for path in files:
 for size in sorted(radius_values, key=float):
     ident = size.replace(".", "_")
     kotlin.append(f"    const val RADIUS_{ident}_DP = {size}f")
+dp_values = set()
+for path in files:
+    src = path.read_text(encoding="utf-8")
+    for m in re.finditer(r"\bdp\(\s*(\d+)\s*\)", src):
+        dp_values.add(m.group(1))
+for size in sorted(dp_values, key=int):
+    kotlin.append(f"    const val DP_{size} = {size}")
 kotlin.append("}")
 (JAVA / "BulutDesignTokens.kt").write_text("\n".join(kotlin) + "\n", encoding="utf-8")
 
@@ -110,6 +117,7 @@ for path in files:
         return "BulutDesignTokens." + names[rgba].upper()
     updated = re.sub(r"Color\.(rgb|argb)\(([^)]*)\)", replace_color, src)
     updated = updated.replace("Color.WHITE", "BulutDesignTokens.COLOR_ON_SURFACE").replace("Color.BLACK", "BulutDesignTokens.COLOR_BLACK").replace("Color.TRANSPARENT", "BulutDesignTokens.COLOR_TRANSPARENT")
+    updated = re.sub(r"\bdp\(\s*(\d+)\s*\)", lambda m: "dp(BulutDesignTokens.DP_" + m.group(1) + ")", updated)
     updated = re.sub(r"textSize\s*=\s*(\d+(?:\.\d+)?)f", lambda m: "textSize = BulutDesignTokens.TEXT_SIZE_" + m.group(1).replace(".", "_") + "_SP", updated)
     updated = re.sub(r"(cornerRadius\s*=\s*)(\d+(?:\.\d+)?)f\s*\*\s*density", lambda m: m.group(1) + "BulutDesignTokens.RADIUS_" + m.group(2).replace(".", "_") + "_DP * density", updated)
     updated = re.sub(r"(cornerRadius\s*=\s*)(\d+(?:\.\d+)?)f\s*\*\s*resources\.displayMetrics\.density", lambda m: m.group(1) + "BulutDesignTokens.RADIUS_" + m.group(2).replace(".", "_") + "_DP * resources.displayMetrics.density", updated)
@@ -134,6 +142,8 @@ for size in sorted(text_sizes, key=float):
 for size in sorted(radius_values, key=float):
     ident = size.replace(".", "_")
     dimens.append(f'    <dimen name="radius_{ident}_dp">{size}dp</dimen>')
+for size in sorted(dp_values, key=int):
+    dimens.append(f'    <dimen name="dimen_{size}_dp">{size}dp</dimen>')
 for name, value in [("space_4",4),("space_8",8),("space_12",12),("space_16",16),("space_20",20),("space_24",24),("icon_20",20),("icon_24",24),("button_height",48)]:
     dimens.append(f'    <dimen name="{name}">{value}dp</dimen>')
 dimens.append("</resources>")
