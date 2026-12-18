@@ -69,7 +69,7 @@ for size in sorted(text_sizes, key=float):
 radius_values = set()
 for path in files:
     src = path.read_text(encoding="utf-8")
-    for m in re.finditer(r"cornerRadius\s*=\s*(\d+(?:\.\d+)?)f\s*\*\s*(?:density|resources\.displayMetrics\.density)", src):
+    for m in re.finditer(r"cornerRadius\s*=\s*(?:dp\([^)]*?)?(\d+(?:\.\d+)?)f?", src):
         radius_values.add(m.group(1))
 for size in sorted(radius_values, key=float):
     ident = size.replace(".", "_")
@@ -92,8 +92,11 @@ for path in files:
     updated = re.sub(r"Color\.(rgb|argb)\(([^)]*)\)", replace_color, src)
     updated = updated.replace("Color.WHITE", "BulutDesignTokens.COLOR_SURFACE").replace("Color.BLACK", "BulutDesignTokens.COLOR_BLACK").replace("Color.TRANSPARENT", "BulutDesignTokens.COLOR_TRANSPARENT")
     updated = re.sub(r"textSize\s*=\s*(\d+(?:\.\d+)?)f", lambda m: "textSize = BulutDesignTokens.TEXT_SIZE_" + m.group(1).replace(".", "_") + "_SP", updated)
-    updated = re.sub(r"(\d+(?:\.\d+)?)f\s*\*\s*density(?=\s*[;}])", lambda m: "BulutDesignTokens.RADIUS_" + m.group(1).replace(".", "_") + "_DP * density", updated)
-    updated = re.sub(r"(\d+(?:\.\d+)?)f\s*\*\s*resources\.displayMetrics\.density", lambda m: "BulutDesignTokens.RADIUS_" + m.group(1).replace(".", "_") + "_DP * resources.displayMetrics.density", updated)
+    updated = re.sub(r"(cornerRadius\s*=\s*)(\d+(?:\.\d+)?)f\s*\*\s*density", lambda m: m.group(1) + "BulutDesignTokens.RADIUS_" + m.group(2).replace(".", "_") + "_DP * density", updated)
+    updated = re.sub(r"(cornerRadius\s*=\s*)(\d+(?:\.\d+)?)f\s*\*\s*resources\.displayMetrics\.density", lambda m: m.group(1) + "BulutDesignTokens.RADIUS_" + m.group(2).replace(".", "_") + "_DP * resources.displayMetrics.density", updated)
+    updated = re.sub(r"(cornerRadius\s*=\s*)dp\(activity,\s*(\d+(?:\.\d+)?)f\)", lambda m: m.group(1) + "dp(activity, BulutDesignTokens.RADIUS_" + m.group(2).replace(".", "_") + "_DP)", updated)
+    updated = re.sub(r"(cornerRadius\s*=\s*)dp\((\d+)\)\.toFloat\(\)", lambda m: m.group(1) + "dp(BulutDesignTokens.RADIUS_" + m.group(2) + "_DP).toFloat()", updated)
+    updated = re.sub(r"(cornerRadius\s*=\s*)(\d+(?:\.\d+)?)f(?=\s*[;}])", lambda m: m.group(1) + "BulutDesignTokens.RADIUS_" + m.group(2).replace(".", "_") + "_DP", updated)
     if updated != src:
         path.write_text(updated, encoding="utf-8")
 
