@@ -32,11 +32,11 @@ p = ROOT / "res/values-v31/bulut_splash.xml"
 if p.is_file():
     t = p.read_text(encoding="utf-8")
     def item(name, value, text):
-        pat = r'<item\\b(?=[^>]*\\bname="(?:android:)?' + re.escape(name) + r'")[^>]*>.*?</item>|<item\\b(?=[^>]*\\bname="(?:android:)?' + re.escape(name) + r'")[^>]*/>'
+        pat = r'<item\b(?=[^>]*\bname="(?:android:)?' + re.escape(name) + r'")[^>]*>.*?</item>|<item\b(?=[^>]*\bname="(?:android:)?' + re.escape(name) + r'")[^>]*/>'
         replacement = f'<item name="android:{name}">{value}</item>'
         if re.search(pat, text, flags=re.S):
             return re.sub(pat, replacement, text, count=1, flags=re.S)
-        return text.replace("</style>", f"    {replacement}\\n</style>")
+        return text.replace("</style>", f"    {replacement}\n</style>")
     t = item("windowSplashScreenBackground", "#087CFF", t)
     t = item("windowSplashScreenAnimatedIcon", "@drawable/bulut_splash_logo", t)
     t = item("windowSplashScreenIconBackgroundColor", "@android:color/transparent", t)
