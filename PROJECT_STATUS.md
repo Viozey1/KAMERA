@@ -162,3 +162,12 @@ Run 460 (50365844529) `checkDebugAarMetadata` aşamasında `com.github.alexeyvas
 - Release: https://github.com/Viozey1/KAMERA/releases/tag/build-471
 - SHA-256: 8105b8f6ac2c0a6dc75172b63871d9f5767d00bef3fa570008310af75d8db4c0
 - Gerçek Android cihazında ekran ekran görsel/etkileşim testi henüz yapılmadı. Derleme başarısı cihaz testi yerine geçmez; kullanıcı 471'i mevcut uygulamanın üzerine kurup kontrol etmeli.
+
+
+## 2026-12-18 — Yeni görsel kimlik denemesi (build 472)
+- Kullanıcı arayüz tasarımında eski renk/yerleşim düzenine bağlı kalınmamasını, belirgin biçimde farklı bir tasarım yapılmasını istedi.
+- `scripts/patch_modern_ui.py` son aşamada yeni görsel paleti uygular: grafit/orman yeşili yüzeyler, mineral yeşil vurgu ve sıcak açık metinler. Önceki koyu lacivert/mavi görünümden ayrılır.
+- Kamera kartları daha yüksek ve geniş ikon alanlı hale getirildi; ana bölüm başlığı ve marka üst etiketi yeniden adlandırıldı. Kayıtlı kamera adı, bağlantı göstergesi ve seçenek menüsü korunur.
+- Değişiklik sunum katmanındadır. QR, P2P/DMSS, XMEye FunSDK, RTSP bağlantı/oynatma ve kayıt motorları değiştirilmedi.
+- Kaynak yama commit'i: 62a62bf06241847854f855672d13480ba133b322.
+- GitHub Actions build 472 başlatıldı: https://github.com/Viozey1/KAMERA/actions/runs/50380688593. Derleme sonucu henüz doğrulanmadı; APK yayımlandığı veya cihazda test edildiği iddia edilmez.
