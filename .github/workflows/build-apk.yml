@@ -53,9 +53,6 @@ jobs:
           unzip -q BulutKamera-1.5-dev-kaynak.zip -d source
           test -f source/bulutkamera-work/settings.gradle
 
-      - name: Inventory original Android UI literals before changes (read-only)
-        run: AUDIT_OUTPUT_DIR=inspect/design-system-audit-baseline python3 scripts/audit_design_system.py
-
       - name: Add Dahua per-device P2P authentication
         run: python3 scripts/patch_dahua_auth.py
 
@@ -241,6 +238,9 @@ jobs:
       # Validate the final Material3 light-mode and system-bar icon pass.
       - name: Apply approved app-wide light-blue design and equal camera grid
         run: python3 scripts/patch_approved_light_ui.py
+
+      - name: Inventory full generated Android UI before token migration (read-only)
+        run: AUDIT_OUTPUT_DIR=inspect/design-system-audit-baseline python3 scripts/audit_design_system.py
 
       - name: Centralize existing UI values without visual changes
         run: python3 scripts/patch_design_system.py
