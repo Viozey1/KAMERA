@@ -5,12 +5,14 @@ import shutil
 
 APP = Path("source/bulutkamera-work/app/src/main")
 SOURCE = Path("assets/bulut_kamera_app_icon.png")
-EXPECTED_SHA256 = "905426fd389f8aeeec8aa775b8b05a7bb826864c24b7328f187f61e11209a385"
+EXPECTED_GIT_BLOB_SHA = "5b4f25d10cfdd6cce80aeac84ebe2017403c6f3e"
 if not APP.is_dir():
     raise SystemExit(f"Android app source not found: {APP}")
 if not SOURCE.is_file():
     raise SystemExit(f"Locked Bulut Kamera PNG is missing: {SOURCE}")
-if hashlib.sha256(SOURCE.read_bytes()).hexdigest() != EXPECTED_SHA256:
+data = SOURCE.read_bytes()
+actual_git_sha = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
+if actual_git_sha != EXPECTED_GIT_BLOB_SHA:
     raise SystemExit("LOGO LOCK: approved launcher artwork changed without approval; build stopped.")
 drawable = APP / "res/drawable-nodpi"
 drawable.mkdir(parents=True, exist_ok=True)
