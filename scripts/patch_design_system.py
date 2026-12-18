@@ -40,6 +40,7 @@ def signed_int(rgba):
 # Requested dark-blue semantic palette; legacy literal tokens remain available for unmigrated views.
 palette = {
     (255,11,34,102): "color_background",
+    (255,18,58,156): "color_background_gradient_end",
     (255,61,139,255): "color_primary",
     (255,108,184,255): "color_accent",
     (255,26,63,158): "color_surface",
@@ -121,6 +122,7 @@ for path in files:
     updated = re.sub(r"(?:android\.graphics\.)?Color\.WHITE", "BulutDesignTokens.COLOR_ON_SURFACE", updated)
     updated = re.sub(r"(?:android\.graphics\.)?Color\.BLACK", "BulutDesignTokens.COLOR_BLACK", updated)
     updated = re.sub(r"(?:android\.graphics\.)?Color\.TRANSPARENT", "BulutDesignTokens.COLOR_TRANSPARENT", updated)
+    updated = updated.replace("intArrayOf(BulutDesignTokens.COLOR_BACKGROUND, BulutDesignTokens.COLOR_PRIMARY)", "intArrayOf(BulutDesignTokens.COLOR_BACKGROUND, BulutDesignTokens.COLOR_BACKGROUND_GRADIENT_END)")
     updated = re.sub(r"\bdp\(\s*(\d+)\s*\)", lambda m: "dp(BulutDesignTokens.DP_" + m.group(1) + ")", updated)
     updated = re.sub(r"(?<![\w.])(\d+)f?(\s*\*\s*(?:density|resources\.displayMetrics\.density))", lambda m: "BulutDesignTokens.DP_" + m.group(1) + m.group(2), updated)
     updated = re.sub(r"textSize\s*=\s*(\d+(?:\.\d+)?)f", lambda m: "textSize = BulutDesignTokens.TEXT_SIZE_" + m.group(1).replace(".", "_") + "_SP", updated)
