@@ -180,7 +180,7 @@ jobs:
           for asset, script in checks:
               data = Path(asset).read_bytes()
               actual = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
-              lock_match = re.search(re.escape(asset) + r"\n- Git blob SHA: `([0-9a-f]{40})`", lock)
+              lock_match = re.search(re.escape(asset) + r"`\n- Git blob SHA: `([0-9a-f]{40})`", lock)
               script_text = Path(script).read_text(encoding="utf-8")
               script_match = re.search(r'EXPECTED_GIT_BLOB_SHA = "([0-9a-f]{40})"', script_text)
               if not lock_match or not script_match or actual != lock_match.group(1) or actual != script_match.group(1):
