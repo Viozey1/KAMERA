@@ -235,6 +235,7 @@ jobs:
         run: python3 scripts/patch_modern_ui.py
 
       # Final UI patch follows the actual source builder; engine files are not targeted.
+      # Validate the final Material3 light-mode and system-bar icon pass.
       - name: Apply approved app-wide light-blue design and equal camera grid
         run: python3 scripts/patch_approved_light_ui.py
 
