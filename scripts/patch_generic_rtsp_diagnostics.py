@@ -20,7 +20,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import java.io.BufferedInputStream
 import java.net.Socket
-import java.util.Base64
+import android.util.Base64
 import java.util.concurrent.Executors
 
 /**
@@ -117,7 +117,7 @@ class RtspDiagnosticsActivity : Activity() {
             socket.soTimeout = 4000
             val uri = "rtsp://$host:$port$path"
             val auth = if (username.isNotBlank()) {
-                "Authorization: Basic " + Base64.getEncoder().encodeToString("$username:$password".toByteArray(Charsets.UTF_8)) + "\r\n"
+                "Authorization: Basic " + Base64.encodeToString("$username:$password".toByteArray(Charsets.UTF_8), Base64.NO_WRAP) + "\r\n"
             } else ""
             val options = request(socket, "OPTIONS", uri, 1, auth)
             report.append("OPTIONS: ${options.code} ${options.reason}\n")
