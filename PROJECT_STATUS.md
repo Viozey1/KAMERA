@@ -243,3 +243,5 @@ Run 460 (50365844529) `checkDebugAarMetadata` aşamasında `com.github.alexeyvas
 - Workflow, `yeni-tasarim` dalında çalışacak ve denetim raporunu artifact olarak yayımlayacak şekilde güncellendi.
 - Bu hazırlık commitlerinde Activity/Fragment/layout/drawable ekranlarının görünümü, gezinme akışı, tıklama davranışı veya kamera motorları değiştirilmedi. Henüz merkezi renk/boyut/stil kaynaklarına geçiş yapılmadı; bu işlem ilk gerçek kaynak envanteri görüldükten sonra, mevcut değerler aynen korunarak yapılacak.
 - Derleme doğrulaması, dal workflow çalışmasıyla alınacak. CI sonucu gerçek cihaz testi yerine geçmez.
+
+- Denetim betiğinin regex kaçışları kaynakta doğrulandı ve düzeltildi; en son dal commit'i `7040903eceb7e3ae1aa2e433eec1a626c4909f5c`. Güncel workflow koşusu bu sürümle tekrar doğrulanacak.
