@@ -185,6 +185,8 @@ jobs:
         run: python3 scripts/patch_camera_backup.py
       - name: Add camera snapshot capture using PixelCopy (isolated from stream engines)
         run: python3 scripts/patch_camera_snapshot.py
+      - name: Add experimental preview motion detection (isolated from stream engines)
+        run: python3 scripts/patch_motion_detection.py
       - name: Add experimental isolated ONVIF PTZ controls
         run: python3 scripts/patch_onvif_ptz.py
       - name: Add ONVIF PTZ preset management
