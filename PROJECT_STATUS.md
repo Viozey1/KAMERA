@@ -120,3 +120,10 @@ Bu rapor, yeni konuşmada bağlamı sürdürmeye yardımcı olacak şekilde bu d
 
 ### RTSP kayıt yama düzeltmesi
 Run 454, `settings.gradle` içinde hem pluginManagement hem dependencyResolutionManagement altında `mavenCentral()` bulunduğundan korumalı depo ekleme adımında durdu. Run 455 bu kapsamı dependencyResolutionManagement bloğuna daralttı ve yama adımı geçti. JitPack çok modüllü proje koordinatı `com.github.alexeyvasilyev.rtsp-client-android:library-client-rtsp:3.1.0` olarak düzeltildi; RTSP kullanıcı bilgileri URL authority alanından ayrılarak servise ayrı aktarılır. Build sonucu bekleniyor.
+
+
+### 460 derleme hatası ve düzeltme (18 Aralık 2026)
+Run 460 (50365844529) `checkDebugAarMetadata` aşamasında `com.github.alexeyvasilyev.rtsp-client-android:library-client-rtsp:3.1.0` koordinatı Google Maven, Maven Central ve JitPack'te çözümlenemediği için başarısız oldu. Bu deneysel doğrudan RTSP kayıt prototipi ana canlı görüntü, QR, P2P veya XMEye için gerekli değildir. Kararlı APK derlemesini yeniden açmak ve korumalı akışları riske atmamak için workflow'daki `patch_direct_rtsp_recording.py` çağrısı geçici olarak devre dışı bırakıldı (commit 3a25d683c6fa0e93432e826c7e6114932f076451). Bu, RTSP prototipinin APK'ya eklenmeyeceği anlamına gelir; mevcut ekran kaydı/arşivi ayrı kalır. Yeni derleme sonucu doğrulanmalıdır.
+
+### Görsel geliştirme durumu
+`patch_premium_ui.py` ana ekrandaki ortak buton yüzeyini daha kompakt mavi stile taşır; ana yerleşim, buton eylemleri ve kamera bağlantı kodlarına dokunmaz. Bu yalnızca ilk görsel düzenlemedir; tüm ekranların görsel geliştirmesi tamamlanmış değildir. Sonraki aşama MainActivity ve diğer Activity/Fragment ekranlarının kaynaklarını inceleyip mevcut tema ve sabit kullanıcı yerleşimi korunarak tutarlı görsel iyileştirmeleri küçük gruplar halinde eklemek, ardından APK derlemesi ve ekran görüntüsü/cihaz testi yapmaktır.
