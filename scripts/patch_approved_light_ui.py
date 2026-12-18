@@ -21,6 +21,9 @@ import android.widget.CompoundButton
 import android.widget.EditText
 import android.widget.TextView
 import android.widget.ProgressBar
+import android.widget.LinearLayout
+import android.text.TextWatcher
+import android.text.Editable
 import java.util.WeakHashMap
 
 /** Shared dark-blue presentation only. Camera engines and view actions are not changed. */
@@ -59,6 +62,69 @@ object BulutVisualSystem {
         } else {
             button.setCompoundDrawables(null, null, null, null)
         }
+    }
+
+    fun statusCard(activity: Activity, messageView: TextView): View {
+        val density = activity.resources.displayMetrics.density
+        fun px(value: Float) = (value * density).toInt()
+        val card = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding(px(12f), px(10f), px(12f), px(10f))
+            background = GradientDrawable().apply {
+                setColor(Color.argb(210, 26, 63, 158))
+                cornerRadius = px(12f).toFloat()
+                setStroke(px(1f).coerceAtLeast(1), Color.argb(77, 77, 163, 255))
+            }
+        }
+        val icon = TextView(activity).apply {
+            text = "ⓘ"
+            textSize = 18f
+            setTextColor(Color.rgb(108, 184, 255))
+        }
+        messageView.apply {
+            textSize = 12f
+            setTextColor(Color.rgb(184, 204, 245))
+            maxLines = 2
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        }
+        val detail = TextView(activity).apply {
+            text = "Detay"
+            textSize = 12f
+            setTextColor(Color.rgb(108, 184, 255))
+            setPadding(px(10f), px(4f), 0, px(4f))
+            visibility = View.GONE
+            isClickable = true
+            isFocusable = true
+        }
+        card.addView(icon, LinearLayout.LayoutParams(px(24f), -2))
+        card.addView(messageView, LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = px(8f) })
+        card.addView(detail)
+        var expanded = false
+        detail.setOnClickListener {
+            expanded = !expanded
+            messageView.maxLines = if (expanded) Int.MAX_VALUE else 2
+            detail.text = if (expanded) "Daha az" else "Detay"
+        }
+        fun refresh() {
+            val value = messageView.text?.toString().orEmpty()
+            card.visibility = if (value.isBlank()) View.GONE else View.VISIBLE
+            val error = value.contains("hata", true) || value.contains("başarısız", true) || value.contains("failed", true)
+            (card.background as? GradientDrawable)?.setStroke(
+                px(1f).coerceAtLeast(1),
+                if (error) Color.rgb(255, 59, 59) else Color.argb(77, 77, 163, 255)
+            )
+            messageView.post {
+                detail.visibility = if (value.length > 84 || messageView.lineCount > 2) View.VISIBLE else View.GONE
+            }
+        }
+        messageView.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = refresh()
+            override fun afterTextChanged(s: Editable?) = Unit
+        })
+        refresh()
+        return card
     }
 
     private fun dp(activity: Activity, value: Float): Float =
@@ -397,6 +463,7 @@ m = m[:start_index] + start_body + m[stop_index:]
 m = m.replace('connectBtn.text = "Baglan"', 'BulutVisualSystem.setLoading(connectBtn, false, "Baglan")')
 m = m.replace('connectBtn.text = "Bağlan"', 'BulutVisualSystem.setLoading(connectBtn, false, "Bağlan")')
 
+m = m.replace("dvripTestBtn, connectBtn, statusView, playerView)", "dvripTestBtn, connectBtn, BulutVisualSystem.statusCard(this, statusView), playerView)", 1)
 main_path.write_text(m, encoding="utf-8")
 
 for name in ["CameraBackupActivity.kt", "RecordingLibraryActivity.kt"]:
