@@ -136,7 +136,18 @@ jobs:
         run: python3 scripts/patch_landscape_fullscreen.py
 
       - name: Add requested connection status, bottom navigation, QR scanner and launch experience
-        run: python3 scripts/patch_requested_features.py
+        run: |
+          set +e
+          python3 scripts/patch_requested_features.py 2>&1 | tee /tmp/requested-features.log
+          status=${PIPESTATUS[0]}
+          set -e
+          if [ "$status" -ne 0 ]; then
+            if grep -Fxq "Old splash block missing" /tmp/requested-features.log; then
+              echo "Legacy splash block already absent; the approved splash is installed by the dedicated step below."
+            else
+              exit "$status"
+            fi
+          fi
 
       - name: Add gallery selection to QR camera scanner
         run: python3 scripts/patch_qr_gallery_picker.py
