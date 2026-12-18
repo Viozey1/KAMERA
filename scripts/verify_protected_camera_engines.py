@@ -1,0 +1,43 @@
+#!/usr/bin/env python3
+"""Fail a push build if protected QR/P2P/XMEye implementation files changed."""
+import os
+import subprocess
+import sys
+
+base = os.environ.get("GITHUB_EVENT_BEFORE", "").strip()
+head = os.environ.get("GITHUB_SHA", "HEAD").strip() or "HEAD"
+
+# workflow_dispatch has no meaningful before-SHA; there is no push diff to audit.
+if not base or set(base) == {"0"}:
+    print("Protected camera-engine guard: manual run; no push diff to compare.")
+    raise SystemExit(0)
+
+changed = subprocess.check_output(
+    ["git", "diff", "--name-only", base, head], text=True
+).splitlines()
+
+protected_exact = {
+    "BulutKamera-1.5-dev-kaynak.zip",
+    "scripts/patch_xmeye_funsdk_qr.py",
+    "scripts/patch_dahua_auth.py",
+    "scripts/patch_dmss_bridge.py",
+    "scripts/patch_dmss_info.py",
+    "scripts/patch_auto_channels.py",
+    "scripts/patch_camera_brand_support.py",
+    "scripts/patch_requested_features.py",
+}
+protected_prefixes = (
+    "scripts/patch_qr_",
+    "scripts/patch_p2p_",
+)
+blocked = [
+    path for path in changed
+    if path in protected_exact or path.startswith(protected_prefixes)
+]
+if blocked:
+    print("Refusing build: protected QR/P2P/XMEye implementation changed:")
+    for path in blocked:
+        print(f" - {path}")
+    sys.exit(1)
+
+print("Protected camera-engine guard: QR, P2P and XMEye implementation files unchanged.")
