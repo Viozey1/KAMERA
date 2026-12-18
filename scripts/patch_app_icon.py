@@ -15,7 +15,7 @@ if not SOURCE.is_file():
 
 data = SOURCE.read_bytes()
 actual_git_sha = hashlib.sha1(
-    b"blob " + str(len(data)).encode() + b"\\0" + data
+    b"blob " + str(len(data)).encode() + b"\0" + data
 ).hexdigest()
 if actual_git_sha != EXPECTED_GIT_BLOB_SHA:
     raise SystemExit("LOGO LOCK: approved launcher artwork changed without approval; build stopped.")
@@ -32,7 +32,6 @@ if not manifests:
     raise SystemExit("AndroidManifest.xml not found")
 
 for manifest in manifests:
-    # Parse and update the manifest as XML; never edit its opening tag with string slicing.
     tree = ET.parse(manifest)
     root = tree.getroot()
     application = root.find("application")
