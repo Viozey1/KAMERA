@@ -299,7 +299,7 @@ for xml_path in ROOT.rglob("*.xml"):
         if rgba is None:
             return match.group(0)
         return "@color/" + names.get(rgba, role_for(rgba))
-    updated = re.sub(r"#[0-9A-Fa-f]{3,8}\\b", replace_xml_color, src)
+    updated = re.sub(r"#[0-9A-Fa-f]{3,8}\b", replace_xml_color, src)
     if updated != src:
         xml_path.write_text(updated, encoding="utf-8")
 
