@@ -171,3 +171,47 @@ Run 460 (50365844529) `checkDebugAarMetadata` aşamasında `com.github.alexeyvas
 - Değişiklik sunum katmanındadır. QR, P2P/DMSS, XMEye FunSDK, RTSP bağlantı/oynatma ve kayıt motorları değiştirilmedi.
 - Kaynak yama commit'i: 62a62bf06241847854f855672d13480ba133b322.
 - GitHub Actions build 472 başlatıldı: https://github.com/Viozey1/KAMERA/actions/runs/50380688593. Derleme sonucu henüz doğrulanmadı; APK yayımlandığı veya cihazda test edildiği iddia edilmez.
+
+
+## 2026-12-19 — Uygulama geneli arayüz yenileme kapsamı
+- Kullanıcı, onaylanan açık mavi ana ekran konseptinin yalnızca ana ekrana değil uygulamadaki bütün ekranlara ve akışlara uygulanmasını istedi; tek bir yerin atlanmaması açık kabul kriteridir.
+- `docs/UI_DESIGN_SYSTEM.md` oluşturuldu. Ana ekran düzeni, açık mavi tasarım dili, kapsama alınacak ekran/akış envanteri, koruma kuralları ve kabul kriterleri yazıldı.
+- Repo yapısı incelendi: Android kaynakları doğrudan dosya ağacında değil `BulutKamera-1.5-dev-kaynak.zip` arşivinde; Actions workflow bu arşivi açıp çok sayıda Python yaması uyguluyor. Bu nedenle yalnızca preview veya tek bir ortak renk yaması uygulama geneli tamamlandı sayılmaz.
+- Workflow sıralamasında `patch_visual_finish.py` sonrasında `patch_modern_ui.py` çalıştığı ve son adımın koyu lacivert/yeşil palet/ana ekran düzeni getirdiği görüldü. Onaylanan açık mavi tasarımla çelişen bu son katman, kaynak ekranları denetledikten sonra yeniden ele alınmalıdır.
+- Bu aşamada Android kaynakları, kamera bağlantı motorları veya `main` dalı değiştirilmedi; henüz APK derlemesi başlatılmadı.
+- Sıradaki iş: kaynak arşivinden gerçek Activity/Fragment, özel view, diyalog ve menü envanterini çıkarmak; ekran ekran stil kapsamını belirlemek; ardından ayrı geliştirme dalında küçük ve doğrulanabilir değişiklikler yapmak.
+
+
+## 2026-12-19 — Onaylanan açık mavi tasarımın uygulama geneline uygulanması (ayrı dal)
+- Kullanıcının onayıyla `ui-full-app-refresh` dalında gerçek Android kaynaklarına yönelik uygulama başladı; `main` dalı henüz değiştirilmedi.
+- `scripts/patch_approved_light_ui.py` eklendi ve workflow'da mevcut koyu tema yamalarından sonra çalışacak son görsel adım olarak bağlandı. Böylece önceki `patch_modern_ui.py` tarafından tekrar koyulaştırılma önleniyor.
+- Ortak `BulutVisualSystem` açık mavi/beyaz yüzey, koyu okunabilir metin, mavi buton, giriş alanı, durum çubuğu ve gezinme çubuğu stiline geçiriliyor. QR tarama, kamera yedeği, kayıt arşivi, ONVIF PTZ, RTSP tanılama ve ana ekran Activity'leri aynı ortak sistemle biçimlendiriliyor.
+- Ana ekrandaki eski tek sütun kamera listesi eşit genişlikte iki sütunlu kamera kutularına dönüştürülüyor. Kamera adı, bağlantı durumu, IP/P2P türü, favori/silme menüsü ve karta dokunarak canlı görüntüyü açma eylemi korunuyor. Sahte canlı görüntü üretilmiyor.
+- Ana ekranda onaylanan logo üst bölümü, sağ-alt + eylemi ve alttaki Ev/Ayarlar gezinmesi korunuyor. Kişisel his veren `KAMERALARIM` başlığı `KAMERALAR` olarak değiştiriliyor.
+- Kamera canlı görüntü/denetim katmanı, gerçek video üzerinde okunabilirlik için koyu bırakılıyor; bu alanın arayüz dışındaki protokol/oynatma motorlarına müdahale edilmiyor.
+- Özel kamera ekleme Dialog'ları da ortak stil fonksiyonuna bağlandı; BulutDialog teması, kayıt silme ve ONVIF preset onay pencereleri açık mavi stile alındı.
+- Değişiklik kapsamı yalnızca UI dosyaları: `BulutVisualSystem.kt`, `MainActivity.kt`, `CameraBackupActivity.kt`, `RecordingLibraryActivity.kt`, `OnvifPtzActivity.kt` ve BulutDialog drawable/value kaynakları. QR/P2P/DMSS, XMEye FunSDK, RTSP istemci/oynatma, kayıt servisleri ve Rust/Go motor dosyaları yamada hedeflenmiyor.
+- Workflow tetikleyicisine bu geliştirme dalı eklendi; commit `ec5c5a9c11ea859fe2d78dc6d81ccbc9a33bbc61`. İlk sorguda bu commit için Actions çalışması henüz görünmüyordu; APK derleme sonucu doğrulanmadı.
+- Sıradaki iş: Actions çalışmasını takip etmek; Kotlin/Android derleme hatası varsa yalnızca UI yamasında düzeltmek; başarılı APK ve Release'i doğrulamak. Ardından gerçek cihazda her ekran ve etkileşimi kontrol etmek. Bu doğrulamalar olmadan tasarım tamamlandı veya APK hazır denmeyecek.
+
+
+### İlk UI derleme denemesi ve düzeltme
+- Build 474 (run 50400008771) koruma kontrollerini ve önceki tüm özellik yamalarını geçti; yeni UI yaması, mevcut `navItem` kodunun biçimi farklı olduğu için güvenli biçimde durdu. Kotlin derlemesine geçmedi ve APK üretmedi.
+- Yama, sabit biçim metni aramak yerine gerçek `navItem` oluşturucusunu ve Ev/Ayarlar seçim bloğunu bulacak şekilde düzeltildi. Build 475 (run 50400165262) bu yamayı, son kaynak paketini yakalamayı ve kaynak artifact yüklemeyi başarıyla geçti; Android/NDK/Rust/Gradle derleme zinciri sürüyor.
+- Kaynak artifact'ında gerçek ana ekran 2 sütunlu eşit kamera kutuları olarak doğrulandı. QR, P2P, XMEye, RTSP ve kayıt motorlarının kaynak dosyaları önceki patched-source artifact'ıyla aynı kaldı.
+- Ek son rötuş: Material3 DayNight yerine açık Material3 tema ve açık sistem çubuklarında koyu ikonlar eklendi. Bu ek değişiklik için bir sonraki CI çalışması henüz başlatılmadı.
+
+
+### Build 475 sonucu
+- Build 475 başarılı: https://github.com/Viozey1/KAMERA/actions/runs/50400165262
+- Birim testleri, APK assemble, artifact yükleme ve Release yayınlama adımları başarıyla tamamlandı.
+- APK: `Bulut-Kamera-1.5-bk-475.apk`; Release: https://github.com/Viozey1/KAMERA/releases/tag/build-475
+- Build 475; ortak açık mavi stil, özel dialog'lar ve eşit iki sütunlu kamera kartlarıyla derlendi. Bu build'in kaynak artifact'ında korunan QR/P2P/XMEye/RTSP/kayıt motor dosyalarının değişmediği doğrulandı.
+- Sonraki CI adımı, aynı UI yamasına eklenen açık Material3 uygulama teması ve açık sistem çubukları için koyu ikon ayarını da doğrulayacak. Sonra dal ana dala birleştirilecek ve ana dal için son APK üretilecek.
+
+
+### Son açık tema doğrulaması — build 478
+- Açık Material3 tema (`Theme.Material3.Light.NoActionBar`) ve durum/gezinti çubuklarında koyu ikon ayarları son UI yamasına eklendi.
+- Build 478'de yama, kaynak artifact yakalama, birim testleri ve APK assemble adımları başarıyla geçti. FunSDK tanı adımı ve APK Release yükleme adımı sürüyor.
+- Build 478: https://github.com/Viozey1/KAMERA/actions/runs/50400360924
+- Bu doğrulama tamamlandıktan sonra dal ana dala birleştirilecek; ana dalın kendi CI derlemesi ayrıca kontrol edilecek.

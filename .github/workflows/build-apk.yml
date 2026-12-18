@@ -3,7 +3,7 @@ name: Build Bulut Kamera APK # requested UI correction validation
 on:
   workflow_dispatch:
   push:
-    branches: [main, camera-add-ip-or-p2p]
+    branches: [main, camera-add-ip-or-p2p, ui-full-app-refresh]
 
 permissions:
   contents: write
@@ -233,6 +233,11 @@ jobs:
           python3 scripts/install_approved_icon.py
       - name: Apply final Bulut Kamera midnight-blue redesign
         run: python3 scripts/patch_modern_ui.py
+
+      # Final UI patch follows the actual source builder; engine files are not targeted.
+      # Validate the final Material3 light-mode and system-bar icon pass.
+      - name: Apply approved app-wide light-blue design and equal camera grid
+        run: python3 scripts/patch_approved_light_ui.py
 
       - name: Capture patched sources used for APK
         working-directory: source/bulutkamera-work
