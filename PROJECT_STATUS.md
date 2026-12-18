@@ -52,12 +52,14 @@ PTZ ekranına kameranın preset noktalarını listeleme/yenileme, seçili preset
 Canlı görüntü ekranındaki Fotoğraf düğmesi için Android PixelCopy ve kullanıcı tarafından seçilen dosya konumuna JPEG kaydı eklendi. Kamera akış motoruna dokunmadan ekrandaki görüntüyü yakalamayı hedefler. Cihazda test edilmeden tam çalışıyor kabul edilmez.
 
 ## Son bilinen derlemeler
-- 424/425: ONVIF PTZ ilk sürümü için ardışık Actions çalışmaları tetiklendi; nihai sonuçları doğrulanmalı.
+- 422: ilk PTZ taslağında port alanı argüman tipi hatası nedeniyle Kotlin derlemesi başarısız oldu; hata 423 öncesi yamada düzeltildi.
+- 423–428: PTZ ve preset geliştirmesi için ardışık Actions çalışmaları; nihai sonuçları doğrulanmalı.
+- 418: başarılı (Actions run 50348757943); PixelCopy ekran görüntüsü kodu derleme zincirinden geçti.
 - 414: başarılı.
 - 416: başarılı; şifreli kamera yedeği yamaları derleme zincirinden geçti.
 - 417: başarılı (Actions run 50348750137).
-- 418: APK artefaktı oluşmuş; nihai run durumu ayrıca kontrol edilmeli. PixelCopy ekran görüntüsü yaması bu çalışmada yer alıyor.
-- 417 ve 418'in nihai sonuçları henüz doğrulanmış değil. Yeni konuşmada ilk iş GitHub Actions durumunu kontrol et.
+
+- 417 ve 418'in nihai sonuçları doğrulandı: ikisi de başarılı.
 
 ## Bilinen çalışma deposu
 - GitHub: https://github.com/Viozey1/KAMERA
