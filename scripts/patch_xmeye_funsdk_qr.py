@@ -610,6 +610,14 @@ class XmeyeFunSdkConnection(
 
     override fun OnFunSDKResult(msg: Message, msgContent: MsgContent?): Int {
         if (stopped) return 0
+        val diagnostic = "what=${msg.what}, arg1=${msg.arg1}, arg2=${msg.arg2}, seq=${msgContent?.seq}, arg3=${msgContent?.arg3}, playerHandle=${playerHandle}, requestSeq=${requestSeq}"
+        Log.i("XmeyeFunSDK", "DIAG_CALLBACK $diagnostic")
+        if (msg.what != EUIMSG.DEV_LOGIN && msg.what != EUIMSG.START_PLAY &&
+            (msg.arg1 < 0 || (msgContent?.arg3 ?: 0) < 0)) {
+            post {
+                if (!stopped) onStatus("XMEye FunSDK hata/yanıtı: $diagnostic")
+            }
+        }
         when (msg.what) {
             EUIMSG.DEV_LOGIN -> {
                 if (msgContent?.seq != requestSeq) return 0
