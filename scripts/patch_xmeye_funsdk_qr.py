@@ -538,6 +538,7 @@ connection = r'''package com.bulut.kamera
 import android.content.Context
 import android.graphics.Color
 import android.os.Message
+import android.util.Log
 import com.video.opengl.GLSurfaceView20
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -585,6 +586,8 @@ class XmeyeFunSdkConnection(
     fun start() {
         if (loginRequested || stopped) return
         loginRequested = true
+        Log.i("XmeyeFunSDK", "DIAG_V298 start deviceId=$deviceId channel=$channelIndex")
+        onStatus("XMEye tanılama v298: FunSDK oturumu başlatılıyor…")
         try {
             ensureLocalSdk()
             videoSurface = GLSurfaceView20(context)
@@ -628,8 +631,10 @@ class XmeyeFunSdkConnection(
                                 videoSurface,
                                 requestSeq
                             )
+                            Log.i("XmeyeFunSDK", "DIAG_V298 MediaRealPlay returned playerHandle=$playerHandle userHandle=$userHandle deviceId=$deviceId channel=$channelIndex seq=$requestSeq")
+                            onStatus("XMEye tanılama v298: MediaRealPlay dönüşü=$playerHandle; START_PLAY bekleniyor…")
                             if (playerHandle < 0) {
-                                onStatus("XMEye canlı yayın isteği başarısız: $playerHandle")
+                                onStatus("XMEye MediaRealPlay isteği reddedildi: dönüş=$playerHandle")
                             }
                         } catch (error: Throwable) {
                             onStatus("XMEye yayın başlatılamadı: ${error.message ?: error.javaClass.simpleName}")
@@ -642,16 +647,22 @@ class XmeyeFunSdkConnection(
                 }
             }
             EUIMSG.START_PLAY -> {
-                if (msg.arg1 >= 0) {
+                val callbackInfo = "what=${msg.what}, arg1=${msg.arg1}, arg2=${msg.arg2}, arg3=${msg.arg3}, seq=${msgContent?.seq}, playerHandle=$playerHandle, requestSeq=$requestSeq"
+                Log.i("XmeyeFunSDK", "DIAG_V298 START_PLAY $callbackInfo")
+                if (msg.arg1 == 0) {
                     post {
                         if (!stopped) {
-                            onStatus("XMEye canlı yayın")
+                            onStatus("XMEye START_PLAY başarılı (0). $callbackInfo")
                             onReady()
                         }
                     }
+                } else if (msg.arg1 < 0) {
+                    post {
+                        if (!stopped) onStatus("XMEye START_PLAY başarısız. $callbackInfo")
+                    }
                 } else {
                     post {
-                        if (!stopped) onStatus("XMEye canlı yayın başlatılamadı (kod ${msg.arg1}).")
+                        if (!stopped) onStatus("XMEye START_PLAY beklenmeyen pozitif sonuç. $callbackInfo")
                     }
                 }
             }
