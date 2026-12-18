@@ -153,6 +153,42 @@ styles = """<?xml version="1.0" encoding="utf-8"?>
     <style name="Widget.Bulut.Card" parent="Widget.Material3.CardView.Elevated">
         <item name="cardCornerRadius">@dimen/radius_16_dp</item>
     </style>
+    <style name="Widget.Bulut.Button.Icon">
+        <item name="android:minWidth">@dimen/icon_24</item>
+        <item name="android:minHeight">@dimen/icon_24</item>
+        <item name="android:backgroundTint">@color/color_surface</item>
+    </style>
+    <style name="Widget.Bulut.Fab">
+        <item name="android:backgroundTint">@color/color_primary</item>
+        <item name="android:tint">@color/color_surface</item>
+    </style>
+    <style name="Widget.Bulut.Toolbar">
+        <item name="android:background">@color/color_surface</item>
+        <item name="android:minHeight">@dimen/button_height</item>
+    </style>
+    <style name="Widget.Bulut.BottomNavigation">
+        <item name="android:background">@color/color_surface</item>
+    </style>
+    <style name="Widget.Bulut.FilterChip">
+        <item name="android:backgroundTint">@color/color_badge</item>
+        <item name="android:textColor">@color/color_text_primary</item>
+    </style>
+    <style name="Widget.Bulut.StatusPill">
+        <item name="android:background">@drawable/bulut_bubble</item>
+        <item name="android:textColor">@color/color_text_primary</item>
+    </style>
+    <style name="Widget.Bulut.TextInput">
+        <item name="android:textColor">@color/color_text_primary</item>
+        <item name="android:textColorHint">@color/color_text_secondary</item>
+    </style>
+    <style name="Widget.Bulut.Dialog">
+        <item name="android:windowBackground">@drawable/bulut_dialog_bg</item>
+        <item name="android:textColorPrimary">@color/color_text_primary</item>
+        <item name="android:textColorSecondary">@color/color_text_secondary</item>
+    </style>
+    <style name="Widget.Bulut.Menu">
+        <item name="android:background">@color/color_surface</item>
+    </style>
 </resources>
 """
 (VALUES / "styles.xml").write_text(styles, encoding="utf-8")
