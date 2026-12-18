@@ -37,21 +37,24 @@ def signed_int(rgba):
     value = (a << 24) | (r << 16) | (g << 8) | b
     return value if value < 2**31 else value - 2**32
 
-# Semantic aliases for common palette colors; all other colors retain stable value names.
-semantic = {
-    (255,239,246,253): "color_background",
-    (255,255,255,255): "color_surface",
+# Requested dark-blue semantic palette; legacy literal tokens remain available for unmigrated views.
+palette = {
+    (255,11,34,102): "color_background",
+    (255,61,139,255): "color_primary",
+    (255,108,184,255): "color_accent",
+    (255,26,63,158): "color_surface",
+    (77,77,163,255): "color_outline",
+    (255,255,255,255): "color_on_surface",
+    (255,184,204,245): "color_on_surface_variant",
+    (255,255,59,59): "color_error",
+    (255,52,217,107): "color_online",
+    (255,124,143,203): "color_offline",
     (255,0,0,0): "color_black",
     (0,0,0,0): "color_transparent",
-    (255,18,54,92): "color_text_primary",
-    (255,111,137,164): "color_text_secondary",
-    (255,36,139,225): "color_primary",
-    (255,22,119,223): "color_accent",
-    (255,105,255,160): "color_online",
-    (255,255,105,105): "color_offline",
-    (255,190,215,240): "color_outline",
-    (255,231,243,255): "color_badge",
 }
+for rgba in palette:
+    color_values[rgba] = True
+semantic = palette
 names = {rgba: semantic.get(rgba, token_name(rgba)) for rgba in color_values}
 kotlin = ["package com.bulut.kamera", "", "/** Exact-value UI tokens generated from the existing interface; do not alter values during migration. */", "object BulutDesignTokens {"]
 for rgba, name in sorted(names.items(), key=lambda x: x[1]):
@@ -92,7 +95,7 @@ for path in files:
             return match.group(0)
         return "BulutDesignTokens." + names[rgba].upper()
     updated = re.sub(r"Color\.(rgb|argb)\(([^)]*)\)", replace_color, src)
-    updated = updated.replace("Color.WHITE", "BulutDesignTokens.COLOR_SURFACE").replace("Color.BLACK", "BulutDesignTokens.COLOR_BLACK").replace("Color.TRANSPARENT", "BulutDesignTokens.COLOR_TRANSPARENT")
+    updated = updated.replace("Color.WHITE", "BulutDesignTokens.COLOR_ON_SURFACE").replace("Color.BLACK", "BulutDesignTokens.COLOR_BLACK").replace("Color.TRANSPARENT", "BulutDesignTokens.COLOR_TRANSPARENT")
     updated = re.sub(r"textSize\s*=\s*(\d+(?:\.\d+)?)f", lambda m: "textSize = BulutDesignTokens.TEXT_SIZE_" + m.group(1).replace(".", "_") + "_SP", updated)
     updated = re.sub(r"(cornerRadius\s*=\s*)(\d+(?:\.\d+)?)f\s*\*\s*density", lambda m: m.group(1) + "BulutDesignTokens.RADIUS_" + m.group(2).replace(".", "_") + "_DP * density", updated)
     updated = re.sub(r"(cornerRadius\s*=\s*)(\d+(?:\.\d+)?)f\s*\*\s*resources\.displayMetrics\.density", lambda m: m.group(1) + "BulutDesignTokens.RADIUS_" + m.group(2).replace(".", "_") + "_DP * resources.displayMetrics.density", updated)
@@ -132,7 +135,7 @@ styles = """<?xml version="1.0" encoding="utf-8"?>
     </style>
     <style name="TextAppearance.Bulut.Title" parent="TextAppearance.Material3.TitleLarge">
         <item name="android:textSize">@dimen/text_size_24_sp</item>
-        <item name="android:textColor">@color/color_text_primary</item>
+        <item name="android:textColor">@color/color_on_surface</item>
     </style>
     <style name="TextAppearance.Bulut.Subtitle" parent="TextAppearance.Material3.TitleMedium">
         <item name="android:textSize">@dimen/text_size_16_sp</item>
@@ -144,7 +147,7 @@ styles = """<?xml version="1.0" encoding="utf-8"?>
     </style>
     <style name="TextAppearance.Bulut.Caption" parent="TextAppearance.Material3.BodySmall">
         <item name="android:textSize">@dimen/text_size_12_sp</item>
-        <item name="android:textColor">@color/color_text_secondary</item>
+        <item name="android:textColor">@color/color_on_surface_variant</item>
     </style>
     <style name="TextAppearance.Bulut.Button" parent="TextAppearance.Material3.LabelLarge">
         <item name="android:textSize">@dimen/text_size_14_sp</item>
@@ -162,7 +165,7 @@ styles = """<?xml version="1.0" encoding="utf-8"?>
         <item name="android:minHeight">@dimen/button_height</item>
         <item name="android:textColor">@color/color_primary</item>
     </style>
-    <style name="Widget.Bulut.Card" parent="Widget.Material3.CardView.Elevated">
+    <style name="Widget.Bulut.Card" parent="Widget.MaterialComponents.CardView">
         <item name="cardCornerRadius">@dimen/radius_16_dp</item>
     </style>
     <style name="Widget.Bulut.Button.Icon">
@@ -207,7 +210,7 @@ styles = """<?xml version="1.0" encoding="utf-8"?>
 
 themes = """<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.BulutKamera" parent="Theme.Material3.Light.NoActionBar" />
+    <style name="Theme.BulutKamera" parent="Theme.Material3.Dark.NoActionBar" />
 </resources>
 """
 (VALUES / "themes.xml").write_text(themes, encoding="utf-8")
