@@ -1,0 +1,417 @@
+from pathlib import Path
+
+BASE = Path("source/bulutkamera-work/app/src/main")
+PKG = BASE / "java/com/bulut/kamera"
+
+helper_path = PKG / "BulutVisualSystem.kt"
+if not helper_path.exists():
+    raise SystemExit("BulutVisualSystem.kt missing")
+helper = r'''package com.bulut.kamera
+
+import android.app.Activity
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
+import android.content.res.ColorStateList
+import android.view.View
+import android.view.ViewGroup
+import android.widget.Button
+import android.widget.CheckBox
+import android.widget.CompoundButton
+import android.widget.EditText
+import android.widget.TextView
+import java.util.WeakHashMap
+
+/** Shared light-blue presentation only. Camera engines and view actions are not changed. */
+object BulutVisualSystem {
+    private val styled = WeakHashMap<View, Boolean>()
+    private val attached = WeakHashMap<Activity, Boolean>()
+
+    fun apply(activity: Activity) {
+        activity.window.statusBarColor = Color.rgb(239, 246, 253)
+        activity.window.navigationBarColor = Color.WHITE
+        val decor = activity.window.decorView
+        if (attached[activity] != true) {
+            attached[activity] = true
+            decor.viewTreeObserver.addOnGlobalLayoutListener { styleTree(activity, decor) }
+        }
+        styleTree(activity, decor)
+    }
+
+    fun applyTo(activity: Activity, root: View) {
+        styleTree(activity, root)
+    }
+
+    private fun dp(activity: Activity, value: Float): Float =
+        value * activity.resources.displayMetrics.density
+
+    private fun styleTree(activity: Activity, view: View) {
+        if (view.tag == "bulut-video-overlay") return
+        if (styled[view] != true) {
+            styled[view] = true
+            when (view) {
+                is EditText -> {
+                    view.setTextColor(Color.rgb(18, 54, 92))
+                    view.setHintTextColor(Color.rgb(111, 137, 164))
+                    view.background = GradientDrawable().apply {
+                        setColor(Color.WHITE)
+                        cornerRadius = dp(activity, 12f)
+                        setStroke(dp(activity, 1f).toInt().coerceAtLeast(1), Color.rgb(190, 215, 240))
+                    }
+                    view.backgroundTintList = null
+                }
+                is CheckBox -> {
+                    view.setTextColor(Color.rgb(25, 61, 98))
+                    view.buttonTintList = ColorStateList.valueOf(Color.rgb(36, 139, 225))
+                }
+                is CompoundButton -> {
+                    view.setTextColor(Color.rgb(25, 61, 98))
+                    view.buttonTintList = ColorStateList.valueOf(Color.rgb(36, 139, 225))
+                }
+                is Button -> {
+                    view.setTextColor(Color.WHITE)
+                    view.background = GradientDrawable(
+                        GradientDrawable.Orientation.TOP_BOTTOM,
+                        intArrayOf(Color.rgb(36, 139, 225), Color.rgb(18, 105, 194))
+                    ).apply {
+                        cornerRadius = dp(activity, 13f)
+                        setStroke(dp(activity, 1f).toInt().coerceAtLeast(1), Color.rgb(91, 169, 231))
+                    }
+                    view.stateListAnimator = null
+                }
+                is TextView -> {
+                    val lightText = Color.luminance(view.currentTextColor) > 0.58f
+                    val activeNav = (view.parent as? View)?.tag == "bulut-nav-active"
+                    if (activeNav) {
+                        view.setTextColor(Color.WHITE)
+                    } else if (view.isClickable && view.background != null) {
+                        val circle = view.text.toString().trim() == "+"
+                        view.setTextColor(if (circle) Color.WHITE else Color.rgb(18, 54, 92))
+                        view.background = GradientDrawable(
+                            GradientDrawable.Orientation.TOP_BOTTOM,
+                            if (circle) intArrayOf(Color.rgb(45, 151, 235), Color.rgb(17, 105, 195))
+                            else intArrayOf(Color.rgb(231, 243, 255), Color.rgb(220, 237, 253))
+                        ).apply {
+                            shape = if (circle) GradientDrawable.OVAL else GradientDrawable.RECTANGLE
+                            if (!circle) cornerRadius = dp(activity, 12f)
+                            setStroke(dp(activity, 1f).toInt().coerceAtLeast(1), Color.rgb(190, 215, 240))
+                        }
+                    } else if (lightText) {
+                        view.setTextColor(Color.rgb(18, 54, 92))
+                    }
+                }
+                else -> {
+                    val bg = view.background
+                    if (!containsVideoSurface(view) || view.tag == "bulut-main-screen") {
+                        when (bg) {
+                            is GradientDrawable -> {
+                                if (view.tag == "bulut-nav-active") {
+                                    val active = bg.mutate() as GradientDrawable
+                                    active.setColor(Color.rgb(34, 132, 218))
+                                    active.setStroke(dp(activity, 1f).toInt().coerceAtLeast(1), Color.rgb(91, 169, 231))
+                                    view.background = active
+                                } else if (view.tag != "bulut-nav") {
+                                    val copy = bg.mutate() as GradientDrawable
+                                    copy.colors = if (view.isClickable)
+                                        intArrayOf(Color.rgb(231, 243, 255), Color.rgb(220, 237, 253))
+                                    else intArrayOf(Color.WHITE, Color.rgb(242, 248, 255))
+                                    copy.setStroke(dp(activity, 1f).toInt().coerceAtLeast(1), Color.rgb(195, 218, 241))
+                                    if (view.isClickable) copy.cornerRadius = dp(activity, 16f)
+                                    view.background = copy
+                                }
+                            }
+                            is ColorDrawable -> {
+                                if (Color.luminance(bg.color) < 0.32f && view.tag != "bulut-nav") {
+                                    view.setBackgroundColor(Color.rgb(239, 246, 253))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (view is ViewGroup) {
+            for (i in 0 until view.childCount) styleTree(activity, view.getChildAt(i))
+        }
+    }
+
+    private fun containsVideoSurface(view: View): Boolean {
+        val name = view.javaClass.name
+        if (name.contains("SurfaceView") || name.contains("TextureView") ||
+            name.contains("PlayerView") || name.contains("AspectRatioFrameLayout")) return true
+        if (view is ViewGroup) {
+            for (i in 0 until view.childCount) {
+                if (containsVideoSurface(view.getChildAt(i))) return true
+            }
+        }
+        return false
+    }
+}
+'''
+helper_path.write_text(helper, encoding="utf-8")
+
+main_path = PKG / "MainActivity.kt"
+if not main_path.exists():
+    raise SystemExit("MainActivity.kt missing")
+m = main_path.read_text(encoding="utf-8")
+
+old = '''        detailOverlay=FrameLayout(this).apply {
+            visibility=View.GONE
+            background=GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(6,17,32),Color.rgb(8,25,45),Color.rgb(10,35,61)))
+        }'''
+new = '''        detailOverlay=FrameLayout(this).apply {
+            tag = "bulut-video-overlay"
+            visibility=View.GONE
+            background=GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(6,17,32),Color.rgb(8,25,45),Color.rgb(10,35,61)))
+        }'''
+if old not in m:
+    raise SystemExit("Camera detail overlay anchor missing")
+m = m.replace(old, new, 1)
+
+m = m.replace('''        val screen = FrameLayout(this).apply {
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,''', '''        val screen = FrameLayout(this).apply {
+            tag = "bulut-main-screen"
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,''', 1)
+
+old = '''                background=GradientDrawable().apply {
+                    setColor(if(selected) Color.rgb(24, 132, 220) else Color.TRANSPARENT)
+                    cornerRadius=20f*density
+                }'''
+new = '''                tag = if (selected) "bulut-nav-active" else "bulut-nav"
+                background=GradientDrawable().apply {
+                    setColor(if(selected) Color.rgb(24, 132, 220) else Color.TRANSPARENT)
+                    cornerRadius=20f*density
+                }'''
+if old not in m:
+    raise SystemExit("Navigation item anchor missing")
+m = m.replace(old, new, 1)
+m = m.replace('homeNav.background=GradientDrawable().apply { setColor(if(home) Color.rgb(24, 132, 220) else Color.TRANSPARENT); cornerRadius=20f*density }',
+              'homeNav.tag = if (home) "bulut-nav-active" else "bulut-nav"\n            homeNav.background=GradientDrawable().apply { setColor(if(home) Color.rgb(24, 132, 220) else Color.TRANSPARENT); cornerRadius=20f*density }', 1)
+m = m.replace('settingsNav.background=GradientDrawable().apply { setColor(if(!home) Color.rgb(24, 132, 220) else Color.TRANSPARENT); cornerRadius=20f*density }',
+              'settingsNav.tag = if (!home) "bulut-nav-active" else "bulut-nav"\n            settingsNav.background=GradientDrawable().apply { setColor(if(!home) Color.rgb(24, 132, 220) else Color.TRANSPARENT); cornerRadius=20f*density }', 1)
+anchor = '            settingsNav.background=GradientDrawable().apply { setColor(if(!home) Color.rgb(24, 132, 220) else Color.TRANSPARENT); cornerRadius=20f*density }'
+if anchor not in m:
+    raise SystemExit("Navigation selection color anchor missing")
+m = m.replace(anchor, anchor + '\n            fun tintNav(item: LinearLayout, active: Boolean) {\n                for (i in 0 until item.childCount) (item.getChildAt(i) as? TextView)?.setTextColor(\n                    if (active) Color.WHITE else Color.rgb(91, 116, 145)\n                )\n            }\n            tintNav(homeNav, home)\n            tintNav(settingsNav, !home)', 1)
+
+for dark, light in [
+    ('intArrayOf(Color.rgb(9,55,126), Color.rgb(22,105,196), Color.rgb(55,151,220))', 'intArrayOf(Color.rgb(239,246,253), Color.rgb(230,241,252), Color.rgb(220,235,250))'),
+    ('intArrayOf(Color.rgb(9,55,126),Color.rgb(22,105,196),Color.rgb(55,151,220))', 'intArrayOf(Color.rgb(239,246,253),Color.rgb(230,241,252),Color.rgb(220,235,250))'),
+    ('Color.argb(34,255,255,255)', 'Color.rgb(247,251,255)'),
+    ('Color.argb(90,255,255,255)', 'Color.rgb(190,215,240)'),
+    ('Color.rgb(215,237,255)', 'Color.rgb(91,116,145)'),
+]:
+    m = m.replace(dark, light)
+for method, next_method in [
+    ('private fun showBulutAddMenu(', 'private fun showAddCameraScreen('),
+    ('private fun showAddCameraIpScreen(', 'private fun showAddCameraP2pScreen('),
+    ('private fun showAddCameraP2pScreen(', 'private fun saveCameraProfile(')
+]:
+    if method in m and next_method in m:
+        a, b = m.index(method), m.index(next_method, m.index(method))
+        m = m[:a] + m[a:b].replace('setTextColor(Color.WHITE)', 'setTextColor(Color.rgb(18, 54, 92))') + m[b:]
+
+m = m.replace('text = "KAMERALARIM"', 'text = "KAMERALAR"')
+m = m.replace('text = "Cihazlarına hızlıca eriş"', 'text = "Kamera görüntüleri"')
+m = m.replace("        d.setContentView(panel)\n        d.window?.setBackgroundDrawableResource(android.R.color.transparent)",
+              "        d.setContentView(panel)\n        BulutVisualSystem.applyTo(this, panel)\n        d.window?.setBackgroundDrawableResource(android.R.color.transparent)", 1)
+m = m.replace("        d.setContentView(box)\n        d.window?.setBackgroundDrawableResource(android.R.color.transparent)",
+              "        d.setContentView(box)\n        BulutVisualSystem.applyTo(this, box)\n        d.window?.setBackgroundDrawableResource(android.R.color.transparent)")
+m = m.replace("        d.setContentView(ScrollView(this).apply { addView(box) });",
+              "        BulutVisualSystem.applyTo(this, box)\n        d.setContentView(ScrollView(this).apply { addView(box) });")
+
+render_start = m.index("    private fun renderSavedCameras() {")
+render_end = m.index("    private fun setLive(id: String, live: Boolean) {", render_start)
+grid_functions = r'''    private fun renderSavedCameras() {
+        if (!::savedCamerasView.isInitialized) return
+        savedCamerasView.removeAllViews()
+        val profiles = cameraRepository.all()
+        if (::emptyHomeView.isInitialized) emptyHomeView.visibility = if (profiles.isEmpty()) View.VISIBLE else View.GONE
+        val density = resources.displayMetrics.density
+        fun dp(v: Int) = (v * density).toInt()
+        savedCamerasView.orientation = LinearLayout.VERTICAL
+        savedCamerasView.setPadding(dp(14), dp(8), dp(14), dp(18))
+        profiles.chunked(2).forEach { pair ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.TOP
+            }
+            pair.forEachIndexed { index, profile ->
+                val card = buildCameraCard(profile)
+                row.addView(card, LinearLayout.LayoutParams(0, dp(154), 1f).apply {
+                    if (index == 0) rightMargin = dp(6) else leftMargin = dp(6)
+                })
+            }
+            if (pair.size == 1) row.addView(View(this), LinearLayout.LayoutParams(0, dp(154), 1f))
+            savedCamerasView.addView(row, LinearLayout.LayoutParams(-1, dp(154)).apply {
+                bottomMargin = dp(10)
+            })
+        }
+    }
+
+    private fun buildCameraCard(profile: CameraProfile): View {
+        val density = resources.displayMetrics.density
+        fun dp(v: Int) = (v * density).toInt()
+        val isConnected = getSharedPreferences("bulut_live", 0).getBoolean(profile.id, false)
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = android.view.Gravity.TOP
+            setPadding(dp(12), dp(12), dp(12), dp(10))
+            background = GradientDrawable().apply {
+                setColor(Color.WHITE)
+                cornerRadius = 18f * density
+                setStroke(dp(1), Color.rgb(195, 218, 241))
+            }
+            elevation = 2f * density
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { openSavedCamera(profile) }
+        }
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+        }
+        val iconTile = FrameLayout(this).apply {
+            background = GradientDrawable().apply {
+                setColor(Color.rgb(231, 243, 255))
+                cornerRadius = 14f * density
+                setStroke(dp(1), Color.rgb(195, 218, 241))
+            }
+            addView(TextView(this@MainActivity).apply {
+                text = "◉"
+                textSize = 25f
+                gravity = android.view.Gravity.CENTER
+                setTextColor(Color.rgb(22, 119, 223))
+            }, FrameLayout.LayoutParams(-1, -1))
+        }
+        header.addView(iconTile, LinearLayout.LayoutParams(dp(46), dp(46)))
+        header.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+        val more = TextView(this).apply {
+            text = "⋮"
+            textSize = 24f
+            gravity = android.view.Gravity.CENTER
+            setTextColor(Color.rgb(91, 116, 145))
+            contentDescription = "${profile.name} seçenekleri"
+            setOnClickListener { anchor ->
+                PopupMenu(this@MainActivity, anchor).apply {
+                    menu.add(if (profile.isFavorite) "Favorilerden çıkar" else "Favorilere ekle")
+                    menu.add("Sil")
+                    setOnMenuItemClickListener { item ->
+                        when (item.title.toString()) {
+                            "Favorilere ekle", "Favorilerden çıkar" -> {
+                                cameraRepository.setFavorite(profile.id, !profile.isFavorite)
+                                renderSavedCameras()
+                            }
+                            "Sil" -> android.app.AlertDialog.Builder(this@MainActivity, R.style.BulutDialog)
+                                .setTitle("Kamerayı sil")
+                                .setMessage("${profile.name} kayıtlı kameralardan silinsin mi?")
+                                .setNegativeButton("Vazgeç", null)
+                                .setPositiveButton("Sil") { _, _ ->
+                                    cameraRepository.delete(profile.id)
+                                    renderSavedCameras()
+                                }.show()
+                        }
+                        true
+                    }
+                    show()
+                }
+            }
+        }
+        header.addView(more, LinearLayout.LayoutParams(dp(30), dp(44)))
+        card.addView(header, LinearLayout.LayoutParams(-1, dp(46)))
+        card.addView(TextView(this).apply {
+            text = profile.name
+            textSize = 14f
+            setTextColor(Color.rgb(18, 54, 92))
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            setPadding(0, dp(11), 0, 0)
+        })
+        val meta = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding(0, dp(8), 0, 0)
+        }
+        meta.addView(View(this).apply {
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(if (isConnected) Color.rgb(28, 177, 119) else Color.rgb(137, 155, 176))
+            }
+        }, LinearLayout.LayoutParams(dp(7), dp(7)))
+        meta.addView(TextView(this).apply {
+            text = if (isConnected) "Bağlı" else "Çevrimdışı"
+            textSize = 10f
+            setTextColor(if (isConnected) Color.rgb(20, 137, 92) else Color.rgb(103, 125, 150))
+            setPadding(dp(5), 0, dp(5), 0)
+            maxLines = 1
+        })
+        meta.addView(TextView(this).apply {
+            text = if (profile.isP2p) "P2P" else "IP"
+            textSize = 9f
+            setTextColor(Color.rgb(22, 119, 223))
+            setPadding(dp(6), dp(3), dp(6), dp(3))
+            background = GradientDrawable().apply {
+                setColor(Color.rgb(231, 243, 255))
+                cornerRadius = 7f * density
+            }
+        })
+        card.addView(meta)
+        return card
+    }
+
+'''
+m = m[:render_start] + grid_functions + m[render_end:]
+main_path.write_text(m, encoding="utf-8")
+
+for name in ["CameraBackupActivity.kt", "RecordingLibraryActivity.kt"]:
+    p = PKG / name
+    if not p.exists():
+        raise SystemExit(f"{name} missing")
+    t = p.read_text(encoding="utf-8")
+    t = t.replace('intArrayOf(Color.rgb(10,57,130), Color.rgb(18,101,197), Color.rgb(48,145,218))',
+                  'intArrayOf(Color.rgb(239,246,253), Color.rgb(230,241,252), Color.rgb(220,235,250))')
+    t = t.replace('intArrayOf(Color.rgb(10,57,130),Color.rgb(18,101,197),Color.rgb(48,145,218))',
+                  'intArrayOf(Color.rgb(239,246,253),Color.rgb(230,241,252),Color.rgb(220,235,250))')
+    t = t.replace('Color.rgb(220,239,255)', 'Color.rgb(64,91,121)')
+    t = t.replace('0xffdceeff.toInt()', '0xff405b79.toInt()')
+    t = t.replace('Color.argb(42,255,255,255)', 'Color.rgb(255,255,255)')
+    t = t.replace('Color.argb(90,255,255,255)', 'Color.rgb(195,218,241)')
+    t = t.replace('Color.argb(110,255,255,255)', 'Color.rgb(195,218,241)')
+    t = t.replace('setTextColor(-1)', 'setTextColor(Color.rgb(18,54,92))')
+    t = t.replace('AlertDialog.Builder(this@RecordingLibraryActivity)',
+                  'AlertDialog.Builder(this@RecordingLibraryActivity, R.style.BulutDialog)')
+    p.write_text(t, encoding="utf-8")
+
+values = BASE / "res/values/bulut_dialog.xml"
+if not values.exists():
+    raise SystemExit("Bulut dialog style resource missing")
+x = values.read_text(encoding="utf-8")
+x = x.replace('<item name="android:textColorPrimary">#FFFFFF</item>', '<item name="android:textColorPrimary">#12365C</item>')
+x = x.replace('<item name="android:textColorSecondary">#D7EDFF</item>', '<item name="android:textColorSecondary">#5B7491</item>')
+x = x.replace('<item name="android:colorAccent">#9DD8FF</item>', '<item name="android:colorAccent">#1677DF</item>')
+x = x.replace('<item name="android:textColor">#FFFFFF</item>', '<item name="android:textColor">#12365C</item>')
+values.write_text(x, encoding="utf-8")
+
+dialog_bg = BASE / "res/drawable/bulut_dialog_bg.xml"
+if not dialog_bg.exists():
+    raise SystemExit("Bulut dialog background missing")
+x = dialog_bg.read_text(encoding="utf-8").replace("#09377E", "#EFF6FD").replace("#1669C4", "#E6F1FC").replace("#3797DC", "#DCEBFA")
+dialog_bg.write_text(x, encoding="utf-8")
+
+bubble = BASE / "res/drawable/bulut_bubble.xml"
+if bubble.exists():
+    x = bubble.read_text(encoding="utf-8").replace("#26FFFFFF", "#E7F2FD").replace("#64FFFFFF", "#B7D5F2")
+    bubble.write_text(x, encoding="utf-8")
+
+onvif = PKG / "OnvifPtzActivity.kt"
+if onvif.exists():
+    x = onvif.read_text(encoding="utf-8").replace(
+        'android.app.AlertDialog.Builder(this).setTitle("Mevcut konumu kaydet")',
+        'android.app.AlertDialog.Builder(this, R.style.BulutDialog).setTitle("Mevcut konumu kaydet")'
+    )
+    onvif.write_text(x, encoding="utf-8")
+
+print("Applied approved light-blue UI to all native screens, custom dialogs, and equal two-column home camera tiles.")
