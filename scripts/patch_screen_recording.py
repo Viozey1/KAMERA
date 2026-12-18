@@ -10,7 +10,7 @@ elif new not in s: raise SystemExit("Recording control anchor missing")
 if "private lateinit var screenRecordingLauncher:" not in s:
     a="    private lateinit var playerView: PlayerView\n"
     if s.count(a)!=1: raise SystemExit("Launcher field anchor mismatch")
-    s=s.replace(a,a+"    private lateinit var screenRecordingLauncher: androidx.activity.result.ActivityResultLauncher<androidx.activity.result.ActivityResult>\n",1)
+    s=s.replace(a,a+"    private lateinit var screenRecordingLauncher: androidx.activity.result.ActivityResultLauncher<Intent>\n",1)
 if "screenRecordingLauncher = registerForActivityResult" not in s:
     a="    override fun onCreate(savedInstanceState: Bundle?) {\n        super.onCreate(savedInstanceState)\n"
     code='''        screenRecordingLauncher = registerForActivityResult(
@@ -84,6 +84,7 @@ class CameraScreenRecordingService:Service() {
     private var uri:Uri?=null
     private var descriptor:ParcelFileDescriptor?=null
     private var recording=false
+    private val projectionCallback=object:MediaProjection.Callback(){ override fun onStop(){ finishRecording(); stopSelf() } }
     override fun onBind(intent:Intent?):IBinder?=null
 
     override fun onStartCommand(intent:Intent?,flags:Int,startId:Int):Int {
@@ -101,6 +102,7 @@ class CameraScreenRecordingService:Service() {
             if(data==null)throw IllegalStateException("Ekran kaydı izni yok.")
             val manager=getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
             projection=manager.getMediaProjection(code,data)
+            projection!!.registerCallback(projectionCallback,Handler(Looper.getMainLooper()))
             startCapture()
         } catch(e:Exception) { finishRecording();stopSelf() }
         return START_NOT_STICKY
