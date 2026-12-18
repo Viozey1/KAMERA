@@ -51,13 +51,13 @@ PTZ ekranına kameranın preset noktalarını listeleme/yenileme, seçili preset
 ### Deneysel görüntü tabanlı hareket algılama (yeni)
 Canlı kamera görüntüsündeki PixelCopy örneklerini 1,2 saniyede bir düşük çözünürlüklü örneklerle karşılaştıran aç/kapat kontrollü bir hareket algılama eklendi. Değişen örnek oranı eşik üstüne çıkınca ekranda uyarı verir ve son olay zamanını yerel tercihlere yazar; tekrar uyarı için 12 saniye bekler. Sadece ekranda render edilen görüntüyü analiz eder, RTSP/P2P/XMEye akış protokollerine dokunmaz. Gürültü/ışık değişimi yalancı alarm üretebilir; cihaz üzerinde hassasiyet testi gerekir. Uygulama önizlemesi açıkken çalışır; tam zamanlı arka plan CCTV analizi değildir.
 
-### Ekran tabanlı video kaydı ve arşiv (yeni, derleme bekliyor)
+### Ekran tabanlı video kaydı ve arşiv (yeni, Kotlin derleme düzeltmesi uygulandı)
 Canlı kamera görüntüsü açıkken Kayıt düğmesi Android MediaProjection onay ekranını açar; izin verilirse foreground service H.264/MP4 ekran kaydı başlatır. Dosyalar Movies/Bulut Kamera konumuna yazılır. Ayrı Kayıtlar ekranı videoları listeler, harici oynatıcıda açar ve silebilir. Bu ilk sürüm RTSP paketlerini doğrudan kaydetmez; Android ekranını kaydeder, dolayısıyla uygulama kontrolleri de videoda görünebilir. Android 10+ gerekir ve kullanıcı onayı zorunludur. Cihazda gerçek kayıt/oynatma testi yapılmadan çalışıyor kabul edilmez.
 
 ### Kamera görüntüsü kaydetme (geliştirme/derleme doğrulaması bekliyor)
 Canlı görüntü ekranındaki Fotoğraf düğmesi için Android PixelCopy ve kullanıcı tarafından seçilen dosya konumuna JPEG kaydı eklendi. Kamera akış motoruna dokunmadan ekrandaki görüntüyü yakalamayı hedefler. Cihazda test edilmeden tam çalışıyor kabul edilmez.
 
-## Son bilinen derlemeler
+- 443: ekran kaydı/arsiv yaması ve hareket algılama adımları geçti; Kotlin derlemesi `RecordingLibraryActivity.kt` içinde `dp` yerel fonksiyonunun referans olarak aktarılmaması nedeniyle başarısız oldu. `scripts/patch_screen_recording.py` içinde `dp` → `::dp` düzeltmesi 4b35a2c commit'iyle gönderildi; yeni Actions çalışması takip edilecek. APK üretilmedi.\n\n## Son bilinen derlemeler
 - 435: başarılı; run 50350552309. ONVIF/PTZ yamaları, testler ve APK yükleme adımları geçti.
 - 437–438: hareket algılama patch adımı geçti; run 438 son kontroller aşamasındaydı. Nihai APK sonucu ayrıca doğrulanmalı.
 - 433–435: ONVIF PTZ + preset yamaları workflow adımlarını geçti; genel Android/Rust derlemeleri devam ediyor. Sonuçlar henüz tamamlanmadı.
@@ -81,7 +81,7 @@ Canlı görüntü ekranındaki Fotoğraf düğmesi için Android PixelCopy ve ku
 ## Geliştirme öncelikleri
 1. 417/418 derlemelerinin sonucunu ve APK artefaktlarını doğrula; hata varsa günlüklerden düzelt.
 2. Fotoğraf yakalamayı gerçek cihazda doğrula.
-3. Ekran tabanlı MP4 kaydını gerçek cihazda doğrula; sonraki aşamada doğrudan RTSP akış kaydı için ayrı muxer/decoder tasarımını değerlendir.
+3. Ekran tabanlı MP4 kaydının düzeltilmiş derlemesini doğrula ve gerçek cihazda test et; sonraki aşamada doğrudan RTSP akış kaydı için ayrı muxer/decoder tasarımını değerlendir.
 4. ONVIF PTZ için Digest/PasswordDigest kimlik doğrulaması ve preset desteği.
 5. Hareket algılama, olay zaman çizelgesi ve bildirimler.
 6. Çoklu kamera düzenleri, gruplar, favoriler ve kolay yerleşim.
