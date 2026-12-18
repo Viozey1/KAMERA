@@ -179,6 +179,8 @@ jobs:
 
       - name: Add expanded Hikvision, XMEye, V380 and other RTSP camera profiles
         run: python3 scripts/patch_camera_brand_support.py
+      - name: Add isolated generic RTSP diagnostics (QR/P2P/XMEye engines untouched)
+        run: python3 scripts/patch_generic_rtsp_diagnostics.py
       - name: Add per-channel fullscreen playback (tap tile, Back returns)
         run: python3 scripts/patch_channel_fullscreen.py
       - name: Fill all camera PlayerViews without letterboxing
