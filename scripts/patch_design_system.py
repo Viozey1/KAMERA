@@ -192,7 +192,7 @@ styles = """<?xml version="1.0" encoding="utf-8"?>
     </style>
     <style name="Widget.Bulut.Button.Secondary" parent="Widget.MaterialComponents.Button.OutlinedButton">
         <item name="android:minHeight">@dimen/button_height</item>
-        <item name="android:textColor">@color/color_primary</item>
+        <item name="android:textColor">@color/color_on_surface_variant</item>
     </style>
     <style name="Widget.Bulut.Card" parent="Widget.MaterialComponents.CardView">
         <item name="cardCornerRadius">@dimen/radius_16_dp</item>
@@ -218,7 +218,7 @@ styles = """<?xml version="1.0" encoding="utf-8"?>
         <item name="android:textColor">@color/color_on_surface</item>
     </style>
     <style name="Widget.Bulut.StatusPill">
-        <item name="android:background">@drawable/bulut_bubble</item>
+        <item name="android:background">@android:color/transparent</item>
         <item name="android:textColor">@color/color_on_surface</item>
     </style>
     <style name="Widget.Bulut.TextInput">
@@ -239,7 +239,16 @@ styles = """<?xml version="1.0" encoding="utf-8"?>
 
 themes = """<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.BulutKamera" parent="Theme.Material3.Dark.NoActionBar" />
+    <!-- Poppins is not bundled in this project; sans selects the Android Roboto fallback. -->
+    <style name="Theme.BulutKamera" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">@color/color_accent</item>
+        <item name="colorPrimary">@color/color_primary</item>
+        <item name="colorSecondary">@color/color_accent</item>
+        <item name="android:statusBarColor">@color/color_background</item>
+        <item name="android:navigationBarColor">@color/color_background</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
 </resources>
 """
 (VALUES / "themes.xml").write_text(themes, encoding="utf-8")
@@ -319,6 +328,17 @@ for xml_path in ROOT.rglob("*.xml"):
     updated = re.sub(r"(\d+(?:\.\d+)?)sp\b", lambda m: "@dimen/text_size_" + m.group(1).replace(".", "_") + "_sp", updated)
     if updated != src:
         xml_path.write_text(updated, encoding="utf-8")
+
+# Keep dialog typography and action buttons on the shared semantic roles.
+dialog_style = VALUES / "bulut_dialog.xml"
+if dialog_style.exists():
+    src = dialog_style.read_text(encoding="utf-8")
+    src = src.replace('<item name="android:textColorPrimary">@color/color_primary</item>', '<item name="android:textColorPrimary">@color/color_on_surface</item>')
+    src = src.replace('<item name="android:textColorSecondary">@color/color_primary</item>', '<item name="android:textColorSecondary">@color/color_on_surface_variant</item>')
+    src = src.replace('<item name="android:colorAccent">@color/color_primary</item>', '<item name="android:colorAccent">@color/color_accent</item>')
+    src = src.replace('<item name="android:background">@drawable/bulut_bubble</item>', '<item name="android:background">@android:color/transparent</item>')
+    src = src.replace('<item name="android:textColor">@color/color_primary</item>', '<item name="android:textColor">@color/color_on_surface_variant</item>')
+    dialog_style.write_text(src, encoding="utf-8")
 
 manifest = ROOT / "AndroidManifest.xml"
 if manifest.exists():
