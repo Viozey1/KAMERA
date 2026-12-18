@@ -117,7 +117,7 @@ for path in files:
         else:
             return match.group(0)
         return "BulutDesignTokens." + names[rgba].upper()
-    updated = re.sub(r"Color\.(rgb|argb)\(([^)]*)\)", replace_color, src)
+    updated = re.sub(r"(?:android\.graphics\.)?Color\.(rgb|argb)\(([^)]*)\)", replace_color, src)
     updated = re.sub(r"(?:android\.graphics\.)?Color\.WHITE", "BulutDesignTokens.COLOR_ON_SURFACE", updated)
     updated = re.sub(r"(?:android\.graphics\.)?Color\.BLACK", "BulutDesignTokens.COLOR_BLACK", updated)
     updated = re.sub(r"(?:android\.graphics\.)?Color\.TRANSPARENT", "BulutDesignTokens.COLOR_TRANSPARENT", updated)
