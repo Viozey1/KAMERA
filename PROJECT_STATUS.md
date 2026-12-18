@@ -208,3 +208,10 @@ Run 460 (50365844529) `checkDebugAarMetadata` aşamasında `com.github.alexeyvas
 - APK: `Bulut-Kamera-1.5-bk-475.apk`; Release: https://github.com/Viozey1/KAMERA/releases/tag/build-475
 - Build 475; ortak açık mavi stil, özel dialog'lar ve eşit iki sütunlu kamera kartlarıyla derlendi. Bu build'in kaynak artifact'ında korunan QR/P2P/XMEye/RTSP/kayıt motor dosyalarının değişmediği doğrulandı.
 - Sonraki CI adımı, aynı UI yamasına eklenen açık Material3 uygulama teması ve açık sistem çubukları için koyu ikon ayarını da doğrulayacak. Sonra dal ana dala birleştirilecek ve ana dal için son APK üretilecek.
+
+
+### Son açık tema doğrulaması — build 478
+- Açık Material3 tema (`Theme.Material3.Light.NoActionBar`) ve durum/gezinti çubuklarında koyu ikon ayarları son UI yamasına eklendi.
+- Build 478'de yama, kaynak artifact yakalama, birim testleri ve APK assemble adımları başarıyla geçti. FunSDK tanı adımı ve APK Release yükleme adımı sürüyor.
+- Build 478: https://github.com/Viozey1/KAMERA/actions/runs/50400360924
+- Bu doğrulama tamamlandıktan sonra dal ana dala birleştirilecek; ana dalın kendi CI derlemesi ayrıca kontrol edilecek.
