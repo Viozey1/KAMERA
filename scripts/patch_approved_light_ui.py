@@ -98,7 +98,7 @@ object BulutVisualSystem {
                             if (!circle) cornerRadius = dp(activity, 12f)
                             setStroke(dp(activity, 1f).toInt().coerceAtLeast(1), Color.argb(77, 77, 163, 255))
                         }
-                    } else if (lightText) {
+                    } else {
                         view.setTextColor(Color.WHITE)
                     }
                 }
@@ -112,7 +112,7 @@ object BulutVisualSystem {
                                     active.setColor(Color.rgb(61, 139, 255))
                                     active.setStroke(dp(activity, 1f).toInt().coerceAtLeast(1), Color.rgb(108, 184, 255))
                                     view.background = active
-                                } else if (view.tag != "bulut-nav") {
+                                } else if (view.tag != "bulut-nav" && view.tag != "bulut-main-screen") {
                                     val copy = bg.mutate() as GradientDrawable
                                     copy.colors = if (view.isClickable)
                                         intArrayOf(Color.rgb(26, 63, 158), Color.rgb(26, 63, 158))
