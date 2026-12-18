@@ -67,10 +67,9 @@ if needs_androidx_splash:
         gf.write_text(g, encoding="utf-8")
 
 p = base / "res/values-v31/bulut_splash.xml"
-t = p.read_text(encoding="utf-8")
 
 def set_item(text, name, value):
-    pattern = rf'<item\b(?=[^>]*\bname="(?:android:)?{re.escape(name)}")[^>]*/>'
+    pattern = rf'<item\\b(?=[^>]*\\bname="(?:android:)?{re.escape(name)}")[^>]*/>'
     item = f'<item name="android:{name}">{value}</item>'
     if re.search(pattern, text):
         return re.sub(pattern, item, text, count=1)
@@ -79,8 +78,12 @@ def set_item(text, name, value):
         raise SystemExit("Android splash style closing tag not found")
     return text[:end] + "    " + item + nl + text[end:]
 
-t = set_item(t, "windowSplashScreenAnimatedIcon", "@drawable/bulut_splash_logo")
-t = set_item(t, "windowSplashScreenBackground", "#2370DC")
-t = t.replace('name="android:postSplashScreenTheme"', 'name="postSplashScreenTheme"')
-p.write_text(t, encoding="utf-8")
-print("Android 12+ splash theme keeps the approved cloud-camera mark on the app blue.")
+if p.is_file():
+    t = p.read_text(encoding="utf-8")
+    t = set_item(t, "windowSplashScreenAnimatedIcon", "@drawable/bulut_splash_logo")
+    t = set_item(t, "windowSplashScreenBackground", "#2370DC")
+    t = t.replace('name="android:postSplashScreenTheme"', 'name="postSplashScreenTheme"')
+    p.write_text(t, encoding="utf-8")
+    print("Android 12+ splash theme keeps the approved cloud-camera mark on the app blue.")
+else:
+    print("No legacy values-v31/bulut_splash.xml exists; using the dedicated approved splash overlay.")
