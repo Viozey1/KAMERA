@@ -23,7 +23,6 @@ old_webp = drawable / "ic_launcher.webp"
 if old_webp.exists():
     old_webp.unlink()
 
-# Render the approved full-tile vector master at 1024px for a crisp launcher icon.
 cairosvg.svg2png(bytestring=data, write_to=str(drawable / "ic_launcher.png"),
                  output_width=1024, output_height=1024)
 
@@ -33,12 +32,12 @@ if not manifests:
 
 for manifest in manifests:
     xml = manifest.read_text(encoding="utf-8")
-    match = re.search(r"<application\\b[^>]*>", xml, flags=re.DOTALL)
+    match = re.search(r"<application\b[^>]*>", xml, flags=re.DOTALL)
     if not match:
         raise SystemExit(f"AndroidManifest.xml has no application opening tag: {manifest}")
     tag = match.group(0)
     for attr in ("icon", "roundIcon"):
-        pattern = rf'android:{attr}\\s*=\\s*["\\'][^"\\']*["\\']'
+        pattern = rf"""android:{attr}\s*=\s*["'][^"']*["']"""
         replacement = f'android:{attr}="@drawable/ic_launcher"'
         if re.search(pattern, tag):
             tag = re.sub(pattern, replacement, tag, count=1)
