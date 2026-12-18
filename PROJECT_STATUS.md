@@ -215,3 +215,11 @@ Run 460 (50365844529) `checkDebugAarMetadata` aşamasında `com.github.alexeyvas
 - Build 478'de yama, kaynak artifact yakalama, birim testleri ve APK assemble adımları başarıyla geçti. FunSDK tanı adımı ve APK Release yükleme adımı sürüyor.
 - Build 478: https://github.com/Viozey1/KAMERA/actions/runs/50400360924
 - Bu doğrulama tamamlandıktan sonra dal ana dala birleştirilecek; ana dalın kendi CI derlemesi ayrıca kontrol edilecek.
+
+
+### Ana dala birleştirme — 2026-12-19
+- Uygulama geneli açık mavi tasarım PR #5 ile ana dala birleştirildi: https://github.com/Viozey1/KAMERA/pull/5
+- Squash merge commit: `7f14161bbac668703538673a94bcc05ffc2401d8`.
+- Ana dal APK doğrulama derlemesi build 480 olarak kuyruğa alındı: https://github.com/Viozey1/KAMERA/actions/runs/50400896958
+- Build 478 (aynı son açık Material3 UI yaması) birim testleri, APK assemble, artifact ve release adımlarını başarıyla tamamladı. Ana dal build 480 ayrıca doğrulanacak.
+- Cihaz üzerinde gerçek kamera bağlantısı ve her ekranın etkileşim testi kullanıcı cihazında henüz yapılmadı.
