@@ -40,7 +40,7 @@ new = """        val density = resources.displayMetrics.density
             orientation = LinearLayout.HORIZONTAL
             gravity = android.view.Gravity.CENTER_VERTICAL
             val icon = android.widget.ImageView(this@MainActivity).apply {
-                setImageResource(R.drawable.ic_launcher)
+                setImageResource(R.drawable.ic_cloud_camera_mark)
                 scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
             }
             addView(icon, LinearLayout.LayoutParams((46*density).toInt(), (46*density).toInt()))
