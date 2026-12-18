@@ -11,7 +11,7 @@ if not ROOT.exists():
 patterns = {
     "hex_colors": re.compile(r"#[0-9A-Fa-f]{3,8}\b"),
     "Color.rgb/argb/parseColor": re.compile(r"Color\.(?:rgb|argb|parseColor)\s*\([^\n)]*"),
-    "dp_dimensions": re.compile(r"(?<![\w.])\d+(?:\.\d+)?\s*dp\b|\bdp\(\s*\d+(?:\.\d+)?\s*\)"),
+    "dp_dimensions": re.compile(r"(?<![\w.])\d+(?:\.\d+)?\s*dp\b|\bdp\(\s*\d+(?:\.\d+)?\s*\)|\b\d+(?:\.\d+)?f?\s*\*\s*(?:density|resources\.displayMetrics\.density)"),
     "sp_dimensions": re.compile(r"(?<![\w.])\d+(?:\.\d+)?\s*sp\b"),
     "corner_radius": re.compile(r"cornerRadius\s*=\s*(?:dp\(\s*\d+(?:\.\d+)?\s*\)|\d+(?:\.\d+)?f?)"),
     "text_size": re.compile(r"textSize\s*=\s*\d+(?:\.\d+)?f?|setTextSize\([^)]*\b\d+(?:\.\d+)?f?\b"),
