@@ -239,5 +239,39 @@ if visual_file.exists():
         visual_source = visual_source.replace(style_anchor, style_anchor + style_guard, 1)
         visual_file.write_text(visual_source, encoding="utf-8")
 
+
+# Reimagined identity: graphite, mineral green and warm signal-lime.
+# Applied after layout construction so every native screen shares one palette.
+palette = {
+    "Color.rgb(6, 17, 32)": "Color.rgb(15, 22, 20)",
+    "Color.rgb(8, 25, 45)": "Color.rgb(20, 30, 26)",
+    "Color.rgb(10, 35, 61)": "Color.rgb(26, 39, 33)",
+    "Color.rgb(13, 31, 52)": "Color.rgb(29, 39, 34)",
+    "Color.rgb(12, 53, 88)": "Color.rgb(38, 65, 52)",
+    "Color.rgb(30, 93, 143)": "Color.rgb(90, 119, 92)",
+    "Color.rgb(74, 183, 255)": "Color.rgb(199, 224, 131)",
+    "Color.rgb(239, 247, 255)": "Color.rgb(241, 239, 224)",
+    "Color.rgb(133, 166, 198)": "Color.rgb(156, 166, 145)",
+    "Color.rgb(31, 66, 101)": "Color.rgb(61, 77, 64)",
+    "Color.rgb(112, 231, 177)": "Color.rgb(199, 224, 131)",
+    "Color.rgb(143, 166, 190)": "Color.rgb(156, 166, 145)",
+    "Color.rgb(15, 48, 77)": "Color.rgb(38, 52, 43)",
+    "Color.rgb(31, 79, 117)": "Color.rgb(67, 83, 67)",
+    "Color.rgb(47,174,255)": "Color.rgb(191, 211, 120)",
+    "Color.rgb(20,119,220)": "Color.rgb(112, 140, 82)",
+    "Color.rgb(125,211,255)": "Color.rgb(220, 188, 119)",
+    "Color.rgb(133, 194, 235)": "Color.rgb(190, 197, 164)",
+    "Color.rgb(24, 132, 220)": "Color.rgb(112, 140, 82)",
+    "Color.rgb(9,24,41)": "Color.rgb(15, 22, 20)",
+    "Color.rgb(12,35,57)": "Color.rgb(20, 30, 26)",
+    "Color.rgb(15,45,70)": "Color.rgb(26, 39, 33)",
+}
+for old_color, new_color in palette.items():
+    s = s.replace(old_color, new_color)
+s = s.replace("LinearLayout.LayoutParams(-1, dp(94))", "LinearLayout.LayoutParams(-1, dp(104))")
+s = s.replace("LinearLayout.LayoutParams(dp(58), dp(58))", "LinearLayout.LayoutParams(dp(62), dp(62))")
+s = s.replace('text = "AKILLI GÖZETİM MERKEZİ"', 'text = "BULUT  /  SECURITY"')
+s = s.replace('text = "KAMERALARIM"', 'text = "MONİTÖR MERKEZİ"')
+
 p.write_text(s, encoding='utf-8')
 print('Applied Bulut Kamera midnight-blue UI: truthful one-row camera cards, clearer hierarchy, refined navigation/FAB and matching camera viewer surfaces.')
