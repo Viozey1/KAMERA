@@ -5,7 +5,7 @@ import cairosvg
 
 APP = Path("source/bulutkamera-work/app/src/main")
 SOURCE = Path("assets/bulut_kamera_app_icon.svg")
-EXPECTED_SHA256 = "0a0a8c7714a48d23885f1033c7302b6fbffa1c1617865a66e27c3b11c3207810"
+EXPECTED_GIT_BLOB_SHA = "6143cd0a4c0517b26ba12f90d9617b6e61ab3e02"
 
 if not APP.is_dir():
     raise SystemExit(f"Android app source not found: {APP}")
@@ -13,7 +13,8 @@ if not SOURCE.is_file():
     raise SystemExit(f"Locked Bulut Kamera SVG is missing: {SOURCE}")
 
 data = SOURCE.read_bytes()
-if hashlib.sha256(data).hexdigest() != EXPECTED_SHA256:
+actual_git_sha = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\\0" + data).hexdigest()
+if actual_git_sha != EXPECTED_GIT_BLOB_SHA:
     raise SystemExit("LOGO LOCK: approved launcher artwork changed without approval; build stopped.")
 
 drawable = APP / "res/drawable-nodpi"
