@@ -171,3 +171,12 @@ Run 460 (50365844529) `checkDebugAarMetadata` aşamasında `com.github.alexeyvas
 - Değişiklik sunum katmanındadır. QR, P2P/DMSS, XMEye FunSDK, RTSP bağlantı/oynatma ve kayıt motorları değiştirilmedi.
 - Kaynak yama commit'i: 62a62bf06241847854f855672d13480ba133b322.
 - GitHub Actions build 472 başlatıldı: https://github.com/Viozey1/KAMERA/actions/runs/50380688593. Derleme sonucu henüz doğrulanmadı; APK yayımlandığı veya cihazda test edildiği iddia edilmez.
+
+
+## 2026-12-19 — Uygulama geneli arayüz yenileme kapsamı
+- Kullanıcı, onaylanan açık mavi ana ekran konseptinin yalnızca ana ekrana değil uygulamadaki bütün ekranlara ve akışlara uygulanmasını istedi; tek bir yerin atlanmaması açık kabul kriteridir.
+- `docs/UI_DESIGN_SYSTEM.md` oluşturuldu. Ana ekran düzeni, açık mavi tasarım dili, kapsama alınacak ekran/akış envanteri, koruma kuralları ve kabul kriterleri yazıldı.
+- Repo yapısı incelendi: Android kaynakları doğrudan dosya ağacında değil `BulutKamera-1.5-dev-kaynak.zip` arşivinde; Actions workflow bu arşivi açıp çok sayıda Python yaması uyguluyor. Bu nedenle yalnızca preview veya tek bir ortak renk yaması uygulama geneli tamamlandı sayılmaz.
+- Workflow sıralamasında `patch_visual_finish.py` sonrasında `patch_modern_ui.py` çalıştığı ve son adımın koyu lacivert/yeşil palet/ana ekran düzeni getirdiği görüldü. Onaylanan açık mavi tasarımla çelişen bu son katman, kaynak ekranları denetledikten sonra yeniden ele alınmalıdır.
+- Bu aşamada Android kaynakları, kamera bağlantı motorları veya `main` dalı değiştirilmedi; henüz APK derlemesi başlatılmadı.
+- Sıradaki iş: kaynak arşivinden gerçek Activity/Fragment, özel view, diyalog ve menü envanterini çıkarmak; ekran ekran stil kapsamını belirlemek; ardından ayrı geliştirme dalında küçük ve doğrulanabilir değişiklikler yapmak.
