@@ -229,6 +229,34 @@ for drawable in (ROOT / "res/drawable").glob("*.xml"):
     src = src.replace('width="24dp"', 'width="@dimen/icon_24"').replace('height="24dp"', 'height="@dimen/icon_24"')
     drawable.write_text(src, encoding="utf-8")
 
+# The shared dialog surface is intentionally opaque and has no gradient.
+dialog_bg = ROOT / "res/drawable/bulut_dialog_bg.xml"
+dialog_bg.write_text("""<inset xmlns:android="http://schemas.android.com/apk/res/android" android:inset="16dp">
+    <shape android:shape="rectangle">
+        <solid android:color="@color/color_surface" />
+        <stroke android:width="1dp" android:color="@color/color_outline" />
+        <corners android:radius="24dp" />
+    </shape>
+</inset>
+""", encoding="utf-8")
+
+# Ensure required shape/spacing values exist even when legacy source did not use them.
+dimens_path = VALUES / "dimens.xml"
+dimens_text = dimens_path.read_text(encoding="utf-8")
+for name, value in [("radius_12_dp", "12dp"), ("radius_16_dp", "16dp"), ("radius_24_dp", "24dp"), ("space_24", "24dp"), ("button_height", "48dp")]:
+    if f'name="{name}"' not in dimens_text:
+        dimens_text = dimens_text.replace("</resources>", f'    <dimen name="{name}">{value}</dimen>\n</resources>')
+dimens_path.write_text(dimens_text, encoding="utf-8")
+
+# Bind the AlertDialog theme created by the UI layer to semantic palette resources.
+dialog_theme = VALUES / "bulut_dialog.xml"
+if dialog_theme.exists():
+    src = dialog_theme.read_text(encoding="utf-8")
+    src = src.replace("#FFFFFF", "@color/color_on_surface")
+    src = src.replace("#D7EDFF", "@color/color_on_surface_variant")
+    src = src.replace("#9DD8FF", "@color/color_accent")
+    dialog_theme.write_text(src, encoding="utf-8")
+
 manifest = ROOT / "AndroidManifest.xml"
 if manifest.exists():
     src = manifest.read_text(encoding="utf-8")
