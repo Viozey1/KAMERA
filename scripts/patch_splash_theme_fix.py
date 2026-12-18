@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 
 nl = chr(10)
 base = Path("source/bulutkamera-work/app/src/main")
@@ -45,6 +46,16 @@ if "core-splashscreen" not in g:
 
 p = base / "res/values-v31/bulut_splash.xml"
 t = p.read_text(encoding="utf-8")
+# Replace Android 12+ system splash placeholder with the approved cloud-and-eye logo.
+icon_item = '<item name="android:windowSplashScreenAnimatedIcon">@drawable/bulut_splash_logo</item>'
+pattern = r'<item\\s+name=["\\'](?:android:)?windowSplashScreenAnimatedIcon["\\'][^>]*>.*?</item>'
+if re.search(pattern, t, flags=re.S):
+    t = re.sub(pattern, icon_item, t, count=1, flags=re.S)
+else:
+    style_end = t.find("</style>")
+    if style_end < 0:
+        raise SystemExit("Android splash style closing tag not found")
+    t = t[:style_end] + "    " + icon_item + "\\n" + t[style_end:]
 t = t.replace('<item name="android:postSplashScreenTheme">@style/Theme.Material3.DayNight.NoActionBar</item>', '')
 p.write_text(t, encoding="utf-8")
 print("Fixed AndroidX SplashScreen API usage, scanner resource lookup, and splash dependency.")
