@@ -221,7 +221,7 @@ class RecordingLibraryActivity:Activity() {
         val d=resources.displayMetrics.density
         fun dp(v:Int)=(v*d).toInt()
         val cols=arrayOf(MediaStore.Video.Media._ID,MediaStore.Video.Media.DISPLAY_NAME,
-            MediaStore.Video.Media.DATE_ADDED,MediaStore.Video.Media.SIZE,MediaStore.Video.Media.RELATIVE_PATH)
+            MediaStore.Video.Media.DATE_ADDED,MediaStore.Video.Media.SIZE,MediaStore.Video.Media.DURATION,MediaStore.Video.Media.RELATIVE_PATH)
         val where=MediaStore.Video.Media.RELATIVE_PATH+"=? AND "+MediaStore.Video.Media.DISPLAY_NAME+" LIKE ?"
         var count=0
         try{
@@ -229,25 +229,27 @@ class RecordingLibraryActivity:Activity() {
                 arrayOf("Movies/Bulut Kamera/","BulutKamera-%"),MediaStore.Video.Media.DATE_ADDED+" DESC")?.use{c->
                 while(c.moveToNext()){
                     val id=c.getLong(0);val name=c.getString(1)?: "Video"
-                    val date=c.getLong(2)*1000L;val size=c.getLong(3)
+                    val date=c.getLong(2)*1000L;val size=c.getLong(3);val duration=c.getLong(4)
                     val uri=Uri.withAppendedPath(MediaStore.Video.Media.EXTERNAL_CONTENT_URI,id.toString())
-                    row(name,date,size,uri,::dp);count++
+                    row(name,date,size,duration,uri,::dp);count++
                 }
             }
         }catch(e:Exception){list.addView(TextView(this).apply{text="Kayıtlar okunamadı: "+(e.message?: "hata");setTextColor(-1)});return}
         if(count==0)list.addView(TextView(this).apply{
-            text="Henüz kayıt yok.\\nCanlı kamera ekranındaki Kayıt düğmesine dokun."
+            text="Henüz kayıt yok.\nCanlı kamera ekranındaki Kayıt düğmesine dokun."
             textSize=14f;setTextColor(-1);setPadding(0,dp(18),0,0)
         })
     }
-    private fun row(name:String,date:Long,size:Long,uri:Uri,dp:(Int)->Int){
+    private fun row(name:String,date:Long,size:Long,duration:Long,uri:Uri,dp:(Int)->Int){
         val card=LinearLayout(this).apply{
             orientation=LinearLayout.VERTICAL;setPadding(dp(14),dp(12),dp(14),dp(12))
             background=GradientDrawable().apply{setColor(Color.argb(42,255,255,255));cornerRadius=dp(16).toFloat();setStroke(dp(1),Color.argb(90,255,255,255))}
         }
         card.addView(TextView(this).apply{text=name;textSize=14f;setTextColor(-1);setTypeface(null,android.graphics.Typeface.BOLD)})
+        val seconds=(duration/1000).coerceAtLeast(0)
+        val length=String.format(java.util.Locale.US,"%02d:%02d:%02d",seconds/3600,(seconds%3600)/60,seconds%60)
         card.addView(TextView(this).apply{
-            text=DateFormat.getDateTimeInstance().format(Date(date))+"  •  "+String.format(java.util.Locale.US,"%.1f MB",size/1048576.0)
+            text=DateFormat.getDateTimeInstance().format(Date(date))+"  •  "+length+"  •  "+String.format(java.util.Locale.US,"%.1f MB",size/1048576.0)
             textSize=12f;setTextColor(0xffdceeff.toInt());setPadding(0,dp(4),0,dp(8))
         })
         val actions=LinearLayout(this).apply{gravity=Gravity.END}
