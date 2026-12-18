@@ -122,7 +122,7 @@ dimens.append("</resources>")
 
 styles = """<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="TextAppearance.Bulut.Title" parent="TextAppearance.Material3.TitleLarge">
+    <style name="TextAppearance.Bulut">\n    </style>\n    <style name="TextAppearance.Bulut.Title" parent="TextAppearance.Material3.TitleLarge">
         <item name="android:textSize">@dimen/text_size_24_sp</item>
         <item name="android:textColor">@color/color_text_primary</item>
     </style>
@@ -142,11 +142,11 @@ styles = """<?xml version="1.0" encoding="utf-8"?>
         <item name="android:textSize">@dimen/text_size_14_sp</item>
         <item name="android:textColor">@color/color_text_primary</item>
     </style>
-    <style name="Widget.Bulut.Button.Primary" parent="Widget.Material3.Button">
+    <style name="Widget.Bulut">\n    </style>\n    <style name="Widget.Bulut.Button">\n    </style>\n    <style name="Widget.Bulut.Button.Primary" parent="Widget.MaterialComponents.Button">
         <item name="android:minHeight">@dimen/button_height</item>
         <item name="android:textColor">@color/color_surface</item>
     </style>
-    <style name="Widget.Bulut.Button.Secondary" parent="Widget.Material3.OutlinedButton">
+    <style name="Widget.Bulut.Button.Secondary" parent="Widget.MaterialComponents.Button.OutlinedButton">
         <item name="android:minHeight">@dimen/button_height</item>
         <item name="android:textColor">@color/color_primary</item>
     </style>
