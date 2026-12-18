@@ -321,7 +321,7 @@ jobs:
                 stable.keyPassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
                 androidExt.buildTypes.getByName("debug").signingConfig = stable
                 androidExt.defaultConfig.versionCode = Integer.parseInt(System.getenv("GITHUB_RUN_NUMBER"))
-                androidExt.defaultConfig.versionName = "1.5.BK.${System.getenv('GITHUB_RUN_NUMBER')}"
+                androidExt.defaultConfig.versionName = "1.5-bk.${System.getenv('GITHUB_RUN_NUMBER')}"
               }
             }
           }
@@ -376,13 +376,13 @@ jobs:
       - name: Rename APK with Bulut Kamera version
         run: |
           cp source/bulutkamera-work/app/build/outputs/apk/debug/app-debug.apk \
-            "source/bulutkamera-work/app/build/outputs/apk/debug/Bulut-Kamera-1.5.BK-${GITHUB_RUN_NUMBER}.apk"
+            "source/bulutkamera-work/app/build/outputs/apk/debug/Bulut-Kamera-1.5-bk-${GITHUB_RUN_NUMBER}.apk"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Bulut-Kamera-1.5.BK-${{ github.run_number }}
-          path: source/bulutkamera-work/app/build/outputs/apk/debug/Bulut-Kamera-1.5.BK-${{ github.run_number }}.apk
+          name: Bulut-Kamera-1.5-bk-${{ github.run_number }}
+          path: source/bulutkamera-work/app/build/outputs/apk/debug/Bulut-Kamera-1.5-bk-${{ github.run_number }}.apk
           if-no-files-found: error
 
       - name: Publish APK for in-app updates
@@ -390,7 +390,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "build-${GITHUB_RUN_NUMBER}" \
-            "source/bulutkamera-work/app/build/outputs/apk/debug/Bulut-Kamera-1.5.BK-${GITHUB_RUN_NUMBER}.apk" \
+            "source/bulutkamera-work/app/build/outputs/apk/debug/Bulut-Kamera-1.5-bk-${GITHUB_RUN_NUMBER}.apk" \
             --title "Bulut Kamera build ${GITHUB_RUN_NUMBER}" \
             --notes "Bulut Kamera otomatik güncelleme paketi." \
             --latest
