@@ -13,7 +13,7 @@ patterns = {
     "Color.rgb/argb/parseColor": re.compile(r"Color\.(?:rgb|argb|parseColor)\s*\([^\n)]*"),
     "dp_dimensions": re.compile(r"(?<![\w.])\d+(?:\.\d+)?\s*dp\b|\bdp\(\s*\d+(?:\.\d+)?\s*\)"),
     "sp_dimensions": re.compile(r"(?<![\w.])\d+(?:\.\d+)?\s*sp\b"),
-    "corner_radius": re.compile(r"cornerRadius\s*=\s*(?:dp\([^)]*\)|\d+(?:\.\d+)?f?)"),
+    "corner_radius": re.compile(r"cornerRadius\s*=\s*(?:dp\(\s*\d+(?:\.\d+)?\s*\)|\d+(?:\.\d+)?f?)"),
     "text_size": re.compile(r"textSize\s*=\s*\d+(?:\.\d+)?f?|setTextSize\([^)]*\b\d+(?:\.\d+)?f?\b"),
     "typeface_font": re.compile(r"(?:fontFamily|Typeface\.(?:create|DEFAULT))[^\n]*"),
 }
