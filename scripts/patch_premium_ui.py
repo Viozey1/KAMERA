@@ -7,7 +7,11 @@ s = main.read_text(encoding="utf-8")
 
 # Final visual pass: keep all existing view positions and click handlers.
 # Only refine the shared button surface; camera/QR/P2P/XMEye logic is untouched.
-pattern = r"cornerRadius = 20f \\* density\\s+setColor\\(Color\\.argb\\(38,255,255,255\\)\\)\\s+setStroke\\(density\\.toInt\\(\\)\\.coerceAtLeast\\(1\\), Color\\.argb\\(100,255,255,255\\)\\)"
+old_style = """cornerRadius = 20f * density
+                setColor(Color.argb(38,255,255,255))
+                setStroke(density.toInt().coerceAtLeast(1), Color.argb(100,255,255,255))"""
+s2, n = s.replace(old_style, replacement, 1), 1 if old_style in s else 0
+
 replacement = """cornerRadius = 13f * density
                 setColor(Color.rgb(18, 101, 197))
                 setStroke((1 * density).toInt().coerceAtLeast(1), Color.rgb(67, 165, 238))"""
