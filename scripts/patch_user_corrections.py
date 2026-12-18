@@ -18,7 +18,7 @@ icon = RES / "drawable-nodpi/ic_launcher.webp"
 if not icon.is_file():
     raise SystemExit("Locked cloud-camera launcher logo is missing")
 m = MANIFEST.read_text(encoding="utf-8")
-m = re.sub(r'android:(icon|roundIcon)="@mipmap/ic_launcher"', r'android:\1="@drawable/ic_launcher"', m)
+m = re.sub(r'android:(icon|roundIcon)="[^"]*"', r'android:\\1="@drawable/ic_launcher"', m)
 if '@drawable/ic_launcher' not in m:
     raise SystemExit("Could not verify the locked launcher logo in the manifest")
 MANIFEST.write_text(m, encoding="utf-8")
