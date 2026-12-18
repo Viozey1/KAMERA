@@ -18,7 +18,7 @@ if old not in s: raise SystemExit("Preset UI anchor missing")
 s=s.replace(old,new,1)
 s=s.replace('runOnUiThread { status.text="Bağlandı. PTZ profili hazır: "+token }','runOnUiThread { status.text="Bağlandı. PTZ profili hazır: "+token; refreshPresets() }',1)
 anchor='    private fun soap(endpoint:String,action:String,body:String):String {'
-methods="""    private fun refreshPresets() {
+methods=r'''    private fun refreshPresets() {
         if(ptzUrl.isBlank()||profileToken.isBlank()){status.text="Önce ONVIF PTZ bağlantısını kur.";return}
         worker.execute {
             try {
@@ -67,7 +67,7 @@ methods="""    private fun refreshPresets() {
             }.setNegativeButton("Vazgeç",null).show()
     }
 
-"""
+'''
 if anchor not in s: raise SystemExit("SOAP method anchor missing")
 s=s.replace(anchor,methods+anchor,1)
 p.write_text(s,encoding="utf-8")
