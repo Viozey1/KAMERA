@@ -15,10 +15,14 @@ GRADLE = APP / "build.gradle"
 settings = SETTINGS.read_text(encoding="utf-8")
 repo_line = "        maven { url 'https://jitpack.io' }"
 if repo_line not in settings:
+    marker = "dependencyResolutionManagement"
+    if marker not in settings:
+        raise SystemExit("settings.gradle dependencyResolutionManagement block missing")
+    head, tail = settings.split(marker, 1)
     anchor = "        mavenCentral()\n"
-    if settings.count(anchor) != 1:
-        raise SystemExit("settings.gradle repository anchor mismatch")
-    settings = settings.replace(anchor, anchor + repo_line + "\n", 1)
+    if tail.count(anchor) != 1:
+        raise SystemExit("settings.gradle dependency repository anchor mismatch")
+    settings = head + marker + tail.replace(anchor, anchor + repo_line + "\n", 1)
     SETTINGS.write_text(settings, encoding="utf-8")
 
 gradle = GRADLE.read_text(encoding="utf-8")
@@ -121,6 +125,7 @@ import android.os.Environment
 import android.os.IBinder
 import android.provider.MediaStore
 import androidx.media3.container.NalUnitUtil
+import androidx.media3.common.util.UnstableApi
 import com.alexvas.rtsp.RtspClient
 import com.alexvas.utils.VideoCodecUtils
 import java.io.ByteArrayOutputStream
@@ -279,7 +284,7 @@ class DirectRtspRecordingService : Service() {
         }
     }
 
-    @Suppress("UnsafeOptInUsageError")
+    @OptIn(UnstableApi::class)
     private fun startMuxer(sps: ByteArray, pps: ByteArray) {
         synchronized(recordLock) {
             if (muxerStarted) return
