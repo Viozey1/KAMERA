@@ -55,9 +55,25 @@ palette = {
 for rgba in palette:
     color_values[rgba] = True
 semantic = palette
-names = {rgba: semantic.get(rgba, token_name(rgba)) for rgba in color_values}
+def role_for(rgba):
+    a, r, g, b = rgba
+    if a == 0:
+        return "color_transparent"
+    if r > 190 and g < 125 and b < 125:
+        return "color_error"
+    if g > 135 and g > r * 1.18 and g > b * 0.92:
+        return "color_online"
+    if min(r, g, b) > 165:
+        return "color_on_surface_variant"
+    if b > r * 1.18 and b > g * 1.08:
+        return "color_accent" if g > 155 else "color_primary"
+    if max(r, g, b) < 75:
+        return "color_background"
+    return "color_surface"
+
+names = {rgba: semantic.get(rgba, role_for(rgba)) for rgba in color_values}
 kotlin = ["package com.bulut.kamera", "", "/** Exact-value UI tokens generated from the existing interface; do not alter values during migration. */", "object BulutDesignTokens {"]
-for rgba, name in sorted(names.items(), key=lambda x: x[1]):
+for rgba, name in sorted(palette.items(), key=lambda x: x[1]):
     kotlin.append(f"    const val {name.upper()} = {signed_int(rgba)}")
 # Typography tokens retain the exact existing SP values used by programmatic TextViews.
 text_sizes = set()
