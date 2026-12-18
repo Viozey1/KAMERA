@@ -376,7 +376,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: bulut-kamera-1.5-dev-debug-apk
+          name: Bulut-Kamera-1.5.BK-${{ github.run_number }}
           path: source/bulutkamera-work/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
@@ -385,7 +385,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "build-${GITHUB_RUN_NUMBER}" \
-            "source/bulutkamera-work/app/build/outputs/apk/debug/app-debug.apk#bulut-kamera.apk" \
+            "source/bulutkamera-work/app/build/outputs/apk/debug/app-debug.apk#Bulut-Kamera-1.5.BK-${GITHUB_RUN_NUMBER}.apk" \
             --title "Bulut Kamera build ${GITHUB_RUN_NUMBER}" \
             --notes "Bulut Kamera otomatik güncelleme paketi." \
             --latest
