@@ -102,6 +102,11 @@ for path in files:
         dp_values.add(m.group(1))
     for m in re.finditer(r"(?<![\w.])(\d+)f?\s*\*\s*(?:density|resources\.displayMetrics\.density)", src):
         dp_values.add(m.group(1))
+    for m in re.finditer(r"\bdp\(\s*[A-Za-z_]\w*\s*,\s*(\d+)f?\s*\)", src):
+        dp_values.add(m.group(1))
+    for m in re.finditer(r"\bpx\(\s*(\d+)f?\s*\)", src):
+        dp_values.add(m.group(1))
+dp_values.update({"1", "3", "4", "8", "24"})
 for size in sorted(dp_values, key=int):
     kotlin.append(f"    const val DP_{size} = {size}")
 kotlin.append("}")
@@ -126,6 +131,8 @@ for path in files:
     updated = updated.replace("intArrayOf(BulutDesignTokens.COLOR_BACKGROUND, BulutDesignTokens.COLOR_PRIMARY)", "intArrayOf(BulutDesignTokens.COLOR_BACKGROUND, BulutDesignTokens.COLOR_BACKGROUND_GRADIENT_END)")
     updated = re.sub(r"\bdp\(\s*(\d+)\s*\)", lambda m: "dp(BulutDesignTokens.DP_" + m.group(1) + ")", updated)
     updated = re.sub(r"(?<![\w.])(\d+)f?(\s*\*\s*(?:density|resources\.displayMetrics\.density))", lambda m: "BulutDesignTokens.DP_" + m.group(1) + m.group(2), updated)
+    updated = re.sub(r"\bdp\(\s*([A-Za-z_]\w*)\s*,\s*(\d+)f?\s*\)", lambda m: "dp(" + m.group(1) + ", BulutDesignTokens.DP_" + m.group(2) + ".toFloat())", updated)
+    updated = re.sub(r"\bpx\(\s*(\d+)f?\s*\)", lambda m: "px(BulutDesignTokens.DP_" + m.group(1) + ".toFloat())", updated)
     updated = re.sub(r"textSize\s*=\s*(\d+(?:\.\d+)?)f", lambda m: "textSize = BulutDesignTokens.TEXT_SIZE_" + m.group(1).replace(".", "_") + "_SP", updated)
     updated = re.sub(r"(cornerRadius\s*=\s*)(\d+(?:\.\d+)?)f\s*\*\s*density", lambda m: m.group(1) + "BulutDesignTokens.RADIUS_" + m.group(2).replace(".", "_") + "_DP * density", updated)
     updated = re.sub(r"(cornerRadius\s*=\s*)(\d+(?:\.\d+)?)f\s*\*\s*resources\.displayMetrics\.density", lambda m: m.group(1) + "BulutDesignTokens.RADIUS_" + m.group(2).replace(".", "_") + "_DP * resources.displayMetrics.density", updated)
