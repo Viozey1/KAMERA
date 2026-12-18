@@ -48,6 +48,9 @@ jobs:
           unzip -q BulutKamera-1.5-dev-kaynak.zip -d source
           test -f source/bulutkamera-work/settings.gradle
 
+      - name: Install SVG rendering dependency for high-resolution locked logos
+        run: python3 -m pip install --break-system-packages CairoSVG
+
       - name: Install locked Bulut Kamera launcher icon
         run: python3 scripts/patch_app_icon.py
 
