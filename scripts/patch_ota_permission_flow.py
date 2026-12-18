@@ -3,7 +3,7 @@ from pathlib import Path
 
 main = Path("source/bulutkamera-work/app/src/main/java/com/bulut/kamera/MainActivity.kt")
 s = main.read_text(encoding="utf-8")
-MARKER = "OTA_PERMISSION_FLOW_FIX_V2"
+MARKER = "OTA_PERMISSION_FLOW_FIX_V3"
 if MARKER in s:
     raise SystemExit("OTA permission flow fix already applied")
 
@@ -63,7 +63,14 @@ if "private fun handlePackageInstallerResult(" not in s:
                 setUpdateStatus("Android kurulum onayı alınamadı. Güncellemeyi yeniden başlat.")
             }
         } else if (status == android.content.pm.PackageInstaller.STATUS_SUCCESS) {
-            setUpdateStatus("Güncelleme başarıyla yüklendi.")
+            setUpdateStatus("Güncelleme başarıyla yüklendi. Bulut Kamera yeniden başlatılıyor...")
+            window.decorView.post {
+                val relaunch = Intent(this, MainActivity::class.java).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                }
+                startActivity(relaunch)
+                finish()
+            }
         } else if (status != Int.MIN_VALUE) {
             val message = resultIntent.getStringExtra(android.content.pm.PackageInstaller.EXTRA_STATUS_MESSAGE)
             setUpdateStatus("Android güncellemeyi yükleyemedi: ${message ?: "Bilinmeyen kurulum hatası"}")
