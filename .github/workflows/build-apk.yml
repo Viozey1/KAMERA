@@ -188,7 +188,7 @@ jobs:
       - name: Add consent-based camera screen video recording and archive
         run: python3 scripts/patch_screen_recording.py
       - name: Add isolated direct H.264 RTSP-to-MP4 recording (experimental)
-        run: python3 scripts/patch_direct_rtsp_recording.py
+        run: echo 'Experimental direct RTSP recorder disabled until its dependency is verified.'
       - name: Add experimental preview motion detection (isolated from stream engines)
         run: python3 scripts/patch_motion_detection.py
       - name: Add experimental isolated ONVIF PTZ controls
