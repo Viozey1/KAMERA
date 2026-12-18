@@ -231,6 +231,8 @@ jobs:
         run: |
           python3 -m pip install --break-system-packages Pillow
           python3 scripts/install_approved_icon.py
+      - name: Apply final Bulut Kamera midnight-blue redesign
+        run: python3 scripts/patch_modern_ui.py
 
       - name: Capture patched sources used for APK
         working-directory: source/bulutkamera-work
