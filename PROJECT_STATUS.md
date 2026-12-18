@@ -329,3 +329,11 @@ Run 460 (50365844529) `checkDebugAarMetadata` aşamasında `com.github.alexeyvas
 - Ortak `BulutVisualSystem`, iç içe layout'larda EditText kontrollerini referanslarını koruyarak filled `TextInputLayout` içine alıyor; hint floating label'a taşınıyor, odak rengi accent, parola alanlarında göster/gizle ikonu açılıyor.
 - Kamera ekleme ve XMEye QR bilgi formları, parola/isim AlertDialog'ları, yedek parola ve ONVIF preset alanları da ortak input wrapper'a bağlandı.
 - Son dp/px denetiminde kalan 7 ham piksel ölçüsü tespit edildi; run 539 için ortak DP token'larına taşındı. Audit font-family regex'inde setTypeface(BOLD) yanlış pozitifini ayıran düzeltme run 540'ta doğrulanacak.
+
+
+### Son eksik ölçülerin ve audit yanlış pozitifinin kapatılması
+- Ham `dp(activity, 12f)`, `px(12f)`, `setPadding`, `setMargins` ve sabit LayoutParams değerleri ortak `DP_n` token'larına taşındı.
+- Audit, raw pixel padding/margin ölçülerini de tarayacak şekilde genişletildi. `setTypeface(null, Typeface.BOLD)` gerçek font ailesi sabiti olmadığı için font-family denetiminden ayrıldı.
+- Run 540 final audit: 31 kaynak dosyasında hex renk, Color çağrısı, dp/density, raw pixel, sp, radius, textSize ve font-family literal eşleşmelerinin tamamı **0**.
+- Run 540 baseline: 26 kaynak dosyasında 10 hex renk, 148 Color çağrısı, 327 dp/density ölçüsü, 33 radius, 58 textSize ve 32 raw pixel padding/margin/layout ölçüsü bulundu. Tüm eşleşmeler baseline inventory'de dosya/satır numarasıyla listelenir.
+- Run 540'ın birim testleri ve assembleDebug sonucu hâlâ bekleniyor. Önceki run 536, filled TextInputLayout + password toggle + dialog input entegrasyonlarıyla başarılıydı.
