@@ -18,7 +18,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.Executors
 
-/** Isolated experimental ONVIF PTZ controller. Uses WS-Security PasswordText. */
+/** Isolated experimental ONVIF PTZ controller. Uses WS-Security PasswordDigest. */
 class OnvifPtzActivity : Activity() {
     private val worker=Executors.newSingleThreadExecutor()
     private lateinit var host:EditText
@@ -108,9 +108,20 @@ class OnvifPtzActivity : Activity() {
     }
 
     private fun soap(endpoint:String,action:String,body:String):String {
+        val nonce=ByteArray(16).also { java.security.SecureRandom().nextBytes(it) }
+        val created=java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'",java.util.Locale.US).apply {
+            timeZone=java.util.TimeZone.getTimeZone("UTC")
+        }.format(java.util.Date())
+        val secret=pass.text.toString().toByteArray(Charsets.UTF_8)
+        val digestInput=nonce+created.toByteArray(Charsets.UTF_8)+secret
+        val digest=android.util.Base64.encodeToString(
+            java.security.MessageDigest.getInstance("SHA-1").digest(digestInput),
+            android.util.Base64.NO_WRAP
+        )
+        val nonce64=android.util.Base64.encodeToString(nonce,android.util.Base64.NO_WRAP)
         val envelope="""<?xml version="1.0" encoding="UTF-8"?>
-<s:Envelope xmlns:s="http://www.w3.org/2003/05/soap-envelope" xmlns:tds="http://www.onvif.org/ver10/device/wsdl" xmlns:trt="http://www.onvif.org/ver10/media/wsdl" xmlns:tptz="http://www.onvif.org/ver20/ptz/wsdl" xmlns:tt="http://www.onvif.org/ver10/schema" xmlns:wsse="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd">
-<s:Header><wsse:Security><wsse:UsernameToken><wsse:Username>"""+xml(user.text.toString().trim())+"""</wsse:Username><wsse:Password Type="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-username-token-profile-1.0#PasswordText">"""+xml(pass.text.toString())+"""</wsse:Password></wsse:UsernameToken></wsse:Security></s:Header><s:Body>"""+body+"""</s:Body></s:Envelope>"""
+<s:Envelope xmlns:s="http://www.w3.org/2003/05/soap-envelope" xmlns:tds="http://www.onvif.org/ver10/device/wsdl" xmlns:trt="http://www.onvif.org/ver10/media/wsdl" xmlns:tptz="http://www.onvif.org/ver20/ptz/wsdl" xmlns:tt="http://www.onvif.org/ver10/schema" xmlns:wsse="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd" xmlns:wsu="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-utility-1.0.xsd">
+<s:Header><wsse:Security><wsse:UsernameToken><wsse:Username>"""+xml(user.text.toString().trim())+"""</wsse:Username><wsse:Password Type="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-username-token-profile-1.0#PasswordDigest">"""+digest+"""</wsse:Password><wsse:Nonce EncodingType="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-soap-message-security-1.0#Base64Binary">"""+nonce64+"""</wsse:Nonce><wsu:Created>"""+created+"""</wsu:Created></wsse:UsernameToken></wsse:Security></s:Header><s:Body>"""+body+"""</s:Body></s:Envelope>"""
         val c=URL(endpoint).openConnection() as HttpURLConnection
         try {
             c.requestMethod="POST";c.connectTimeout=5000;c.readTimeout=6000;c.doOutput=true
