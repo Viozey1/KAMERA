@@ -245,3 +245,14 @@ Run 460 (50365844529) `checkDebugAarMetadata` aşamasında `com.github.alexeyvas
 - Derleme doğrulaması, dal workflow çalışmasıyla alınacak. CI sonucu gerçek cihaz testi yerine geçmez.
 
 - Denetim betiğinin regex kaçışları kaynakta doğrulandı ve düzeltildi; en son dal commit'i `7040903eceb7e3ae1aa2e433eec1a626c4909f5c`. Güncel workflow koşusu bu sürümle tekrar doğrulanacak.
+
+## 2026-12-19 — Merkezi tasarım değerlerine ilk taşıma
+- Build 483'ün denetim artifact'i indirildi ve incelendi: gerçek, son yamalanmış kaynakta 26 Kotlin/XML dosyası taranmış; başlangıçta 145 Color.rgb/argb kullanımı, 55 programatik textSize, 33 radius ve tekrarlanan buton/metin kutusu/dialog örüntüleri bulunmuş.
+- `scripts/patch_design_system.py` eklendi ve derleme akışında son UI yamasından sonra, salt okunur denetimden önce çalışacak şekilde bağlandı.
+- Bu yama mevcut RGB/ARGB renklerini birebir ARGB tamsayı tokenlarına taşıyor; yaygın renkler semantik isim alıyor, diğerleri sabit değer kimliğiyle tutuluyor. `Color.WHITE/BLACK/TRANSPARENT` da tokenlara taşınıyor.
+- Programatik TextView yazı boyutları aynı SP değerlerini koruyan ortak Kotlin tokenlarına bağlanıyor. Köşe yarıçapları için dp tokenları hazırlanıyor.
+- Merkezi `colors.xml`, `dimens.xml`, `styles.xml`, `themes.xml` ve `BulutDesignTokens.kt` derleme sırasında üretiliyor. Dialog renkleri merkezi kaynaklara bağlanıyor; mevcut tema yalnızca aynı Material3 parent'ı kullanan isimlendirilmiş tema stiline yönlendiriliyor.
+- Tekrar kullanılabilir metin, birincil/ikincil buton, ikon butonu, FAB, kart, toolbar, alt menü, chip, durum kapsülü, metin kutusu, dialog ve menü stilleri tanımlandı.
+- İlk token uygulaması sonrası denetimde Color.rgb/argb sayısı sıfıra indi; rapor şu an token tanımlarını da ham literal olarak saydığı için denetim filtresi iyileştirilecek. Henüz tüm ekranların ortak component stillerini kullanacak şekilde bağlanması tamamlanmış sayılmıyor.
+- Build 486: token üretim adımı ve denetim adımı başarılı; Rust native derlemesi sürüyor, unit test ve assembleDebug henüz başlamadı. Sonraki güncel patch commit'i: `2520114408d37b3a7b89cd92d338d064df5ba4d0`.
+- Görsel değerler kasıtlı olarak değiştirilmedi. Kamera/protokol/recording/playback kodları hedeflenmedi.
