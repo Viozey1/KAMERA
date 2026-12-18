@@ -625,14 +625,12 @@ class XmeyeFunSdkConnection(
                 if (!stopped) onStatus("XMEye FunSDK hata/yanıtı: $diagnostic")
             }
         }
+        if (msgContent?.seq == stateSeq) {
+            val stateInfo = "cihaz durumu yanıtı alındı: what=${msg.what}, arg1=${msg.arg1}, arg2=${msg.arg2}, sonuç=${msgContent.arg3}, str=${msgContent.str}, veriBayt=${msgContent.pData?.size}, seq=${msgContent.seq}"
+            Log.i("XmeyeFunSDK", "DIAG_DEVICE_STATE $stateInfo")
+            post { if (!stopped) onStatus("XMEye $stateInfo") }
+        }
         when (msg.what) {
-            509 -> {
-                if (msgContent?.seq == stateSeq) {
-                    val stateInfo = "cihaz durumu yanıtı: arg1=${msg.arg1}, arg2=${msg.arg2}, sonuç=${msgContent.arg3}, str=${msgContent.str}, veriBayt=${msgContent.pData?.size}, seq=${msgContent.seq}"
-                    Log.i("XmeyeFunSDK", "DIAG_DEVICE_STATE $stateInfo")
-                    post { if (!stopped) onStatus("XMEye $stateInfo") }
-                }
-            }
             EUIMSG.DEV_LOGIN -> {
                 if (msgContent?.seq != requestSeq) return 0
                 // FunSDK MsgContent.arg3 is the documented operation result; Message.arg1 is not the login result.
