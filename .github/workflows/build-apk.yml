@@ -117,9 +117,6 @@ jobs:
       - name: Improve P2P port detection and startup retries
         run: python3 scripts/patch_p2p_speed.py
 
-      - name: Add 500ms blue logo splash screen
-        run: python3 scripts/patch_splash_screen.py
-
       - name: Add in-app OTA update support
         run: python3 scripts/patch_ota_updates.py
 
@@ -188,6 +185,9 @@ jobs:
 
       - name: Add requested Settings sections and use the launcher icon on splash
         run: python3 scripts/patch_settings_expanded.py
+
+      - name: Add 500ms blue logo splash screen
+        run: python3 scripts/patch_splash_screen.py
 
       - name: Re-apply locked Bulut Kamera launcher icon after all branding patches
         run: python3 scripts/patch_app_icon.py
