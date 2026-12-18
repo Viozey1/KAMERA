@@ -279,3 +279,11 @@ Run 460 (50365844529) `checkDebugAarMetadata` aşamasında `com.github.alexeyvas
 - `patch_design_system.py` bu sayısal dp çağrılarını ve density çarpımlarını `BulutDesignTokens.DP_n` sabitlerine taşıyacak şekilde genişletildi; karşılıkları `dimens.xml` içine de ekleniyor.
 - Audit filtresi token referanslarını sabit değer gibi saymamak ve density çarpımlarını da taramak üzere düzeltildi.
 - Son doğrulama çalıştırması 514 (run 50407366834) bu yeni ölçü geçişini içeriyor; henüz test/assemble sonucu bekleniyor.
+
+
+### 514 numaralı tasarım sistemi denetimi
+- 31 Kotlin/XML/Java dosyası tarandı.
+- Renk hex sabitleri: 0; doğrudan Color.rgb/argb/parseColor: 0; sp/textSize: 0; font sabitleri: 0; ham köşe yarıçapı: 0.
+- 162 programatik dp()/density ölçüsü ortak DP token'larına taşındı. Son denetimde yalnızca 4 dp değeri yeni üretilen dialog/bubble drawable XML'lerinde kaldı (inset/stroke/corner); bunlar da `@dimen` kaynaklarına çevrildi.
+- Son kod snapshot'ı için Actions run 516 (50407535329) beklemede. Birim testleri ve assembleDebug sonucu henüz doğrulanmadı.
+- UI bileşenlerinin tekil özel davranışları (yükleniyor butonu, genişletilebilir durum/hata kartı, filled TextInputLayout/şifre görünürlüğü) ve logo başlık kırpılmasının cihaz üzerinde doğrulanması hâlâ açık işlerdir.
