@@ -568,6 +568,7 @@ class XmeyeFunSdkConnection(
     private var playerHandle = 0
     private var loginRequested = false
     private var loginComplete = false
+    private var startPlayCallbackReceived = false
     private var stopped = false
     private lateinit var videoSurface: GLSurfaceView20
     private val background = TextView(context).apply {
@@ -640,6 +641,11 @@ class XmeyeFunSdkConnection(
                             )
                             Log.i("XmeyeFunSDK", "DIAG_V298 MediaRealPlay returned playerHandle=$playerHandle userHandle=$userHandle deviceId=$deviceId channel=$channelIndex seq=$requestSeq")
                             onStatus("XMEye tanılama v298: MediaRealPlay dönüşü=$playerHandle; START_PLAY bekleniyor…")
+                            postDelayed({
+                                if (!stopped && !startPlayCallbackReceived) {
+                                    onStatus("XMEye tanılama: MediaRealPlay çağrısından 15 saniye geçti ancak START_PLAY cevabı gelmedi. playerHandle=$playerHandle, userHandle=$userHandle, kanal=$channelIndex, stream=0, seq=$requestSeq. FunSDK callback akışında yayın yanıtı yok.")
+                                }
+                            }, 15_000L)
                             if (playerHandle < 0) {
                                 onStatus("XMEye MediaRealPlay isteği reddedildi: dönüş=$playerHandle")
                             }
@@ -654,6 +660,7 @@ class XmeyeFunSdkConnection(
                 }
             }
             EUIMSG.START_PLAY -> {
+                startPlayCallbackReceived = true
                 val callbackInfo = "what=${msg.what}, arg1=${msg.arg1}, arg2=${msg.arg2}, seq=${msgContent?.seq}, playerHandle=$playerHandle, requestSeq=$requestSeq"
                 Log.i("XmeyeFunSDK", "DIAG_V298 START_PLAY $callbackInfo")
                 if (msg.arg1 == 0) {
