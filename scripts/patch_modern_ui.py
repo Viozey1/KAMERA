@@ -38,11 +38,11 @@ old_screen = '''        window.statusBarColor = Color.rgb(11, 62, 145)
                 intArrayOf(Color.rgb(11,62,145), Color.rgb(18,101,197), Color.rgb(67,165,238)))
         }
 '''
-new_screen = '''        window.statusBarColor = Color.rgb(5, 15, 29)
-        window.navigationBarColor = Color.rgb(5, 15, 29)
+new_screen = '''        window.statusBarColor = Color.rgb(11, 34, 102)
+        window.navigationBarColor = Color.rgb(11, 34, 102)
         val screen = FrameLayout(this).apply {
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(6, 17, 32), Color.rgb(8, 25, 45), Color.rgb(10, 35, 61)))
+                intArrayOf(Color.rgb(11, 34, 102), Color.rgb(18, 58, 156)))
         }
 '''
 if old_screen in s:
