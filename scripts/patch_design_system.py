@@ -90,6 +90,7 @@ for path in files:
             return match.group(0)
         return "BulutDesignTokens." + names[rgba].upper()
     updated = re.sub(r"Color\.(rgb|argb)\(([^)]*)\)", replace_color, src)
+    updated = updated.replace("Color.WHITE", "BulutDesignTokens.COLOR_SURFACE").replace("Color.BLACK", "BulutDesignTokens.COLOR_BLACK").replace("Color.TRANSPARENT", "BulutDesignTokens.COLOR_TRANSPARENT")
     updated = re.sub(r"textSize\s*=\s*(\d+(?:\.\d+)?)f", lambda m: "textSize = BulutDesignTokens.TEXT_SIZE_" + m.group(1).replace(".", "_") + "_SP", updated)
     updated = re.sub(r"(\d+(?:\.\d+)?)f\s*\*\s*density(?=\s*[;}])", lambda m: "BulutDesignTokens.RADIUS_" + m.group(1).replace(".", "_") + "_DP * density", updated)
     updated = re.sub(r"(\d+(?:\.\d+)?)f\s*\*\s*resources\.displayMetrics\.density", lambda m: "BulutDesignTokens.RADIUS_" + m.group(1).replace(".", "_") + "_DP * resources.displayMetrics.density", updated)
