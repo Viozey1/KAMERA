@@ -20,6 +20,7 @@ import android.widget.CheckBox
 import android.widget.CompoundButton
 import android.widget.EditText
 import android.widget.TextView
+import android.widget.ProgressBar
 import java.util.WeakHashMap
 
 /** Shared dark-blue presentation only. Camera engines and view actions are not changed. */
@@ -42,6 +43,22 @@ object BulutVisualSystem {
 
     fun applyTo(activity: Activity, root: View) {
         styleTree(activity, root)
+    }
+
+    fun setLoading(button: Button, loading: Boolean, idleText: String = "Bağlan", loadingText: String = "Bağlanılıyor...") {
+        button.isEnabled = !loading
+        button.text = if (loading) loadingText else idleText
+        if (loading) {
+            val drawable = ProgressBar(button.context, null, android.R.attr.progressBarStyleSmall).indeterminateDrawable?.mutate()
+            drawable?.setTint(Color.WHITE)
+            val activity = button.context as? Activity
+            val size = activity?.let { dp(it, 16f).toInt() } ?: 48
+            drawable?.setBounds(0, 0, size, size)
+            button.compoundDrawablePadding = activity?.let { dp(it, 8f).toInt() } ?: 16
+            button.setCompoundDrawables(drawable, null, null, null)
+        } else {
+            button.setCompoundDrawables(null, null, null, null)
+        }
     }
 
     private fun dp(activity: Activity, value: Float): Float =
@@ -364,6 +381,22 @@ grid_functions = r'''    private fun renderSavedCameras() {
 
 '''
 m = m[:render_start] + grid_functions + m[render_end:]
+# Use the shared loading-button behavior only during an actual connection attempt.
+mark_anchor = "    private fun markLive() {"
+if mark_anchor not in m:
+    raise SystemExit("markLive anchor missing")
+m = m.replace(mark_anchor, mark_anchor + '\n        BulutVisualSystem.setLoading(connectBtn, false, "Bağlan")\n        connectBtn.text = "Durdur"', 1)
+start_anchor = "    private fun startPlayback() {"
+start_index = m.index(start_anchor)
+stop_index = m.index("    private fun stopPlayback(", start_index)
+start_body = m[start_index:stop_index]
+if 'connectBtn.text = "Durdur"' not in start_body:
+    raise SystemExit("startPlayback button anchor missing")
+start_body = start_body.replace('connectBtn.text = "Durdur"', 'BulutVisualSystem.setLoading(connectBtn, true, "Bağlan", "Bağlanılıyor...")', 1)
+m = m[:start_index] + start_body + m[stop_index:]
+m = m.replace('connectBtn.text = "Baglan"', 'BulutVisualSystem.setLoading(connectBtn, false, "Baglan")')
+m = m.replace('connectBtn.text = "Bağlan"', 'BulutVisualSystem.setLoading(connectBtn, false, "Bağlan")')
+
 main_path.write_text(m, encoding="utf-8")
 
 for name in ["CameraBackupActivity.kt", "RecordingLibraryActivity.kt"]:
