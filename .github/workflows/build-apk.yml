@@ -3,7 +3,7 @@ name: Build Bulut Kamera APK # requested UI correction validation
 on:
   workflow_dispatch:
   push:
-    branches: [main, camera-add-ip-or-p2p]
+    branches: [main, camera-add-ip-or-p2p, ui-full-app-refresh]
 
 permissions:
   contents: write
