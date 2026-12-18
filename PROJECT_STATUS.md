@@ -148,3 +148,17 @@ Run 460 (50365844529) `checkDebugAarMetadata` aşamasında `com.github.alexeyvas
 - APK: `Bulut-Kamera-1.5-bk-466.apk`; Release: https://github.com/Viozey1/KAMERA/releases/tag/build-466
 - QR/P2P/XMEye korumalı motorları değişmedi. Görsel dönüşüm yalnızca sunum katmanına yöneliktir.
 - Fiziksel Android cihazında ekran ekran görsel ve etkileşim testi henüz yapılmadı; derleme başarısı cihaz testi yerine geçmez.
+
+
+## 2026-12-18 — Kapsamlı arayüz yenilemesi (build 471)
+- Kullanıcının isteğiyle ana ekran ve kamera kartları yeniden tasarlandı; açık/yoğun mavi geçişlerin yerine koyu lacivert yüzeyler, kontrollü elektrik mavisi vurgular ve daha net metin hiyerarşisi kullanıldı.
+- Sahte kamera canlı önizleme çizimi kaldırıldı. Kayıtlı kameralar artık tek sütunda, kompakt yatay kartlarda; ad, gerçek kayıtlı bağlantı türü (IP/P2P/marka) ve uygulamanın mevcut canlı bağlantı durumuna göre durum göstergesi sunuyor.
+- Kartların üç nokta menüsünden favori ekleme/çıkarma ve silme işlemleri korunarak erişilebilir bırakıldı. Kamera kartlarının özel görsel stili genel BulutVisualSystem katmanından korundu.
+- Ana ekran başlığı, alt gezinme çubuğu, + kamera ekleme düğmesi, kamera görüntü ekranı ve Ayarlar paneli aynı koyu lacivert/mavi tasarım diline yaklaştırıldı. Mevcut Bulut Kamera logosu ve uygulama simgesi korundu.
+- Uygulama davranışına ve protokol motorlarına müdahale edilmedi: QR çözümleme, P2P/DMSS, XMEye FunSDK, RTSP oynatma ve kamera kayıt akışları korundu. Workflow içindeki QR/P2P/XMEye koruma kontrolü başarılı geçti.
+- Yeni yama scripts/patch_modern_ui.py içinde tutuluyor ve .github/workflows/build-apk.yml içinde kaynak yamalarının sonrasında çalışıyor. Böylece sonraki APK derlemeleri de aynı tasarımı uygular.
+- Doğrulama: 471 numaralı GitHub Actions çalıştırması başarılı (run ID 50379138213); Go/DMSS ve Rust yerel kütüphane derlemeleri, birim testleri, imzalama, APK assemble, artifact yükleme ve Release yayımlama adımları geçti.
+- APK: https://github.com/Viozey1/KAMERA/releases/download/build-471/Bulut-Kamera-1.5-bk-471.apk
+- Release: https://github.com/Viozey1/KAMERA/releases/tag/build-471
+- SHA-256: 8105b8f6ac2c0a6dc75172b63871d9f5767d00bef3fa570008310af75d8db4c0
+- Gerçek Android cihazında ekran ekran görsel/etkileşim testi henüz yapılmadı. Derleme başarısı cihaz testi yerine geçmez; kullanıcı 471'i mevcut uygulamanın üzerine kurup kontrol etmeli.
