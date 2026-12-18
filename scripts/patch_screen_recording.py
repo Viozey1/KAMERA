@@ -259,6 +259,13 @@ class RecordingLibraryActivity:Activity() {
                 catch(_:Exception){Toast.makeText(this@RecordingLibraryActivity,"Video oynatıcı bulunamadı.",Toast.LENGTH_LONG).show()}}
         })
         actions.addView(TextView(this).apply{
+            text="Paylaş";setTextColor(-1);setPadding(dp(12),dp(8),dp(12),dp(8))
+            setOnClickListener{try{
+                val send=Intent(Intent.ACTION_SEND).apply{type="video/mp4";putExtra(Intent.EXTRA_STREAM,uri);addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)}
+                startActivity(Intent.createChooser(send,"Kamera kaydını paylaş"))
+            }catch(_:Exception){Toast.makeText(this@RecordingLibraryActivity,"Paylaşım açılamadı.",Toast.LENGTH_LONG).show()}}
+        })
+        actions.addView(TextView(this).apply{
             text="Sil";setTextColor(0xffffdddd.toInt());setPadding(dp(12),dp(8),dp(12),dp(8))
             setOnClickListener{AlertDialog.Builder(this@RecordingLibraryActivity).setMessage("Bu video silinsin mi?")
                 .setPositiveButton("Sil"){_,_->contentResolver.delete(uri,null,null);load()}.setNegativeButton("Vazgeç",null).show()}
