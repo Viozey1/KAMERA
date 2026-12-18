@@ -47,8 +47,22 @@ object BulutVisualSystem {
     }
 
     fun applyTo(activity: Activity, root: View) {
+        prepareInputs(activity, root)
+    }
+
+    fun prepareInputs(activity: Activity, root: View): View {
         wrapTextInputs(activity, root)
         styleTree(activity, root)
+        return root
+    }
+
+    fun wrapSingleInput(activity: Activity, input: EditText): View {
+        val holder = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        holder.addView(input, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+        return prepareInputs(activity, holder)
     }
 
     fun setLoading(button: Button, loading: Boolean, idleText: String = "Bağlan", loadingText: String = "Bağlanılıyor...") {
@@ -537,6 +551,9 @@ m = m.replace(
     'labels.addView(TextView(this@MainActivity).apply { text="AKILLI GÖZETİM MERKEZİ"; textSize=10f; includeFontPadding=false; maxLines=1; ellipsize=android.text.TextUtils.TruncateAt.END; letterSpacing=0.10f; setTextColor(Color.rgb(108,184,255)) })',
     1
 )
+m = m.replace('.setView(fields)', '.setView(BulutVisualSystem.prepareInputs(this, fields))')
+m = m.replace('.setView(password)', '.setView(BulutVisualSystem.wrapSingleInput(this, password))')
+m = m.replace('.setView(nameInput)', '.setView(BulutVisualSystem.wrapSingleInput(this, nameInput))')
 main_path.write_text(m, encoding="utf-8")
 
 for name in ["CameraBackupActivity.kt", "RecordingLibraryActivity.kt"]:
@@ -556,6 +573,7 @@ for name in ["CameraBackupActivity.kt", "RecordingLibraryActivity.kt"]:
     t = t.replace('setTextColor(-1)', 'setTextColor(Color.rgb(18,54,92))')
     t = t.replace('AlertDialog.Builder(this@RecordingLibraryActivity)',
                   'AlertDialog.Builder(this@RecordingLibraryActivity, R.style.BulutDialog)')
+    t = t.replace('.setView(input)', '.setView(BulutVisualSystem.wrapSingleInput(this, input))')
     p.write_text(t, encoding="utf-8")
 
 values = BASE / "res/values/bulut_dialog.xml"
@@ -585,6 +603,7 @@ if onvif.exists():
         'android.app.AlertDialog.Builder(this).setTitle("Mevcut konumu kaydet")',
         'android.app.AlertDialog.Builder(this, R.style.BulutDialog).setTitle("Mevcut konumu kaydet")'
     )
+    x = x.replace('.setView(input)', '.setView(BulutVisualSystem.wrapSingleInput(this, input))')
     onvif.write_text(x, encoding="utf-8")
 
 manifest = BASE / "AndroidManifest.xml"
