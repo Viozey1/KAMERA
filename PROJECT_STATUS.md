@@ -322,3 +322,10 @@ Run 460 (50365844529) `checkDebugAarMetadata` aşamasında `com.github.alexeyvas
 - Önceki 52 EditText alanı için gerçek Material TextInputLayout dönüşümü başlatıldı. Ortak görünüm katmanı artık iç içe ViewGroup'ları tarayıp EditText'i mevcut referansını koruyarak filled TextInputLayout içine alıyor; şifre alanlarında password toggle, odakta accent stroke uygulanıyor.
 - Kamera ekleme, QR/XMEye, yedek parola ve ONVIF preset dialog'larındaki doğrudan setView(EditText) kullanımları da ortak wrapper'a geçiriliyor.
 - Run 533–536 bu dönüşümün farklı adımlarını derliyor; son snapshot (536) test/assemble sonucu henüz bekleniyor.
+
+
+### Filled Material TextInputLayout uygulaması doğrulandı
+- Run 536 (commit `eb6dc50cb5`) **başarılı**: birim testleri ve `assembleDebug` geçti.
+- Ortak `BulutVisualSystem`, iç içe layout'larda EditText kontrollerini referanslarını koruyarak filled `TextInputLayout` içine alıyor; hint floating label'a taşınıyor, odak rengi accent, parola alanlarında göster/gizle ikonu açılıyor.
+- Kamera ekleme ve XMEye QR bilgi formları, parola/isim AlertDialog'ları, yedek parola ve ONVIF preset alanları da ortak input wrapper'a bağlandı.
+- Son dp/px denetiminde kalan 7 ham piksel ölçüsü tespit edildi; run 539 için ortak DP token'larına taşındı. Audit font-family regex'inde setTypeface(BOLD) yanlış pozitifini ayıran düzeltme run 540'ta doğrulanacak.
