@@ -16,6 +16,10 @@ if actual_git_sha != EXPECTED_GIT_BLOB_SHA:
     raise SystemExit("LOGO LOCK: approved launcher artwork changed without approval; build stopped.")
 drawable = APP / "res/drawable-nodpi"
 drawable.mkdir(parents=True, exist_ok=True)
+# Remove the old same-name WEBP resource to avoid an Android duplicate-resource conflict.
+old_webp = drawable / "ic_launcher.webp"
+if old_webp.exists():
+    old_webp.unlink()
 shutil.copyfile(SOURCE, drawable / "ic_launcher.png")
 manifests = list(APP.glob("**/AndroidManifest.xml"))
 if not manifests:
