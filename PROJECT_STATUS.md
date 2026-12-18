@@ -200,3 +200,11 @@ Run 460 (50365844529) `checkDebugAarMetadata` aşamasında `com.github.alexeyvas
 - Yama, sabit biçim metni aramak yerine gerçek `navItem` oluşturucusunu ve Ev/Ayarlar seçim bloğunu bulacak şekilde düzeltildi. Build 475 (run 50400165262) bu yamayı, son kaynak paketini yakalamayı ve kaynak artifact yüklemeyi başarıyla geçti; Android/NDK/Rust/Gradle derleme zinciri sürüyor.
 - Kaynak artifact'ında gerçek ana ekran 2 sütunlu eşit kamera kutuları olarak doğrulandı. QR, P2P, XMEye, RTSP ve kayıt motorlarının kaynak dosyaları önceki patched-source artifact'ıyla aynı kaldı.
 - Ek son rötuş: Material3 DayNight yerine açık Material3 tema ve açık sistem çubuklarında koyu ikonlar eklendi. Bu ek değişiklik için bir sonraki CI çalışması henüz başlatılmadı.
+
+
+### Build 475 sonucu
+- Build 475 başarılı: https://github.com/Viozey1/KAMERA/actions/runs/50400165262
+- Birim testleri, APK assemble, artifact yükleme ve Release yayınlama adımları başarıyla tamamlandı.
+- APK: `Bulut-Kamera-1.5-bk-475.apk`; Release: https://github.com/Viozey1/KAMERA/releases/tag/build-475
+- Build 475; ortak açık mavi stil, özel dialog'lar ve eşit iki sütunlu kamera kartlarıyla derlendi. Bu build'in kaynak artifact'ında korunan QR/P2P/XMEye/RTSP/kayıt motor dosyalarının değişmediği doğrulandı.
+- Sonraki CI adımı, aynı UI yamasına eklenen açık Material3 uygulama teması ve açık sistem çubukları için koyu ikon ayarını da doğrulayacak. Sonra dal ana dala birleştirilecek ve ana dal için son APK üretilecek.
