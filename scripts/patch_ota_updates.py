@@ -70,7 +70,7 @@ methods = r"""
                     val asset = assets.getJSONObject(i)
                     val assetName = asset.optString("name")
                     if (assetName == "app-debug.apk" || assetName == "bulut-kamera.apk" ||
-                        (assetName.startsWith("Bulut-Kamera-1.5.BK-") && assetName.endsWith(".apk"))) {
+                        (assetName.startsWith("Bulut-Kamera-1.5-bk-") && assetName.endsWith(".apk"))) {
                         downloadUrl = asset.optString("browser_download_url")
                         break
                     }
