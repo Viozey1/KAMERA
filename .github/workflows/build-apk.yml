@@ -48,10 +48,8 @@ jobs:
           unzip -q BulutKamera-1.5-dev-kaynak.zip -d source
           test -f source/bulutkamera-work/settings.gradle
 
-      - name: Install SVG renderer and set locked Bulut Kamera launcher icon
-        run: |
-          python3 -m pip install --break-system-packages cairosvg Pillow
-          python3 scripts/patch_app_icon.py
+      - name: Install locked Bulut Kamera launcher icon
+        run: python3 scripts/patch_app_icon.py
 
       - name: Add Dahua per-device P2P authentication
         run: python3 scripts/patch_dahua_auth.py
