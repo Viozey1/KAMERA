@@ -1,12 +1,11 @@
 from pathlib import Path
 import hashlib
+import re
 import shutil
-import xml.etree.ElementTree as ET
 
 APP = Path("source/bulutkamera-work/app/src/main")
 SOURCE = Path("assets/bulut_kamera_app_icon.png")
 EXPECTED_GIT_BLOB_SHA = "5b4f25d10cfdd6cce80aeac84ebe2017403c6f3e"
-ANDROID_NS = "http://schemas.android.com/apk/res/android"
 
 if not APP.is_dir():
     raise SystemExit(f"Android app source not found: {APP}")
@@ -32,13 +31,22 @@ if not manifests:
     raise SystemExit("AndroidManifest.xml not found")
 
 for manifest in manifests:
-    tree = ET.parse(manifest)
-    root = tree.getroot()
-    application = root.find("application")
-    if application is None:
-        raise SystemExit(f"AndroidManifest.xml has no application element: {manifest}")
-    application.set(f"{{{ANDROID_NS}}}icon", "@drawable/ic_launcher")
-    application.set(f"{{{ANDROID_NS}}}roundIcon", "@drawable/ic_launcher")
-    tree.write(manifest, encoding="utf-8", xml_declaration=True)
+    # Preserve all original XML (including vendor/tool namespaces) and change only
+    # the application icon attributes. This source manifest contains an unbound
+    # optional prefix, so a generic XML parser cannot safely round-trip it.
+    xml = manifest.read_text(encoding="utf-8")
+    match = re.search(r"<application\b[^>]*>", xml, flags=re.DOTALL)
+    if not match:
+        raise SystemExit(f"AndroidManifest.xml has no application opening tag: {manifest}")
+    tag = match.group(0)
+    for attr in ("icon", "roundIcon"):
+        pattern = rf'android:{attr}\s*=\s*["\'][^"\']*["\']'
+        replacement = f'android:{attr}="@drawable/ic_launcher"'
+        if re.search(pattern, tag):
+            tag = re.sub(pattern, replacement, tag, count=1)
+        else:
+            tag = tag[:-1] + f' android:{attr}="@drawable/ic_launcher">'
+    xml = xml[:match.start()] + tag + xml[match.end():]
+    manifest.write_text(xml, encoding="utf-8")
 
-print("LOCKED launcher icon installed; manifest safely parsed and updated.")
+print("LOCKED launcher icon installed; only application icon attributes were updated.")
