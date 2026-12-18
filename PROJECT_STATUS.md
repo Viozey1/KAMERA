@@ -1,0 +1,80 @@
+# Bulut Kamera — Geliştirme Defteri
+
+Bu dosya, yeni konuşmalarda geliştirme bağlamını kaybetmemek için tutulur. Her anlamlı geliştirme sonunda güncellenmelidir.
+
+## Ürün hedefi
+Bulut Kamera'yı mümkün olduğunca kapsamlı, güvenilir ve profesyonel bir Android kamera yönetim uygulamasına dönüştürmek. Benzer kamera uygulamalarının ve açık kaynak GitHub projelerinin özellikleri düzenli incelenir; uygun özellikler kendi mimarimize uyarlanır.
+
+## Değişmez koruma kuralları
+- Mevcut Bulut Kamera teması ve görsel kimliği korunur.
+- Çalışan özellikler sırf alternatif bulundu diye değiştirilmez.
+- QR çözümleme, P2P bağlantı/tünel ve XMEye FunSDK bağlantı akışları korumalıdır. Kullanıcı açıkça izin vermedikçe bu kodlara müdahale edilmez.
+- Yeni alternatifler mümkünse ayrı, varsayılan olarak kapalı/deneysel modül olarak eklenir. Kararlı özellikler etkilenmez.
+- Her değişiklikte önce kaynak/bağımlılık/etki analizi; sonra küçük ve izole yama; ardından derleme, test ve korumalı dosya karşılaştırması yapılır.
+- Başarısız veya devam eden derleme başarılı diye sunulmaz. APK, artefakt ve sürüm adı doğrulanmadan hazır denmez.
+- Ücretli servis/altyapı gerektiren çözümlerden kaçınılır; ücretsiz ve cihaz üzerinde çalışan çözümler tercih edilir.
+
+## Açık kaynak ve kod kullanımı
+GitHub projeleri, uygulamalar ve protokoller özellik keşfi için araştırılır. Kod doğrudan kopyalanmadan önce lisans, atıf, telif, bağımlılık, güvenlik ve uyumluluk kontrol edilir. Lisansın izin verdiği kod uygun bildirimlerle alınabilir; izin vermeyen kod kopyalanmaz, aynı işlev temiz biçimde yeniden uygulanır. Güvensiz, terk edilmiş veya kaynağı belirsiz kod eklenmez.
+
+## Uygulamada mevcut olduğu bilinen altyapı
+- QR kamera ekleme/çözümleme
+- P2P bağlantı
+- XMEye FunSDK bağlantısı
+- Dahua/DMSS desteği ve kanal keşfi
+- ONVIF WS-Discovery
+- DVRIP test istemcisi
+- V380 protokol modülü
+- RTSP canlı görüntü ve çoklu kamera görünümü
+- RTSP TCP/UDP bağlantı kurtarma (doğrudan IP akışında; P2P/XMEye yolundan ayrı)
+- Genel RTSP bağlantı tanılama ekranı
+- Kamera profili/ayar altyapısı ve OTA güncelleme
+
+Bu liste kaynakta doğrulanmadan yeni özellik var/yok kararı için tek başına yeterli sayılmaz.
+
+## Son değişiklikler ve gerekçeleri
+### RTSP tanılama ekranı
+Genel RTSP kameralarında host, port, yol ve kimlik bilgileriyle TCP/RTSP OPTIONS/DESCRIBE kontrolü ve SDP bilgisi göstermek için eklendi. Amaç, kamera bağlantı sorunlarını ana canlı yayın motorundan bağımsız teşhis etmek.
+
+### Doğrudan IP RTSP için TCP → UDP yedekleme
+Bazı ağlarda TCP taşıma başarısızken UDP'nin çalışabilmesi nedeniyle eklendi. Yalnızca genel doğrudan IP akış yolunda; P2P ve XMEye akış yolları korunur.
+
+### Şifreli kamera yedeği
+Kamera profillerini ve parolaları taşımak için AES-GCM ve PBKDF2 tabanlı parola korumalı yedekleme/geri yükleme ekranı eklendi. Amaç cihaz değişiminde kamera ayarlarını güvenli taşımak.
+
+### Kamera görüntüsü kaydetme (geliştirme/derleme doğrulaması bekliyor)
+Canlı görüntü ekranındaki Fotoğraf düğmesi için Android PixelCopy ve kullanıcı tarafından seçilen dosya konumuna JPEG kaydı eklendi. Kamera akış motoruna dokunmadan ekrandaki görüntüyü yakalamayı hedefler. Cihazda test edilmeden tam çalışıyor kabul edilmez.
+
+## Son bilinen derlemeler
+- 414: başarılı.
+- 416: başarılı; şifreli kamera yedeği yamaları derleme zincirinden geçti.
+- 417: son kontrolde devam ediyor; unit test aşamasındaydı.
+- 418: son kontrolde devam ediyor; unit test aşamasındaydı. PixelCopy ekran görüntüsü yaması bu çalışmada yer alıyor.
+- 417 ve 418'in nihai sonuçları henüz doğrulanmış değil. Yeni konuşmada ilk iş GitHub Actions durumunu kontrol et.
+
+## Bilinen çalışma deposu
+- GitHub: https://github.com/Viozey1/KAMERA
+- Ana dal: main
+- Derleme: .github/workflows/build-apk.yml
+- Yama betikleri: scripts/
+
+## Geliştirme öncelikleri
+1. 417/418 derlemelerinin sonucunu ve APK artefaktlarını doğrula; hata varsa günlüklerden düzelt.
+2. Fotoğraf yakalamayı gerçek cihazda doğrula.
+3. Canlı görüntü için güvenilir yerel video kaydı, kayıt listesi ve oynatma/arşiv.
+4. ONVIF PTZ (pan/tilt/zoom), kamera yeteneklerine göre.
+5. Hareket algılama, olay zaman çizelgesi ve bildirimler.
+6. Çoklu kamera düzenleri, gruplar, favoriler ve kolay yerleşim.
+7. Kamera keşfi ve protokol kapsamını genişletme.
+8. Güvenli cihaz paylaşımı, yedekleme/geri yükleme ve bağlantı tanılama.
+9. PiP/arka plan izleme, ağ ve performans iyileştirmeleri.
+10. Erişilebilirlik, yerelleştirme, pil/veri tüketimi ve güvenlik sertleştirmesi.
+
+## Her konuşmanın çalışma raporu
+Her yeni konuşmada önce bu dosyayı ve son GitHub Actions durumunu kontrol et. Her çalışma sonunda kullanıcıya şu başlıklarla kısa ama somut rapor ver:
+- **Ne yaptım:** dosya/özellik/arayüz değişikliği.
+- **Neden yaptım:** kullanıcıya sağladığı işlev veya çözdüğü sorun.
+- **Neye dokunmadım:** özellikle QR/P2P/XMEye ve diğer çalışan yollar.
+- **Test/derleme:** başarılı, başarısız veya devam ediyor; kanıt/link.
+- **Sıradaki iş:** tek net sonraki geliştirme.
+Bu rapor, yeni konuşmada bağlamı sürdürmeye yardımcı olacak şekilde bu dosyaya da işlenir.
