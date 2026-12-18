@@ -45,7 +45,7 @@ mipmap.mkdir(parents=True, exist_ok=True)
 (mipmap / "ic_launcher.xml").write_text(
     '<layer-list xmlns:android="http://schemas.android.com/apk/res/android">'
     '<item android:drawable="@color/launcher_background"/>'
-    '<item android:drawable="@drawable/ic_launcher"/>'
+    '<item android:left="12%" android:top="12%" android:right="12%" android:bottom="12%" android:drawable="@drawable/ic_launcher"/>'
     '</layer-list>', encoding="utf-8"
 )
 adaptive = APP / "res/mipmap-anydpi-v26"
@@ -53,9 +53,16 @@ adaptive.mkdir(parents=True, exist_ok=True)
 (adaptive / "ic_launcher.xml").write_text(
     '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">'
     '<background android:drawable="@color/launcher_background"/>'
-    '<foreground android:drawable="@drawable/ic_launcher"/>'
-    '<monochrome android:drawable="@drawable/ic_launcher"/>'
+    '<foreground android:drawable="@drawable/ic_launcher_inset"/>'
+    '<monochrome android:drawable="@drawable/ic_launcher_inset"/>'
     '</adaptive-icon>', encoding="utf-8"
+)
+(drawable / "ic_launcher_inset.xml").write_text(
+    '<inset xmlns:android="http://schemas.android.com/apk/res/android" '
+    'android:drawable="@drawable/ic_launcher" '
+    'android:insetLeft="12%" android:insetTop="12%" '
+    'android:insetRight="12%" android:insetBottom="12%"/>',
+    encoding="utf-8"
 )
 
 print("LOCKED approved Bulut Kamera image installed as legacy and adaptive Android launcher icon.")
