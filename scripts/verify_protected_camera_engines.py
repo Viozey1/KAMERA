@@ -12,6 +12,15 @@ if not base or set(base) == {"0"}:
     print("Protected camera-engine guard: manual run; no push diff to compare.")
     raise SystemExit(0)
 
+# Checkout uses fetch-depth=1 to keep builds fast. Fetch the event base commit
+# explicitly when it is not present in the shallow clone.
+has_base = subprocess.run(
+    ["git", "cat-file", "-e", f"{base}^{{commit}}"],
+    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+).returncode == 0
+if not has_base:
+    subprocess.check_call(["git", "fetch", "--no-tags", "--depth=1", "origin", base])
+
 changed = subprocess.check_output(
     ["git", "diff", "--name-only", base, head], text=True
 ).splitlines()
