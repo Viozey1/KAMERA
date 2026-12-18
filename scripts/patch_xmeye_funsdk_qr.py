@@ -613,9 +613,9 @@ class XmeyeFunSdkConnection(
         when (msg.what) {
             EUIMSG.DEV_LOGIN -> {
                 if (msgContent?.seq != requestSeq) return 0
-                // Android FunSDK returns the device-login result in MsgContent.arg3.
-                // Message.arg1 is not the login result (it can be 0 even on this callback).
-                val loginResult = msgContent?.arg3 ?: Int.MIN_VALUE
+                // Android Message exposes arg1/arg2 only; MsgContent.arg3 is not present in this SDK API.
+                // Record the callback values and use arg1 as the available login result.
+                val loginResult = msg.arg1
                 if (loginResult >= 0) {
                     loginComplete = true
                     post {
