@@ -45,10 +45,14 @@ Kamera profillerini ve parolaları taşımak için AES-GCM ve PBKDF2 tabanlı pa
 ### Deneysel ONVIF PTZ kontrolü (yeni)
 Ayrı bir ekran eklendi. Kamera IP/HTTP portu ve kimlik bilgileriyle ONVIF Device/Media/PTZ servislerini sorgular; medya profilini bulduğunda pan/tilt/zoom ve Stop SOAP komutları gönderir. Ana canlı görüntü motoruna, QR, P2P veya XMEye yollarına dokunmaz. WS-Security UsernameToken PasswordDigest (nonce + zaman damgası + SHA-1) kullanır; bazı üreticilerin ek kimlik doğrulama/özel servis davranışları ayrıca uyarlanmalıdır. Kamera uyumluluğu cihaz üzerinde test edilmelidir.
 
+### ONVIF PTZ preset yönetimi (yeni)
+PTZ ekranına kameranın preset noktalarını listeleme/yenileme, seçili preset konumuna gitme ve mevcut konumu isim vererek kaydetme eklendi. ONVIF GetPresets, GotoPreset ve SetPreset SOAP işlemlerini kullanır. Kamera modelinin preset desteği ve kullanıcı yetkisi gerekir.
+
 ### Kamera görüntüsü kaydetme (geliştirme/derleme doğrulaması bekliyor)
 Canlı görüntü ekranındaki Fotoğraf düğmesi için Android PixelCopy ve kullanıcı tarafından seçilen dosya konumuna JPEG kaydı eklendi. Kamera akış motoruna dokunmadan ekrandaki görüntüyü yakalamayı hedefler. Cihazda test edilmeden tam çalışıyor kabul edilmez.
 
 ## Son bilinen derlemeler
+- 424/425: ONVIF PTZ ilk sürümü için ardışık Actions çalışmaları tetiklendi; nihai sonuçları doğrulanmalı.
 - 414: başarılı.
 - 416: başarılı; şifreli kamera yedeği yamaları derleme zincirinden geçti.
 - 417: başarılı (Actions run 50348750137).
