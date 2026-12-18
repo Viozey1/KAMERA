@@ -44,7 +44,7 @@ class RtspDiagnosticsActivity : Activity() {
         fun field(hintText: String, value: String = "") = EditText(this).apply {
             hint = hintText
             setText(value)
-            singleLine = true
+            isSingleLine = true
         }
         hostInput = field("Kamera IP adresi veya alan adı")
         portInput = field("RTSP portu", "554")
@@ -140,7 +140,9 @@ class RtspDiagnosticsActivity : Activity() {
                 val resolution = Regex("(?im)^a=framesize:\\d+\\s+(\\d+)-(\\d+)").find(sdp)
                 report.append("SDP alındı: ${sdp.length} bayt\n")
                 report.append("Codec: ${codecs.ifEmpty { listOf("SDP içinde belirtilmedi") }.joinToString(", ")}\n")
-                if (resolution != null) report.append("Çözünürlük: ${resolution.groupValues[1]}x${resolution.groupValues[2]}\n")
+                if (resolution != null) report.append("Çözünürlük: ${resolution.groupValues[1]}x${resolution.groupValues[2]}\n") else Unit
+            } else {
+                report.append("DESCRIBE yanıtı başarılı değil; RTSP kodunu kontrol et.\\n")
             }
         }
         report.append("\nNot: Bu test canlı video çözümlemeyi, P2P bağlantısını veya kamera model uyumluluğunu garanti etmez.")
