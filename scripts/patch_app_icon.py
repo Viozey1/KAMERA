@@ -13,7 +13,7 @@ if not SOURCE.is_file():
     raise SystemExit(f"Locked Bulut Kamera SVG is missing: {SOURCE}")
 
 data = SOURCE.read_bytes()
-actual_git_sha = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\\0" + data).hexdigest()
+actual_git_sha = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
 if actual_git_sha != EXPECTED_GIT_BLOB_SHA:
     raise SystemExit("LOGO LOCK: approved launcher artwork changed without approval; build stopped.")
 
