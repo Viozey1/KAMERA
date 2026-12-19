@@ -12,7 +12,7 @@
     "scripts/patch_separate_theme_layers.py": "8a27231ef9ed8c64c2487367f52c0737271765fb",
     "scripts/patch_camera_flow_theme.py": "6c8d2ca21c5355126ddb98309bf2a10b0a4c6648",
     "scripts/patch_modern_ui.py": "2037d042a166f341ef2a36bad7ad6f2bf52160bb",
-    "scripts/patch_home_preview_design.py": "c7aacf5996bcd99cef68e33fa7d5c806cf9b9730",
+    "scripts/patch_home_preview_design.py": "307aab31b2ab56eb946dd162c33adba0218994b4",
     "scripts/patch_preview_camera_ui.py": "f7bf4f1f8aba9c21880766a9cc91f0f8f0055de2",
     "scripts/patch_preview_exact_parity.py": "a2e2901dfe65d8c84ef397c30e22f7d463225c6e",
     "scripts/patch_camera_backup.py": "22941791047f6c39c6a4aa17516806d60f533435",
