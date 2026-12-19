@@ -206,76 +206,6 @@ dimens.append("</resources>")
 
 styles = """<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="TextAppearance">
-    </style>
-    <style name="Widget">
-    </style>
-    <style name="TextAppearance.Bulut">
-    </style>
-    <style name="TextAppearance.Bulut.Title" parent="TextAppearance.Material3.TitleLarge">
-        <item name="android:textSize">@dimen/text_size_24_sp</item>
-        <item name="android:textColor">@color/color_on_surface</item>
-    </style>
-    <style name="TextAppearance.Bulut.Subtitle" parent="TextAppearance.Material3.TitleMedium">
-        <item name="android:textSize">@dimen/text_size_16_sp</item>
-        <item name="android:textColor">@color/color_on_surface</item>
-    </style>
-    <style name="TextAppearance.Bulut.Body" parent="TextAppearance.Material3.BodyLarge">
-        <item name="android:textSize">@dimen/text_size_14_sp</item>
-        <item name="android:textColor">@color/color_on_surface</item>
-    </style>
-    <style name="TextAppearance.Bulut.Caption" parent="TextAppearance.Material3.BodySmall">
-        <item name="android:textSize">@dimen/text_size_12_sp</item>
-        <item name="android:textColor">@color/color_on_surface_variant</item>
-    </style>
-    <style name="TextAppearance.Bulut.Button" parent="TextAppearance.Material3.LabelLarge">
-        <item name="android:textSize">@dimen/text_size_14_sp</item>
-        <item name="android:textColor">@color/color_on_surface</item>
-    </style>
-    <style name="Widget.Bulut">
-    </style>
-    <style name="Widget.Bulut.Button">
-    </style>
-    <style name="Widget.Bulut.Button.Primary" parent="Widget.MaterialComponents.Button">
-        <item name="android:minHeight">@dimen/button_height</item>
-        <item name="android:backgroundTint">@color/color_primary</item>
-        <item name="android:textColor">@color/color_on_surface</item>
-        <item name="cornerRadius">@dimen/radius_12_dp</item>
-    </style>
-    <style name="Widget.Bulut.Button.Secondary" parent="Widget.MaterialComponents.Button.TextButton">
-        <item name="android:minHeight">@dimen/button_height</item>
-        <item name="android:textColor">@color/color_on_surface_variant</item>
-    </style>
-    <style name="Widget.Bulut.Card" parent="Widget.MaterialComponents.CardView">
-        <item name="cardCornerRadius">@dimen/radius_16_dp</item>
-        <item name="cardBackgroundColor">@color/color_surface_glass</item>
-        <item name="strokeColor">@color/color_outline</item>
-        <item name="strokeWidth">@dimen/dimen_1_dp</item>
-    </style>
-    <style name="Widget.Bulut.Button.Icon">
-        <item name="android:minWidth">@dimen/icon_24</item>
-        <item name="android:minHeight">@dimen/icon_24</item>
-        <item name="android:backgroundTint">@color/color_surface</item>
-    </style>
-    <style name="Widget.Bulut.Fab">
-        <item name="android:backgroundTint">@color/color_primary</item>
-        <item name="android:tint">@color/color_surface</item>
-    </style>
-    <style name="Widget.Bulut.Toolbar">
-        <item name="android:background">@color/color_surface</item>
-        <item name="android:minHeight">@dimen/button_height</item>
-    </style>
-    <style name="Widget.Bulut.BottomNavigation">
-        <item name="android:background">@color/color_surface</item>
-    </style>
-    <style name="Widget.Bulut.FilterChip">
-        <item name="android:backgroundTint">@color/color_surface</item>
-        <item name="android:textColor">@color/color_on_surface</item>
-    </style>
-    <style name="Widget.Bulut.TextInput">
-        <item name="android:textColor">@color/color_on_surface</item>
-        <item name="android:textColorHint">@color/color_on_surface_variant</item>
-    </style>
     <style name="Widget.Bulut.TextInput.Filled" parent="Widget.MaterialComponents.TextInputLayout.FilledBox">
         <item name="boxBackgroundColor">@color/color_surface</item>
         <item name="boxStrokeColor">@color/color_accent</item>
@@ -286,11 +216,6 @@ styles = """<?xml version="1.0" encoding="utf-8"?>
         <item name="hintTextColor">@color/color_on_surface_variant</item>
         <item name="passwordToggleEnabled">true</item>
         <item name="passwordToggleTint">@color/color_accent</item>
-    </style>
-    <style name="Widget.Bulut.TextInput.EditText" parent="Widget.MaterialComponents.TextInputEditText.FilledBox">
-        <item name="android:textColor">@color/color_on_surface</item>
-        <item name="android:textColorHint">@color/color_on_surface_variant</item>
-        <item name="android:fontFamily">sans</item>
     </style>
     <style name="Widget.Bulut.Menu" parent="Widget.AppCompat.PopupMenu">
         <item name="android:popupBackground">@color/color_surface</item>
@@ -318,7 +243,6 @@ styles = """<?xml version="1.0" encoding="utf-8"?>
         <item name="android:paddingEnd">@dimen/bulut_ref_button_padding_h</item>
     </style>
 </resources>
-"""
 (VALUES / "styles.xml").write_text(styles, encoding="utf-8")
 
 themes = """<?xml version="1.0" encoding="utf-8"?>
