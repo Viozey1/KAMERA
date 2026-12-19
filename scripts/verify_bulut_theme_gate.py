@@ -121,6 +121,25 @@ for activity in activity_files:
         if "detailOverlay.addView(body" in source and "BulutTheme.withScreenBackground(this, detailOverlay)" not in source:
             screen_root_violations.append(f"{rel}: camera-detail screen is not routed through the canonical background")
 
+# ONVIF PTZ has its own generated Activity; certify that its complete view tree
+# is wrapped by BulutTheme so every PTZ direction/zoom/stop/preset Button is styled
+# by the single styleButton renderer, not by feature-local producers.
+ptz_activity = ANDROID / "java/com/bulut/kamera/OnvifPtzActivity.kt"
+if ptz_activity.is_file():
+    ptz_source = ptz_activity.read_text(encoding="utf-8")
+    if not re.search(
+        r"setContentView\\s*\\(\\s*BulutTheme\\.applyTo\\s*\\(\\s*this\\s*,\\s*BulutTheme\\.withScreenBackground",
+        ptz_source,
+    ):
+        component_errors.append("OnvifPtzActivity: screen/control tree bypasses BulutTheme.applyTo + withScreenBackground")
+    if "BulutTheme.styleTree" not in theme_source or "is Button -> styleButton(view)" not in theme_source:
+        component_errors.append("OnvifPtzActivity: BulutTheme tree dispatcher does not route Buttons through the canonical styleButton renderer")
+if component_errors:
+    print("BULUTTHEME COMPONENT OWNERSHIP FAILED:")
+    for error in component_errors:
+        print(" - " + error)
+    raise SystemExit(1)
+
 # The custom + camera-add dialog is a separate surface; certify its panel owner.
 main_activity = ANDROID / "java/com/bulut/kamera/MainActivity.kt"
 if main_activity.is_file():
