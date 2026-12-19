@@ -74,7 +74,7 @@ def role_for(rgba):
     return "color_surface"
 
 names = {rgba: semantic.get(rgba, role_for(rgba)) for rgba in color_values}
-kotlin = ["package com.bulut.kamera", "", "/** Exact-value UI tokens generated from the existing interface; do not alter values during migration. */", "object BulutDesignTokens {"]
+kotlin = ["package com.bulut.kamera", "", "/** Exact-value UI tokens generated from the existing interface; do not alter values during migration. */", "object BulutTheme {"]
 for rgba, name in sorted(palette.items(), key=lambda x: x[1]):
     kotlin.append(f"    const val {name.upper()} = {signed_int(rgba)}")
 # Typography tokens retain the exact existing SP values used by programmatic TextViews.
@@ -110,7 +110,7 @@ dp_values.update({"1", "3", "4", "8", "24"})
 for size in sorted(dp_values, key=int):
     kotlin.append(f"    const val DP_{size} = {size}")
 kotlin.append("}")
-(JAVA / "BulutDesignTokens.kt").write_text("\n".join(kotlin) + "\n", encoding="utf-8")
+(JAVA / "BulutTheme.kt").write_text("\n".join(kotlin) + "\n", encoding="utf-8")
 
 # Replace direct Color.rgb/argb calls with constants, preserving exact ARGB values.
 for path in files:
@@ -123,22 +123,22 @@ for path in files:
             rgba = tuple(nums)
         else:
             return match.group(0)
-        return "BulutDesignTokens." + names[rgba].upper()
+        return "BulutTheme." + names[rgba].upper()
     updated = re.sub(r"(?:android\.graphics\.)?Color\.(rgb|argb)\(([^)]*)\)", replace_color, src)
-    updated = re.sub(r"(?:android\.graphics\.)?Color\.WHITE", "BulutDesignTokens.COLOR_ON_SURFACE", updated)
-    updated = re.sub(r"(?:android\.graphics\.)?Color\.BLACK", "BulutDesignTokens.COLOR_BLACK", updated)
-    updated = re.sub(r"(?:android\.graphics\.)?Color\.TRANSPARENT", "BulutDesignTokens.COLOR_TRANSPARENT", updated)
-    updated = updated.replace("intArrayOf(BulutDesignTokens.COLOR_BACKGROUND, BulutDesignTokens.COLOR_PRIMARY)", "intArrayOf(BulutDesignTokens.COLOR_BACKGROUND, BulutDesignTokens.COLOR_BACKGROUND_GRADIENT_END)")
-    updated = re.sub(r"\bdp\(\s*(\d+)\s*\)", lambda m: "dp(BulutDesignTokens.DP_" + m.group(1) + ")", updated)
-    updated = re.sub(r"(?<![\w.])(\d+)f?(\s*\*\s*(?:density|resources\.displayMetrics\.density))", lambda m: "BulutDesignTokens.DP_" + m.group(1) + m.group(2), updated)
-    updated = re.sub(r"\bdp\(\s*([A-Za-z_]\w*)\s*,\s*(\d+)f?\s*\)", lambda m: "dp(" + m.group(1) + ", BulutDesignTokens.DP_" + m.group(2) + ".toFloat())", updated)
-    updated = re.sub(r"\bpx\(\s*(\d+)f?\s*\)", lambda m: "px(BulutDesignTokens.DP_" + m.group(1) + ".toFloat())", updated)
-    updated = re.sub(r"textSize\s*=\s*(\d+(?:\.\d+)?)f", lambda m: "textSize = BulutDesignTokens.TEXT_SIZE_" + m.group(1).replace(".", "_") + "_SP", updated)
-    updated = re.sub(r"(cornerRadius\s*=\s*)(\d+(?:\.\d+)?)f\s*\*\s*density", lambda m: m.group(1) + "BulutDesignTokens.RADIUS_" + m.group(2).replace(".", "_") + "_DP * density", updated)
-    updated = re.sub(r"(cornerRadius\s*=\s*)(\d+(?:\.\d+)?)f\s*\*\s*resources\.displayMetrics\.density", lambda m: m.group(1) + "BulutDesignTokens.RADIUS_" + m.group(2).replace(".", "_") + "_DP * resources.displayMetrics.density", updated)
-    updated = re.sub(r"(cornerRadius\s*=\s*)dp\(activity,\s*(\d+(?:\.\d+)?)f\)", lambda m: m.group(1) + "dp(activity, BulutDesignTokens.RADIUS_" + m.group(2).replace(".", "_") + "_DP)", updated)
-    updated = re.sub(r"(cornerRadius\s*=\s*)dp\((\d+)\)\.toFloat\(\)", lambda m: m.group(1) + "dp(BulutDesignTokens.RADIUS_" + m.group(2) + "_DP.toInt()).toFloat()", updated)
-    updated = re.sub(r"(cornerRadius\s*=\s*)(\d+(?:\.\d+)?)f(?=\s*[;}])", lambda m: m.group(1) + "BulutDesignTokens.RADIUS_" + m.group(2).replace(".", "_") + "_DP", updated)
+    updated = re.sub(r"(?:android\.graphics\.)?Color\.WHITE", "BulutTheme.COLOR_ON_SURFACE", updated)
+    updated = re.sub(r"(?:android\.graphics\.)?Color\.BLACK", "BulutTheme.COLOR_BLACK", updated)
+    updated = re.sub(r"(?:android\.graphics\.)?Color\.TRANSPARENT", "BulutTheme.COLOR_TRANSPARENT", updated)
+    updated = updated.replace("intArrayOf(BulutTheme.COLOR_BACKGROUND, BulutTheme.COLOR_PRIMARY)", "intArrayOf(BulutTheme.COLOR_BACKGROUND, BulutTheme.COLOR_BACKGROUND_GRADIENT_END)")
+    updated = re.sub(r"\bdp\(\s*(\d+)\s*\)", lambda m: "dp(BulutTheme.DP_" + m.group(1) + ")", updated)
+    updated = re.sub(r"(?<![\w.])(\d+)f?(\s*\*\s*(?:density|resources\.displayMetrics\.density))", lambda m: "BulutTheme.DP_" + m.group(1) + m.group(2), updated)
+    updated = re.sub(r"\bdp\(\s*([A-Za-z_]\w*)\s*,\s*(\d+)f?\s*\)", lambda m: "dp(" + m.group(1) + ", BulutTheme.DP_" + m.group(2) + ".toFloat())", updated)
+    updated = re.sub(r"\bpx\(\s*(\d+)f?\s*\)", lambda m: "px(BulutTheme.DP_" + m.group(1) + ".toFloat())", updated)
+    updated = re.sub(r"textSize\s*=\s*(\d+(?:\.\d+)?)f", lambda m: "textSize = BulutTheme.TEXT_SIZE_" + m.group(1).replace(".", "_") + "_SP", updated)
+    updated = re.sub(r"(cornerRadius\s*=\s*)(\d+(?:\.\d+)?)f\s*\*\s*density", lambda m: m.group(1) + "BulutTheme.RADIUS_" + m.group(2).replace(".", "_") + "_DP * density", updated)
+    updated = re.sub(r"(cornerRadius\s*=\s*)(\d+(?:\.\d+)?)f\s*\*\s*resources\.displayMetrics\.density", lambda m: m.group(1) + "BulutTheme.RADIUS_" + m.group(2).replace(".", "_") + "_DP * resources.displayMetrics.density", updated)
+    updated = re.sub(r"(cornerRadius\s*=\s*)dp\(activity,\s*(\d+(?:\.\d+)?)f\)", lambda m: m.group(1) + "dp(activity, BulutTheme.RADIUS_" + m.group(2).replace(".", "_") + "_DP)", updated)
+    updated = re.sub(r"(cornerRadius\s*=\s*)dp\((\d+)\)\.toFloat\(\)", lambda m: m.group(1) + "dp(BulutTheme.RADIUS_" + m.group(2) + "_DP.toInt()).toFloat()", updated)
+    updated = re.sub(r"(cornerRadius\s*=\s*)(\d+(?:\.\d+)?)f(?=\s*[;}])", lambda m: m.group(1) + "BulutTheme.RADIUS_" + m.group(2).replace(".", "_") + "_DP", updated)
     if updated != src:
         path.write_text(updated, encoding="utf-8")
 
@@ -388,4 +388,4 @@ if manifest.exists():
     manifest.write_text(src, encoding="utf-8")
 
 print(f"Design tokens applied: {len(names)} colors, {len(text_sizes)} text sizes, {len(radius_values)} radii.")
-print("Generated colors.xml, dimens.xml, styles.xml, themes.xml and BulutDesignTokens.kt.")
+print("Generated colors.xml, dimens.xml, styles.xml, themes.xml and BulutTheme.kt.")
