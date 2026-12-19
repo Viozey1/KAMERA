@@ -159,12 +159,27 @@ object BulutVisualSystem {
     fun styleInput(activity: Activity, input: EditText) {
         input.setTextColor(BulutTheme.COLOR_ON_SURFACE)
         input.setHintTextColor(BulutTheme.COLOR_ON_SURFACE_VARIANT)
-        input.background = GradientDrawable().apply {
-            setColor(BulutTheme.COLOR_SURFACE)
-            cornerRadius = BulutTheme.RADIUS_14_DP
-            setStroke(BulutTheme.BORDER_WIDTH_THIN_DP.toInt().coerceAtLeast(1), BulutTheme.COLOR_OUTLINE)
+        val wrapper = input.parent as? TextInputLayout
+        if (wrapper != null) {
+            wrapper.boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_FILLED
+            wrapper.setBoxBackgroundColor(BulutTheme.COLOR_SURFACE)
+            wrapper.setBoxCornerRadii(dp(activity, BulutTheme.RADIUS_12_DP), dp(activity, BulutTheme.RADIUS_12_DP),
+                dp(activity, BulutTheme.RADIUS_12_DP), dp(activity, BulutTheme.RADIUS_12_DP))
+            wrapper.setBoxStrokeColorStateList(ColorStateList(
+                arrayOf(intArrayOf(android.R.attr.state_focused), intArrayOf()),
+                intArrayOf(BulutTheme.COLOR_ACCENT, BulutTheme.COLOR_OUTLINE)
+            ))
+            wrapper.setDefaultHintTextColor(ColorStateList.valueOf(BulutTheme.COLOR_ON_SURFACE_VARIANT))
+            input.background = null
+            input.backgroundTintList = null
+        } else {
+            input.background = GradientDrawable().apply {
+                setColor(BulutTheme.COLOR_SURFACE)
+                cornerRadius = BulutTheme.RADIUS_14_DP
+                setStroke(BulutTheme.BORDER_WIDTH_THIN_DP.toInt().coerceAtLeast(1), BulutTheme.COLOR_OUTLINE)
+            }
+            input.backgroundTintList = null
         }
-        input.backgroundTintList = null
     }
 
     private fun wrapTextInputs(activity: Activity, view: View) {
@@ -239,16 +254,7 @@ object BulutVisualSystem {
         if (styled[view] != true) {
             styled[view] = true
             when (view) {
-                is EditText -> {
-                    if (view.parent is TextInputLayout) {
-                        view.setTextColor(BulutTheme.COLOR_ON_SURFACE)
-                        view.setHintTextColor(BulutTheme.COLOR_ON_SURFACE_VARIANT)
-                        view.background = null
-                        view.backgroundTintList = null
-                    } else {
-                        styleInput(activity, view)
-                    }
-                }
+                is EditText -> styleInput(activity, view)
                 is Button -> styleButton(view)
                 is CompoundButton -> styleToggle(view)
                 is TextView -> {
