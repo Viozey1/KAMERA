@@ -107,23 +107,22 @@ if main_activity.is_file():
             print("Floating + camera-add menu panel routed through BulutTheme.")
         else:
             print("Floating + camera-add menu already uses BulutTheme.")
-        item_block = """            val item = LinearLayout(this).apply {
-                orientation = 1; setPadding(pad, pad / 2, pad, pad / 2)
-                background = GradientDrawable().apply {
-                    setColor(Color.argb(34,255,255,255)); cornerRadius = 18f * resources.displayMetrics.density
-                    setStroke((resources.displayMetrics.density).toInt().coerceAtLeast(1), Color.argb(90,255,255,255))
-                }
-                isClickable = true; isFocusable = true
-                setOnClickListener { d.dismiss(); action() }
-            }"""
-        item_replacement = """            val item = LinearLayout(this).apply {
-                orientation = 1; setPadding(pad, pad / 2, pad, pad / 2)
-                isClickable = true; isFocusable = true
-                setOnClickListener { d.dismiss(); action() }
-            }
-            BulutTheme.styleMenuItem(item)"""
-        if item_block in segment:
-            segment = segment.replace(item_block, item_replacement, 1)
+        item_start = segment.find("            val item = LinearLayout(this).apply {")
+        item_end = segment.find("\n            item.addView(TextView(this)", item_start)
+        if item_start >= 0 and item_end >= 0:
+            item_block = segment[item_start:item_end]
+            item_block, removed = re.subn(
+                r"\n\s*background\s*=\s*GradientDrawable\(\)\.apply\s*\{.*?\n\s*\}",
+                "",
+                item_block,
+                count=1,
+                flags=re.S,
+            )
+            if removed:
+                item_block = item_block.rstrip() + "\n            BulutTheme.styleMenuItem(item)"
+                segment = segment[:item_start] + item_block + segment[item_end:]
+            elif "BulutTheme.styleMenuItem(item)" not in item_block:
+                raise SystemExit("BulutTheme add-menu enforcement: menu item style block not recognised")
         elif "BulutTheme.styleMenuItem(item)" not in segment:
             raise SystemExit("BulutTheme add-menu enforcement: menu item renderer anchor missing")
         source = source[:start] + segment + source[end:]
