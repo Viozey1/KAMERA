@@ -20,6 +20,7 @@ new='''        val screen = FrameLayout(this)
         screen.addView(ScrollView(this).apply { addView(root) }, FrameLayout.LayoutParams(-1,-1))
         val fab = TextView(this).apply {
             text = "+"; textSize = 42f; gravity = android.view.Gravity.CENTER
+            tag = "bulut-add-camera-fab"
             setTextColor(Color.WHITE)
             background = GradientDrawable().apply { shape=GradientDrawable.OVAL; setColor(Color.rgb(35,112,220)) }
             elevation = 10f * resources.displayMetrics.density
