@@ -10,14 +10,14 @@ VALUES = ROOT / "res/values"
 if not JAVA.exists() or not VALUES.exists():
     raise SystemExit("Expected extracted Android source tree was not found")
 
-# All UI patch scripts run before this final tokenization pass. Normalize every
-# generated screen's visual literals here; MainActivity camera/stream behavior is
-# untouched because only presentation constants and dimensions are rewritten.
+# Normalize whole-file visual literals only in isolated UI surfaces. MainActivity
+# mixes home/add-camera UI with the live monitor and split-view; its safe sections
+# are tokenized by patch_force_single_bulut_theme.py, which deliberately excludes
+# camera monitoring, detail playback and multiview rendering.
 # Camera engines/protocol implementations are deliberately excluded.
 THEME_KOTLIN = {
     "BulutVisualSystem.kt",
     "BulutUiBehavior.kt",
-    "MainActivity.kt",
     "CameraBackupActivity.kt",
     "RecordingLibraryActivity.kt",
     "OnvifPtzActivity.kt",
