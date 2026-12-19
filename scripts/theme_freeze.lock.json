@@ -4,7 +4,7 @@
     "scripts/patch_design_system.py": "67bdc9dc3fda1a0284368721b8beaf413987787e",
     "scripts/patch_ui_polish.py": "6854e3358c8674879ac67fa53f8012c3717d25c2",
     "scripts/verify_reference_glass.py": "1957b198f3ba6168679323f4b611a5d3c88d1de2",
-    "scripts/patch_approved_light_ui.py": "798ff51e3201ee1802acc4c6327c45a39dd638d8",
+    "scripts/patch_approved_light_ui.py": "ab87c083edbd79c4fce99c220ba84e27b5ab4f2f",
     "scripts/patch_force_single_bulut_theme.py": "08af1d6f49ff2e02304ad25676e2d4723b6a7b3b",
     "scripts/audit_design_system.py": "850b20aac63b8826637ee285c7490d1b2620d113",
     "scripts/patch_reference_glass_everywhere.py": "de13ca00b853155722b85a25c2ea229268369046",
@@ -46,6 +46,6 @@
     "scripts/verify_theme_generator_ownership.py": "b846cd582eb89f1604bda6601e7b35b42ddc375a",
     "scripts/verify_bulut_theme_gate.py": "a9c4087e9b7ff3dd411bc6791aab0f75f5e6a33a",
     "scripts/enforce_single_screen_background.py": "4ec438e4535e055742fc84b0941353a9e6f0a8bf",
-    "scripts/bulut_theme_tokens.json": "4bfe4f80d05108409c5e2aa9eb0e8250b5d6b8ad"
+    "scripts/bulut_theme_tokens.json": "51615bcba05690488a2add1c5237fba387f9d5fc"
   }
 }
