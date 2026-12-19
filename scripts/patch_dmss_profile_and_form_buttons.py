@@ -15,27 +15,27 @@ if '"--cloud", "dahua",' not in t:
     raise SystemExit("Dahua cloud-family argument missing")
 p2p.write_text(t, encoding="utf-8")
 
-# Apply the shared rounded translucent style directly to each action button.
+# Leave action-button appearance to the shared BulutVisualSystem.
 old_ip = '''        val save=Button(this).apply { text="Kaydet" }; box.addView(save)
         box.addView(Button(this).apply { text="Vazgeç"; setOnClickListener { d.dismiss() } })'''
-new_ip = '''        val save=Button(this).apply { text="Kaydet" }; applyBulutButtonStyle(save)
+new_ip = '''        val save=Button(this).apply { text="Kaydet" }
         box.addView(save, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin=(10 * resources.displayMetrics.density).toInt() })
-        val cancel=Button(this).apply { text="Vazgeç"; setOnClickListener { d.dismiss() } }; applyBulutButtonStyle(cancel)
+        val cancel=Button(this).apply { text="Vazgeç"; setOnClickListener { d.dismiss() } }
         box.addView(cancel, LinearLayout.LayoutParams(-1, -2).apply { topMargin=(2 * resources.displayMetrics.density).toInt() })'''
 if old_ip in s:
     s = s.replace(old_ip, new_ip, 1)
-elif 'applyBulutButtonStyle(save)' not in s or 'applyBulutButtonStyle(cancel)' not in s:
+elif 'box.addView(save, LinearLayout.LayoutParams(-1, -2)' not in s:
     raise SystemExit("IP add form action buttons anchor missing")
 
 old_p2p = '''        val add=Button(this).apply { text="Bağlan ve ekle" }; box.addView(add)
         box.addView(Button(this).apply { text="Vazgeç"; setOnClickListener { d.dismiss() } })'''
-new_p2p = '''        val add=Button(this).apply { text="Bağlan ve ekle" }; applyBulutButtonStyle(add)
+new_p2p = '''        val add=Button(this).apply { text="Bağlan ve ekle" }
         box.addView(add, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin=(10 * resources.displayMetrics.density).toInt() })
-        val cancel=Button(this).apply { text="Vazgeç"; setOnClickListener { d.dismiss() } }; applyBulutButtonStyle(cancel)
+        val cancel=Button(this).apply { text="Vazgeç"; setOnClickListener { d.dismiss() } }
         box.addView(cancel, LinearLayout.LayoutParams(-1, -2).apply { topMargin=(2 * resources.displayMetrics.density).toInt() })'''
 if old_p2p in s:
     s = s.replace(old_p2p, new_p2p, 1)
-elif 'applyBulutButtonStyle(add)' not in s:
+elif 'box.addView(add, LinearLayout.LayoutParams(-1, -2)' not in s:
     raise SystemExit("P2P add form action buttons anchor missing")
 
 app.write_text(s, encoding="utf-8")

@@ -77,19 +77,7 @@ if old_progress in s:
 elif "ProgressDialog(this@MainActivity, R.style.BulutDialog)" not in s:
     raise SystemExit("UI polish: Wi-Fi scan progress dialog missing")
 
-# Rounded translucent bubble buttons, excluding checkboxes.
-rep("if (view is Button) {", "if (view is Button && view !is android.widget.CompoundButton) {")
-s, n = re.subn(r"cornerRadius = 14f \* density\s+setColor\(Color\.rgb\(35, 112, 220\)\)",
-               "cornerRadius = 20f * density\n                setColor(Color.argb(38,255,255,255))\n                setStroke(density.toInt().coerceAtLeast(1), Color.argb(100,255,255,255))", s, count=1)
-if n != 1:
-    raise SystemExit("UI polish: button background style missing")
-rep("            view.stateListAnimator = null",
-"""            view.stateListAnimator = null
-            val lp = view.layoutParams
-            if (lp is ViewGroup.MarginLayoutParams && lp.topMargin == 0) {
-                lp.topMargin = (8 * density).toInt()
-                view.layoutParams = lp
-            }""")
+# Button appearance is owned only by BulutVisualSystem and BulutTheme.
 
 # Blue glass theme resources for Android dialogs.
 res = base / "res"

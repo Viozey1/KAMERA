@@ -1,26 +1,11 @@
 {
+  "note": "Theme files are frozen. Re-record only on purpose.",
   "files": {
     "scripts/audit_design_system.py": "6cc7e51067be443433161b118d93efd3aad59766743fc40348d8a403bbf8914c",
-    "scripts/patch_design_system.py": "de8e56f6991a9784ee43bddcb4c2fa9fde537e0e1015a15041f1c2fa2ff73006",
-    "scripts/patch_global_blue_glass_palette.py": "e375a73f31ac376dfe66fa5153a93a960b07dd9a869bf6552f72f272af12861c",
-    "scripts/patch_global_glass_buttons.py": "6be909b62587789e7227cec40afe8c2a47a7d10124e4e14d235d996b8c1ce1e0",
-    "scripts/patch_reference_glass_everywhere.py": "21cee5bdb8987b9f36af9cb08675d7d2739c6abf29d697fff8afb538b6463b8b",
-    "scripts/patch_theme_studio.py": "ee07c41202f9730be1e9ac36d13140ab016b077035ba9ec4a65d27d646777cf4",
-    "scripts/patch_theme_studio_advanced_controls.py": "f93004bdb32e4e46f40665bc2514edb34099b4e704972dcb6fb6b44e882a6467",
-    "scripts/patch_theme_studio_all_screens.py": "a822a859c8e2a6c7f0cc0dddfcc2efbfd0a9e9e3728dd1d89f26ac0b75ca50a2",
-    "scripts/patch_theme_studio_bugfixes.py": "9cae403931515818401bdbe93a3d8c74943a46a6b7ced3422d5abd7a9b89b758",
-    "scripts/patch_theme_studio_camera_controls.py": "bf52cb8abf6ce0a23a6049cd4a4ed995ad61514cb1102db328d8b94022ed0ef4",
-    "scripts/patch_theme_studio_camera_entry.py": "2b8f24c1c9255c2478522a190307b06cbabfecb9ad368fd56a206e73e9ebfb51",
-    "scripts/patch_theme_studio_component_catalog.py": "f6c15846e265aa1c38d8203724709ebc80aa5066b8f082119427621f848cc02f",
-    "scripts/patch_theme_studio_finish.py": "f55f0360a239c565c9f34c2e5d2a8eaab5578bc308ecdf6ec1befe753f0f7ae5",
-    "scripts/patch_theme_studio_home.py": "37112438071630fe48b7521e6f03ecad3da8142f296ceea6ec8bb3b1fb95b1c2",
-    "scripts/patch_theme_studio_icon_catalog.py": "5bd95301769ef17702d9fdebc52756de998092e13fef828a3e5cb3ca303517bb",
-    "scripts/patch_theme_studio_library.py": "5bec4b03bd55689c3bad2655b28620ada6249636033df2c4b5f115220b72dbd1",
-    "scripts/patch_theme_studio_live_palette.py": "16e64c1644d5f2405a4850d57656dab466fae84d0bc29c67326962aa2e1d19aa",
-    "scripts/patch_theme_studio_settings.py": "257212db1bd164986cf440c8bacc5f7611d401bf770c3f7c85c1902b6d307a72",
-    "scripts/patch_theme_studio_ui.py": "ed06c944afdb880312d5ccb462b7e7c07d9eeb8a1b0f2f038ebde79e4fd783ee",
-    "scripts/validate_theme_studio.py": "0a3d8b466b06e1e4074db3df1ca835ae5ffaef216f5bc17a00c9bd25e7de9491",
-    "scripts/verify_reference_glass.py": "2a3bd8f999b81a25492692052bb5d48628622d36ead87999b7934aef3e0209cd"
-  },
-  "note": "Theme files are frozen. Re-record only on purpose."
+    "scripts/consolidate_bulut_theme.py": "fd8ef29fce4425712117353449db53d13e341bc85f384bd767806b6c46255fe2",
+    "scripts/patch_approved_light_ui.py": "124a8254821d5c28b72fb2744a00d890144f888a388cc6c00a538fabe58433e7",
+    "scripts/patch_design_system.py": "24277b1b4e80edc0513217d12831c39bad2382d873f9d71886083b0bcf11eb39",
+    "scripts/patch_reference_glass_everywhere.py": "592b1c5ac9fe98e314d94fab4fdf18ee35ebfc69acdd10075e476dc79a8db1c3",
+    "scripts/verify_reference_glass.py": "f03a5d91b530e61d8d5dbbf5cf9a8e112e29721bac668ad9af76467ef5b28629"
+  }
 }

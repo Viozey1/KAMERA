@@ -36,7 +36,7 @@ ROOT = Path("source/bulutkamera-work/app/src/main")
 KT = ROOT / "java/com/bulut/kamera"
 RES = ROOT / "res"
 
-for required in (KT / "MainActivity.kt", KT / "BulutVisualSystem.kt",
+for required in (KT / "MainActivity.kt", KT / "BulutTheme.kt",
                  RES / "values/themes.xml", RES / "values/styles.xml",
                  RES / "values/bulut_dialog.xml"):
     if not required.exists():
@@ -54,27 +54,7 @@ def write_new(path: Path, text: str) -> None:
 # ---------------------------------------------------------------------------
 # 1. Design tokens as Android resources (single source of truth for the look)
 # ---------------------------------------------------------------------------
-write_new(RES / "values/bulut_reference_glass.xml", """<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- BULUT_REFERENCE_GLASS_V1: values read from the "Kamera ekle" reference popup. -->
-    <color name="bulut_ref_gradient_start">#0B3E91</color>
-    <color name="bulut_ref_gradient_mid">#1265C5</color>
-    <color name="bulut_ref_gradient_end">#43A5EE</color>
-    <color name="bulut_ref_item_fill">#22FFFFFF</color>
-    <color name="bulut_ref_item_stroke">#5AFFFFFF</color>
-    <color name="bulut_ref_text">#FFFFFF</color>
-    <color name="bulut_ref_detail">#D7EDFF</color>
-    <dimen name="bulut_ref_panel_radius">28dp</dimen>
-    <dimen name="bulut_ref_item_radius">18dp</dimen>
-    <dimen name="bulut_ref_panel_padding">20dp</dimen>
-    <dimen name="bulut_ref_item_gap">10dp</dimen>
-    <dimen name="bulut_ref_dialog_inset">16dp</dimen>
-    <dimen name="bulut_ref_stroke">1dp</dimen>
-    <dimen name="bulut_ref_button_min_height">44dp</dimen>
-    <dimen name="bulut_ref_button_padding_h">18dp</dimen>
-    <dimen name="bulut_ref_bottom_offset">18dp</dimen>
-</resources>
-""")
+
 
 GRADIENT = ('<gradient android:type="linear" android:angle="315"\n'
             '            android:startColor="@color/bulut_ref_gradient_start"\n'
@@ -117,13 +97,13 @@ dialog_xml = RES / "values/bulut_dialog.xml"
 d = dialog_xml.read_text(encoding="utf-8")
 if MARK not in d:
     d, n1 = re.subn(r"@drawable/bulut_dialog_bg", "@drawable/bulut_ref_dialog_bg", d)
-    d, n2 = re.subn(r'(<item name="android:textColorPrimary">)[^<]*(</item>)', r"\1@color/bulut_ref_text\2", d)
+    d, n2 = re.subn(r'(<item name="android:textColorPrimary">)[^<]*(</item>)', r"\1@color/color_on_surface\2", d)
     d, n3 = re.subn(r'(<item name="android:textColorSecondary">)[^<]*(</item>)', r"\1@color/bulut_ref_detail\2", d)
     d, n4 = re.subn(r'(<item name="android:background">)@android:color/transparent(</item>)',
                     r"\1@drawable/bulut_ref_item_bg\2", d)
     d, n5 = re.subn(r'(<style name="BulutDialogButton"[^>]*>)(.*?)(</style>)',
                     lambda m: m.group(1) + re.sub(r'(<item name="android:textColor">)[^<]*(</item>)',
-                                                  r"\1@color/bulut_ref_text\2", m.group(2)) + (
+                                                  r"\1@color/color_on_surface\2", m.group(2)) + (
                         '\n        <item name="android:minHeight">@dimen/bulut_ref_button_min_height</item>'
                         '\n        <item name="android:paddingStart">@dimen/bulut_ref_button_padding_h</item>'
                         '\n        <item name="android:paddingEnd">@dimen/bulut_ref_button_padding_h</item>\n    '
@@ -180,7 +160,7 @@ import androidx.core.content.ContextCompat
 /**
  * BULUT_REFERENCE_GLASS_V1
  * Reference blue-glass popup look ("Kamera ekle" sheet). Colours and sizes come from
- * res/values/bulut_reference_glass.xml; do not copy literal values into screens.
+ * res/values/colors.xml and res/values/dimens.xml; do not copy literal values into screens.
  * New popups must be built with newSheet / addItem / addCancel / show.
  */
 object BulutReferenceGlass {
@@ -223,7 +203,7 @@ object BulutReferenceGlass {
         panel.addView(TextView(context).apply {
             text = title
             textSize = 20f
-            setTextColor(color(context, R.color.bulut_ref_text))
+            setTextColor(color(context, R.color.color_on_surface))
             setPadding(4, 0, 4, pad / 2)
         })
         return Sheet(Dialog(context), panel)
@@ -245,7 +225,7 @@ object BulutReferenceGlass {
         item.addView(TextView(context).apply {
             text = label
             textSize = 17f
-            setTextColor(color(context, R.color.bulut_ref_text))
+            setTextColor(color(context, R.color.color_on_surface))
         })
         if (detail.isNotEmpty()) {
             item.addView(TextView(context).apply {
@@ -265,7 +245,7 @@ object BulutReferenceGlass {
             text = cancelText
             textSize = 14f
             gravity = Gravity.CENTER
-            setTextColor(color(context, R.color.bulut_ref_text))
+            setTextColor(color(context, R.color.color_on_surface))
             setPadding(0, pad / 3, 0, 0)
             setOnClickListener { sheet.dialog.dismiss() }
         })
@@ -291,6 +271,23 @@ object BulutReferenceGlass {
 }
 """)
 
+# Merge popup helper into the canonical theme file; no second Kotlin theme source remains.
+popup_helper = KT / "BulutReferenceGlass.kt"
+if popup_helper.exists():
+    popup_source = popup_helper.read_text(encoding="utf-8")
+    imports = [line for line in popup_source.splitlines() if line.startswith("import ")]
+    body = "\n".join(line for line in popup_source.splitlines()
+                     if line != "package com.bulut.kamera" and not line.startswith("import "))
+    theme_path = KT / "BulutTheme.kt"
+    theme_source = theme_path.read_text(encoding="utf-8")
+    package_line, remainder = theme_source.split("\n", 1)
+    existing_imports = [line for line in remainder.splitlines() if line.startswith("import ")]
+    declarations = "\n".join(line for line in remainder.splitlines() if not line.startswith("import "))
+    merged_imports = sorted(set(existing_imports + imports))
+    theme_source = package_line + "\n" + "\n".join(merged_imports) + "\n\n" + declarations.rstrip() + "\n\n" + body.strip() + "\n"
+    theme_path.write_text(theme_source, encoding="utf-8")
+    popup_helper.unlink()
+
 # ---------------------------------------------------------------------------
 # 4. Existing light custom panels (IP / P2P add screens) switch to the reference panel
 # ---------------------------------------------------------------------------
@@ -299,8 +296,8 @@ m = main.read_text(encoding="utf-8")
 if MARK not in m:
     light_panel = re.compile(
         r"background = GradientDrawable\(GradientDrawable\.Orientation\.TL_BR,\s*"
-        r"intArrayOf\(BulutDesignTokens\.COLOR_ON_SURFACE_VARIANT,\s*BulutDesignTokens\.COLOR_ON_SURFACE_VARIANT,\s*"
-        r"BulutDesignTokens\.COLOR_ON_SURFACE_VARIANT\)\s*\)\.apply \{ cornerRadius = BulutDesignTokens\.DP_26 \* "
+        r"intArrayOf\(BulutTheme\.COLOR_ON_SURFACE_VARIANT,\s*BulutTheme\.COLOR_ON_SURFACE_VARIANT,\s*"
+        r"BulutTheme\.COLOR_ON_SURFACE_VARIANT\)\s*\)\.apply \{ cornerRadius = BulutTheme\.DP_26 \* "
         r"resources\.displayMetrics\.density \}")
     m, replaced = light_panel.subn("background = BulutReferenceGlass.panelDrawable(this@MainActivity)", m)
     if replaced < 1:
@@ -319,7 +316,7 @@ if MARK not in m:
     main.write_text(m, encoding="utf-8")
 
 # Bookkeeping marker in the visual system so later patches can detect this pass.
-vs = KT / "BulutVisualSystem.kt"
+vs = KT / "BulutTheme.kt"
 v = vs.read_text(encoding="utf-8")
 if MARK not in v:
     v += "\n// " + MARK + "\n"

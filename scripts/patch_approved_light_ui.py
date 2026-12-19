@@ -4,8 +4,6 @@ BASE = Path("source/bulutkamera-work/app/src/main")
 PKG = BASE / "java/com/bulut/kamera"
 
 helper_path = PKG / "BulutVisualSystem.kt"
-if not helper_path.exists():
-    raise SystemExit("BulutVisualSystem.kt missing")
 helper = r'''package com.bulut.kamera
 
 import android.app.Activity
@@ -154,13 +152,13 @@ object BulutVisualSystem {
                 val originalHint = child.hint
                 val wrapper = TextInputLayout(activity).apply {
                     boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_FILLED
-                    setBoxBackgroundColor(BulutDesignTokens.COLOR_SURFACE)
+                    setBoxBackgroundColor(BulutTheme.COLOR_SURFACE)
                     setBoxCornerRadii(dp(activity, 12f), dp(activity, 12f), dp(activity, 12f), dp(activity, 12f))
                     setBoxStrokeColorStateList(ColorStateList(
                         arrayOf(intArrayOf(android.R.attr.state_focused), intArrayOf()),
-                        intArrayOf(BulutDesignTokens.COLOR_ACCENT, BulutDesignTokens.COLOR_OUTLINE)
+                        intArrayOf(BulutTheme.COLOR_ACCENT, BulutTheme.COLOR_OUTLINE)
                     ))
-                    setDefaultHintTextColor(ColorStateList.valueOf(BulutDesignTokens.COLOR_ON_SURFACE_VARIANT))
+                    setDefaultHintTextColor(ColorStateList.valueOf(BulutTheme.COLOR_ON_SURFACE_VARIANT))
                     hint = originalHint
                 }
                 val variation = child.inputType and android.text.InputType.TYPE_MASK_VARIATION
@@ -169,7 +167,7 @@ object BulutVisualSystem {
                     variation == android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD
                 if (password) {
                     wrapper.endIconMode = TextInputLayout.END_ICON_PASSWORD_TOGGLE
-                    wrapper.setEndIconTintList(ColorStateList.valueOf(BulutDesignTokens.COLOR_ACCENT))
+                    wrapper.setEndIconTintList(ColorStateList.valueOf(BulutTheme.COLOR_ACCENT))
                 }
                 view.removeViewAt(index)
                 child.hint = null
@@ -530,13 +528,13 @@ m = m.replace('connectBtn.text = "Bağlan"', 'BulutVisualSystem.setLoading(conne
 m = m.replace("dvripTestBtn, connectBtn, statusView, playerView)", "dvripTestBtn, connectBtn, BulutVisualSystem.statusCard(this, statusView), playerView)", 1)
 # Keep the app mark and title fully visible on narrow and scaled displays.
 m = m.replace(
-    'labels.addView(TextView(this@MainActivity).apply { text="Bulut Kamera"; textSize = BulutDesignTokens.TEXT_SIZE_21_SP; setTextColor(BulutDesignTokens.COLOR_ON_SURFACE_VARIANT); setTypeface(null, android.graphics.Typeface.BOLD) })',
-    'labels.addView(TextView(this@MainActivity).apply { text="Bulut Kamera"; textSize = BulutDesignTokens.TEXT_SIZE_21_SP; includeFontPadding = false; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END; setTextColor(BulutDesignTokens.COLOR_ON_SURFACE); setTypeface(null, android.graphics.Typeface.BOLD) })',
+    'labels.addView(TextView(this@MainActivity).apply { text="Bulut Kamera"; textSize = BulutTheme.TEXT_SIZE_21_SP; setTextColor(BulutTheme.COLOR_ON_SURFACE_VARIANT); setTypeface(null, android.graphics.Typeface.BOLD) })',
+    'labels.addView(TextView(this@MainActivity).apply { text="Bulut Kamera"; textSize = BulutTheme.TEXT_SIZE_21_SP; includeFontPadding = false; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END; setTextColor(BulutTheme.COLOR_ON_SURFACE); setTypeface(null, android.graphics.Typeface.BOLD) })',
     1
 )
 m = m.replace(
-    'labels.addView(TextView(this@MainActivity).apply { text="AKILLI GÖZETİM MERKEZİ"; textSize = BulutDesignTokens.TEXT_SIZE_10_SP; letterSpacing=0.10f; setTextColor(BulutDesignTokens.COLOR_ACCENT) })',
-    'labels.addView(TextView(this@MainActivity).apply { text="AKILLI GÖZETİM MERKEZİ"; textSize = BulutDesignTokens.TEXT_SIZE_10_SP; includeFontPadding = false; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END; letterSpacing=0.10f; setTextColor(BulutDesignTokens.COLOR_ACCENT) })',
+    'labels.addView(TextView(this@MainActivity).apply { text="AKILLI GÖZETİM MERKEZİ"; textSize = BulutTheme.TEXT_SIZE_10_SP; letterSpacing=0.10f; setTextColor(BulutTheme.COLOR_ACCENT) })',
+    'labels.addView(TextView(this@MainActivity).apply { text="AKILLI GÖZETİM MERKEZİ"; textSize = BulutTheme.TEXT_SIZE_10_SP; includeFontPadding = false; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END; letterSpacing=0.10f; setTextColor(BulutTheme.COLOR_ACCENT) })',
     1
 )
 m = m.replace('            addView(labels)\n        }\n        (updateBtn.parent as? ViewGroup)?.removeView(updateBtn)',
@@ -556,27 +554,27 @@ m = m.replace('.setView(password)', '.setView(BulutVisualSystem.wrapSingleInput(
 m = m.replace('.setView(nameInput)', '.setView(BulutVisualSystem.wrapSingleInput(this, nameInput))')
 m = m.replace(
     'setPadding(24, 8, 24, 8)',
-    'setPadding((BulutDesignTokens.DP_24 * resources.displayMetrics.density).toInt(), (BulutDesignTokens.DP_8 * resources.displayMetrics.density).toInt(), (BulutDesignTokens.DP_24 * resources.displayMetrics.density).toInt(), (BulutDesignTokens.DP_8 * resources.displayMetrics.density).toInt())'
+    'setPadding((BulutTheme.DP_24 * resources.displayMetrics.density).toInt(), (BulutTheme.DP_8 * resources.displayMetrics.density).toInt(), (BulutTheme.DP_24 * resources.displayMetrics.density).toInt(), (BulutTheme.DP_8 * resources.displayMetrics.density).toInt())'
 )
 m = m.replace(
     'setPadding(4, 0, 4, pad / 2)',
-    'setPadding((BulutDesignTokens.DP_4 * resources.displayMetrics.density).toInt(), 0, (BulutDesignTokens.DP_4 * resources.displayMetrics.density).toInt(), pad / 2)'
+    'setPadding((BulutTheme.DP_4 * resources.displayMetrics.density).toInt(), 0, (BulutTheme.DP_4 * resources.displayMetrics.density).toInt(), pad / 2)'
 )
 m = m.replace(
     'setPadding(4, 4, 4, 8)',
-    'setPadding((BulutDesignTokens.DP_4 * resources.displayMetrics.density).toInt(), (BulutDesignTokens.DP_4 * resources.displayMetrics.density).toInt(), (BulutDesignTokens.DP_4 * resources.displayMetrics.density).toInt(), (BulutDesignTokens.DP_8 * resources.displayMetrics.density).toInt())'
+    'setPadding((BulutTheme.DP_4 * resources.displayMetrics.density).toInt(), (BulutTheme.DP_4 * resources.displayMetrics.density).toInt(), (BulutTheme.DP_4 * resources.displayMetrics.density).toInt(), (BulutTheme.DP_8 * resources.displayMetrics.density).toInt())'
 )
 m = m.replace(
     'setMargins(3, 3, 3, 3)',
-    'setMargins((BulutDesignTokens.DP_3 * resources.displayMetrics.density).toInt(), (BulutDesignTokens.DP_3 * resources.displayMetrics.density).toInt(), (BulutDesignTokens.DP_3 * resources.displayMetrics.density).toInt(), (BulutDesignTokens.DP_3 * resources.displayMetrics.density).toInt())'
+    'setMargins((BulutTheme.DP_3 * resources.displayMetrics.density).toInt(), (BulutTheme.DP_3 * resources.displayMetrics.density).toInt(), (BulutTheme.DP_3 * resources.displayMetrics.density).toInt(), (BulutTheme.DP_3 * resources.displayMetrics.density).toInt())'
 )
 m = m.replace(
     'setMargins(1, 1, 1, 1)',
-    'setMargins((BulutDesignTokens.DP_1 * resources.displayMetrics.density).toInt(), (BulutDesignTokens.DP_1 * resources.displayMetrics.density).toInt(), (BulutDesignTokens.DP_1 * resources.displayMetrics.density).toInt(), (BulutDesignTokens.DP_1 * resources.displayMetrics.density).toInt())'
+    'setMargins((BulutTheme.DP_1 * resources.displayMetrics.density).toInt(), (BulutTheme.DP_1 * resources.displayMetrics.density).toInt(), (BulutTheme.DP_1 * resources.displayMetrics.density).toInt(), (BulutTheme.DP_1 * resources.displayMetrics.density).toInt())'
 )
 m = m.replace(
     'LinearLayout.LayoutParams(0, 1, 1f)',
-    'LinearLayout.LayoutParams(0, (BulutDesignTokens.DP_1 * resources.displayMetrics.density).toInt(), 1f)'
+    'LinearLayout.LayoutParams(0, (BulutTheme.DP_1 * resources.displayMetrics.density).toInt(), 1f)'
 )
 main_path.write_text(m, encoding="utf-8")
 

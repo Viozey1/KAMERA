@@ -8,10 +8,10 @@ Usage:
 
 Gate (runs on the generated Android sources after every patch):
   * reference resources, BulutDialog, alertDialogTheme, popup menu and snackbar styles are wired
-  * BulutReferenceGlass.kt exists and the IP/P2P add sheets use it
+  * BulutTheme.kt is the only Kotlin theme object and the IP/P2P add sheets use it
   * NEW raw Dialog(...), PopupWindow(...), BottomSheetDialog(...), MaterialAlertDialogBuilder(...),
     Date/TimePickerDialog(...) or an AlertDialog.Builder with a style other than R.style.BulutDialog
-    fail the build. Build new popups with BulutReferenceGlass.newSheet(...) instead. A file that
+    fail the build. Build new popups with BulutTheme.newSheet(...) instead. A file that
     must keep a deliberate exception carries the comment BULUT_REFERENCE_GLASS_OK.
 
 Freeze: the theme scripts are recorded in scripts/theme_freeze.lock.json. Any later change fails
@@ -44,9 +44,9 @@ BUILDER = re.compile(r"AlertDialog\.Builder\(([^()]*(?:\([^()]*\))?[^()]*)\)")
 
 
 def frozen_files():
-    patterns = ["patch_theme_studio*.py", "patch_global_*.py", "patch_design_system.py",
-                "validate_theme_studio.py", "audit_design_system.py",
-                "patch_reference_glass_everywhere.py", "verify_reference_glass.py"]
+    patterns = ["patch_design_system.py", "patch_approved_light_ui.py",
+                "audit_design_system.py", "patch_reference_glass_everywhere.py",
+                "verify_reference_glass.py", "consolidate_bulut_theme.py"]
     found = set()
     for pattern in patterns:
         found.update(p for p in SCRIPTS.glob(pattern) if p.is_file())
@@ -77,14 +77,28 @@ def freeze_check() -> list:
 def gate_check() -> list:
     errors = []
     must_exist = [
-        RES / "values/bulut_reference_glass.xml", RES / "drawable/bulut_ref_panel_bg.xml",
+        RES / "values/colors.xml", RES / "values/dimens.xml",
+        RES / "drawable/bulut_ref_panel_bg.xml",
         RES / "drawable/bulut_ref_dialog_bg.xml", RES / "drawable/bulut_ref_item_bg.xml",
         RES / "drawable/bulut_ref_popup_bg.xml", RES / "drawable/bulut_ref_snackbar_bg.xml",
-        KT / "BulutReferenceGlass.kt",
+        KT / "BulutTheme.kt",
     ]
     for path in must_exist:
         if not path.exists():
             errors.append(f"missing reference file: {path}")
+    if (RES / "values/bulut_reference_glass.xml").exists():
+        errors.append("duplicate theme token file remains: values/bulut_reference_glass.xml; use colors.xml/dimens.xml")
+    colors = (RES / "values/colors.xml").read_text(encoding="utf-8")
+    dimens = (RES / "values/dimens.xml").read_text(encoding="utf-8")
+    for token in ("bulut_ref_gradient_start", "bulut_ref_gradient_mid", "bulut_ref_gradient_end",
+                  "bulut_ref_item_fill", "bulut_ref_item_stroke", "bulut_ref_detail"):
+        if f'name="{token}"' not in colors:
+            errors.append(f"central colors.xml is missing {token}")
+    for token in ("bulut_ref_panel_radius", "bulut_ref_item_radius", "bulut_ref_panel_padding",
+                  "bulut_ref_item_gap", "bulut_ref_dialog_inset", "bulut_ref_stroke",
+                  "bulut_ref_button_min_height", "bulut_ref_button_padding_h", "bulut_ref_bottom_offset"):
+        if f'name="{token}"' not in dimens:
+            errors.append(f"central dimens.xml is missing {token}")
     if errors:
         return errors
 
@@ -101,26 +115,35 @@ def gate_check() -> list:
 
     for kt in sorted(KT.rglob("*.kt")):
         text = kt.read_text(encoding="utf-8")
-        if OK_MARK in text or kt.name == "BulutReferenceGlass.kt":
-            continue  # the helper itself is the one place allowed to create the Dialog
+        if kt.name == "BulutTheme.kt":
+            continue  # the single canonical theme owns shared Dialog construction
         rel = kt.name
         raw = len(RAW_DIALOG.findall(text))
         allowed = RAW_DIALOG_BASELINE.get(rel, 0)
         if raw > allowed:
-            errors.append(f"{rel}: {raw - allowed} new raw Dialog(...); use BulutReferenceGlass.newSheet(...)")
+            errors.append(f"{rel}: {raw - allowed} new raw Dialog(...); use BulutTheme.newSheet(...)")
         for label, pattern in FORBIDDEN.items():
             if re.search(pattern, text):
-                errors.append(f"{rel}: {label} is not allowed; use BulutReferenceGlass or add {OK_MARK}")
+                errors.append(f"{rel}: {label} is not allowed; use BulutTheme or add {OK_MARK}")
         for match in BUILDER.finditer(text):
             args = match.group(1)
             if "," in args and "R.style.BulutDialog" not in args:
                 errors.append(f"{rel}: AlertDialog.Builder with a style other than R.style.BulutDialog")
 
     main = (KT / "MainActivity.kt").read_text(encoding="utf-8")
-    if "BulutReferenceGlass.panelDrawable(" not in main:
-        errors.append("MainActivity: IP/P2P add sheets do not use BulutReferenceGlass.panelDrawable")
-    if re.search(r"intArrayOf\(BulutDesignTokens\.COLOR_ON_SURFACE_VARIANT,\s*BulutDesignTokens\.COLOR_ON_SURFACE_VARIANT", main):
+    if "BulutTheme.panelDrawable(" not in main:
+        errors.append("MainActivity: IP/P2P add sheets do not use BulutTheme.panelDrawable")
+    if re.search(r"intArrayOf\(BulutTheme\.COLOR_ON_SURFACE_VARIANT,\s*BulutTheme\.COLOR_ON_SURFACE_VARIANT", main):
         errors.append("MainActivity: a light solid popup panel is still present")
+    theme_source = (KT / "BulutTheme.kt").read_text(encoding="utf-8")
+    objects = re.findall(r"(?m)^object\s+(\w+)\s*\{", theme_source)
+    if objects != ["BulutTheme"]:
+        errors.append("BulutTheme.kt must contain exactly one top-level object: BulutTheme")
+    for legacy in ("BulutVisualSystem.kt", "BulutReferenceGlass.kt", "BulutDesignTokens.kt"):
+        if (KT / legacy).exists():
+            errors.append(f"legacy theme source remains: {legacy}")
+    if re.search(r"\bBulut(?:VisualSystem|ReferenceGlass)\.", main):
+        errors.append("MainActivity still calls a legacy theme object instead of BulutTheme")
     return errors
 
 
@@ -142,7 +165,7 @@ def main(argv) -> int:
         for e in errors:
             print(" - " + e)
         return 1
-    print("Reference glass verification passed: popups follow the reference look and theme files are frozen.")
+    print("Reference glass verification passed: one BulutTheme object and reference popups.")
     return 0
 
 
