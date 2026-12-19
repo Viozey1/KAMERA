@@ -6,7 +6,7 @@
     "scripts/verify_reference_glass.py": "e168dcaf9df682dc7fbe0ae6e690b9f51df471bc",
     "scripts/patch_approved_light_ui.py": "50639c7c57b6fbab12f38471fc8790d95384bb1b",
     "scripts/patch_force_single_bulut_theme.py": "18f9fad85b6fdb511d012e29dbca4d68f1863190",
-    "scripts/audit_design_system.py": "c88247adf58d7b1cd3d5aa507a558aeb57bc6065",
+    "scripts/audit_design_system.py": "896f2040a71eb5e363810ebd0b40f9d734900427",
     "scripts/patch_reference_glass_everywhere.py": "b1acd5665a6f46f9261c78613ed0a14f846593ce",
     "scripts/consolidate_bulut_theme.py": "cf94a792e31cd30f5ce92cb50607060a5362dcc2",
     "scripts/patch_separate_theme_layers.py": "8a27231ef9ed8c64c2487367f52c0737271765fb",
