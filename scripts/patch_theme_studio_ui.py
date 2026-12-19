@@ -62,7 +62,7 @@ class ThemeStudioActivity : Activity() {
             }, matchWrap())
         } else {
             addSection("Hazır tasarım aileleri", "Bir başlangıç görünümü seç; sonra parçalarını kendin özelleştir.") {
-                optionRow(listOf("Glass Premium", "Professional", "Neon Blue", "Minimal", "Dark Control", "Classic Blue"), profile.name) { name ->
+                optionRow(listOf("Glass Premium", "Professional", "Neon Blue", "Minimal", "Dark Control", "Classic Blue", "Material", "Fluent", "Neumorphism", "Cyber", "Midnight", "Light Premium", "Soft Gradient", "Industrial", "High Contrast"), profile.name) { name ->
                     profile = preset(name); persistDraft(); render()
                 }
             }
@@ -208,6 +208,15 @@ class ThemeStudioActivity : Activity() {
             "Neon Blue" -> base.copy(id = "neon-blue", name = name, background = "#090D20", surface = "#171D3B", surfaceAlt = "#10162D", primary = "#627BFF", accent = "#8D9DFF", cardStyle = "glass", buttonStyle = "gradient")
             "Minimal" -> base.copy(id = "minimal", name = name, background = "#17202A", surface = "#293744", surfaceAlt = "#202D39", primary = "#80B9E8", accent = "#A8D3F5", cardStyle = "soft", buttonStyle = "soft")
             "Dark Control" -> base.copy(id = "dark-control", name = name, background = "#090B0E", surface = "#1C2228", surfaceAlt = "#141A20", primary = "#42A5F5", accent = "#80C8FF", cardStyle = "solid", buttonStyle = "outline")
+            "Material" -> base.copy(id = "material", name = name, background = "#101820", surface = "#243746", surfaceAlt = "#1A2A36", primary = "#4F9DDE", accent = "#9BCBEE", cardStyle = "elevated", buttonStyle = "solid", buttonShape = "rounded")
+            "Fluent" -> base.copy(id = "fluent", name = name, background = "#111820", surface = "#202D3B", surfaceAlt = "#1A2632", primary = "#60A5FA", accent = "#A5D2FF", cardStyle = "outlined", buttonStyle = "soft")
+            "Neumorphism" -> base.copy(id = "neumorphism", name = name, background = "#182330", surface = "#263748", surfaceAlt = "#203142", primary = "#72A9D8", accent = "#A4C8E8", cardStyle = "soft", buttonStyle = "soft")
+            "Cyber" -> base.copy(id = "cyber", name = name, background = "#090D19", surface = "#171F35", surfaceAlt = "#111A2C", primary = "#00C2FF", accent = "#8A7CFF", cardStyle = "glass", buttonStyle = "gradient")
+            "Midnight" -> base.copy(id = "midnight", name = name, background = "#080F20", surface = "#15233A", surfaceAlt = "#101C30", primary = "#477FE8", accent = "#83AFFF", cardStyle = "solid", buttonStyle = "solid")
+            "Light Premium" -> base.copy(id = "light-premium", name = name, background = "#EAF1F8", surface = "#FFFFFF", surfaceAlt = "#DCE8F3", primary = "#2563EB", accent = "#4F8DF7", text = "#17263A", textSecondary = "#52657B", outline = "#B8C9DC", cardStyle = "elevated", buttonStyle = "solid")
+            "Soft Gradient" -> base.copy(id = "soft-gradient", name = name, background = "#101D35", surface = "#253B5C", surfaceAlt = "#1B2F4C", primary = "#5B8DEF", accent = "#A78BFA", cardStyle = "glass", buttonStyle = "gradient")
+            "Industrial" -> base.copy(id = "industrial", name = name, background = "#14191E", surface = "#2A333B", surfaceAlt = "#202930", primary = "#D18A43", accent = "#F0B66F", text = "#F5F3EF", textSecondary = "#C5C0B7", cardStyle = "outlined", buttonStyle = "solid")
+            "High Contrast" -> base.copy(id = "high-contrast", name = name, background = "#000000", surface = "#171717", surfaceAlt = "#242424", primary = "#00A8FF", accent = "#FFFFFF", text = "#FFFFFF", textSecondary = "#E6E6E6", outline = "#FFFFFF", cardStyle = "outlined", buttonStyle = "solid")
             else -> base.copy(id = "classic-blue", name = "Classic Blue")
         }
     }
