@@ -236,23 +236,8 @@ jobs:
       - name: Inventory full generated Android UI before token migration (read-only)
         run: AUDIT_OUTPUT_DIR=inspect/design-system-audit-baseline python3 scripts/audit_design_system.py
 
-      - name: Generate the single BulutTheme.kt source for shared visual values
-        run: python3 scripts/patch_design_system.py
-
-      - name: Apply the fixed reference glass look to every popup surface
-        run: python3 scripts/patch_reference_glass_everywhere.py
-
-      - name: Consolidate every visual helper into the one BulutTheme object
-        run: python3 scripts/consolidate_bulut_theme.py
-
-      - name: Separate theme rendering, input behavior and popup components
-        run: python3 scripts/patch_separate_theme_layers.py
-
-      - name: Route remaining UI appearance through the single BulutTheme source
-        run: python3 scripts/patch_force_single_bulut_theme.py
-
-      - name: Move camera-flow UI appearance into BulutTheme without changing stream behavior
-        run: python3 scripts/patch_camera_flow_theme.py
+      - name: Centralize all generated screen appearance through the single BulutTheme pipeline
+        run: python3 scripts/centralize_bulut_theme.py
 
       - name: Audit Android UI literals and reusable components (read-only)
         run: python3 scripts/audit_design_system.py
