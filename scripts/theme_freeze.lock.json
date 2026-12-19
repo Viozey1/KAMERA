@@ -1,7 +1,7 @@
 {
   "note": "Theme files are frozen. Re-record only on purpose.",
   "files": {
-    "scripts/patch_design_system.py": "c58d4a213f42e53094b34df43f6474bf8d10f2c2e67794ceb760c411a83a53ed",
+    "scripts/patch_design_system.py": "a98b7527ddcdce495017b0a14ae3425d57b62dfd47b27fe9cb3caff40338ad9d",
     "scripts/patch_ui_polish.py": "ac20a95b3b91895871ebddb7f8df917550e0387022126e1e70165ce860c18e48",
     "scripts/verify_reference_glass.py": "5270728909b9cb59d7b44865b4e5680be37cc72b39cd98e540865933915d9423",
     "scripts/patch_approved_light_ui.py": "2502b2c99ccfa8d411d139bb912565808940f0cc4fca974e65e3d8f7a9494f20",
