@@ -93,12 +93,15 @@ if marker not in s:
     replacement = '''    private fun styleTree(activity: Activity, view: View, theme: BulutThemeProfile) {
         if (view.tag == "bulut-video-overlay" || (view !is TextView && (view.background as? GradientDrawable)?.shape == GradientDrawable.OVAL)) return
         if (view.tag == "no_theme_surface") {
-            val themeSignature = theme.hashCode()
-            if (styled[view] != themeSignature) {
-                styled[view] = themeSignature
-                view.background = ColorDrawable(Color.TRANSPARENT)
-                view.elevation = 0f
-            }
+            // This tagged home outer panel must never receive a Theme Studio surface.
+            styled[view] = theme.hashCode()
+            view.background = ColorDrawable(Color.TRANSPARENT)
+            view.backgroundTintList = null
+            view.foreground = null
+            view.elevation = 0f
+            view.translationZ = 0f
+            view.stateListAnimator = null
+            view.clipToOutline = false
         } else {
             val themeSignature = theme.hashCode()
             if (styled[view] != themeSignature) {

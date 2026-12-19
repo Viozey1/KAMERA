@@ -140,10 +140,16 @@ s = s[:render_start] + render + s[render_end:]
 home_surface_anchor = "        root.setBackgroundColor(BulutDesignTokens.COLOR_TRANSPARENT)"
 if s.count(home_surface_anchor) != 1:
     raise SystemExit("Theme Studio home pilot: unique home camera-section surface anchor missing")
-s = s.replace(home_surface_anchor, '''        root.tag = "no_theme_surface"
+s = s.replace(home_surface_anchor, '''        # Keep this one outer home surface transparent without changing its layout or children.
+        root.tag = "no_theme_surface"
         root.background = android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
+        root.backgroundTintList = null
+        root.foreground = null
         root.elevation = 0f
-''' + home_surface_anchor, 1)
+        root.translationZ = 0f
+        root.stateListAnimator = null
+        root.clipToOutline = False
+''', 1)
 
 p.write_text(s, encoding="utf-8")
 print("Applied approved Theme Studio background, system bars, saved-camera card roles, and camera-grid columns to MainActivity only.")
