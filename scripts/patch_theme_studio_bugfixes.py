@@ -90,7 +90,14 @@ if "BULUT_THEME_UI_BUGFIXES_V1" not in u:
     u = u.replace("colors.chunked(6).forEach { group ->", "colors.chunked(8).forEach { group ->", 1)
     u = u.replace("LinearLayout.LayoutParams(0,44,1f)", "LinearLayout.LayoutParams(0,40,1f)", 1)
     old_set_view = '.setView(grid).setNegativeButton("Kapat",null).show()'
-    new_set_view = '.setView(ScrollView(this@ThemeStudioActivity).apply { addView(grid); isFillViewport = true }, -1, (resources.displayMetrics.heightPixels * 0.55f).toInt()).setNegativeButton("Kapat",null).show()'
+    new_set_view = """val paletteDialog = android.app.AlertDialog.Builder(this@ThemeStudioActivity)
+                    .setTitle("$label · Renk paleti")
+                    .setView(ScrollView(this@ThemeStudioActivity).apply { addView(grid); isFillViewport = true })
+                    .setNegativeButton("Kapat", null)
+                    .create()
+                paletteDialog.show()
+                paletteDialog.window?.setLayout((resources.displayMetrics.widthPixels * 0.86f).toInt(),
+                    (resources.displayMetrics.heightPixels * 0.55f).toInt())"""
     if old_set_view not in u:
         raise SystemExit("Theme Studio bugfix: palette dialog anchor missing")
     u = u.replace(old_set_view, new_set_view, 1)
