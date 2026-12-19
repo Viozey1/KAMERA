@@ -209,7 +209,11 @@ for path, mode in targets:
     src = path.read_text(encoding="utf-8")
     chunks = [src] if mode == "whole" else [src[a:b] for a,b in main_segments(src)]
     for chunk in chunks:
-        if re.search(r"(?:Color\.(?:rgb|argb|WHITE|BLACK|TRANSPARENT))\s*\(", chunk) or re.search(r"textSize\s*=\s*\d+(?:\.\d+)?f\b", chunk) or re.search(r"cornerRadius\s*=\s*\d+(?:\.\d+)?f\s*\*\s*density", chunk):
+        if (re.search(r"(?:Color\.(?:rgb|argb|WHITE|BLACK|TRANSPARENT))\s*\(", chunk)
+            or re.search(r"textSize\s*=\s*\d+(?:\.\d+)?f\b", chunk)
+            or re.search(r"cornerRadius\s*=\s*\d+(?:\.\d+)?f\b", chunk)
+            or re.search(r"\bdp\(\s*\d+\s*\)", chunk)
+            or re.search(r"(?<![\w.])\d+f?\s*\*\s*(?:resources\.displayMetrics\.)?density\b", chunk)):
             errors.append(path.name + ": uncentralized appearance literal remains")
 if errors: raise SystemExit("\n".join(errors))
 print(f"BulutTheme centralization complete: {len(targets)} UI sources checked, {len(new_consts)} new central tokens.")
