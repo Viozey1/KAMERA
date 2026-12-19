@@ -77,17 +77,6 @@
         "border"
       ]
     },
-    "status_card": {
-      "renderer": "statusCard",
-      "properties": [
-        "shape",
-        "fill",
-        "border",
-        "text_color",
-        "typography",
-        "error_state"
-      ]
-    },
     "loading_indicator": {
       "renderer": "applyLoadingIndicator",
       "properties": [
