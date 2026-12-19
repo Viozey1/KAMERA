@@ -75,33 +75,25 @@ tree.write(VALUES, encoding="utf-8", xml_declaration=True)
 files = sorted(p for p in ROOT.rglob("*.kt") if p.is_file() and p != THEME)
 sources = {path: path.read_text(encoding="utf-8") for path in files}
 dynamic_tokens = {}
+metric_aliases = THEME_SPEC.get("metric_token_aliases", {})
+metric_errors = []
 for category, pattern in TEXT_PATTERNS.items():
     values = sorted({match.group('value') for source_text in sources.values() for match in pattern.finditer(source_text)}, key=float)
+    aliases = metric_aliases.get(category, {})
     for value in values:
-        token_value = value.replace(".", "_")
-        if category == "alpha":
-            token = "ALPHA_CUSTOM_" + token_value
-        elif category == "letterSpacing":
-            token = "TEXT_LETTER_SPACING_" + token_value
-        elif category == "lineSpacingExtra":
-            token = "TEXT_LINE_SPACING_EXTRA_" + token_value
-        else:
-            token = "TEXT_LINE_SPACING_MULTIPLIER_" + token_value
+        token = aliases.get(value)
+        if not token:
+            for path, source_text in sources.items():
+                for line_number, line in enumerate(source_text.splitlines(), 1):
+                    if any(match.group("value") == value for match in pattern.finditer(line)):
+                        metric_errors.append(f"{path.relative_to(ROOT)}:{line_number}: {category}={value} is not an approved BulutTheme manifest value")
+            continue
         dynamic_tokens[(category, value)] = token
-        if token not in declared:
-            TOKENS[token] = value + "f"
-            declared.add(token)
+
+if metric_errors:
+    raise SystemExit("BulutTheme selected-metric policy rejected unapproved appearance values:\n" + "\n".join(metric_errors))
 
 if dynamic_tokens:
-    source = THEME.read_text(encoding="utf-8")
-    additions = []
-    for (category, value), token in dynamic_tokens.items():
-        if not re.search(r"(?m)^\s*const val\s+" + re.escape(token) + r"\s*=", source):
-            additions.append(f"    const val {token} = {value}f")
-    if additions:
-        end = source.rfind("}")
-        source = source[:end].rstrip() + "\n" + "\n".join(additions) + "\n" + source[end:]
-        THEME.write_text(source, encoding="utf-8")
     for path, source_text in sources.items():
         for (category, value), token in dynamic_tokens.items():
             pattern = TEXT_PATTERNS[category]
