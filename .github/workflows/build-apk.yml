@@ -122,9 +122,6 @@ jobs:
       - name: Add remote UI configuration
         run: python3 scripts/patch_remote_ui.py
 
-      - name: Apply blue rounded style to app buttons
-        run: python3 scripts/patch_button_style.py
-
       - name: Apply complete requested UI polish and visibility fixes
         run: python3 scripts/patch_ui_polish.py
 
@@ -208,16 +205,11 @@ jobs:
       - name: Fix Android update permission and installer handoff
         run: python3 scripts/patch_ota_permission_flow.py
 
-      - name: Apply restrained premium blue UI finishing pass
-        run: python3 scripts/patch_premium_ui.py
-
       - name: Show installed version only in Settings footer
         run: python3 scripts/patch_settings_version_label.py
       - name: Add generic IP RTSP TCP-to-UDP recovery (P2P/XMEye remain unchanged)
         run: python3 scripts/patch_generic_rtsp_udp_fallback.py
 
-      - name: Apply complete blue visual system across native screens
-        run: python3 scripts/patch_visual_finish.py
       - name: Inspect Dahua P2P implementation
         working-directory: source/bulutkamera-work
         run: |
@@ -244,15 +236,11 @@ jobs:
       - name: Inventory full generated Android UI before token migration (read-only)
         run: AUDIT_OUTPUT_DIR=inspect/design-system-audit-baseline python3 scripts/audit_design_system.py
 
-      - name: Centralize existing UI values without visual changes
+      - name: Generate the single BulutTheme.kt source for shared visual values
         run: python3 scripts/patch_design_system.py
 
       - name: Apply the fixed reference glass look to every popup surface
         run: python3 scripts/patch_reference_glass_everywhere.py
-
-      - name: Apply translucent glass styling to all native action buttons
-        if: ${{ false }} # Disabled; the approved reference glass remains authoritative.
-        run: python3 scripts/patch_global_glass_buttons.py
 
       - name: Audit Android UI literals and reusable components (read-only)
         run: python3 scripts/audit_design_system.py
