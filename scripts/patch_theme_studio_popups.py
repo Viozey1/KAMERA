@@ -117,17 +117,15 @@ def first_argument(text, opening, closing):
     return part.strip()
 
 def patch_alert_builders(source):
-    cursor = 0
-    while True:
-        pos = source.find("AlertDialog.Builder(", cursor)
-        if pos < 0:
-            break
+    # Work from the innermost/rightmost Builder outward so nested confirmation dialogs
+    # inside a setItems callback are not skipped when the outer chain is transformed.
+    positions = [m.start() for m in re.finditer(r"AlertDialog\\.Builder\\(", source)]
+    for pos in reversed(positions):
         opening = source.find("(", pos)
         closing = matching_delimiter(source, opening)
         context = first_argument(source, opening, closing)
         terminal, token = top_level_terminal(source, closing + 1, (".show()", ".create()"))
         if terminal is None:
-            cursor = closing + 1
             continue
         if token == ".show()":
             replacement = (
@@ -135,9 +133,12 @@ def patch_alert_builders(source):
                 f"BulutThemeComponents.styleDialog(popup, {context}) }}"
             )
             source = source[:terminal] + replacement + source[terminal + len(token):]
-            cursor = terminal + len(replacement)
-        else:
-            cursor = terminal + len(token)
+        elif source.startswith(".show()", terminal + len(token)):
+            replacement = (
+                ".create().also { popup -> popup.show(); "
+                f"BulutThemeComponents.styleDialog(popup, {context}) }}"
+            )
+            source = source[:terminal] + replacement + source[terminal + len(token) + len(".show()"):]
     return source
 
 def patch_created_dialog_variables(source):
