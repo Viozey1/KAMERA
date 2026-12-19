@@ -9,7 +9,7 @@ home = Path("scripts/patch_theme_studio_home.py").read_text(encoding="utf-8")
 
 families = [
     "Glass Premium", "Professional", "Neon Blue", "Minimal", "Dark Control",
-    "Classic Blue", "Material", "Fluent", "Neumorphism", "Cyber", "Midnight",
+    "Bulut Cam Mavi", "Classic Blue", "Material", "Fluent", "Neumorphism", "Cyber", "Midnight",
     "Light Premium", "Soft Gradient", "Industrial", "High Contrast",
 ]
 for name in families:
@@ -19,7 +19,7 @@ for name in families:
 ui_contract = [
     "Buton görünümü", "Yazı tipi", "Renk paleti", "Diğer renk rolleri",
     "Yazı ve buton ölçüleri", "Kart ve ikon stili", "Navigasyon ve kamera düzeni",
-    "Canlı örnek", "Giriş alanı ve menü tasarımı", "PTZ yön kontrolü", "ptzControlStyle", "ptzControlSizeDp", "ptzButtonRadiusDp", "ptzSpeedPercent", "ptzPanelStyle", "BulutThemeComponents.menuItem(this@ThemeStudioActivity", "BulutThemeComponents.textField", "BulutThemeComponents.icon",
+    "Canlı örnek", "Giriş alanı ve menü tasarımı", "Gradyan başlangıç", "Gradyan bitiş", "surfaceAlpha", "PTZ yön kontrolü", "ptzControlStyle", "ptzControlSizeDp", "ptzButtonRadiusDp", "ptzSpeedPercent", "ptzPanelStyle", "BulutThemeComponents.menuItem(this@ThemeStudioActivity", "BulutThemeComponents.textField", "BulutThemeComponents.icon",
     "profile.navigationStyle", "Bu tasarımı onayla ve kilitle", "Temanın kilidini aç",
 ]
 for marker in ui_contract:
@@ -29,7 +29,7 @@ for marker in ui_contract:
 core_contract = [
     "object BulutThemeStore", "fun saveDraft(", "fun approveDraft(",
     "fun unlockForEditing(", "fun active(", "object BulutThemeComponents",
-    "fun button(", "fun menuItem(", "inputStyle", "menuStyle", "fun card(", "fun textField(", "fun icon(", "approved_locked", "ptzControlStyle",
+    "fun button(", "fun menuItem(", "inputStyle", "menuStyle", "fun card(", "fun textField(", "fun icon(", "approved_locked", "ptzControlStyle", "backgroundGradientStart", "backgroundGradientEnd", "surfaceAlpha",
 ]
 
 # Central component gateway: new UI must have a themed factory instead of owning its own visual tokens.
@@ -161,7 +161,14 @@ for activity in screen_activities:
 
 # Every declared in-app Activity must enter the shared visual system. This makes adding
 # a new screen without theme integration a CI failure rather than a review-time surprise.
-declared_activities = re.findall(r'<activity\\b[^>]*android:name="\\.([A-Za-z0-9_]+)"', manifest)
+activity_pattern = re.compile(r'<activity\\b[^>]*\\bandroid:name="(?:[^"]*\\.)?([A-Za-z0-9_]+)"')
+# Exercise the exact expression against an Android-manifest-shaped declaration before
+# applying it to the generated manifest. This catches accidental double escaping.
+if activity_pattern.findall('<activity android:name=".ManifestProbeActivity" />') != ["ManifestProbeActivity"]:
+    raise SystemExit("Activity manifest regex self-test failed")
+declared_activities = activity_pattern.findall(manifest)
+if not declared_activities:
+    raise SystemExit("No Activity declarations were detected in the generated AndroidManifest.xml")
 for activity in declared_activities:
     source_path = Path("source/bulutkamera-work/app/src/main/java/com/bulut/kamera") / f"{activity}.kt"
     if not source_path.exists():
