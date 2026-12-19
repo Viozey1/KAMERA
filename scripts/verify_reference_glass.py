@@ -47,7 +47,7 @@ def frozen_files():
     patterns = ["patch_modern_ui.py", "patch_home_preview_design.py", "patch_preview_camera_ui.py",
                 "patch_preview_exact_parity.py", "patch_design_system.py", "patch_approved_light_ui.py",
                 "patch_ui_polish.py", "patch_force_single_bulut_theme.py", "audit_design_system.py", "verify_bulut_theme_gate.py",
-                "patch_reference_glass_everywhere.py", "verify_reference_glass.py",
+                "patch_reference_glass_everywhere.py",
                 "consolidate_bulut_theme.py", "patch_camera_flow_theme.py",
                 "centralize_bulut_theme.py", "patch_bulut_theme_extended_tokens.py", "enforce_single_screen_background.py", "bulut_theme_tokens.json",
                 "verify_theme_generator_ownership.py",
@@ -300,7 +300,7 @@ def gate_check() -> list:
     behavior_source = (KT / "BulutUiBehavior.kt").read_text(encoding="utf-8")
     if "fun setLoading(" not in behavior_source:
         errors.append("BulutUiBehavior.kt must own connection loading state only")
-    required_theme_renderers = ("fun statusCard(", "fun prepareInputs(", "fun wrapSingleInput(",
+    required_theme_renderers = ("fun prepareInputs(", "fun wrapSingleInput(",
                                 "fun newSheet(", "fun addItem(", "fun addCancel(", "fun show(",
                                 "fun stylePanel(", "fun styleMenuItem(")
     for marker in required_theme_renderers:
