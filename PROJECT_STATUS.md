@@ -570,3 +570,6 @@ Kullanıcının talebi: çok geniş bir tasarım kütüphanesinden tema ve tekil
 - Tasarım Merkezi'nde PTZ kontrol düzeni yanında boyut, köşe ve hız kaydırıcıları ile panel yüzeyi seçimi bulunuyor.
 - ONVIF PTZ ekranı onaylı profilden boyut, tuş stili ve başlangıç hızını alıyor. Yön/stop komutlarının gönderim yolu değiştirilmedi.
 - Yeni kaynak yamaları CI tarafından doğrulanacak; fiziksel kamera testi henüz yapılmadı.
+
+## 2026-12-19 — PTZ görünüm geliştirmesi CI sonucu
+- PTZ görünüm geliştirmesi CI run 617 (50424465044) ile başarılı: statik sözleşme doğrulaması, birim testleri, Android APK assemble, APK yeniden adlandırma ve Release yayımı tamamlandı. APK: `Bulut-Kamera-1.5-bk-617.apk`; SHA-256: `d55c22a7ea5108f6b6add75f9c8da653d263c592d7ae153f733ac04a2f48a723`. Fiziksel kamera testi henüz yapılmadı.
