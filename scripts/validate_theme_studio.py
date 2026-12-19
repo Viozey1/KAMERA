@@ -96,5 +96,35 @@ for marker in camera_entry_contract:
     if marker not in camera_entry:
         raise SystemExit(f"Theme Studio camera-entry integration contract missing: {marker}")
 
+all_screens_script = Path("scripts/patch_theme_studio_all_screens.py").read_text(encoding="utf-8")
+all_screen_contract = [
+    "BULUT_THEME_ALL_SCREENS_V1", "BulutThemeStore.active(activity)",
+    "BulutVisualSystem.refresh(this)", "menuStyle", "inputStyle",
+    "MainActivity", "ThemeStudioActivity", "BulutQrCaptureActivity",
+    "CameraBackupActivity", "RecordingLibraryActivity",
+    "RtspDiagnosticsActivity", "OnvifPtzActivity",
+    "BulutVisualSystem.apply(this)",
+]
+for marker in all_screen_contract:
+    if marker not in all_screens_script:
+        raise SystemExit(f"All-screen Theme Studio integration contract missing: {marker}")
+
+manifest = Path("source/bulutkamera-work/app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
+screen_activities = [
+    "MainActivity", "ThemeStudioActivity", "BulutQrCaptureActivity",
+    "CameraBackupActivity", "RecordingLibraryActivity",
+    "RtspDiagnosticsActivity", "OnvifPtzActivity",
+]
+for activity in screen_activities:
+    if f'android:name=".{activity}"' not in manifest:
+        raise SystemExit(f"Theme Studio screen missing from manifest: {activity}")
+generated_visual = Path("source/bulutkamera-work/app/src/main/java/com/bulut/kamera/BulutVisualSystem.kt").read_text(encoding="utf-8")
+for marker in ["fun refresh(activity: Activity)", "styleTree(activity: Activity, view: View, theme: BulutThemeProfile)", "BulutThemeColors.int(theme.primary)"]:
+    if marker not in generated_visual:
+        raise SystemExit(f"Generated all-screen theme layer missing: {marker}")
+main_activity = Path("source/bulutkamera-work/app/src/main/java/com/bulut/kamera/MainActivity.kt").read_text(encoding="utf-8")
+if "BulutVisualSystem.refresh(this)" not in main_activity:
+    raise SystemExit("MainActivity does not refresh the approved theme after returning from Theme Studio")
+
 print(f"Theme Studio static checks passed: {len(families)} preset families, "
       f"{len(ui_contract)} editor sections, input/menu variants, approval lock and shared component APIs.")

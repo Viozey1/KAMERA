@@ -511,3 +511,14 @@ Kullanıcının talebi: çok geniş bir tasarım kütüphanesinden tema ve tekil
 - Bu tur görsel tema altyapısı ve Theme Studio içindir. QR çözümleme, P2P/DMSS, XMEye FunSDK, RTSP/ONVIF, kayıt ve oynatma motorları değiştirilmedi.
 - Önceki 593 derlemesi (run 50420521197) doğrulandı: workflow ve iki job başarılı; Bulut-Kamera-1.5-bk-593 APK artifact'i üretildi. Bu yeni tasarım kataloğu değişiklikleri henüz yeni CI derlemesinden geçmedi.
 - Tema tasarımı hâlâ taslaktır; kullanıcı açıkça onaylamadan kilitlenmez.
+
+
+## 2026-12-19 — Ortak tema bütün ekranlara yayıldı
+- Yeni `patch_theme_studio_all_screens.py` adımı, Theme Studio profili onaylandıktan sonra bütün yerel Android Activity ekranlarına aynı görsel sistemi uygular.
+- Kapsam: Ana ekran ve kamera kartları, kamera ekleme formları ve QR tarayıcı, canlı görüntü/oynatıcı çevresindeki mevcut kontroller, ONVIF PTZ, RTSP tanılama, kayıt arşivi, kamera yedeği, ayarlar/alt gezinme ve Tema Studio.
+- Ortak katman; arka plan, sistem çubukları, yazı tipi/ölçeği, buton biçimi, kart yüzeyi, giriş alanları, seçim kontrolleri, ilerleme göstergeleri ve ekleme menüsü satırlarını aktif tema profiline bağlar.
+- Tema Studio kendi ekranında onaylı tema yerine düzenlenebilir taslağı kullanır; ana ekrana dönüldüğünde onaylanmış profil yeniden uygulanır.
+- Video yüzeyleri ve kamera önizleme katmanları genel arka plan yeniden boyamasından korunur.
+- QR çözümleme, P2P/DMSS, XMEye FunSDK, RTSP/ONVIF ağ/iletişim mantığı, kamera kayıt/oynatma işlemleri ve mevcut tıklama eylemleri değiştirilmedi.
+- CI doğrulaması bu yeni bütün-ekran geçişi eklendikten sonra yapılacak; fiziksel cihaz testi henüz yapılmış sayılmaz.
+- Tema hâlâ taslaktır; kullanıcı açıkça onaylamadan kilitlenmez.

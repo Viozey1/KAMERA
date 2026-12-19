@@ -263,6 +263,9 @@ jobs:
       - name: Apply active Theme Studio profile to camera add and QR entry screens
         run: python3 scripts/patch_theme_studio_camera_entry.py
 
+      - name: Apply active Theme Studio profile across every native screen
+        run: python3 scripts/patch_theme_studio_all_screens.py
+
       - name: Validate Theme Studio catalogue and approval contract
         run: python3 scripts/validate_theme_studio.py
 
