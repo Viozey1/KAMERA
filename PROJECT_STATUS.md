@@ -703,3 +703,11 @@ Kullanıcının talebi: çok geniş bir tasarım kütüphanesinden tema ve tekil
 - `scripts/patch_global_blue_glass_palette.py` workflow'a eklendi. Renkler ekran ekran değil, ortak tema profili ve BulutVisualSystem üzerinden uygulanıyor.
 - Kullanıcının daha önce kaydettiği/onayladığı özel tema profilleri otomatik ezilmiyor. Kamera/video yüzeyleri, click listener'lar, menü yönlendirmeleri ve bağlantı protokolleri değiştirilmedi.
 - Kod commitleri: `4a99030` (palette patch), `70fa8dd` (workflow). CI ve cihaz testi henüz doğrulanmadı; APK hazır değildir.
+
+
+### + menüsü geri yükleme (690 sonrası)
+- Tema arayüzü hata düzeltme yaması, eski özel mavi-cam + menüsünü yanlışlıkla iki seçenekli AlertDialog ile değiştiriyordu.
+- + menüsü orijinal özel alt pencere görünümüne döndürüldü; PTZ, RTSP bağlantı testi, P2P ile ekle ve IP ile ekle seçenekleri tekrar aynı menüye bağlandı.
+- Seçim sırasında pencere önce kapatılır, işlem anchor görünümünün kuyruğunda başlatılır; böylece üst üste pencere açma kaynaklı çakışma azaltılır.
+- QR/P2P/XMEye/RTSP/ONVIF kamera motorlarına müdahale edilmedi. Yalnızca menü sunumu ve menüden ekranlara yönlendirme düzenlendi.
+- CI doğrulaması bekleniyor; APK henüz doğrulanmadı.
