@@ -195,93 +195,48 @@ object BulutVisualSystem {
     private fun dp(activity: Activity, value: Float): Float =
         value * activity.resources.displayMetrics.density
 
+    fun styleToggle(toggle: CompoundButton) {
+        toggle.setTextColor(BulutTheme.COLOR_ON_SURFACE)
+        toggle.buttonTintList = ColorStateList.valueOf(BulutTheme.COLOR_PRIMARY)
+    }
+
+    fun styleText(text: TextView) {
+        text.setTextColor(BulutTheme.COLOR_ON_SURFACE)
+    }
+
+    fun styleActionText(action: TextView) {
+        val circle = action.text.toString().trim() == "+"
+        action.setTextColor(BulutTheme.COLOR_ON_SURFACE)
+        action.background = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(BulutTheme.COLOR_PRIMARY, BulutTheme.COLOR_ACCENT)
+        ).apply {
+            shape = if (circle) GradientDrawable.OVAL else GradientDrawable.RECTANGLE
+            if (!circle) cornerRadius = BulutTheme.RADIUS_14_DP
+            setStroke(BulutTheme.BORDER_WIDTH_THIN_DP.toInt().coerceAtLeast(1), BulutTheme.COLOR_ACCENT)
+        }
+    }
+
     private fun styleTree(activity: Activity, view: View) {
-        if (view.tag == "bulut-video-overlay" || (view !is TextView && (view.background as? GradientDrawable)?.shape == GradientDrawable.OVAL)) return
+        if (view.tag == "bulut-video-overlay") return
         if (styled[view] != true) {
             styled[view] = true
             when (view) {
                 is EditText -> {
-                    view.setTextColor(Color.WHITE)
-                    view.setHintTextColor(Color.rgb(184, 204, 245))
                     if (view.parent is TextInputLayout) {
+                        view.setTextColor(BulutTheme.COLOR_ON_SURFACE)
+                        view.setHintTextColor(BulutTheme.COLOR_ON_SURFACE_VARIANT)
                         view.background = null
                         view.backgroundTintList = null
                     } else {
-                        view.background = GradientDrawable().apply {
-                            setColor(Color.rgb(26, 63, 158))
-                            cornerRadius = dp(activity, 12f)
-                            setStroke(dp(activity, 1f).toInt().coerceAtLeast(1), Color.argb(77, 77, 163, 255))
-                        }
-                        view.backgroundTintList = null
+                        styleInput(activity, view)
                     }
                 }
-                is CheckBox -> {
-                    view.setTextColor(Color.WHITE)
-                    view.buttonTintList = ColorStateList.valueOf(Color.rgb(61, 139, 255))
-                }
-                is CompoundButton -> {
-                    view.setTextColor(Color.WHITE)
-                    view.buttonTintList = ColorStateList.valueOf(Color.rgb(61, 139, 255))
-                }
-                is Button -> {
-                    view.setTextColor(Color.WHITE)
-                    view.background = GradientDrawable(
-                        GradientDrawable.Orientation.TOP_BOTTOM,
-                        intArrayOf(Color.rgb(61, 139, 255), Color.rgb(18, 105, 194))
-                    ).apply {
-                        cornerRadius = dp(activity, 13f)
-                        setStroke(dp(activity, 1f).toInt().coerceAtLeast(1), Color.rgb(108, 184, 255))
-                    }
-                    view.stateListAnimator = null
-                }
+                is Button -> styleButton(view)
+                is CompoundButton -> styleToggle(view)
                 is TextView -> {
-                    val lightText = Color.luminance(view.currentTextColor) > 0.58f
-                    val activeNav = (view.parent as? View)?.tag == "bulut-nav-active"
-                    if (activeNav) {
-                        view.setTextColor(Color.WHITE)
-                    } else if (view.isClickable && view.background != null) {
-                        val circle = view.text.toString().trim() == "+"
-                        view.setTextColor(if (circle) Color.WHITE else Color.WHITE)
-                        view.background = GradientDrawable(
-                            GradientDrawable.Orientation.TOP_BOTTOM,
-                            if (circle) intArrayOf(Color.rgb(61, 139, 255), Color.rgb(108, 184, 255))
-                            else intArrayOf(Color.argb(217, 26, 63, 158), Color.argb(217, 26, 63, 158))
-                        ).apply {
-                            shape = if (circle) GradientDrawable.OVAL else GradientDrawable.RECTANGLE
-                            if (!circle) cornerRadius = dp(activity, 12f)
-                            setStroke(dp(activity, 1f).toInt().coerceAtLeast(1), Color.argb(77, 77, 163, 255))
-                        }
-                    } else {
-                        view.setTextColor(Color.WHITE)
-                    }
-                }
-                else -> {
-                    val bg = view.background
-                    if (!containsVideoSurface(view) || view.tag == "bulut-main-screen") {
-                        when (bg) {
-                            is GradientDrawable -> {
-                                if (view.tag == "bulut-nav-active") {
-                                    val active = bg.mutate() as GradientDrawable
-                                    active.setColor(Color.rgb(61, 139, 255))
-                                    active.setStroke(dp(activity, 1f).toInt().coerceAtLeast(1), Color.rgb(108, 184, 255))
-                                    view.background = active
-                                } else if (view.tag != "bulut-nav" && view.tag != "bulut-main-screen") {
-                                    val copy = bg.mutate() as GradientDrawable
-                                    copy.colors = if (view.isClickable)
-                                        intArrayOf(Color.rgb(26, 63, 158), Color.rgb(26, 63, 158))
-                                    else intArrayOf(Color.rgb(26, 63, 158), Color.rgb(26, 63, 158))
-                                    copy.setStroke(dp(activity, 1f).toInt().coerceAtLeast(1), Color.argb(77, 77, 163, 255))
-                                    if (view.isClickable) copy.cornerRadius = dp(activity, 16f)
-                                    view.background = copy
-                                }
-                            }
-                            is ColorDrawable -> {
-                                if (Color.luminance(bg.color) < 0.32f && view.tag != "bulut-nav") {
-                                    view.setBackgroundColor(Color.rgb(11, 34, 102))
-                                }
-                            }
-                        }
-                    }
+                    if (view.isClickable && view.background != null) styleActionText(view)
+                    else styleText(view)
                 }
             }
         }
