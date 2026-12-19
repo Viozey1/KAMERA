@@ -162,7 +162,7 @@ if main_activity.is_file():
 # renderers. Native PopupMenu is not an approved visual producer for this menu.
 if main_activity.is_file():
     options_start = main_source.find("private fun showCameraCardOptions(profile: CameraProfile)")
-    options_end = main_source.find("\\n    private fun renderSavedCameras()", options_start)
+    options_end = main_source.find("\n    private fun renderSavedCameras()", options_start)
     options_source = main_source[options_start:options_end] if options_start >= 0 and options_end > options_start else ""
     if not options_source:
         screen_root_violations.append("MainActivity.kt: saved-camera overflow menu has no inspectable themed implementation")
