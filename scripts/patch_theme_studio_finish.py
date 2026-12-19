@@ -226,6 +226,160 @@ if "BULUT_THEME_MOTION_APPLICATION_V1" not in v:
     v += "\n// BULUT_THEME_MOTION_APPLICATION_V1\n"
     visual.write_text(v, encoding="utf-8")
 
+
+# Apply density and disabled-state tokens to the real shared view tree.
+v = visual.read_text(encoding="utf-8")
+if "BULUT_THEME_DENSITY_AND_STATES_V1" not in v:
+    v = v.replace('''            fun px(value: Int) = (value * density).toInt().coerceAtLeast(1)
+            fun buttonShape(): GradientDrawable''',
+'''            fun px(value: Int) = (value * density).toInt().coerceAtLeast(1)
+            val densityScale = when (theme.screenDensity) { "compact" -> 0.88f; "spacious" -> 1.12f; else -> 1f }
+            fun scaled(value: Int) = px((value * densityScale).toInt())
+            fun applyComponentState(target: View) {
+                target.alpha = if (target.isEnabled) 1f else when (theme.componentStateStyle) {
+                    "minimal" -> 0.48f
+                    "high-contrast" -> 0.82f
+                    else -> 0.62f
+                }
+            }
+            fun buttonShape(): GradientDrawable''', 1)
+    v = v.replace("view.minHeight = px(theme.buttonHeightDp)", "view.minHeight = scaled(theme.buttonHeightDp)", 1)
+    v = v.replace("view.minimumHeight = px(theme.menuItemHeightDp)", "view.minimumHeight = scaled(theme.menuItemHeightDp)", 1)
+    v = v.replace("val delta = px(theme.cardPaddingDp - 16)", "val delta = px(((theme.cardPaddingDp - 16) * densityScale).toInt())", 1)
+    v = v.replace("view.stateListAnimator = interactionAnimator(view)", "view.stateListAnimator = interactionAnimator(view)\n                    applyComponentState(view)", 1)
+    v = v.replace("if (view.isClickable) view.stateListAnimator = interactionAnimator(view)", "if (view.isClickable) view.stateListAnimator = interactionAnimator(view)\n                    applyComponentState(view)", 1)
+    v = v.replace("view.buttonTintList = ColorStateList.valueOf(BulutThemeColors.int(theme.primary))\n                }\n                is CompoundButton", "view.buttonTintList = ColorStateList.valueOf(BulutThemeColors.int(theme.primary))\n                    applyComponentState(view)\n                }\n                is CompoundButton", 1)
+    v = v.replace("view.buttonTintList = ColorStateList.valueOf(BulutThemeColors.int(theme.primary))\n                }\n                is ProgressBar", "view.buttonTintList = ColorStateList.valueOf(BulutThemeColors.int(theme.primary))\n                    applyComponentState(view)\n                }\n                is ProgressBar", 1)
+    v += "\n// BULUT_THEME_DENSITY_AND_STATES_V1\n"
+    visual.write_text(v, encoding="utf-8")
+
+# Make the four navigation choices real layouts on MainActivity, while preserving the same actions.
+m = main.read_text(encoding="utf-8")
+if "BULUT_THEME_NAV_LAYOUT_MODES_V1" not in m:
+    prop_anchor = "    private lateinit var mainNavBar: LinearLayout\n"
+    if prop_anchor not in m:
+        raise SystemExit("Theme Studio finish: main navigation property anchor missing")
+    m = m.replace(prop_anchor, prop_anchor + "    private var appliedThemeNavigationStyle: String? = null\n", 1)
+    nav_padding = '''                setPadding((BulutDesignTokens.DP_25*density).toInt(),(BulutDesignTokens.DP_6*density).toInt(),(BulutDesignTokens.DP_25*density).toInt(),(BulutDesignTokens.DP_5*density).toInt())'''
+    nav_padding_new = '''                val verticalMode = activeSettingsTheme.navigationStyle == "rail" || activeSettingsTheme.navigationStyle == "drawer"
+                if (verticalMode) setPadding((4*density).toInt(),(12*density).toInt(),(4*density).toInt(),(12*density).toInt())
+                else setPadding((BulutDesignTokens.DP_25*density).toInt(),(BulutDesignTokens.DP_6*density).toInt(),(BulutDesignTokens.DP_25*density).toInt(),(BulutDesignTokens.DP_5*density).toInt())'''
+    if nav_padding not in m:
+        raise SystemExit("Theme Studio finish: nav item spacing anchor missing")
+    m = m.replace(nav_padding, nav_padding_new, 1)
+    old_nav = '''        mainNavBar.addView(homeNav,LinearLayout.LayoutParams(0,-1,1f))
+        mainNavBar.addView(settingsNav,LinearLayout.LayoutParams(0,-1,1f))
+        val studioNav = navItem("✦","Studio",false) {
+            startActivity(Intent(this@MainActivity, ThemeStudioActivity::class.java))
+        }.apply { contentDescription = "Tema Stüdyosu" }
+        studioNav.tag = "bulut-nav"
+        mainNavBar.addView(studioNav,LinearLayout.LayoutParams(0,-1,1f))
+        screen.addView(mainNavBar,FrameLayout.LayoutParams((300*density).toInt(),(BulutDesignTokens.DP_66*density).toInt(),android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL).apply {
+            bottomMargin=(BulutDesignTokens.DP_14*density).toInt()
+        })
+        // Keep the + action above the floating navigation bar.
+        val fabParams = fab.layoutParams as FrameLayout.LayoutParams
+        fabParams.bottomMargin=(BulutDesignTokens.DP_100*density).toInt(); fab.layoutParams=fabParams'''
+    new_nav = '''        val navStyle = activeSettingsTheme.navigationStyle
+        val verticalNav = navStyle == "rail" || navStyle == "drawer"
+        mainNavBar.orientation = if (verticalNav) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+        val navItemParams = if (verticalNav) LinearLayout.LayoutParams(-1,0,1f) else LinearLayout.LayoutParams(0,-1,1f)
+        mainNavBar.addView(homeNav,navItemParams)
+        mainNavBar.addView(settingsNav,if (verticalNav) LinearLayout.LayoutParams(-1,0,1f) else LinearLayout.LayoutParams(0,-1,1f))
+        val studioNav = navItem("✦","Studio",false) {
+            if (navStyle == "drawer") mainNavBar.visibility = View.GONE
+            startActivity(Intent(this@MainActivity, ThemeStudioActivity::class.java))
+        }.apply { contentDescription = "Tema Stüdyosu" }
+        studioNav.tag = "bulut-nav"
+        mainNavBar.addView(studioNav,if (verticalNav) LinearLayout.LayoutParams(-1,0,1f) else LinearLayout.LayoutParams(0,-1,1f))
+        fun setContentMargins(left: Int, top: Int, right: Int, bottom: Int) {
+            listOf<View>(homeScroll, settingsPanel).forEach { child ->
+                val params = child.layoutParams as? FrameLayout.LayoutParams ?: return@forEach
+                params.leftMargin = left; params.topMargin = top; params.rightMargin = right; params.bottomMargin = bottom
+                child.layoutParams = params
+            }
+        }
+        when (navStyle) {
+            "tabs" -> {
+                setContentMargins((18*density).toInt(),(142*density).toInt(),(18*density).toInt(),(24*density).toInt())
+                screen.addView(mainNavBar,FrameLayout.LayoutParams(-1,(64*density).toInt(),android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL).apply {
+                    topMargin=(68*density).toInt(); leftMargin=(12*density).toInt(); rightMargin=(12*density).toInt()
+                })
+            }
+            "rail" -> {
+                setContentMargins((96*density).toInt(),(78*density).toInt(),(18*density).toInt(),(24*density).toInt())
+                screen.addView(mainNavBar,FrameLayout.LayoutParams((72*density).toInt(),-1,android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL).apply {
+                    topMargin=(78*density).toInt(); bottomMargin=(24*density).toInt(); leftMargin=(10*density).toInt()
+                })
+            }
+            "drawer" -> {
+                setContentMargins((18*density).toInt(),(78*density).toInt(),(18*density).toInt(),(24*density).toInt())
+                mainNavBar.visibility = View.GONE
+                screen.addView(mainNavBar,FrameLayout.LayoutParams((248*density).toInt(),-1,android.view.Gravity.START or android.view.Gravity.TOP).apply {
+                    topMargin=(72*density).toInt(); bottomMargin=(16*density).toInt(); leftMargin=(8*density).toInt()
+                })
+                val drawerToggle = TextView(this).apply {
+                    text = "☰"; textSize = 22f; gravity = android.view.Gravity.CENTER
+                    setTextColor(BulutThemeColors.int(activeSettingsTheme.text))
+                    contentDescription = "Gezinme menüsünü aç"
+                    isClickable = true; isFocusable = true
+                    background = GradientDrawable().apply { setColor(BulutThemeColors.int(activeSettingsTheme.surfaceAlt)); cornerRadius=(12*density) }
+                    setOnClickListener {
+                        val opening = mainNavBar.visibility != View.VISIBLE
+                        mainNavBar.visibility = if (opening) View.VISIBLE else View.GONE
+                        if (opening) mainNavBar.translationX = -(mainNavBar.width.toFloat()).also {
+                            mainNavBar.animate().translationX(0f).alpha(1f).setDuration(180L).start()
+                        } else mainNavBar.animate().translationX(-mainNavBar.width.toFloat()).alpha(0f).setDuration(140L).withEndAction {
+                            mainNavBar.visibility = View.GONE
+                        }.start()
+                    }
+                }
+                screen.addView(drawerToggle,FrameLayout.LayoutParams((48*density).toInt(),(48*density).toInt(),android.view.Gravity.TOP or android.view.Gravity.START).apply {
+                    topMargin=(16*density).toInt(); leftMargin=(16*density).toInt()
+                })
+            }
+            else -> {
+                setContentMargins((18*density).toInt(),(78*density).toInt(),(18*density).toInt(),(102*density).toInt())
+                screen.addView(mainNavBar,FrameLayout.LayoutParams((300*density).toInt(),(BulutDesignTokens.DP_66*density).toInt(),android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL).apply {
+                    bottomMargin=(BulutDesignTokens.DP_14*density).toInt()
+                })
+            }
+        }
+        appliedThemeNavigationStyle = navStyle
+        // Keep the + action above the navigation controls in every layout.
+        val fabParams = fab.layoutParams as FrameLayout.LayoutParams
+        fabParams.bottomMargin = if (navStyle == "bottom") (BulutDesignTokens.DP_100*density).toInt() else (24*density).toInt()
+        fabParams.rightMargin = if (navStyle == "rail") (18*density).toInt() else fabParams.rightMargin
+        fab.layoutParams = fabParams'''
+    if old_nav not in m:
+        raise SystemExit("Theme Studio finish: main navigation layout block missing")
+    m = m.replace(old_nav, new_nav, 1)
+    # Close an open drawer after selecting a destination.
+    close_anchor = '''            fab.visibility=if(home) View.VISIBLE else View.GONE
+        }'''
+    if close_anchor not in m:
+        raise SystemExit("Theme Studio finish: navigation selection closure anchor missing")
+    m = m.replace(close_anchor, '''            fab.visibility=if(home) View.VISIBLE else View.GONE
+            if (activeSettingsTheme.navigationStyle == "drawer") mainNavBar.visibility = View.GONE
+        }''', 1)
+    # Recreate only after returning from Studio if the newly approved navigation mode changed.
+    resume_anchor = '''    override fun onResume() {
+        super.onResume()
+        BulutVisualSystem.refresh(this)'''
+    resume_new = '''    override fun onResume() {
+        super.onResume()
+        val desiredNavigationStyle = BulutThemeStore.active(this).navigationStyle
+        if (appliedThemeNavigationStyle != null && appliedThemeNavigationStyle != desiredNavigationStyle) {
+            recreate()
+            return
+        }
+        BulutVisualSystem.refresh(this)'''
+    if resume_anchor not in m:
+        raise SystemExit("Theme Studio finish: MainActivity onResume navigation refresh anchor missing")
+    m = m.replace(resume_anchor, resume_new, 1)
+    m += "\n// BULUT_THEME_NAV_LAYOUT_MODES_V1\n"
+    main.write_text(m, encoding="utf-8")
+
 # Persist multiple user-named custom profiles, independently from the active approved theme.
 core_text = studio.read_text(encoding="utf-8")
 if "BULUT_THEME_NAMED_PROFILES_V1" not in core_text:
