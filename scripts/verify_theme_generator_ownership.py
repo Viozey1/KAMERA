@@ -90,16 +90,16 @@ GENERATORS = (
 AUTHORIZED_THEME_WRITERS = {"patch_bulut_theme_extended_tokens.py"}
 
 RULES = {
-    "opacity": re.compile(r"(?:alpha|opacity)\\s*=\\s*(?:0?\\.\\d+|\\d{1,3}%?)|setAlpha\\s*\\(\\s*(?:\\d+|0?\\.\\d+)"),
-    "gradient": re.compile(r"GradientDrawable\\.Orientation|(?:startColor|centerColor|endColor)\\s*=|LinearGradient\\s*\\(|SweepGradient\\s*\\(|RadialGradient\\s*\\("),
-    "border": re.compile(r"(?:strokeWidth|borderWidth)\\s*=\\s*\\d|setStroke\\s*\\("),
-    "icon": re.compile(r"(?:iconSize|drawablePadding|compoundDrawablePadding)\\s*=\\s*\\d|setImageResource\\s*\\("),
-    "interaction_state": re.compile(r"StateListDrawable\\s*\\(|RippleDrawable\\s*\\(|state_(?:pressed|selected|enabled|focused)|android:state_(?:pressed|selected|enabled|focused)"),
-    "animation": re.compile(r"(?:duration|startOffset|interpolator)\\s*=\\s*\\d|ObjectAnimator\\s*\\(|ValueAnimator\\s*\\(|withDuration\\s*\\("),
-    "system_bars": re.compile(r"(?:statusBarColor|navigationBarColor|windowLightStatusBar|windowLightNavigationBar)\\s*="),
-    "image_presentation": re.compile(r"(?:scaleType|adjustViewBounds|cropToPadding)\\s*=|setScaleType\\s*\\("),
-    "text_metrics": re.compile(r"(?:lineSpacingExtra|lineSpacingMultiplier|letterSpacing|includeFontPadding)\\s*=|setLineSpacing\\s*\\("),
-    "blur": re.compile(r"(?:blurRadius|radius)\\s*=\\s*\\d|RenderEffect\\.createBlurEffect|BlurMaskFilter\\s*\\("),
+    "opacity": re.compile(r"(?:alpha|opacity)\s*=\s*(?:0?\.\d+|\d{1,3}%?)|setAlpha\s*\(\s*(?:\d+|0?\.\d+)"),
+    "gradient": re.compile(r"GradientDrawable\.Orientation|(?:startColor|centerColor|endColor)\s*=|LinearGradient\s*\(|SweepGradient\s*\(|RadialGradient\s*\("),
+    "border": re.compile(r"(?:strokeWidth|borderWidth)\s*=\s*\d|setStroke\s*\("),
+    "icon": re.compile(r"(?:iconSize|drawablePadding|compoundDrawablePadding)\s*=\s*\d|setImageResource\s*\("),
+    "interaction_state": re.compile(r"StateListDrawable\s*\(|RippleDrawable\s*\(|state_(?:pressed|selected|enabled|focused)|android:state_(?:pressed|selected|enabled|focused)"),
+    "animation": re.compile(r"(?:duration|startOffset|interpolator)\s*=\s*\d|ObjectAnimator\s*\(|ValueAnimator\s*\(|withDuration\s*\("),
+    "system_bars": re.compile(r"(?:statusBarColor|navigationBarColor|windowLightStatusBar|windowLightNavigationBar)\s*="),
+    "image_presentation": re.compile(r"(?:scaleType|adjustViewBounds|cropToPadding)\s*=|setScaleType\s*\("),
+    "text_metrics": re.compile(r"(?:lineSpacingExtra|lineSpacingMultiplier|letterSpacing|includeFontPadding)\s*=|setLineSpacing\s*\("),
+    "blur": re.compile(r"(?:blurRadius|radius)\s*=\s*\d|RenderEffect\.createBlurEffect|BlurMaskFilter\s*\("),
     "color": re.compile(
         r"Color\.(?:rgb|argb|parseColor)\s*\(|"
         r"#[0-9A-Fa-f]{6,8}(?![0-9A-Fa-f])|"
