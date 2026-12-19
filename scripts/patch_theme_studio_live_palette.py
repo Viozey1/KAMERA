@@ -89,6 +89,14 @@ ui.write_text(u,encoding="utf-8")
 
 # Expose the studio beside the Home/Settings tabs and refresh MainActivity on every draft change.
 m=main.read_text(encoding="utf-8")
+# Delay opening IP/P2P dialogs until the floating add menu has completed dismissal.
+old_menu_transition = "setOnClickListener { d.dismiss(); action() }"
+safe_menu_transition = "setOnClickListener { d.dismiss(); android.os.Handler(android.os.Looper.getMainLooper()).post { action() } }"
+if old_menu_transition in m:
+    m=m.replace(old_menu_transition,safe_menu_transition,1)
+elif safe_menu_transition not in m:
+    raise SystemExit("Generated add-menu transition anchor missing")
+
 if "BULUT_THEME_STUDIO_NAV_V1" not in m:
     # Remove the old Settings-panel shortcut; the editor now belongs in bottom navigation.
     marker='        val themeStudioSetting = TextView(this).apply {'
