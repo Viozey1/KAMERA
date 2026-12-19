@@ -31,7 +31,7 @@
     "scripts/patch_auto_channels.py": "0bc29af90eb486aa99651207f19b9a5965ec6246",
     "scripts/patch_p2p_profiles.py": "23f28abd6ed4d1c68428658ead076d25858811dc",
     "scripts/patch_screen_recording.py": "b384614b468412a763665e4e181cd702bfe515a2",
-    "scripts/patch_ptz_control_modes.py": "1ef710571655e501adae5eb247cb0ecf66cc1f53",
+    "scripts/patch_ptz_control_modes.py": "3ddee1ebfa93c0c9544a7d467578160b48ba0fff",
     "scripts/patch_p2p_diagnostics.py": "a563635c7b7370a6ce8707b1fe812e5a90dfeedf",
     "scripts/patch_generic_rtsp_diagnostics.py": "d98b91c77ea849e9ededff093ce683e2c0461685",
     "scripts/patch_camera_snapshot.py": "e56c6f72b436f923c05ae977e317ccc287e7ae01",
