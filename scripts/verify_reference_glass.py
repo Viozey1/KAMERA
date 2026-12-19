@@ -44,7 +44,7 @@ BUILDER = re.compile(r"AlertDialog\.Builder\(([^()]*(?:\([^()]*\))?[^()]*)\)")
 
 
 def frozen_files():
-    patterns = ["patch_design_system.py", "patch_approved_light_ui.py",
+    patterns = ["patch_design_system.py", "patch_approved_light_ui.py", "patch_ui_polish.py",
                 "audit_design_system.py", "patch_reference_glass_everywhere.py",
                 "verify_reference_glass.py", "consolidate_bulut_theme.py", "patch_separate_theme_layers.py", "patch_camera_flow_theme.py"]
     found = set()
@@ -92,6 +92,9 @@ def gate_check() -> list:
                       "bulut_dialog.xml", "bulut_reference_glass.xml"):
         if (RES / "values" / duplicate).exists():
             errors.append(f"duplicate theme resource file remains: values/{duplicate}; use bulut_theme.xml")
+    for duplicate in ("bulut_dialog_bg.xml", "bulut_bubble.xml"):
+        if (RES / "drawable" / duplicate).exists():
+            errors.append(f"obsolete duplicate theme drawable remains: drawable/{duplicate}; use the reference glass assets")
     theme_values = (RES / "values/bulut_theme.xml").read_text(encoding="utf-8")
     colors = theme_values
     dimens = theme_values
