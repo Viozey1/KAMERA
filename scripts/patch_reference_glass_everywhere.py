@@ -36,7 +36,7 @@ ROOT = Path("source/bulutkamera-work/app/src/main")
 KT = ROOT / "java/com/bulut/kamera"
 RES = ROOT / "res"
 
-for required in (KT / "MainActivity.kt", KT / "BulutVisualSystem.kt",
+for required in (KT / "MainActivity.kt", KT / "BulutTheme.kt",
                  RES / "values/themes.xml", RES / "values/styles.xml",
                  RES / "values/bulut_dialog.xml"):
     if not required.exists():
@@ -291,6 +291,23 @@ object BulutReferenceGlass {
 }
 """)
 
+# Merge popup helper into the canonical theme file; no second Kotlin theme source remains.
+popup_helper = KT / "BulutReferenceGlass.kt"
+if popup_helper.exists():
+    popup_source = popup_helper.read_text(encoding="utf-8")
+    imports = [line for line in popup_source.splitlines() if line.startswith("import ")]
+    body = "\n".join(line for line in popup_source.splitlines()
+                     if line != "package com.bulut.kamera" and not line.startswith("import "))
+    theme_path = KT / "BulutTheme.kt"
+    theme_source = theme_path.read_text(encoding="utf-8")
+    package_line, remainder = theme_source.split("\n", 1)
+    existing_imports = [line for line in remainder.splitlines() if line.startswith("import ")]
+    declarations = "\n".join(line for line in remainder.splitlines() if not line.startswith("import "))
+    merged_imports = sorted(set(existing_imports + imports))
+    theme_source = package_line + "\n" + "\n".join(merged_imports) + "\n\n" + declarations.rstrip() + "\n\n" + body.strip() + "\n"
+    theme_path.write_text(theme_source, encoding="utf-8")
+    popup_helper.unlink()
+
 # ---------------------------------------------------------------------------
 # 4. Existing light custom panels (IP / P2P add screens) switch to the reference panel
 # ---------------------------------------------------------------------------
@@ -319,7 +336,7 @@ if MARK not in m:
     main.write_text(m, encoding="utf-8")
 
 # Bookkeeping marker in the visual system so later patches can detect this pass.
-vs = KT / "BulutVisualSystem.kt"
+vs = KT / "BulutTheme.kt"
 v = vs.read_text(encoding="utf-8")
 if MARK not in v:
     v += "\n// " + MARK + "\n"
