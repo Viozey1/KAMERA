@@ -123,7 +123,7 @@ new = '''        val modeTitle=TextView(this).apply {
                 repeat(3) { col ->
                     val index=rowIndex*3+col
                     val b=if(index==4) Button(this).apply {
-                        text="DUR";minHeight=dp(large?66:54);setOnClickListener { move(true) }
+                        text="DUR";minHeight=dp(if(large) 66 else 54);setOnClickListener { move(true) }
                     } else commandButton(labels[index],dirs[index].first,dirs[index].second,round=circular)
                     row.addView(b,LinearLayout.LayoutParams(0,dp(if(large)68 else 58),1f).apply {
                         setMargins(dp(3),dp(3),dp(3),dp(3))
