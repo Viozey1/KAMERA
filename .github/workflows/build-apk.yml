@@ -288,6 +288,9 @@ jobs:
       - name: Apply translucent glass styling to all native action buttons
         run: python3 scripts/patch_global_glass_buttons.py
 
+      - name: Carry blue glass colors across all native screens
+        run: python3 scripts/patch_global_blue_glass_palette.py
+
       - name: Add categorized Theme Studio icon catalogue
         run: python3 scripts/patch_theme_studio_icon_catalog.py
 
