@@ -428,6 +428,15 @@ object BulutThemeComponents {
                 setColor(alphaColor(fill, profile.surfaceAlpha))
                 setStroke(dp(context, 1), BulutThemeColors.int(profile.outline))
             }
+            if (role == "danger") {
+                val dot = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(BulutThemeColors.int(profile.danger))
+                    setSize(dp(context, 7), dp(context, 7))
+                }
+                setCompoundDrawables(dot, null, null, null)
+                compoundDrawablePadding = dp(context, 6)
+            }
         }
 
     /** Camera toolbar/action glyphs are themed independently from stream surfaces. */
