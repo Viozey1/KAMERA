@@ -177,6 +177,13 @@ def patch_custom_dialogs(source):
             lambda m: m.group(0) + f"; BulutThemeComponents.styleDialog({name}, {context})",
             source
         )
+        background_reset = re.compile(
+            rf"(\\b{re.escape(name)}\\.window\\?\\.setBackgroundDrawableResource\\([^\\n]*\\))(?!\\s*;?\\s*BulutThemeComponents\\.styleDialog)"
+        )
+        source = background_reset.sub(
+            lambda m: m.group(1) + f"; BulutThemeComponents.styleDialog({name}, {context})",
+            source
+        )
     return source
 
 def patch_popup_menus(source):
