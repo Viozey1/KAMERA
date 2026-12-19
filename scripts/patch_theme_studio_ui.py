@@ -35,6 +35,8 @@ class ThemeStudioActivity : Activity() {
     }
 
     private fun render() {
+        // Keep the user's place when a choice rebuilds the editor views.
+        val previousScrollY = if (::content.isInitialized) (content.parent as? ScrollView)?.scrollY ?: 0 else 0
         profile = BulutThemeStore.draft(this)
         val locked = BulutThemeStore.isLocked(this)
         val scroll = ScrollView(this)
@@ -45,6 +47,7 @@ class ThemeStudioActivity : Activity() {
         }
         scroll.addView(content)
         setContentView(scroll)
+        scroll.post { scroll.scrollTo(0, previousScrollY) }
         content.addView(BulutThemeComponents.label(this@ThemeStudioActivity, "Bulut Kamera Studio", 24f, true, profile))
         content.addView(BulutThemeComponents.label(this@ThemeStudioActivity,
             if (locked) "Onaylı tema kilitli · Sürüm ${BulutThemeStore.revision(this)}"
