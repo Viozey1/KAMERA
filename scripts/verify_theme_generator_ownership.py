@@ -5,10 +5,10 @@ Runtime appearance has exactly two canonical files:
   * BulutTheme.kt: Kotlin renderer and named tokens
   * res/values/bulut_theme.xml: Android XML theme tokens
 
-Every screen/feature patcher is treated as a migration-only generator. If it
-contains a concrete color, font, size, shape, elevation, or spacing value, the
-build stops and reports the script and line. Camera transport/protocol code is
-not scanned unless it is registered here as a UI generator.
+Every patch_*.py script is inventoried automatically. Patcher templates may
+contain migration source; the final generated Kotlin/Java/XML output is checked
+by verify_bulut_theme_gate.py after the complete centralizer has run. Camera
+transport/protocol behavior is preserved and is not rewritten by this audit.
 """
 from pathlib import Path
 import ast
@@ -150,7 +150,8 @@ def active_pipeline():
     raise SystemExit("THEME OWNERSHIP FAILED: active centralizer pipeline is missing.")
 
 pipeline = active_pipeline()
-generators = tuple(dict.fromkeys((*GENERATORS, *pipeline)))
+discovered_patchers = tuple(sorted(path.name for path in ROOT.glob("patch_*.py")))
+generators = tuple(dict.fromkeys((*GENERATORS, *discovered_patchers, *pipeline)))
 violations = []
 
 if not THEME_KT.is_file():
@@ -188,4 +189,4 @@ if violations:
     for item in violations:
         print(" - " + item)
     raise SystemExit(1)
-print("THEME OWNERSHIP PASSED: no registered generator defines independent appearance values.")
+print("THEME OWNERSHIP PASSED: all discovered patchers are inventoried; final generated appearance is checked by the output gate.")
