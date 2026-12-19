@@ -80,7 +80,7 @@ def gate_check() -> list:
         RES / "values/bulut_reference_glass.xml", RES / "drawable/bulut_ref_panel_bg.xml",
         RES / "drawable/bulut_ref_dialog_bg.xml", RES / "drawable/bulut_ref_item_bg.xml",
         RES / "drawable/bulut_ref_popup_bg.xml", RES / "drawable/bulut_ref_snackbar_bg.xml",
-        KT / "BulutReferenceGlass.kt",
+        KT / "BulutReferenceGlass.kt", KT / "BulutTheme.kt",
     ]
     for path in must_exist:
         if not path.exists():
@@ -119,7 +119,7 @@ def gate_check() -> list:
     main = (KT / "MainActivity.kt").read_text(encoding="utf-8")
     if "BulutReferenceGlass.panelDrawable(" not in main:
         errors.append("MainActivity: IP/P2P add sheets do not use BulutReferenceGlass.panelDrawable")
-    if re.search(r"intArrayOf\(BulutDesignTokens\.COLOR_ON_SURFACE_VARIANT,\s*BulutDesignTokens\.COLOR_ON_SURFACE_VARIANT", main):
+    if re.search(r"intArrayOf\(BulutTheme\.COLOR_ON_SURFACE_VARIANT,\s*BulutTheme\.COLOR_ON_SURFACE_VARIANT", main):
         errors.append("MainActivity: a light solid popup panel is still present")
     return errors
 
@@ -142,7 +142,11 @@ def main(argv) -> int:
         for e in errors:
             print(" - " + e)
         return 1
-    print("Reference glass verification passed: popups follow the reference look and theme files are frozen.")
+    if (KT / "BulutDesignTokens.kt").exists():
+        errors.append("legacy BulutDesignTokens.kt must not exist; use BulutTheme.kt")
+        print("Reference glass verification FAILED: " + "; ".join(errors))
+        return 1
+    print("Reference glass verification passed: single BulutTheme.kt source and reference popups.")
     return 0
 
 
