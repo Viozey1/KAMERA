@@ -130,13 +130,13 @@ def patch_alert_builders(source):
         if token == ".show()":
             replacement = (
                 ".create().also { popup -> popup.show(); "
-                f"BulutThemeComponents.styleDialog(popup, {context}) }}"
+                f"BulutThemeComponents.dialog(popup, {context}) }}"
             )
             source = source[:terminal] + replacement + source[terminal + len(token):]
         elif source.startswith(".show()", terminal + len(token)):
             replacement = (
                 ".create().also { popup -> popup.show(); "
-                f"BulutThemeComponents.styleDialog(popup, {context}) }}"
+                f"BulutThemeComponents.dialog(popup, {context}) }}"
             )
             source = source[:terminal] + replacement + source[terminal + len(token) + len(".show()"):]
     return source
@@ -161,7 +161,7 @@ def patch_created_dialog_variables(source):
         absolute = match.end() + create.end() + show.start() + show.group(1).find(f"{name}.show()") + len(f"{name}.show()")
         if source[absolute:absolute + 80].find("BulutThemeComponents.styleDialog") >= 0:
             continue
-        source = source[:absolute] + f"; BulutThemeComponents.styleDialog({name}, {context})" + source[absolute:]
+        source = source[:absolute] + f"; BulutThemeComponents.dialog({name}, {context})" + source[absolute:]
     return source
 
 def patch_custom_dialogs(source):
@@ -174,14 +174,14 @@ def patch_custom_dialogs(source):
         context = match.group(2).split(",", 1)[0].strip()
         pattern = re.compile(rf"\b{re.escape(name)}\.show\(\)(?!\s*;?\s*BulutThemeComponents\.styleDialog)")
         source = pattern.sub(
-            lambda m: m.group(0) + f"; BulutThemeComponents.styleDialog({name}, {context})",
+            lambda m: m.group(0) + f"; BulutThemeComponents.dialog({name}, {context})",
             source
         )
         background_reset = re.compile(
             rf"(\b{re.escape(name)}\.window\?\.setBackgroundDrawableResource\([^\n]*\))(?!\s*;?\s*BulutThemeComponents\.styleDialog)"
         )
         source = background_reset.sub(
-            lambda m: m.group(1) + f"; BulutThemeComponents.styleDialog({name}, {context})",
+            lambda m: m.group(1) + f"; BulutThemeComponents.dialog({name}, {context})",
             source
         )
     return source
