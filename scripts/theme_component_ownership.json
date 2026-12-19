@@ -95,6 +95,14 @@
         "size",
         "drawable_spacing"
       ]
+    },
+    "popup_item": {
+      "renderer": "styleMenuItem",
+      "properties": [
+        "shape",
+        "fill",
+        "border"
+      ]
     }
   }
 }
