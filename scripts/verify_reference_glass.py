@@ -205,10 +205,11 @@ def raw_appearance(chunk: str) -> bool:
         r"(?<![\w.])\d+f?\s*\*\s*(?:resources\.displayMetrics\.)?density\b",
     )
     patterns += (
-        r"(?:setColor|setTextColor|setBackgroundColor|backgroundTintList|paint\\.color|\\.color)\\s*(?:=|\\()\\s*(?:ColorStateList\\.valueOf\\()?0x[0-9A-Fa-f]{6,8}\\b",
-        r"setTextColor\\s*\\(\\s*-1\\s*\\)",
-        r"(?:paint\\.)?textSize\\s*=\\s*\\d+(?:\\.\\d+)?f?\\b",
-        r"setTextSize\\s*\\([^)]*\\b\\d+(?:\\.\\d+)?f?\\b",
+        r"(?:setColor|setTextColor|setBackgroundColor|backgroundTintList|paint\.color|\.color)\s*(?:=|\()\s*(?:ColorStateList\.valueOf\()?0x[0-9A-Fa-f]{6,8}\b",
+        r"setStroke\s*\([^,]+,\s*0x[0-9A-Fa-f]{6,8}\b",
+        r"setTextColor\s*\(\s*-1\s*\)",
+        r"(?:paint\.)?textSize\s*=\s*\d+(?:\.\d+)?f?\b",
+        r"setTextSize\s*\([^)]*\b\d+(?:\.\d+)?f?\b",
     )
     return any(re.search(pattern, chunk) for pattern in patterns)
 
