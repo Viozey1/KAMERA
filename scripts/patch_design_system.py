@@ -10,7 +10,15 @@ VALUES = ROOT / "res/values"
 if not JAVA.exists() or not VALUES.exists():
     raise SystemExit("Expected extracted Android source tree was not found")
 
-files = sorted(JAVA.rglob("*.kt"))
+# Only shared presentation code is tokenized here. MainActivity and camera/viewer/transport
+# sources are intentionally excluded so monitor grids, playback and camera behavior stay untouched.
+THEME_KOTLIN = {
+    "BulutVisualSystem.kt",
+    "CameraBackupActivity.kt",
+    "RecordingLibraryActivity.kt",
+    "OnvifPtzActivity.kt",
+}
+files = sorted(p for p in JAVA.rglob("*.kt") if p.name in THEME_KOTLIN)
 color_values = {}
 for path in files:
     source = path.read_text(encoding="utf-8")
@@ -51,6 +59,12 @@ palette = {
     (255,255,59,59): "color_error",
     (255,52,217,107): "color_online",
     (255,124,143,203): "color_offline",
+    (255,215,237,255): "bulut_ref_detail",
+    (255,11,62,145): "bulut_ref_gradient_start",
+    (255,18,101,197): "bulut_ref_gradient_mid",
+    (255,67,165,238): "bulut_ref_gradient_end",
+    (34,255,255,255): "bulut_ref_item_fill",
+    (90,255,255,255): "bulut_ref_item_stroke",
     (255,0,0,0): "color_black",
     (0,0,0,0): "color_transparent",
 }
@@ -106,7 +120,7 @@ for path in files:
         dp_values.add(m.group(1))
     for m in re.finditer(r"\bpx\(\s*(\d+)f?\s*\)", src):
         dp_values.add(m.group(1))
-dp_values.update({"1", "3", "4", "8", "24"})
+dp_values.update({"1", "3", "4", "8", "10", "16", "18", "20", "24", "28", "44"})
 for size in sorted(dp_values, key=int):
     kotlin.append(f"    const val DP_{size} = {size}")
 kotlin.append("}")
@@ -177,7 +191,13 @@ for size in sorted(radius_values, key=float):
     dimens.append(f'    <dimen name="radius_{ident}_dp">{size}dp</dimen>')
 for size in sorted(dp_values, key=int):
     dimens.append(f'    <dimen name="dimen_{size}_dp">{size}dp</dimen>')
-for name, value in [("space_4",4),("space_8",8),("space_12",12),("space_16",16),("space_20",20),("space_24",24),("icon_20",20),("icon_24",24),("button_height",48)]:
+for name, value in [
+    ("space_4",4),("space_8",8),("space_12",12),("space_16",16),("space_20",20),("space_24",24),
+    ("icon_20",20),("icon_24",24),("button_height",48),
+    ("bulut_ref_panel_radius",28),("bulut_ref_item_radius",18),("bulut_ref_panel_padding",20),
+    ("bulut_ref_item_gap",10),("bulut_ref_dialog_inset",16),("bulut_ref_stroke",1),
+    ("bulut_ref_button_min_height",44),("bulut_ref_button_padding_h",18),("bulut_ref_bottom_offset",18)
+]:
     dimens.append(f'    <dimen name="{name}">{value}dp</dimen>')
 dimens.append("</resources>")
 (VALUES / "dimens.xml").write_text("\n".join(dimens) + "\n", encoding="utf-8")
@@ -323,7 +343,9 @@ if dialog.exists():
     dialog.write_text(src, encoding="utf-8")
 
 # Existing drawable geometry now points to the shared dimensions, with identical dp values.
-for drawable in (ROOT / "res/drawable").glob("*.xml"):
+for drawable in (ROOT / "res/drawable/bulut_dialog_bg.xml", ROOT / "res/drawable/bulut_bubble.xml"):
+    if not drawable.exists():
+        continue
     src = drawable.read_text(encoding="utf-8")
     for size in sorted(set(int(float(x)) for x in radius_values)):
         src = src.replace(f'radius="{size}dp"', f'radius="@dimen/radius_{str(size).replace(".", "_")}_dp"')
@@ -372,8 +394,12 @@ def rgba_from_hex(raw):
         return None
     return tuple(int(value[i:i+2], 16) for i in (0, 2, 4, 6))
 
-for xml_path in ROOT.rglob("*.xml"):
-    if xml_path.name in {"colors.xml", "dimens.xml", "styles.xml", "themes.xml"}:
+# Only theme-owned XML is migrated. Layouts, camera viewer resources and feature XML are untouched.
+theme_xml_files = [VALUES / "bulut_dialog.xml",
+                   ROOT / "res/drawable/bulut_dialog_bg.xml",
+                   ROOT / "res/drawable/bulut_bubble.xml"]
+for xml_path in theme_xml_files:
+    if not xml_path.exists():
         continue
     src = xml_path.read_text(encoding="utf-8")
     def replace_xml_color(match):
