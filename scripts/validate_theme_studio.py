@@ -30,6 +30,8 @@ core_contract = [
     "object BulutThemeStore", "fun saveDraft(", "fun approveDraft(",
     "fun unlockForEditing(", "fun active(", "object BulutThemeComponents",
     "fun button(", "fun menuItem(", "inputStyle", "menuStyle", "fun card(", "fun textField(", "fun icon(", "approved_locked", "ptzControlStyle",
+    "backgroundGradientStart", "backgroundGradientEnd", "surfaceAlpha", "fun dialogSurface(",
+    "fun styleDialog(", "fun refreshDialogs(", "fun stylePopupMenu(",
 ]
 
 # Central component gateway: new UI must have a themed factory instead of owning its own visual tokens.
@@ -132,7 +134,7 @@ if "python3 scripts/patch_theme_studio_advanced_controls.py" not in workflow_sou
     raise SystemExit("Advanced Theme Studio patch is not wired into the APK workflow")
 
 catalog_script = Path("scripts/patch_theme_studio_component_catalog.py").read_text(encoding="utf-8")
-for marker in ["BULUT_THEME_COMPONENT_CATALOG_V1", "addComponentCatalog()", "Buton durumları", "Metin hiyerarşisi", "Form ve seçim kontrolleri", "Yükleme ve durum", "Kamera kontrol araç çubuğu", "Bilgi / onay penceresi örneği"]:
+for marker in ["BULUT_THEME_COMPONENT_CATALOG_V1", "addComponentCatalog()", "Buton durumları", "Metin hiyerarşisi", "Form ve seçim kontrolleri", "Yükleme ve durum", "Kamera kontrol araç çubuğu", "Bilgi / onay penceresi örneği", "Açılır pencere ve hap satırları", "BulutThemeComponents.popupItem", "BulutThemeComponents.dialogSurface"]:
     if marker not in catalog_script:
         raise SystemExit(f"Theme Studio component catalogue contract missing: {marker}")
 
@@ -243,6 +245,27 @@ for marker in [
         raise SystemExit(f"Theme Studio bugfix contract missing: {marker}")
 if "python3 scripts/patch_theme_studio_bugfixes.py" not in workflow_source:
     raise SystemExit("Theme Studio bugfix patch is not wired into the APK workflow")
+
+popup_patch = Path("scripts/patch_theme_studio_popups.py").read_text(encoding="utf-8")
+for marker in ["BULUT_POPUP_THEME_V1", "styleDialog(", "stylePopupMenu(", "refreshDialogs(activity)", "AlertDialog.Builder("]:
+    if marker not in popup_patch:
+        raise SystemExit(f"Shared popup migration contract missing: {marker}")
+if "python3 scripts/patch_theme_studio_popups.py" not in workflow_source:
+    raise SystemExit("Shared popup theme patch is not wired into the APK workflow")
+
+generated_studio = Path("source/bulutkamera-work/app/src/main/java/com/bulut/kamera/BulutThemeStudio.kt").read_text(encoding="utf-8")
+for marker in ["backgroundGradientStart", "backgroundGradientEnd", "surfaceAlpha", "fun dialogSurface(", "fun popupItem(", "fun styleDialog(", "fun stylePopupMenu("]:
+    if marker not in generated_studio:
+        raise SystemExit(f"Generated popup component factory missing: {marker}")
+for path in Path("source/bulutkamera-work/app/src/main/java/com/bulut/kamera").glob("*.kt"):
+    source = path.read_text(encoding="utf-8")
+    if "AlertDialog.Builder(" in source and ".show()" in source and "BULUT_POPUP_THEME_V1" not in source and "BulutThemeComponents.styleDialog" not in source:
+        raise SystemExit(f"Dialog source bypasses the shared popup theme: {path.name}")
+    if "PopupMenu(" in source and "stylePopupMenu" not in source:
+        raise SystemExit(f"PopupMenu bypasses the shared popup theme: {path.name}")
+generated_visual = Path("source/bulutkamera-work/app/src/main/java/com/bulut/kamera/BulutVisualSystem.kt").read_text(encoding="utf-8")
+if "BULUT_POPUP_WINDOWS_THEME_V1" not in generated_visual or "BulutThemeComponents.refreshDialogs(activity)" not in generated_visual:
+    raise SystemExit("Activity refresh/global layout does not refresh active popup windows")
 
 print(f"Theme Studio static checks passed: {len(families)} preset families, "
       f"{len(ui_contract)} editor sections, input/menu variants, approval lock and shared component APIs.")
