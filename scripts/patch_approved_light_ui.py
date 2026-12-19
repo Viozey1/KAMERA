@@ -295,6 +295,33 @@ object BulutVisualSystem {
     }
 }
 '''
+# Keep connection-button and status-card behavior outside the theme owner.
+behavior_start = helper.index("    fun setLoading(")
+behavior_end = helper.index("    private fun wrapTextInputs(", behavior_start)
+behavior_methods = helper[behavior_start:behavior_end]
+helper = helper[:behavior_start] + helper[behavior_end:]
+behavior = """package com.bulut.kamera
+
+import android.app.Activity
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.view.View
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.ProgressBar
+import android.widget.TextView
+import android.text.TextWatcher
+import android.text.Editable
+
+/** Non-theme UI state helpers; kept separate from BulutTheme. */
+object BulutUiBehavior {
+    private fun dp(activity: Activity, value: Float): Float =
+        value * activity.resources.displayMetrics.density
+
+""" + behavior_methods + """}
+"""
+(PKG / "BulutUiBehavior.kt").write_text(behavior, encoding="utf-8")
+
 helper_path.write_text(helper, encoding="utf-8")
 
 main_path = PKG / "MainActivity.kt"
@@ -513,19 +540,19 @@ m = m[:render_start] + grid_functions + m[render_end:]
 mark_anchor = "    private fun markLive() {"
 if mark_anchor not in m:
     raise SystemExit("markLive anchor missing")
-m = m.replace(mark_anchor, mark_anchor + '\n        BulutVisualSystem.setLoading(connectBtn, false, "Bağlan")\n        connectBtn.text = "Durdur"', 1)
+m = m.replace(mark_anchor, mark_anchor + '\n        BulutUiBehavior.setLoading(connectBtn, false, "Bağlan")\n        connectBtn.text = "Durdur"', 1)
 start_anchor = "    private fun startPlayback() {"
 start_index = m.index(start_anchor)
 stop_index = m.index("    private fun stopPlayback(", start_index)
 start_body = m[start_index:stop_index]
 if 'connectBtn.text = "Durdur"' not in start_body:
     raise SystemExit("startPlayback button anchor missing")
-start_body = start_body.replace('connectBtn.text = "Durdur"', 'BulutVisualSystem.setLoading(connectBtn, true, "Bağlan", "Bağlanılıyor...")', 1)
+start_body = start_body.replace('connectBtn.text = "Durdur"', 'BulutUiBehavior.setLoading(connectBtn, true, "Bağlan", "Bağlanılıyor...")', 1)
 m = m[:start_index] + start_body + m[stop_index:]
-m = m.replace('connectBtn.text = "Baglan"', 'BulutVisualSystem.setLoading(connectBtn, false, "Baglan")')
-m = m.replace('connectBtn.text = "Bağlan"', 'BulutVisualSystem.setLoading(connectBtn, false, "Bağlan")')
+m = m.replace('connectBtn.text = "Baglan"', 'BulutUiBehavior.setLoading(connectBtn, false, "Baglan")')
+m = m.replace('connectBtn.text = "Bağlan"', 'BulutUiBehavior.setLoading(connectBtn, false, "Bağlan")')
 
-m = m.replace("dvripTestBtn, connectBtn, statusView, playerView)", "dvripTestBtn, connectBtn, BulutVisualSystem.statusCard(this, statusView), playerView)", 1)
+m = m.replace("dvripTestBtn, connectBtn, statusView, playerView)", "dvripTestBtn, connectBtn, BulutUiBehavior.statusCard(this, statusView), playerView)", 1)
 # Keep the app mark and title fully visible on narrow and scaled displays.
 m = m.replace(
     'labels.addView(TextView(this@MainActivity).apply { text="Bulut Kamera"; textSize = BulutTheme.TEXT_SIZE_21_SP; setTextColor(BulutTheme.COLOR_ON_SURFACE_VARIANT); setTypeface(null, android.graphics.Typeface.BOLD) })',
