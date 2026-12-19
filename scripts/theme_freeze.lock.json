@@ -40,11 +40,11 @@
     "scripts/patch_qr_auto_add.py": "32e88f1bcaf41e44be6288c14db752f075a8f81d",
     "scripts/patch_qr_universal_formats.py": "13c1fc0b4cc049212d1d3b6fe48228183c8c6a60",
     "scripts/patch_xmeye_funsdk_qr.py": "c0559dc4c8544f5282bf49442de8c4bceea32c89",
-    "scripts/patch_bulut_theme_extended_tokens.py": "32e95b442f9e57e61acae4409c12c3d76784639f",
+    "scripts/patch_bulut_theme_extended_tokens.py": "ccf62b91a50d5dc3e4b4e6b7440af9df63ea343b",
     "scripts/verify_theme_generator_ownership.py": "1ab6d3028e600efae0df12d8558402b17295998a",
-    "scripts/verify_bulut_theme_gate.py": "39a2a4327b6e324b91e1484857bfd1246f7b1e6e",
+    "scripts/verify_bulut_theme_gate.py": "101751374215f714cfb0039242bbf447ea4eeb73",
     "scripts/enforce_single_screen_background.py": "106674feb11a8f96f224aea8d4ccbbd129952cbb",
-    "scripts/bulut_theme_tokens.json": "cb7c5e7050d5d351d166f31a323788bc06aba3a3",
+    "scripts/bulut_theme_tokens.json": "b6d5b7c6b04a8afc4f393b18721d0cf0dd1b6f6e",
     "scripts/patch_onvif_ptz_theme.py": "6142e75f92b87d72f0a74ba5e13f9575e0882da5"
   }
 }

@@ -121,16 +121,22 @@ def replace_renderer_radius(source_text, signature, old, new):
         raise SystemExit(f"BulutTheme pill migration: expected radius not found in {signature}")
     block = block.replace(old, new, 1)
     return source_text[:start] + block + source_text[end:]
-theme_source = replace_renderer_radius(
-    theme_source, "fun styleButton(button: Button)",
-    "cornerRadius = BulutTheme.RADIUS_14_DP",
-    "cornerRadius = BulutTheme.RADIUS_999_DP",
-)
-theme_source = replace_renderer_radius(
-    theme_source, "fun styleActionText(action: TextView)",
-    "if (!circle) cornerRadius = BulutTheme.RADIUS_14_DP",
-    "if (!circle) cornerRadius = BulutTheme.RADIUS_999_DP",
-)
+# One global corner rule: every canonical radius token resolves to exactly 25dp.
+# This intentionally overrides old 7/12/14/18/28/999dp geometry without touching
+# spacing, typography, video sizing, playback, or camera transport.
+radius_tokens = re.compile(r"(?m)^(\\s*const val RADIUS_\\d+_DP\\s*=\\s*)[^\\n]+$")
+theme_source, radius_count = radius_tokens.subn(r"\\g<1>25f", theme_source)
+if "const val RADIUS_25_DP = 25f" not in theme_source:
+    raise SystemExit("BulutTheme global radius token RADIUS_25_DP was not generated")
+# Canonical button renderers explicitly name the shared 25dp token.
+for signature in ("fun styleButton(button: Button)", "fun styleActionText(action: TextView)"):
+    start = theme_source.find(signature)
+    end = theme_source.find("\\n    }", start)
+    if start < 0 or end < 0:
+        raise SystemExit("BulutTheme 25dp migration: renderer block missing: " + signature)
+    block = theme_source[start:end]
+    block = re.sub(r"cornerRadius\\s*=\\s*[^\\n]+", "cornerRadius = BulutTheme.RADIUS_25_DP", block)
+    theme_source = theme_source[:start] + block + theme_source[end:]
 THEME.write_text(theme_source, encoding="utf-8")
 
 tree = ET.parse(VALUES)
@@ -146,6 +152,30 @@ for tag, entries in RESOURCES.items():
             ET.SubElement(root, tag, {"name": name}).text = value
 ET.indent(tree, space="    ")
 tree.write(VALUES, encoding="utf-8", xml_declaration=True)
+
+# Apply the same 25dp radius to every Android shape and Material text-input corner.
+# Keep all appearance ownership in BulutTheme's generated resource file.
+for xml_path in sorted(RES.rglob("*.xml")):
+    if xml_path == VALUES:
+        continue
+    try:
+        xml_tree = ET.parse(xml_path)
+    except ET.ParseError:
+        continue
+    changed = False
+    for node in xml_tree.iter():
+        if node.tag == "corners" and "{http://schemas.android.com/apk/res/android}radius" in node.attrib:
+            node.set("{http://schemas.android.com/apk/res/android}radius", "@dimen/bulut_ref_item_radius")
+            changed = True
+        for attr in ("boxCornerRadiusTopStart", "boxCornerRadiusTopEnd",
+                     "boxCornerRadiusBottomStart", "boxCornerRadiusBottomEnd"):
+            key = "{" + "http://schemas.android.com/apk/res-auto" + "}" + attr
+            if key in node.attrib:
+                node.set(key, "@dimen/bulut_ref_item_radius")
+                changed = True
+    if changed:
+        ET.indent(xml_tree, space="    ")
+        xml_tree.write(xml_path, encoding="utf-8", xml_declaration=True)
 # Collect all literal text/opacity metrics from generated app Kotlin and move them
 # into the canonical object before the final source gate runs.
 files = sorted(p for p in ROOT.rglob("*.kt") if p.is_file() and p != THEME)
