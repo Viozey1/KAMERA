@@ -46,7 +46,7 @@ BUILDER = re.compile(r"AlertDialog\.Builder\(([^()]*(?:\([^()]*\))?[^()]*)\)")
 def frozen_files():
     patterns = ["patch_design_system.py", "patch_approved_light_ui.py",
                 "audit_design_system.py", "patch_reference_glass_everywhere.py",
-                "verify_reference_glass.py", "consolidate_bulut_theme.py", "patch_separate_theme_layers.py"]
+                "verify_reference_glass.py", "consolidate_bulut_theme.py", "patch_separate_theme_layers.py", "patch_camera_flow_theme.py"]
     found = set()
     for pattern in patterns:
         found.update(p for p in SCRIPTS.glob(pattern) if p.is_file())
@@ -157,6 +157,15 @@ def gate_check() -> list:
     for legacy in ("BulutVisualSystem.kt", "BulutReferenceGlass.kt", "BulutDesignTokens.kt"):
         if (KT / legacy).exists():
             errors.append(f"legacy theme source remains: {legacy}")
+    studio_files = [p for p in KT.rglob("*") if p.is_file() and "theme_studio" in p.name.lower()]
+    if studio_files:
+        errors.append("Theme Studio source files remain: " + ", ".join(p.name for p in studio_files))
+    if "fun setLoading(" not in behavior_source or "fun statusCard(" not in behavior_source:
+        errors.append("Camera connection/loading status must remain in BulutUiBehavior")
+    for protected in ("OnvifPtzActivity.kt", "RecordingLibraryActivity.kt"):
+        target = KT / protected
+        if target.exists() and re.search(r"\\b0x[0-9a-fA-F]{8}\\b|setTextColor\\s*\\(\\s*-1\\s*\\)", target.read_text(encoding="utf-8")):
+            errors.append(f"{protected}: appearance literals bypass BulutTheme")
     if re.search(r"\bBulut(?:VisualSystem|ReferenceGlass)\.", main):
         errors.append("MainActivity still calls a legacy theme object instead of BulutTheme")
     return errors
