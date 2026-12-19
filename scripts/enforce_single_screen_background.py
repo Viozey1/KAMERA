@@ -90,59 +90,28 @@ if main_activity.is_file():
     source = main_activity.read_text(encoding="utf-8")
     start = source.find("private fun showBulutAddMenu(")
     if start >= 0:
-        end = source.find("\n    private fun ", start + 1)
+        end = source.find("\\n    private fun ", start + 1)
         if end < 0:
             end = len(source)
         segment = source[start:end]
-        panel_start = segment.find("        val panel = LinearLayout(this).apply {")
-        panel_end = segment.find("\n        panel.addView(TextView(this)", panel_start)
-        if panel_start < 0 or panel_end < 0:
-            raise SystemExit("BulutTheme add-menu enforcement: panel block anchor missing")
-        replacement = """        val panel = LinearLayout(this).apply {
-            orientation = 1
-            setPadding(pad, pad, pad, pad)
-        }
-        BulutTheme.stylePanel(this, panel)"""
-        if "BulutTheme.stylePanel(this, panel)" not in segment:
-            segment = segment[:panel_start] + replacement + segment[panel_end:]
-            source = source[:start] + segment + source[end:]
-            main_activity.write_text(source, encoding="utf-8")
-            print("Floating + camera-add menu panel routed through BulutTheme.")
-        else:
-            print("Floating + camera-add menu already uses BulutTheme.")
-        # The current add-menu generator emits a real Button styled by BulutTheme.
-        # Keep a compatibility path for the former LinearLayout menu item, but do not
-        # allow a local background producer to survive either path.
-        if "val item = Button(this).apply {" in segment:
-            button_start = segment.find("            val item = Button(this).apply {")
-            button_end = segment.find("\n            }", button_start)
-            button_block = segment[button_start:button_end] if button_start >= 0 and button_end > button_start else ""
-            if "BulutTheme.styleButton(this)" not in button_block:
-                raise SystemExit("BulutTheme add-menu enforcement: Button does not use the canonical styleButton renderer")
-            if re.search(r"background\s*=|setBackground(?:Color)?\s*\(|GradientDrawable|elevation\s*=", button_block):
-                raise SystemExit("BulutTheme add-menu enforcement: Button contains an independent appearance producer")
-        else:
-            item_start = segment.find("            val item = LinearLayout(this).apply {")
-            item_end = segment.find("\n            item.addView(TextView(this)", item_start)
-            if item_start >= 0 and item_end >= 0:
-                item_block = segment[item_start:item_end]
-                item_block, removed = re.subn(
-                    r"\n\s*background\s*=\s*GradientDrawable\(\)\.apply\s*\{.*?\n\s*\}",
-                    "",
-                    item_block,
-                    count=1,
-                    flags=re.S,
-                )
-                if removed:
-                    item_block = item_block.rstrip() + "\n            BulutTheme.styleMenuItem(item)"
-                    segment = segment[:item_start] + item_block + segment[item_end:]
-                elif "BulutTheme.styleMenuItem(item)" not in item_block:
-                    raise SystemExit("BulutTheme add-menu enforcement: legacy menu item style block not recognised")
-            elif "BulutTheme.styleMenuItem(item)" not in segment:
-                raise SystemExit("BulutTheme add-menu enforcement: menu item renderer anchor missing")
-        source = source[:start] + segment + source[end:]
-        main_activity.write_text(source, encoding="utf-8")
-
+        # The menu is now composed by BulutTheme.newSheet/addItem/addCancel/show.
+        # That canonical composition owns the panel and every menu row; no local
+        # Button/LinearLayout renderer is allowed to survive in this method.
+        required = (
+            "BulutTheme.newSheet(this",
+            "BulutTheme.addItem(this",
+            "BulutTheme.addCancel(this",
+            "BulutTheme.show(this",
+        )
+        missing = [item for item in required if item not in segment]
+        if missing:
+            raise SystemExit(
+                "BulutTheme add-menu enforcement: canonical composition missing: "
+                + ", ".join(missing)
+            )
+        if re.search(r"menuButton\\s*\\(|val item = (?:Button|LinearLayout)\\(this\\)", segment):
+            raise SystemExit("BulutTheme add-menu enforcement: legacy local menu-item producer remains")
+        print("Floating + camera-add menu uses only canonical BulutTheme composition.")
     # Remove the orphaned tail of the retired add-camera chooser. The menu
     # generator replaces that chooser, but a stale suffix could survive and
     # break Kotlin parsing. The active IP and P2P screen functions remain intact.
