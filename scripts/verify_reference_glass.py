@@ -44,7 +44,7 @@ BUILDER = re.compile(r"AlertDialog\.Builder\(([^()]*(?:\([^()]*\))?[^()]*)\)")
 
 
 def frozen_files():
-    patterns = ["patch_global_*.py", "patch_design_system.py",
+    patterns = ["patch_design_system.py", "patch_approved_light_ui.py",
                 "audit_design_system.py", "patch_reference_glass_everywhere.py",
                 "verify_reference_glass.py"]
     found = set()
