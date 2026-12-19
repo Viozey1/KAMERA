@@ -550,3 +550,13 @@ Kullanıcının talebi: çok geniş bir tasarım kütüphanesinden tema ve tekil
 - QR, P2P/DMSS, XMEye FunSDK, RTSP ve kayıt motorları bu değişiklikte hedeflenmedi.
 - Derleme/cihaz durumu: Bu değişiklikler henüz yeni bir APK derlemesiyle doğrulanmadı. CI sonucu ayrıca kontrol edilecek; gerçek ONVIF kamera/joystick testi yapılmış sayılmaz.
 - Sıradaki iş: CI Kotlin derleme sonucunu kontrol etmek; hata varsa PTZ arayüz yamasında düzeltmek; başarılı APK'yı yayımlamak ve ardından cihazda yön, çapraz yön, hız, zoom ve bırakınca dur davranışını test etmek.
+
+
+## 2026-12-19 — PTZ kontrol düzeni Tema Stüdyosu profiline bağlandı
+- Önceki PTZ geliştirmesinin CI run 607 sonucu kontrol edildi: workflow ve iki job başarıyla tamamlandı; ONVIF PTZ çoklu kontrol ekranı Kotlin/Gradle derlemesinden geçti ve APK üretildi.
+- Tema profil modeline `ptzControlStyle` eklendi. JSON taslak/onaylı tema kaydı, eski profiller için `dpad` varsayılanı ve geçerli değer kontrolü dahil edildi.
+- Tasarım Merkezi'ne PTZ kontrol düzeni bölümü eklendi: 8 yönlü tuş takımı, analog joystick, dairesel kontrol, geniş dokunmatik panel ve profesyonel konsol.
+- PTZ ekranı ilk açılışta onaylanmış tema profilindeki kontrol düzenini seçer. Kullanıcı PTZ ekranında ayrıca yöntem değiştirebilir; bu seçim önceki yerel tercihle saklanmaya devam eder.
+- Bu bağlantı ONVIF hareket/stop komutlarını, WS-Security, profil keşfi ve preset akışını değiştirmez. QR, P2P/DMSS, XMEye FunSDK, RTSP, kayıt/oynatma ve logo dosyaları hedeflenmedi.
+- Bu yeni Tema Stüdyosu entegrasyonu kaynak yamalarına eklendi; yeni Actions derlemesi henüz bekleniyor. Gerçek kamera/cihaz testi yapılmadı; PR #6 taslak ve birleştirilmedi.
+- Sonraki adım: yeni CI çalışmasında statik doğrulama, Kotlin derlemesi ve APK üretimini kontrol et; ardından joystick ve yön kontrollerini gerçek ONVIF kamera üzerinde doğrula.
