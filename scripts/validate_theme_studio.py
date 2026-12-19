@@ -30,7 +30,7 @@ core_contract = [
     "object BulutThemeStore", "fun saveDraft(", "fun approveDraft(",
     "fun unlockForEditing(", "fun active(", "object BulutThemeComponents",
     "fun button(", "fun menuItem(", "inputStyle", "menuStyle", "fun card(", "fun textField(", "fun icon(", "approved_locked", "ptzControlStyle",
-    "backgroundGradientStart", "backgroundGradientEnd", "surfaceAlpha", "fun dialogSurface(",
+    "backgroundGradientStart", "backgroundGradientEnd", "surfaceAlpha", "buttonOpacity", "fun dialogSurface(",
     "fun styleDialog(", "fun refreshDialogs(", "fun stylePopupMenu(",
 ]
 
