@@ -213,10 +213,31 @@ for path, mode in targets:
         dp_values.update(m.group(1) for m in re.finditer(r"(?<![\w.])(\d+)f?\s*\*\s*(?:resources\.displayMetrics\.)?density\b", chunk))
 
 allowed_metrics = THEME_SPEC["approved_metrics"]
-for family, found in (("typography_sp", text_sizes), ("shape_dp", radii), ("spacing_dp", dp_values)):
-    rejected = sorted(set(found) - set(allowed_metrics[family]), key=float)
-    if rejected:
-        raise SystemExit(f"BulutTheme manifest rejected {family} values in generated UI: {rejected}")
+metric_patterns = {
+    "typography_sp": (
+        re.compile(r"textSize\\s*=\\s*(\\d+(?:\\.\\d+)?)f\\b"),
+        re.compile(r"setTextSize\\([^)]*?\\b(\\d+(?:\\.\\d+)?)f\\b"),
+    ),
+    "shape_dp": (re.compile(r"cornerRadius\\s*=\\s*(\\d+(?:\\.\\d+)?)f\\b"),),
+    "spacing_dp": (
+        re.compile(r"\\bdp\\(\\s*(\\d+)\\s*\\)"),
+        re.compile(r"(?<![\\w.])(\\d+)f?\\s*\\*\\s*(?:resources\\.displayMetrics\\.)?density\\b"),
+    ),
+}
+metric_errors = []
+for path, mode in targets:
+    full_source = path.read_text(encoding="utf-8")
+    segments = [(full_source, 0)] if mode == "whole" else [(full_source[a:b], a) for a, b in main_segments(full_source)]
+    for chunk, offset in segments:
+        for family, patterns in metric_patterns.items():
+            for pattern in patterns:
+                for match in pattern.finditer(chunk):
+                    value = match.group(1)
+                    if value not in allowed_metrics[family]:
+                        line = full_source.count("\\n", 0, offset + match.start()) + 1
+                        metric_errors.append(f"{path.relative_to(PKG)}:{line}: {family}={value} is not approved by BulutTheme manifest")
+if metric_errors:
+    raise SystemExit("BulutTheme manifest rejected generated UI metrics:\\n" + "\\n".join(sorted(set(metric_errors))))
 
 theme_src = THEME.read_text(encoding="utf-8")
 existing = set(re.findall(r"\bconst val\s+([A-Z0-9_]+)\s*=", theme_src))
