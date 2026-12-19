@@ -670,3 +670,10 @@ Kullanıcının talebi: çok geniş bir tasarım kütüphanesinden tema ve tekil
 - + menüsündeki üst üste özel Dialog açma akışı tek platform AlertDialog'a dönüştürülüyor; IP/P2P formu menü kapandıktan sonra ve Activity hâlâ geçerliyse açılıyor.
 - QR, P2P/DMSS, XMEye FunSDK, RTSP, ONVIF, kayıt ve oynatma motorlarına müdahale edilmedi.
 - Bu kayıt kaynak değişikliklerini açıklar; CI sonucu ve gerçek Android cihaz testi henüz doğrulanmadı.
+
+
+## Kullanıcının belirlediği ana ekran referansı (2026-12-19)
+- Ana ekran için son gönderilen üçüncü ekran görüntüsü temel referans kabul edilecek: Bulut Kamera başlığı/logo alanı üstte, kamera kartları sol üstte iki sütunlu düzen, sağ altta büyük dairesel + düğmesi, alt kısımda Ev/Ayarlar gezinmesi.
+- İlk ekran görüntüsü kamera detay ekranı; ikinci ekran görüntüsü kamera ekleme formu olarak ayrı ekran referanslarıdır. Bunlar ana ekranla karıştırılmayacak.
+- Bundan sonraki görsel değişiklikler üçüncü görseldeki ana ekran düzeni üzerine, kullanıcının adım adım talepleriyle yapılacak. Bulut Kamera'nın mavi görünümü ve mevcut kamera bağlantı/işlevleri korunacak.
+- Bu kayıt bir tasarım referansı kararıdır; bu konuşmada Android kaynak kodunda görünüm değişikliği veya APK derlemesi yapılmadı.
