@@ -92,6 +92,11 @@ if marker not in s:
     end = s.index('\n    private fun containsVideoSurface', start)
     replacement = '''    private fun styleTree(activity: Activity, view: View, theme: BulutThemeProfile) {
         if (view.tag == "bulut-video-overlay" || (view !is TextView && (view.background as? GradientDrawable)?.shape == GradientDrawable.OVAL)) return
+        if (view.tag == "bulut-main-screen" && !containsVideoSurface(view)) {
+            view.background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(BulutThemeColors.int(theme.backgroundGradientStart.ifBlank { theme.background }),
+                    BulutThemeColors.int(theme.backgroundGradientEnd.ifBlank { theme.background })))
+        }
         if (styled[view] != true) {
             styled[view] = true
             val density = activity.resources.displayMetrics.density
@@ -104,7 +109,7 @@ if marker not in s:
                 }).toFloat()
                 when (theme.buttonStyle) {
                     "outline" -> { setColor(BulutThemeColors.int(theme.background)); setStroke(px(1), BulutThemeColors.int(theme.primary)) }
-                    "glass" -> { setColor(BulutThemeColors.int(theme.surface)); setStroke(px(1), BulutThemeColors.int(theme.outline)) }
+                    "glass" -> { setColor(android.graphics.Color.argb((theme.surfaceAlpha.coerceIn(0f, 1f) * 255f).toInt(), android.graphics.Color.red(BulutThemeColors.int(theme.surface)), android.graphics.Color.green(BulutThemeColors.int(theme.surface)), android.graphics.Color.blue(BulutThemeColors.int(theme.surface)))); setStroke(px(1), BulutThemeColors.int(theme.outline)) }
                     "gradient" -> setColors(intArrayOf(BulutThemeColors.int(theme.primary), BulutThemeColors.int(theme.accent)))
                     "soft" -> setColor(BulutThemeColors.int(theme.surfaceAlt))
                     else -> setColor(BulutThemeColors.int(theme.primary))
@@ -124,6 +129,7 @@ if marker not in s:
                                 "filled" -> setColor(BulutThemeColors.int(theme.surfaceAlt))
                                 "minimal" -> { setColor(BulutThemeColors.int(theme.background)); setStroke(px(1), BulutThemeColors.int(theme.background)) }
                                 "soft" -> { setColor(BulutThemeColors.int(theme.surface)); setStroke(px(1), BulutThemeColors.int(theme.surfaceAlt)) }
+                                "underline" -> { setColor(android.graphics.Color.TRANSPARENT); setStroke(px(1), BulutThemeColors.int(theme.outline)) }
                                 else -> { setColor(BulutThemeColors.int(theme.surface)); setStroke(px(1), BulutThemeColors.int(theme.outline)) }
                             }
                         }
@@ -187,6 +193,12 @@ if marker not in s:
                                             else -> { setColor(BulutThemeColors.int(theme.surfaceAlt)); setStroke(px(1), BulutThemeColors.int(theme.outline)) }
                                         }
                                     }
+                                } else if (view.tag == "bulut-nav") {
+                                    view.background = GradientDrawable().apply {
+                                        cornerRadius = px(theme.buttonHeightDp / 2).toFloat()
+                                        setColor(BulutThemeColors.int(theme.surfaceAlt))
+                                        setStroke(px(1), BulutThemeColors.int(theme.outline))
+                                    }
                                 } else if (view.tag == "bulut-nav-active") {
                                     view.background = GradientDrawable().apply {
                                         setColor(BulutThemeColors.int(theme.primary))
@@ -198,7 +210,7 @@ if marker not in s:
                                         cornerRadius = px(theme.cardRadiusDp).toFloat()
                                         when (theme.cardStyle) {
                                             "outlined" -> { setColor(BulutThemeColors.int(theme.background)); setStroke(px(1), BulutThemeColors.int(theme.outline)) }
-                                            "glass" -> { setColor(BulutThemeColors.int(theme.surface)); setStroke(px(1), BulutThemeColors.int(theme.outline)) }
+                                            "glass" -> { setColor(android.graphics.Color.argb((theme.surfaceAlpha.coerceIn(0f, 1f) * 255f).toInt(), android.graphics.Color.red(BulutThemeColors.int(theme.surface)), android.graphics.Color.green(BulutThemeColors.int(theme.surface)), android.graphics.Color.blue(BulutThemeColors.int(theme.surface)))); setStroke(px(1), BulutThemeColors.int(theme.outline)) }
                                             "soft" -> setColor(BulutThemeColors.int(theme.surfaceAlt))
                                             else -> setColor(BulutThemeColors.int(theme.surface))
                                         }
