@@ -53,6 +53,7 @@ data class BulutThemeProfile(
     val navigationStyle: String = "bottom",
     val screenDensity: String = "comfortable",
     val cameraGridColumns: Int = 2,
+    val ptzControlStyle: String = "dpad",
     val motionEnabled: Boolean = true
 ) {
     fun toJson(): String {
@@ -70,6 +71,7 @@ data class BulutThemeProfile(
         j.put("iconStyle", iconStyle); j.put("inputStyle", inputStyle); j.put("menuStyle", menuStyle)
         j.put("navigationStyle", navigationStyle)
         j.put("screenDensity", screenDensity); j.put("cameraGridColumns", cameraGridColumns)
+        j.put("ptzControlStyle", ptzControlStyle)
         j.put("motionEnabled", motionEnabled)
         return j.toString()
     }
@@ -106,6 +108,7 @@ data class BulutThemeProfile(
                 navigationStyle = str("navigationStyle", d.navigationStyle),
                 screenDensity = str("screenDensity", d.screenDensity),
                 cameraGridColumns = j.optInt("cameraGridColumns", d.cameraGridColumns).coerceIn(1, 4),
+                ptzControlStyle = str("ptzControlStyle", d.ptzControlStyle),
                 motionEnabled = j.optBoolean("motionEnabled", d.motionEnabled)
             ).validated()
         }
@@ -120,6 +123,7 @@ data class BulutThemeProfile(
         require(menuStyle in setOf("list", "cards", "compact", "pill"))
         require(navigationStyle in setOf("bottom", "rail", "drawer", "tabs"))
         require(screenDensity in setOf("compact", "comfortable", "spacious"))
+        require(ptzControlStyle in setOf("dpad", "joystick", "radial", "touch", "pro"))
         require(fontWeight in setOf("normal", "medium", "bold"))
         listOf(background, surface, surfaceAlt, primary, accent, text, textSecondary, outline, success, danger)
             .forEach { BulutThemeColors.normalise(it) }
