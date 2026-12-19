@@ -255,8 +255,8 @@ object BulutVisualSystem {
             styled[view] = true
             when (view) {
                 is EditText -> styleInput(activity, view)
-                is Button -> styleButton(view)
                 is CompoundButton -> styleToggle(view)
+                is Button -> styleButton(view)
                 is TextView -> {
                     if (view.isClickable && view.background != null) styleActionText(view)
                     else styleText(view)
