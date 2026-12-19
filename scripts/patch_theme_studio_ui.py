@@ -198,6 +198,13 @@ class ThemeStudioActivity : Activity() {
                     profile = profile.copy(menuStyle = it); persistDraft(); render()
                 }
             }
+            addSection("PTZ yön kontrolü", "ONVIF kamerayı yönetirken kullanılacak kontrol düzenini seç. Onayladığında PTZ ekranında varsayılan olarak bu düzen açılır.") {
+                optionRow(listOf("dpad", "joystick", "radial", "touch", "pro"), profile.ptzControlStyle) {
+                    profile = profile.copy(ptzControlStyle = it); persistDraft(); render()
+                }
+                val ptzLabels = mapOf("dpad" to "8 yönlü tuş takımı", "joystick" to "Analog joystick", "radial" to "Dairesel yön kontrolü", "touch" to "Geniş dokunmatik panel", "pro" to "Profesyonel konsol")
+                addView(BulutThemeComponents.label(this@ThemeStudioActivity, "Seçili: ${ptzLabels[profile.ptzControlStyle] ?: profile.ptzControlStyle}", 12f, false, profile))
+            }
             addSection("Canlı örnek", "Bu alan, seçili taslakla gerçek Android View bileşenlerini gösterir; henüz diğer ekranlara uygulanmaz.") {
                 val sampleCard = BulutThemeComponents.card(this@ThemeStudioActivity, profile)
                 val heading = LinearLayout(this@ThemeStudioActivity).apply {
