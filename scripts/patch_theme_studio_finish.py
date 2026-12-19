@@ -204,7 +204,7 @@ if "BULUT_THEME_NAMED_PROFILES_V1" not in core_text:
         val clean = name.trim().take(40)
         require(clean.isNotBlank()) { "Tema adı boş olamaz." }
         val profiles = savedProfiles(context).filterNot { it.name.equals(clean, true) }.toMutableList()
-        profiles.add(profile.copy(id = "custom-\${System.currentTimeMillis()}", name = clean).validated())
+        profiles.add(profile.copy(id = "custom-${System.currentTimeMillis()}", name = clean).validated())
         val array = JSONArray()
         profiles.forEach { array.put(JSONObject(it.toJson())) }
         prefs(context).edit().putString(KEY_SAVED_PROFILES, array.toString()).apply()
