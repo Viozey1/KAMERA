@@ -92,7 +92,7 @@ if marker not in s:
     end = s.index('\n    private fun containsVideoSurface', start)
     replacement = '''    private fun styleTree(activity: Activity, view: View, theme: BulutThemeProfile) {
         if (view.tag == "bulut-video-overlay" || (view !is TextView && (view.background as? GradientDrawable)?.shape == GradientDrawable.OVAL)) return
-        if (view.tag == "bulut-main-screen" && !containsVideoSurface(view)) {
+        if (view.tag == "bulut-main-screen" || (view.parent as? View)?.id == android.R.id.content) {
             view.background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                 intArrayOf(BulutThemeColors.int(theme.backgroundGradientStart.ifBlank { theme.background }),
                     BulutThemeColors.int(theme.backgroundGradientEnd.ifBlank { theme.background })))
