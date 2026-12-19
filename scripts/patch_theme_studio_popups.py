@@ -172,13 +172,13 @@ def patch_custom_dialogs(source):
     for match in reversed(constructors):
         name = match.group(1)
         context = match.group(2).split(",", 1)[0].strip()
-        pattern = re.compile(rf"\b{re.escape(name)}\.show\(\)(?!\s*;?\s*BulutThemeComponents\.styleDialog)")
+        pattern = re.compile(rf"\b{re.escape(name)}\.show\(\)(?!\s*;?\s*BulutThemeComponents\.dialog)")
         source = pattern.sub(
             lambda m: m.group(0) + f"; BulutThemeComponents.dialog({name}, {context})",
             source
         )
         background_reset = re.compile(
-            rf"(\b{re.escape(name)}\.window\?\.setBackgroundDrawableResource\([^\n]*\))(?!\s*;?\s*BulutThemeComponents\.styleDialog)"
+            rf"(\b{re.escape(name)}\.window\?\.setBackgroundDrawableResource\([^\n]*\))(?!\s*;?\s*BulutThemeComponents\.dialog)"
         )
         source = background_reset.sub(
             lambda m: m.group(1) + f"; BulutThemeComponents.dialog({name}, {context})",
