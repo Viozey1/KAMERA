@@ -7,11 +7,14 @@ transport, recording, playback, and file operations are intentionally untouched.
 from pathlib import Path
 import re
 import xml.etree.ElementTree as ET
+import json
 
 ROOT = Path("source/bulutkamera-work/app/src/main")
 PKG = ROOT / "java/com/bulut/kamera"
 THEME = PKG / "BulutTheme.kt"
 VALUES = ROOT / "res/values/bulut_theme.xml"
+MANIFEST = Path("scripts/bulut_theme_tokens.json")
+THEME_SPEC = json.loads(MANIFEST.read_text(encoding="utf-8"))
 TARGETS = ("OnvifPtzActivity.kt", "RecordingLibraryActivity.kt")
 
 if not THEME.exists() or not VALUES.exists():
@@ -22,7 +25,7 @@ existing = set(re.findall(r"\bconst val\s+([A-Z0-9_]+)\s*=", theme))
 
 # PTZ presentation dimensions are named values rather than inline dp() calls.
 # Keep their exact values while routing ownership through BulutTheme.
-ptz_dimension_tokens = {"DP_60": 60, "RADIUS_14_DP": 14, "DP_220": 220}
+ptz_dimension_tokens = {key: THEME_SPEC["kotlin_tokens"][key] for key in ("DP_60", "RADIUS_14_DP", "DP_220")}
 theme_changed = False
 for token, value in ptz_dimension_tokens.items():
     if token not in existing:
@@ -32,34 +35,33 @@ for token, value in ptz_dimension_tokens.items():
         theme = theme[:insert_at] + f"    const val {token} = {value}\n" + theme[insert_at:]
         existing.add(token)
         theme_changed = True
-color_values = set()
-sources = {}
-for name in TARGETS:
-    path = PKG / name
-    if not path.exists():
-        continue
-    src = path.read_text(encoding="utf-8")
-    sources[path] = src
-    for m in re.finditer(r"\b0x([0-9a-fA-F]{8})\b", src):
-        color_values.add(int(m.group(1), 16))
+# PTZ/recording colors are normalized to the approved manifest palette.
+palette = {
+    tuple(int(value[i:i + 2], 16) for i in range(1, 9, 2)): token.upper()
+    for token, value in THEME_SPEC["semantic_palette"].items()
+}
+def role_for(rgba):
+    a, r, g, b = rgba
+    if a == 0: return "COLOR_TRANSPARENT"
+    if r > 190 and g < 125 and b < 125: return "COLOR_ERROR"
+    if g > 135 and g > r * 1.18 and g > b * 0.92: return "COLOR_ONLINE"
+    if min(r, g, b) > 165: return "COLOR_ON_SURFACE_VARIANT"
+    if b > r * 1.18 and b > g * 1.08: return "COLOR_ACCENT" if g > 155 else "COLOR_PRIMARY"
+    if max(r, g, b) < 75: return "COLOR_BACKGROUND"
+    return "COLOR_SURFACE"
+
+def resolve_color(value):
+    rgba = tuple((value >> shift) & 255 for shift in (24, 16, 8, 0))
+    return palette.get(rgba, role_for(rgba))
 
 tokens = {}
-new_consts = []
-for value in sorted(color_values):
-    signed = value if value < 2**31 else value - 2**32
-    token = "COLOR_CUSTOM_" + f"{value:08X}"
-    tokens[value] = token
-    if token not in existing:
-        new_consts.append(f"    const val {token} = {signed}")
-
-if "COLOR_WHITE" not in existing:
-    new_consts.append("    const val COLOR_WHITE = -1")
-if new_consts or theme_changed:
-    end = theme.rfind("}")
-    if end < 0:
-        raise SystemExit("BulutTheme object closing brace not found")
-    theme = theme[:end] + "\n" + "\n".join(new_consts) + "\n" + theme[end:]
-    THEME.write_text(theme, encoding="utf-8")
+for name in TARGETS:
+    path = PKG / name
+    if path.exists():
+        src = path.read_text(encoding="utf-8")
+        for match in re.finditer(r"\b0x([0-9a-fA-F]{8})\b", src):
+            value = int(match.group(1), 16)
+            tokens[value] = resolve_color(value)
 
 for path, src in sources.items():
     def replace_argb(match):
@@ -67,10 +69,10 @@ for path, src in sources.items():
         return "BulutTheme." + tokens[value]
     src = re.sub(r"\b0x([0-9a-fA-F]{8})\b", replace_argb, src)
     src = re.sub(r"(setTextColor\s*\()\s*-1\s*(\))",
-                 r"\1BulutTheme.COLOR_WHITE\2", src)
+                 r"\1BulutTheme.COLOR_ON_SURFACE\2", src)
     if path.name == "OnvifPtzActivity.kt":
         src = src.replace("val controlSize = 60", "val controlSize = BulutTheme.DP_60")
-        src = src.replace("val controlRadius = 14", "val controlRadius = BulutTheme.RADIUS_14_DP")
+        src = src.replace("val controlRadius = 14", "val controlRadius = BulutTheme.RADIUS_14_DP.toInt()")
         src = src.replace("fun joystick(size:Int=220)", "fun joystick(size:Int=BulutTheme.DP_220)")
     path.write_text(src, encoding="utf-8")
 
@@ -81,8 +83,6 @@ for value, token in tokens.items():
     name = token.lower()
     if name not in known:
         ET.SubElement(xml_root, "color", {"name": name}).text = f"#{value:08X}"
-if "color_white" not in known:
-    ET.SubElement(xml_root, "color", {"name": "color_white"}).text = "#FFFFFFFF"
 ET.indent(tree, space="    ")
 tree.write(VALUES, encoding="utf-8", xml_declaration=True)
 
