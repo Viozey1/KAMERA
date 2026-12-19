@@ -711,3 +711,20 @@ Kullanıcının talebi: çok geniş bir tasarım kütüphanesinden tema ve tekil
 - Seçim sırasında pencere önce kapatılır, işlem anchor görünümünün kuyruğunda başlatılır; böylece üst üste pencere açma kaynaklı çakışma azaltılır.
 - QR/P2P/XMEye/RTSP/ONVIF kamera motorlarına müdahale edilmedi. Yalnızca menü sunumu ve menüden ekranlara yönlendirme düzenlendi.
 - CI doğrulaması bekleniyor; APK henüz doğrulanmadı.
+
+
+## Bulut Cam Mavi theme branch work (2026-12-19)
+
+- Work branch: `tema-bulut-cam`, created from `yeni-tasarim` at `0e29e87b92af4c9df5d1912515722b0947b4b8e2`.
+- Added profile fields `backgroundGradientStart`, `backgroundGradientEnd`, and `surfaceAlpha` with JSON persistence, legacy-profile defaults, HEX validation, and alpha clamping.
+- Set the no-approved-theme default profile to Bulut Cam Mavi: gradient `#0B3D91 -> #3FA2EE`; surface alpha 0.15; glass button/card styles; pill buttons; 56dp buttons; 28dp cards; 22dp button radius; 2-column camera grid.
+- Added the Bulut Cam Mavi preset and Theme Studio controls for gradient start/end colors and surface transparency.
+- Updated shared component factories for translucent glass fills, outline strokes, gradient dialogs, pill dialog actions, and red offline status indicator.
+- Updated all-screen visual generator to apply a vertical gradient to Activity content roots, translucent glass cards/buttons/menus, underline inputs, and a navy pill navigation surface while retaining video-surface and overlay guards.
+- Updated camera-entry/QR visual generator only; QR parsing, credentials, network and camera engine code remain out of scope.
+- Added white circular + FAB styling through the shared visual system without modifying protected P2P camera patch source.
+- Updated Theme Studio validator and design-system audit for the new profile tokens and preset. Corrected the manifest Activity regex and added a self-test against an Android-manifest-shaped declaration.
+- Workflow patch order was preserved. The only workflow change is adding `tema-bulut-cam` to the push branch filter so this isolated branch can run the existing APK pipeline.
+- Protected source verification rejected an initial attempt to mark the + FAB by editing `patch_p2p_profiles.py`; that edit was reverted to the exact `yeni-tasarim` version. FAB styling is now handled only in the theme visual generator.
+- Build status: pending CI verification on the latest branch commit. No APK is considered delivered until validator, Kotlin compilation, and APK assembly succeed.
+- Physical-device validation has not been performed.
