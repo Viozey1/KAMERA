@@ -69,6 +69,44 @@ if "cornerRadius = BulutTheme.RADIUS_25_DP" not in button_renderer:
 if "cornerRadius = BulutTheme.RADIUS_999_DP" not in action_renderer:
     component_errors.append("styleActionText: clickable text actions must use the shared full-pill radius RADIUS_999_DP")
 central_theme_xml = CENTRAL_XML.read_text(encoding="utf-8")
+
+# Exact approved popup/menu-item standard. The build must stop if the manifest,
+# generated resources, or the canonical menu composition drifts from these values.
+manifest_path = Path("scripts/bulut_theme_tokens.json")
+try:
+    theme_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+except (OSError, json.JSONDecodeError) as exc:
+    raise SystemExit(f"BULUTTHEME MENU STANDARD FAILED: cannot read token manifest: {exc}")
+expected_menu_palette = {
+    "bulut_ref_detail": "#FFD7EDFF",
+    "bulut_ref_item_fill": "#22FFFFFF",
+    "bulut_ref_item_stroke": "#5AFFFFFF",
+}
+for token, expected in expected_menu_palette.items():
+    actual = theme_manifest.get("semantic_palette", {}).get(token)
+    if actual != expected:
+        component_errors.append(f"BulutTheme menu token {token}: expected {expected}, found {actual}")
+expected_menu_dimensions = {
+    "bulut_ref_item_radius": "25dp",
+    "bulut_ref_stroke": "1dp",
+    "bulut_ref_panel_padding": "20dp",
+    "bulut_ref_item_gap": "10dp",
+}
+for token, expected in expected_menu_dimensions.items():
+    actual = theme_manifest.get("base_dimensions", {}).get(token)
+    if actual != expected:
+        component_errors.append(f"BulutTheme menu dimension {token}: expected {expected}, found {actual}")
+expected_menu_type = {"17", "12"}
+if not expected_menu_type.issubset(set(theme_manifest.get("base_typography_sp", []))):
+    component_errors.append("BulutTheme menu typography manifest must include exactly approved 17sp title and 12sp detail sizes")
+if '<dimen name="bulut_ref_item_radius">25dp</dimen>' not in central_theme_xml:
+    component_errors.append("BulutTheme XML: popup and AlertDialog button surfaces must use the shared 25dp corner radius")
+for token, expected in expected_menu_dimensions.items():
+    if f'<dimen name="{token}">{expected}</dimen>' not in central_theme_xml:
+        component_errors.append(f"BulutTheme XML resource {token} must equal {expected}")
+for token, expected in expected_menu_palette.items():
+    if f'<color name="{token}">{expected}</color>' not in central_theme_xml:
+        component_errors.append(f"BulutTheme XML color {token} must equal {expected}")
 if '<dimen name="bulut_ref_item_radius">25dp</dimen>' not in central_theme_xml:
     component_errors.append("BulutTheme XML: popup and AlertDialog button surfaces must use the shared 25dp corner radius")
 if component_errors:
@@ -84,6 +122,19 @@ add_item_end = theme_source.find("\n    fun addCancel(", add_item_start)
 add_item_source = theme_source[add_item_start:add_item_end] if add_item_start >= 0 and add_item_end > add_item_start else ""
 if "styleMenuItem(this)" not in add_item_source:
     component_errors.append("BulutTheme.addItem: clickable popup rows bypass the canonical styleMenuItem renderer")
+# The menu renderer/composition must consume the manifest-backed tokens rather
+# than hard-code another appearance producer or silently fall back to old values.
+menu_renderer_start = theme_source.find("fun styleMenuItem(")
+menu_renderer_end = theme_source.find("\\n    }", menu_renderer_start)
+menu_renderer_source = theme_source[menu_renderer_start:menu_renderer_end] if menu_renderer_start >= 0 and menu_renderer_end > menu_renderer_start else ""
+for token in ("bulut_ref_item_fill", "bulut_ref_item_stroke", "bulut_ref_item_radius", "bulut_ref_stroke"):
+    if token not in menu_renderer_source:
+        component_errors.append(f"BulutTheme.styleMenuItem: missing canonical menu surface token {token}")
+for token in ("TEXT_SIZE_17_SP", "TEXT_SIZE_12_SP", "bulut_ref_detail", "bulut_ref_item_gap"):
+    if token not in add_item_source:
+        component_errors.append(f"BulutTheme.addItem: missing approved menu typography/spacing token {token}")
+if "setPadding(pad, pad / 2, pad, pad / 2)" not in add_item_source:
+    component_errors.append("BulutTheme.addItem: menu row padding must remain 20dp horizontal and 10dp vertical via the central padding token")
 if "background = itemDrawable(context)" in add_item_source:
     component_errors.append("BulutTheme.addItem: duplicate popup-item background producer remains")
 
