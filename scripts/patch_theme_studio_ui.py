@@ -69,7 +69,20 @@ class ThemeStudioActivity : Activity() {
                     profile = preset(name); persistDraft(); render()
                 }
             }
-            addSection("Buton görünümü", "Butonun yüzeyini ve şeklini ayrı ayrı belirle.") {
+            addSection("Buton görünümü", "Butonun yüzeyini, şeklini ve saydamlığını ayrı ayrı belirle.") {
+                addView(BulutThemeComponents.label(this@ThemeStudioActivity,
+                    "Buton saydamlığı: ${(profile.buttonOpacity * 100).toInt()}%", 13f, false, profile))
+                addView(SeekBar(this@ThemeStudioActivity).apply {
+                    max = 90
+                    progress = ((profile.buttonOpacity - 0.10f) * 100f).toInt().coerceIn(0, 90)
+                    setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                        override fun onProgressChanged(seekBar: SeekBar?, value: Int, fromUser: Boolean) {
+                            if (fromUser) profile = profile.copy(buttonOpacity = (10 + value) / 100f)
+                        }
+                        override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+                        override fun onStopTrackingTouch(seekBar: SeekBar?) { persistDraft(); render() }
+                    })
+                })
                 optionRow(listOf("solid", "outline", "glass", "gradient", "soft"), profile.buttonStyle) {
                     profile = profile.copy(buttonStyle = it); persistDraft(); render()
                 }
