@@ -270,11 +270,11 @@ jobs:
           PY
 
       - name: Apply translucent glass styling to all native action buttons
-        if: ${{ false }} # Theme Studio disabled; fixed reference glass is authoritative.
+        if: ${{ false }} # Disabled; the approved reference glass remains authoritative.
         run: python3 scripts/patch_global_glass_buttons.py
 
       - name: Carry blue glass colors across all native screens
-        if: ${{ false }} # Theme Studio disabled; fixed reference glass is authoritative.
+        if: ${{ false }} # Disabled; the approved reference glass remains authoritative.
         run: python3 scripts/patch_global_blue_glass_palette.py
 
       - name: Audit Android UI literals and reusable components (read-only)
