@@ -399,3 +399,13 @@ Kullanıcının talebi: çok geniş bir tasarım kütüphanesinden tema ve tekil
 - İlgili commitler: `60fc721b371421797c6d40dc86e20826cddfcee5`, `d562780bbeb7a1bcbf27f635137eb8e669642e9a`, `b80ea44533507531d1f5543410729915d58d4385`.
 - Workflow run 50416378497, önceki temel commit `bf127cadd54f9576ce2845d1844fa08ae21448b7` için hâlâ Rust yerel kütüphane derleme adımındaydı; yeni commit için henüz push workflow run kaydı dönmedi. Dolayısıyla yeni editör değişikliklerinin Kotlin derlemesi ve APK sonucu doğrulanmış değildir.
 - Sonraki adım: güncel branch commit'ine ait CI doğrulamasını al; hata varsa yalnızca Theme Studio üretim betiğini düzelt. Ardından katalogdaki her bileşen seçeneği için gerçek Android önizlemesi ekle ve onaylanmış tema tüm ekranlara uygulanmadan önce ekran bazlı adaptasyonu başlat.
+
+
+## 2026-12-19 — Tasarım Merkezi için CI sözleşme denetimi
+- `scripts/validate_theme_studio.py` eklendi. Editörün 15 hazır tasarım ailesinin hem seçim listesinde hem profil eşlemesinde bulunduğunu; temel editör bölümlerinin, taslak/onay/kilit akışının ve ortak bileşen API'lerinin kaynak üretim betiklerinde mevcut olduğunu doğrular.
+- APK workflow'una tema ekranı üretildikten hemen sonra statik sözleşme denetimi eklendi. Böylece tema editörüyle ilgili eksik seçenekler, Android Gradle derlemesine geçmeden önce anlaşılır bir hata ile durdurulacak.
+- Workflow dosyası ve denetim betiği değişti; kamera motorları ve uygulama ekranlarının çalışma mantığına müdahale edilmedi.
+- Commitler: `bc999bd6b18e5cd0b5b7f7376e7dd771ca269d4a` (denetim betiği), `b89d9f74b2fe35103c161fee711d6c042137365e` (workflow entegrasyonu).
+- Önceki Run 557 (`50416667040`) kontrolünde P2P kaynak incelemesi başarılı, Android build işi NDK kurulum aşamasında çalışıyordu; henüz Kotlin/Gradle/assemble sonucu yoktu.
+- Yeni workflow tetiklenmesi ve APK sonucu bekleniyor. Statik sözleşme denetimi, gerçek Android derlemesinin veya cihaz testinin yerine geçmez.
+- Sonraki adım: yeni run'da statik kontrol ve Android derlemesini doğrula; ardından her bileşen kategorisi için seçilebilir/önizlenebilir örnekleri artır ve merkezi temayı mevcut ekranlara aşamalı bağla.
