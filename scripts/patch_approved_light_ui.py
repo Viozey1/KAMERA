@@ -294,21 +294,11 @@ helper = helper[:behavior_start] + helper[status_renderer_start:]
 behavior = """package com.bulut.kamera
 
 import android.app.Activity
-import android.graphics.Color
-import android.graphics.drawable.GradientDrawable
-import android.view.View
 import android.widget.Button
-import android.widget.LinearLayout
 import android.widget.ProgressBar
-import android.widget.TextView
-import android.text.TextWatcher
-import android.text.Editable
 
-/** Non-theme UI state helpers; kept separate from BulutTheme. */
+/** Connection state only. All appearance is delegated to BulutTheme. */
 object BulutUiBehavior {
-    private fun dp(activity: Activity, value: Float): Float =
-        value * activity.resources.displayMetrics.density
-
 """ + behavior_methods + """}
 """
 (PKG / "BulutUiBehavior.kt").write_text(behavior, encoding="utf-8")
