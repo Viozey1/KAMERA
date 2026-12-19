@@ -54,11 +54,13 @@ def resolve_color(value):
     rgba = tuple((value >> shift) & 255 for shift in (24, 16, 8, 0))
     return palette.get(rgba, role_for(rgba))
 
+sources = {}
 tokens = {}
 for name in TARGETS:
     path = PKG / name
     if path.exists():
         src = path.read_text(encoding="utf-8")
+        sources[path] = src
         for match in re.finditer(r"\b0x([0-9a-fA-F]{8})\b", src):
             value = int(match.group(1), 16)
             tokens[value] = resolve_color(value)
@@ -79,10 +81,11 @@ for path, src in sources.items():
 tree = ET.parse(VALUES)
 xml_root = tree.getroot()
 known = {node.attrib.get("name") for node in xml_root}
-for value, token in tokens.items():
+palette_values = {token.upper(): value for token, value in THEME_SPEC["semantic_palette"].items()}
+for token in set(tokens.values()):
     name = token.lower()
     if name not in known:
-        ET.SubElement(xml_root, "color", {"name": name}).text = f"#{value:08X}"
+        ET.SubElement(xml_root, "color", {"name": name}).text = palette_values[token]
 ET.indent(tree, space="    ")
 tree.write(VALUES, encoding="utf-8", xml_declaration=True)
 
@@ -140,4 +143,4 @@ for kind in ("color", "dimen"):
 ET.indent(resource_tree, space="    ")
 resource_tree.write(VALUES, encoding="utf-8", xml_declaration=True)
 
-print(f"PTZ/recording visual migration complete: {len(sources)} UI files; {len(new_consts)} theme tokens added; {len(unused)} unused Kotlin tokens and {removed_resources} unused XML values pruned.")
+print(f"PTZ/recording visual migration complete: {len(sources)} UI files; {len(ptz_dimension_tokens) if theme_changed else 0} PTZ dimension tokens added; {len(unused)} unused Kotlin tokens and {removed_resources} unused XML values pruned.")
