@@ -10,6 +10,8 @@ import android.app.Activity
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
+import android.text.Editable
+import android.text.TextWatcher
 import android.content.res.ColorStateList
 import android.view.View
 import android.view.ViewGroup
