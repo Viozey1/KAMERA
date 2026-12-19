@@ -43,7 +43,7 @@
     "scripts/patch_bulut_theme_extended_tokens.py": "0c9d3e7832ae55983ee586a485de7acc1e0e3e52",
     "scripts/verify_theme_generator_ownership.py": "1ab6d3028e600efae0df12d8558402b17295998a",
     "scripts/verify_bulut_theme_gate.py": "a29e3fa5bd0052c9ad740b2d3449ea10d6f7b252",
-    "scripts/enforce_single_screen_background.py": "81c69be04700cf9210ec16d217022bf964071982",
+    "scripts/enforce_single_screen_background.py": "668b81bdd6c1d3b830e264cb87e90aee6aacdc80",
     "scripts/bulut_theme_tokens.json": "6c732d8102b2f4f04d769652e9bea57dea34292f",
     "scripts/patch_onvif_ptz_theme.py": "8e6f74a950171ef600c6d9bd974225c7f11845fc",
     "scripts/verify_theme_preflight.py": "5dbf125091bf05dbd59a7be5e41a3bb10c24bd29",
