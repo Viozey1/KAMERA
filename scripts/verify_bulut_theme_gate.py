@@ -176,13 +176,19 @@ if settings_patch.is_file():
         component_errors.append("Settings action rows still create independent backgrounds")
 
 # Camera detail information surface must use the canonical gradient panel renderer.
-preview_patch = ROOT / "scripts/patch_preview_camera_ui.py"
+preview_patch = Path("scripts/patch_preview_camera_ui.py")
 if preview_patch.is_file():
     preview_source = preview_patch.read_text(encoding="utf-8")
     if "BulutTheme.stylePanel(this, detailInfo)" not in preview_source:
         component_errors.append("Camera information panel bypasses BulutTheme.stylePanel")
     if "background=GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(Color.argb(145,9,55,126)" in preview_source:
         component_errors.append("Camera information panel still owns a local gradient producer")
+
+if component_errors:
+    print("BULUTTHEME COMPONENT OWNERSHIP FAILED:")
+    for error in component_errors:
+        print(" - " + error)
+    raise SystemExit(1)
 
 # Existing semantic inventory covers Kotlin/Java literals and repeated UI controls.
 result = subprocess.run(
