@@ -354,6 +354,31 @@ class ThemeStudioActivity : Activity() {
                 setHintTextColor(BulutThemeColors.int(profile.textSecondary))
             }
             addView(field, matchWrap())
+            val swatches = listOf("#0B3D91", "#1565C0", "#2272E6", "#3FA2EE", "#6EC1FF", "#FFFFFF")
+            val palette = LinearLayout(this@ThemeStudioActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            swatches.forEach { color ->
+                val chip = View(this@ThemeStudioActivity).apply {
+                    background = GradientDrawable().apply {
+                        shape = GradientDrawable.OVAL
+                        setColor(BulutThemeColors.int(color))
+                        setStroke(dim(R.dimen.dimen_1_dp), BulutThemeColors.int(profile.outline))
+                    }
+                    contentDescription = "$label $color"
+                    setOnClickListener {
+                        apply(color)
+                        field.setText(color)
+                        persistDraft()
+                        render()
+                    }
+                }
+                palette.addView(chip, LinearLayout.LayoutParams(dim(R.dimen.dimen_28_dp), dim(R.dimen.dimen_28_dp)).apply {
+                    marginEnd = dim(R.dimen.space_8)
+                })
+            }
+            addView(palette, matchWrap())
             addView(action("Rengi uygula", profile) {
                 runCatching {
                     apply(BulutThemeColors.normalise(field.text.toString()))
