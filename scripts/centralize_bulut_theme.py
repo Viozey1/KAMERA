@@ -31,6 +31,36 @@ def main() -> None:
         print(f"\n=== BulutTheme finalizer: {name} ===", flush=True)
         subprocess.run([sys.executable, str(script)], check=True, cwd=Path.cwd())
 
+    # Canonicalize the add menu only after all feature generators have run.
+    # This prevents later feature patches from restoring a private Button renderer.
+    main_activity = Path("source/bulutkamera-work/app/src/main/java/com/bulut/kamera/MainActivity.kt")
+    if not main_activity.is_file():
+        raise SystemExit(f"MainActivity source is missing: {main_activity}")
+    main_source = main_activity.read_text(encoding="utf-8")
+    menu_start = main_source.find("    private fun showBulutAddMenu(")
+    menu_end = main_source.find("    private fun showAddCameraScreen(", menu_start)
+    if menu_start < 0 or menu_end <= menu_start:
+        raise SystemExit("Final BulutTheme menu composition anchors are missing")
+    canonical_menu = """    private fun showBulutAddMenu(anchor: View) {
+        val sheet = BulutTheme.newSheet(this, "Kamera ekle")
+        BulutTheme.addItem(this, sheet, "Wi-Fi ağında kamera ara", "Aynı yerel ağa bağlı ONVIF kameraları bul") {
+            discoverBtn.performClick()
+        }
+        BulutTheme.addItem(this, sheet, "IP ile ekle", "Yerel ağ veya RTSP bağlantısı") {
+            showAddCameraIpScreen()
+        }
+        BulutTheme.addItem(this, sheet, "P2P ile ekle", "Seri numarasıyla uzaktan bağlantı") {
+            showAddCameraP2pScreen()
+        }
+        BulutTheme.addCancel(this, sheet, "Vazgeç")
+        BulutTheme.show(this, sheet)
+    }
+
+"""
+    main_source = main_source[:menu_start] + canonical_menu + main_source[menu_end:]
+    main_activity.write_text(main_source, encoding="utf-8")
+    print("Final add-menu composition now uses BulutTheme.addItem exclusively.", flush=True)
+
     # Last-resort normalization after EVERY appearance generator has run.
     # Build escape markers from character codes to avoid Python/regex escaping bugs.
     theme = Path("source/bulutkamera-work/app/src/main/java/com/bulut/kamera/BulutTheme.kt")
