@@ -45,6 +45,6 @@
     "scripts/patch_bulut_theme_extended_tokens.py": "39cd8ab134a5dd85ff78154ef3e0fa86d3f4ac82",
     "scripts/verify_theme_generator_ownership.py": "4436060e4875b2910f7df8df97b8681bbfa42df6",
     "scripts/verify_bulut_theme_gate.py": "92b41f9b3eac24b5ffe8dffb5e8e291723f48bc1",
-    "scripts/bulut_theme_tokens.json": "3178e16ca315ef3b3247e76d670f54866494ee98"
+    "scripts/bulut_theme_tokens.json": "6f5e1a73cb6eddad02e1a9e600fb68b24f6a5211"
   }
 }
