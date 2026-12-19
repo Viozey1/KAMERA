@@ -144,10 +144,6 @@ object BulutVisualSystem {
         card.elevation = BulutTheme.ELEVATION_CARD_DP
     }
 
-    fun stylePanel(context: android.content.Context, panel: LinearLayout) {
-        panel.background = panelDrawable(context)
-    }
-
     fun styleButton(button: Button) {
         button.setTextColor(BulutTheme.COLOR_ON_SURFACE)
         button.background = GradientDrawable(
