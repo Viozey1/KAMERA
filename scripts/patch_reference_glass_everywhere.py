@@ -202,9 +202,9 @@ object BulutReferenceGlass {
         }
         panel.addView(TextView(context).apply {
             text = title
-            textSize = 20f
+            textSize = BulutTheme.TEXT_SIZE_20_SP
             setTextColor(color(context, R.color.color_on_surface))
-            setPadding(4, 0, 4, pad / 2)
+            setPadding(context.resources.getDimension(R.dimen.dimen_4_dp).toInt(), 0, context.resources.getDimension(R.dimen.dimen_4_dp).toInt(), pad / 2)
         })
         return Sheet(Dialog(context), panel)
     }
@@ -224,13 +224,13 @@ object BulutReferenceGlass {
         }
         item.addView(TextView(context).apply {
             text = label
-            textSize = 17f
+            textSize = BulutTheme.TEXT_SIZE_17_SP
             setTextColor(color(context, R.color.color_on_surface))
         })
         if (detail.isNotEmpty()) {
             item.addView(TextView(context).apply {
                 text = detail
-                textSize = 12f
+                textSize = BulutTheme.TEXT_SIZE_12_SP
                 setTextColor(color(context, R.color.bulut_ref_detail))
             })
         }
@@ -243,7 +243,7 @@ object BulutReferenceGlass {
         val pad = padding(context)
         sheet.panel.addView(TextView(context).apply {
             text = cancelText
-            textSize = 14f
+            textSize = BulutTheme.TEXT_SIZE_14_SP
             gravity = Gravity.CENTER
             setTextColor(color(context, R.color.color_on_surface))
             setPadding(0, pad / 3, 0, 0)
