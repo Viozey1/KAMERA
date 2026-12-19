@@ -209,5 +209,17 @@ for marker in [
 if "python3 scripts/patch_theme_studio_finish.py" not in workflow_source:
     raise SystemExit("Theme Studio final integration patch is not wired into the APK workflow")
 
+
+bugfix_script = Path("scripts/patch_theme_studio_bugfixes.py").read_text(encoding="utf-8")
+for marker in [
+    "BULUT_THEME_UI_BUGFIXES_V1", "BULUT_ADD_MENU_STABILITY_V1",
+    "0.78f", "0.68f", "Canlı önizlemeyi kapat",
+    "HSVToColor", "colors.chunked(8)", "isDestroyed",
+]:
+    if marker not in bugfix_script:
+        raise SystemExit(f"Theme Studio bugfix contract missing: {marker}")
+if "python3 scripts/patch_theme_studio_bugfixes.py" not in workflow_source:
+    raise SystemExit("Theme Studio bugfix patch is not wired into the APK workflow")
+
 print(f"Theme Studio static checks passed: {len(families)} preset families, "
       f"{len(ui_contract)} editor sections, input/menu variants, approval lock and shared component APIs.")
