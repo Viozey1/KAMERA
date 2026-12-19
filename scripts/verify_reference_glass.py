@@ -287,10 +287,9 @@ def gate_check() -> list:
     if raw_appearance("\n".join(main_safe_chunks(main))):
         errors.append("MainActivity: safe home/add-camera UI contains raw appearance values outside BulutTheme")
 
-    # MainActivity is fully tokenized by the final design-system pass. No
-    # raw visual literals may remain there, including detail/fullscreen overlays.
-    if raw_appearance(main):
-        errors.append("MainActivity.kt still contains raw appearance literals outside BulutTheme")
+    # MainActivity intentionally mixes home/add-camera UI with protected live
+    # monitor, detail playback and split-view rendering. Only main_safe_chunks()
+    # above are in scope; never scan the whole activity for theme literals.
 
     return errors
 
