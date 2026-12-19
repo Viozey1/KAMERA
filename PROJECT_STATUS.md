@@ -723,3 +723,22 @@ Kullanıcının talebi: çok geniş bir tasarım kütüphanesinden tema ve tekil
 - Tema Stüdyosu bileşen kataloğuna ortak gradyan popup ve iki satırlı hap seçenek örneği eklendi. `validate_theme_studio.py` ve `audit_design_system.py` merkezi popup fabrikası kapsamını kontrol edecek şekilde güncellendi.
 - Koruma kapsamı: ana ekran Monitör Merkezi paneli, kamera kartları, alt navigasyon, + düğmesinin davranışı, QR çözümleme, P2P/DMSS, XMEye, RTSP, ONVIF, kimlik doğrulama, kayıt ve oynatma mantığı değiştirilmedi.
 - Bu kayıt kaynak ve CI kapsamını açıklar; APK üretimi, derleme sonucu ve gerçek cihaz görsel testi tamamlanmadan başarı olarak işaretlenmemelidir.
+
+### CI doğrulaması — build 759
+- GitHub Actions run: [50474428576](https://github.com/Viozey1/KAMERA/actions/runs/50474428576) — başarılı. Kaynak yama adımı, Theme Studio doğrulayıcısı, son tasarım sistemi denetimi, birim testleri, Kotlin/Gradle APK derlemesi, APK yükleme ve Release yayımlama adımları geçti.
+- Son popup denetimi: 5 Dialog üretim dosyası, 1 PopupMenu üretim dosyası, **0 merkezi stile bağlanmamış popup**.
+- Dialog kapsamı: `CameraBackupActivity.kt`, `MainActivity.kt`, `OnvifPtzActivity.kt`, `RecordingLibraryActivity.kt`, `ThemeStudioActivity.kt`. PopupMenu kapsamı: `MainActivity.kt`. Wi-Fi tarama `ProgressDialog` penceresi de MainActivity içindeki Dialog stiliyle eşleştirildi.
+- APK: [Bulut-Kamera-1.5-bk-759.apk](https://github.com/Viozey1/KAMERA/releases/download/build-759/Bulut-Kamera-1.5-bk-759.apk) — 43,370,850 bayt.
+- SHA-256: `ef22da8775197a6f50f5ca0cf37fb0ce31b51e5cd66be2450085c9eda3c5727a`.
+- Değiştirilen dosyalar:
+  - `.github/workflows/build-apk.yml` — yeni dalda CI ve popup yama adımı.
+  - `scripts/patch_theme_studio.py` — profil alanları ve merkezi dialog/popup/menu fabrikaları.
+  - `scripts/patch_theme_studio_popups.py` — üretilen tüm Dialog, AlertDialog, ProgressDialog ve PopupMenu noktalarına ortak görünüm bağlama.
+  - `scripts/patch_theme_studio_bugfixes.py` — Kamera işlemleri penceresini ortak dialog/popupItem fabrikalarına taşıma.
+  - `scripts/patch_theme_studio_advanced_controls.py` — eski profillerle uyumlu 24–32 dp köşe ve 72–80 dp satır profili.
+  - `scripts/patch_theme_studio_component_catalog.py` — yeni popup örneğini Tema Stüdyosu kataloğuna ekleme.
+  - `scripts/patch_theme_studio_ui.py` — Bulut Cam Mavi hazır tema örneğini kataloğa ekleme.
+  - `scripts/validate_theme_studio.py` — fabrika ve pencere kapsamı doğrulaması.
+  - `scripts/audit_design_system.py` — popup üretim noktalarını tarama ve açık kalanları hata sayma.
+  - `PROJECT_STATUS.md` — geliştirme ve doğrulama kaydı.
+- Fiziksel Android cihazında görsel/etkileşim testi henüz yapılmadı; CI derlemesi cihaz üzerinde görsel doğrulama yerine geçmez.
