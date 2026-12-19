@@ -213,7 +213,7 @@ for path, mode in targets:
         dp_values.update(m.group(1) for m in re.finditer(r"(?<![\w.])(\d+)f?\s*\*\s*(?:resources\.displayMetrics\.)?density\b", chunk))
 
 theme_src = THEME.read_text(encoding="utf-8")
-existing = set(re.findall(r"\\bconst val\\s+([A-Z0-9_]+)\\s*=", theme_src))
+existing = set(re.findall(r"\bconst val\s+([A-Z0-9_]+)\s*=", theme_src))
 def ident_num(s): return s.replace(".", "_")
 
 # Colors outside the selected BulutTheme palette are mapped to an approved semantic
