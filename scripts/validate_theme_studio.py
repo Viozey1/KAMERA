@@ -188,6 +188,10 @@ if "python3 scripts/patch_ptz_control_modes.py" not in workflow:
     raise SystemExit("Selectable ONVIF PTZ control modes are not wired into the APK workflow")
 
 
+icon_patch = Path("scripts/patch_theme_studio_icon_catalog.py").read_text(encoding="utf-8")
+for marker in ["BULUT_ICON_CATALOG_V1", "İkon kütüphanesi", "Gezinme", "Kamera", "İşlemler", "Bağlantı", "Güvenlik", "profile.iconStyle", "profile.iconSizeDp"]:
+    if marker not in icon_patch:
+        raise SystemExit(f"Theme Studio icon catalogue missing: {marker}")
 live_patch = Path("scripts/patch_theme_studio_live_palette.py").read_text(encoding="utf-8")
 for marker in ["KEY_LIVE_PREVIEW", "THEME_STUDIO_FLOATING_WINDOW_V1", "Renk paleti", "BULUT_THEME_STUDIO_NAV_V1", "THEME_PREVIEW_CHANGED", "themePreviewReceiver"]:
     if marker not in live_patch:
