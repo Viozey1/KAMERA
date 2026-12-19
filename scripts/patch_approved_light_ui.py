@@ -18,32 +18,13 @@ import android.widget.CheckBox
 import android.widget.CompoundButton
 import android.widget.EditText
 import android.widget.TextView
-import android.widget.ProgressBar
 import android.widget.LinearLayout
 import com.google.android.material.textfield.TextInputLayout
-import android.text.TextWatcher
-import android.text.Editable
 import java.util.WeakHashMap
 
 /** Shared dark-blue presentation only. Camera engines and view actions are not changed. */
 object BulutVisualSystem {
     private val styled = WeakHashMap<View, Boolean>()
-    private val attached = WeakHashMap<Activity, Boolean>()
-
-    fun apply(activity: Activity) {
-        activity.window.statusBarColor = Color.rgb(11, 34, 102)
-        activity.window.navigationBarColor = Color.rgb(11, 34, 102)
-        activity.window.decorView.systemUiVisibility = activity.window.decorView.systemUiVisibility and
-            View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR.inv() and View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR.inv()
-        val decor = activity.window.decorView
-        if (attached[activity] != true) {
-            attached[activity] = true
-            decor.viewTreeObserver.addOnGlobalLayoutListener { wrapTextInputs(activity, decor); styleTree(activity, decor) }
-        }
-        wrapTextInputs(activity, decor)
-        styleTree(activity, decor)
-    }
-
     fun applyTo(activity: Activity, root: View) {
         prepareInputs(activity, root)
     }
