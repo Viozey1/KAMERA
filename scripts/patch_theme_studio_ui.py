@@ -197,11 +197,11 @@ class ThemeStudioActivity : Activity() {
                     gravity = Gravity.CENTER_VERTICAL
                 }
                 heading.addView(BulutThemeComponents.icon(this@ThemeStudioActivity, "◉", profile),
-                    LinearLayout.LayoutParams(dim(R.dimen.dimen_44_dp), dim(R.dimen.dimen_44_dp)).apply { marginEnd = dim(R.dimen.space_12) })
+                    LinearLayout.LayoutParams((dim(R.dimen.space_16) + dim(R.dimen.space_8) + dim(R.dimen.space_4)), dim(R.dimen.dimen_44_dp)).apply { marginEnd = dim(R.dimen.space_12) })
                 val titleStack = LinearLayout(this@ThemeStudioActivity).apply { orientation = LinearLayout.VERTICAL }
                 titleStack.addView(BulutThemeComponents.label(this@ThemeStudioActivity, "Salon kamerası", 15f, true, profile))
                 titleStack.addView(BulutThemeComponents.label(this@ThemeStudioActivity, "Çevrimiçi · 1920 × 1080", 12f, false, profile))
-                heading.addView(titleStack, LinearWrap())
+                heading.addView(titleStack, LinearLayout.LayoutParams(-2, -2))
                 sampleCard.addView(heading)
                 sampleCard.addView(BulutThemeComponents.textField(this@ThemeStudioActivity, "Kamera adı veya IP adresi", profile), matchWrap())
                 sampleCard.addView(BulutThemeComponents.button(this@ThemeStudioActivity, "Kamerayı aç", {}, profile), matchWrap())
