@@ -3,10 +3,13 @@
 from pathlib import Path
 import re
 import xml.etree.ElementTree as ET
+import json
 
 ROOT = Path("source/bulutkamera-work/app/src/main")
 JAVA = ROOT / "java/com/bulut/kamera"
 VALUES = ROOT / "res/values"
+MANIFEST = Path("scripts/bulut_theme_tokens.json")
+THEME_SPEC = json.loads(MANIFEST.read_text(encoding="utf-8"))
 if not JAVA.exists() or not VALUES.exists():
     raise SystemExit("Expected extracted Android source tree was not found")
 
@@ -54,26 +57,8 @@ def signed_int(rgba):
 
 # Requested dark-blue semantic palette; legacy literal tokens remain available for unmigrated views.
 palette = {
-    (255,11,34,102): "color_background",
-    (255,18,58,156): "color_background_gradient_end",
-    (255,61,139,255): "color_primary",
-    (255,108,184,255): "color_accent",
-    (255,26,63,158): "color_surface",
-    (217,26,63,158): "color_surface_glass",
-    (77,77,163,255): "color_outline",
-    (255,255,255,255): "color_on_surface",
-    (255,184,204,245): "color_on_surface_variant",
-    (255,255,59,59): "color_error",
-    (255,52,217,107): "color_online",
-    (255,124,143,203): "color_offline",
-    (255,215,237,255): "bulut_ref_detail",
-    (255,11,62,145): "bulut_ref_gradient_start",
-    (255,18,101,197): "bulut_ref_gradient_mid",
-    (255,67,165,238): "bulut_ref_gradient_end",
-    (34,255,255,255): "bulut_ref_item_fill",
-    (90,255,255,255): "bulut_ref_item_stroke",
-    (255,0,0,0): "color_black",
-    (0,0,0,0): "color_transparent",
+    tuple(int(value[i:i + 2], 16) for i in range(1, 9, 2)): name
+    for name, value in THEME_SPEC["semantic_palette"].items()
 }
 for rgba in palette:
     color_values[rgba] = True
@@ -104,7 +89,7 @@ for path in files:
     src = path.read_text(encoding="utf-8")
     for m in re.finditer(r"textSize\s*=\s*(\d+(?:\.\d+)?)f", src):
         text_sizes.add(m.group(1))
-text_sizes.update({"12", "14", "17", "20"})
+text_sizes.update(THEME_SPEC["base_typography_sp"])
 for size in sorted(text_sizes, key=float):
     ident = size.replace(".", "_")
     kotlin.append(f"    const val TEXT_SIZE_{ident}_SP = {size}f")
@@ -114,6 +99,7 @@ for path in files:
     src = path.read_text(encoding="utf-8")
     for m in re.finditer(r"cornerRadius\s*=\s*(?:dp\([^)]*?)?(\d+(?:\.\d+)?)f?", src):
         radius_values.add(m.group(1))
+radius_values.update(THEME_SPEC["base_shape_dp"])
 for size in sorted(radius_values, key=float):
     ident = size.replace(".", "_")
     kotlin.append(f"    const val RADIUS_{ident}_DP = {size}f")
@@ -128,7 +114,7 @@ for path in files:
         dp_values.add(m.group(1))
     for m in re.finditer(r"\bpx\(\s*(\d+)f?\s*\)", src):
         dp_values.add(m.group(1))
-dp_values.update({"1", "3", "4", "8", "10", "16", "18", "20", "24", "28", "44"})
+dp_values.update(THEME_SPEC["base_spacing_dp"])
 for size in sorted(dp_values, key=int):
     kotlin.append(f"    const val DP_{size} = {size}")
 kotlin.append("}")
@@ -199,77 +185,15 @@ for size in sorted(radius_values, key=float):
     dimens.append(f'    <dimen name="radius_{ident}_dp">{size}dp</dimen>')
 for size in sorted(dp_values, key=int):
     dimens.append(f'    <dimen name="dimen_{size}_dp">{size}dp</dimen>')
-for name, value in [
-    ("space_4",4),("space_8",8),("space_12",12),("space_16",16),("space_20",20),("space_24",24),
-    ("icon_20",20),("icon_24",24),("button_height",48),
-    ("bulut_ref_panel_radius",28),("bulut_ref_item_radius",18),("bulut_ref_panel_padding",20),
-    ("bulut_ref_item_gap",10),("bulut_ref_dialog_inset",16),("bulut_ref_stroke",1),
-    ("bulut_ref_button_min_height",44),("bulut_ref_button_padding_h",18),("bulut_ref_bottom_offset",18)
-]:
-    dimens.append(f'    <dimen name="{name}">{value}dp</dimen>')
+for name, value in THEME_SPEC["base_dimensions"].items():
+    dimens.append(f'    <dimen name="{name}">{value}</dimen>')
 dimens.append("</resources>")
 (VALUES / "dimens.xml").write_text("\n".join(dimens) + "\n", encoding="utf-8")
 
-styles = """<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <style name="Widget.Bulut.TextInput.Filled" parent="Widget.MaterialComponents.TextInputLayout.FilledBox">
-        <item name="boxBackgroundColor">@color/color_surface</item>
-        <item name="boxStrokeColor">@color/color_accent</item>
-        <item name="boxCornerRadiusTopStart">@dimen/radius_12_dp</item>
-        <item name="boxCornerRadiusTopEnd">@dimen/radius_12_dp</item>
-        <item name="boxCornerRadiusBottomStart">@dimen/radius_12_dp</item>
-        <item name="boxCornerRadiusBottomEnd">@dimen/radius_12_dp</item>
-        <item name="hintTextColor">@color/color_on_surface_variant</item>
-        <item name="passwordToggleEnabled">true</item>
-        <item name="passwordToggleTint">@color/color_accent</item>
-    </style>
-    <style name="Widget.Bulut.Menu" parent="Widget.AppCompat.PopupMenu">
-        <item name="android:popupBackground">@color/color_surface</item>
-    </style>
-    <style name="Widget.Bulut.Snackbar" parent="Widget.MaterialComponents.Snackbar">
-        <item name="android:background">@color/color_surface</item>
-        <item name="android:textColor">@color/color_on_surface</item>
-    </style>
-    <style name="BulutDialog" parent="android:Theme.Material.Dialog.Alert">
-        <item name="android:windowBackground">@drawable/bulut_ref_dialog_bg</item>
-        <item name="android:backgroundDimAmount">0.6</item>
-        <item name="android:windowSoftInputMode">adjustResize</item>
-        <item name="android:textColorPrimary">@color/color_on_surface</item>
-        <item name="android:textColorSecondary">@color/bulut_ref_detail</item>
-        <item name="android:colorAccent">@color/color_accent</item>
-        <item name="android:buttonBarButtonStyle">@style/BulutDialogButton</item>
-    </style>
-    <style name="BulutDialogButton" parent="android:Widget.Material.Button.Borderless">
-        <item name="android:background">@drawable/bulut_ref_item_bg</item>
-        <item name="android:textColor">@color/color_on_surface</item>
-        <item name="android:textAllCaps">false</item>
-        <item name="android:layout_marginStart">@dimen/space_8</item>
-        <item name="android:minHeight">@dimen/bulut_ref_button_min_height</item>
-        <item name="android:paddingStart">@dimen/bulut_ref_button_padding_h</item>
-        <item name="android:paddingEnd">@dimen/bulut_ref_button_padding_h</item>
-    </style>
-</resources>
-"""
+styles = THEME_SPEC["android_xml_templates"]["styles.xml"]
 (VALUES / "styles.xml").write_text(styles, encoding="utf-8")
 
-themes = """<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- Poppins is not bundled in this project; sans selects the Android Roboto fallback. -->
-    <style name="Theme.BulutKamera" parent="Theme.Material3.Dark.NoActionBar">
-        <item name="android:fontFamily">sans</item>
-        <item name="android:colorAccent">@color/color_accent</item>
-        <item name="colorPrimary">@color/color_primary</item>
-        <item name="colorSecondary">@color/color_accent</item>
-        <item name="textInputStyle">@style/Widget.Bulut.TextInput.Filled</item>
-        <item name="popupMenuStyle">@style/Widget.Bulut.Menu</item>
-        <item name="snackbarStyle">@style/Widget.Bulut.Snackbar</item>
-        <item name="android:statusBarColor">@color/color_background</item>
-        <item name="android:navigationBarColor">@color/color_background</item>
-        <item name="android:windowLightStatusBar">false</item>
-        <item name="android:alertDialogTheme">@style/BulutDialog</item>
-    </style>
-</resources>
-"""
+themes = THEME_SPEC["android_xml_templates"]["themes.xml"]
 (VALUES / "themes.xml").write_text(themes, encoding="utf-8")
 
 # Dialog resources are emitted directly by this canonical theme generator.
