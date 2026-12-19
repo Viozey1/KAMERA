@@ -4,8 +4,8 @@
     "scripts/audit_design_system.py": "6cc7e51067be443433161b118d93efd3aad59766743fc40348d8a403bbf8914c",
     "scripts/consolidate_bulut_theme.py": "fd8ef29fce4425712117353449db53d13e341bc85f384bd767806b6c46255fe2",
     "scripts/patch_approved_light_ui.py": "124a8254821d5c28b72fb2744a00d890144f888a388cc6c00a538fabe58433e7",
-    "scripts/patch_design_system.py": "24277b1b4e80edc0513217d12831c39bad2382d873f9d71886083b0bcf11eb39",
-    "scripts/patch_reference_glass_everywhere.py": "592b1c5ac9fe98e314d94fab4fdf18ee35ebfc69acdd10075e476dc79a8db1c3",
-    "scripts/verify_reference_glass.py": "f03a5d91b530e61d8d5dbbf5cf9a8e112e29721bac668ad9af76467ef5b28629"
+    "scripts/patch_design_system.py": "0b1fc5e82ddb0dbf9b0e06c9b6ac80dbdc02637c3eae5220b459698717c3fd1d",
+    "scripts/patch_reference_glass_everywhere.py": "03085cf7efd541d4e260b54f2e610c4e3ddc3f2e3767e76206f530567254db8b",
+    "scripts/verify_reference_glass.py": "8db9cb2d7fb2e2888e105aaecd0e6b58e8e83c274f707f258e7f167f61ba8fde"
   }
 }
