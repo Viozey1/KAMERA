@@ -1,9 +1,9 @@
 {
   "note": "Theme files are frozen. Re-record only on purpose.",
   "files": {
-    "scripts/patch_design_system.py": "e5b6957e807e9feaf2aa8e4a128f72db41116561",
+    "scripts/patch_design_system.py": "871c0d934c21587114a609dca19158a9ec73ea49",
     "scripts/patch_ui_polish.py": "6854e3358c8674879ac67fa53f8012c3717d25c2",
-    "scripts/verify_reference_glass.py": "77f429c6a46cc50b73e8b093680660c39ad65529",
+    "scripts/verify_reference_glass.py": "89fffac87aac8fa6847f3a76821dbe1211bc086d",
     "scripts/patch_approved_light_ui.py": "50639c7c57b6fbab12f38471fc8790d95384bb1b",
     "scripts/patch_force_single_bulut_theme.py": "bf1aeec7135879247a832882d6d7551f8e95c56a",
     "scripts/audit_design_system.py": "2109ebb073a4d6448685b1fe642b337fcea4716b",
