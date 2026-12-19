@@ -448,10 +448,20 @@ object BulutThemeComponents {
         button.setPadding(dp(context, 18), dp(context, 8), dp(context, 18), dp(context, 8))
     }
 
-    private fun stylePopupTree(view: View, context: Context, profile: BulutThemeProfile) {
+    private fun stylePopupTree(view: View, context: Context, profile: BulutThemeProfile, preserveSurface: Boolean = false) {
         if (view.tag == "bulut-video-overlay" || view is android.view.SurfaceView || view is android.view.TextureView) return
         when (view) {
-            is ViewGroup -> if (view.tag != "bulut-popup-row") view.background = android.graphics.drawable.ColorDrawable(Color.TRANSPARENT)
+            is android.widget.ListView -> {
+                view.divider = null
+                for (i in 0 until view.childCount) {
+                    val row = view.getChildAt(i)
+                    row.background = popupRowBackground(context, profile)
+                    row.minimumHeight = dp(context, 76)
+                    row.setPadding(dp(context, 20), dp(context, 8), dp(context, 20), dp(context, 8))
+                    stylePopupTree(row, context, profile, true)
+                }
+            }
+            is ViewGroup -> if (!preserveSurface && view.tag != "bulut-popup-row") view.background = android.graphics.drawable.ColorDrawable(Color.TRANSPARENT)
             is EditText -> {
                 view.setTextColor(BulutThemeColors.int(profile.text))
                 view.setHintTextColor(BulutThemeColors.int(profile.textSecondary))
