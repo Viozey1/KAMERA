@@ -10,7 +10,7 @@
     "scripts/patch_reference_glass_everywhere.py": "4e726e8e32cfa8f274ccb87c0d1d966b87ad5d2d",
     "scripts/consolidate_bulut_theme.py": "cf94a792e31cd30f5ce92cb50607060a5362dcc2",
     "scripts/patch_separate_theme_layers.py": "8a27231ef9ed8c64c2487367f52c0737271765fb",
-    "scripts/patch_camera_flow_theme.py": "33481ca88707c4d8f79ff28ecdb950929d0ae987",
+    "scripts/patch_camera_flow_theme.py": "06d9b86aaa3268fac7841ab81c43369304e1f8ca",
     "scripts/patch_modern_ui.py": "2037d042a166f341ef2a36bad7ad6f2bf52160bb",
     "scripts/patch_home_preview_design.py": "554c7725e105f1fe7c82b7933ced1e48bcf31e73",
     "scripts/patch_preview_camera_ui.py": "f7bf4f1f8aba9c21880766a9cc91f0f8f0055de2",
