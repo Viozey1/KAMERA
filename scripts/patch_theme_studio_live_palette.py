@@ -11,7 +11,7 @@ if "THEME_STUDIO_FLOATING_WINDOW_V1" not in u:
     u=u.replace(a,a+"""        window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
         window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
         window?.setDimAmount(0.48f)
-        window?.setLayout((resources.displayMetrics.widthPixels * 0.94f).toInt(), (resources.displayMetrics.heightPixels * 0.88f).toInt())
+        window?.setLayout((resources.displayMetrics.widthPixels * 0.88f).toInt(), (resources.displayMetrics.heightPixels * 0.82f).toInt())
         window?.setGravity(Gravity.CENTER)
 """,1)
     u+="\n// THEME_STUDIO_FLOATING_WINDOW_V1\n"
