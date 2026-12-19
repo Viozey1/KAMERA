@@ -34,7 +34,7 @@ for path in sorted(ROOT.rglob("*Activity.kt")):
         return "setContentView(BulutTheme.withScreenBackground(this, " + view + "))"
 
     source = re.sub(
-        r"setContentView\(\s*((?:[A-Za-z_][A-Za-z0-9_]*)(?:\s*\.\s*[A-Za-z_][A-Za-z0-9_]*)*)\s*\)",
+        r"setContentView\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)",
         wrap_view,
         source,
     )
