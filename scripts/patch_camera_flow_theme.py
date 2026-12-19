@@ -99,4 +99,28 @@ if unused:
     )
     THEME.write_text(theme, encoding="utf-8")
 
-print(f"PTZ/recording visual migration complete: {len(sources)} UI files; {len(new_consts)} theme tokens added; {len(unused)} unused tokens pruned.")
+# Remove XML palette/dimension entries with no live Kotlin or XML consumers.
+# The central resource file keeps only values actually used by renderers/styles.
+resource_tree = ET.parse(VALUES)
+resource_root = resource_tree.getroot()
+resource_sources = "\\n".join(
+    p.read_text(encoding="utf-8")
+    for p in ROOT.rglob("*")
+    if p.is_file() and p.suffix in {".kt", ".xml"}
+)
+removed_resources = 0
+for kind in ("color", "dimen"):
+    for node in list(resource_root):
+        if node.tag != kind:
+            continue
+        name = node.attrib.get("name", "")
+        reference = re.compile(
+            r"(?:@" + kind + r"/" + re.escape(name) + r"\\b|R\\." + kind + r"\\." + re.escape(name) + r"\\b)"
+        )
+        if not reference.search(resource_sources):
+            resource_root.remove(node)
+            removed_resources += 1
+ET.indent(resource_tree, space="    ")
+resource_tree.write(VALUES, encoding="utf-8", xml_declaration=True)
+
+print(f"PTZ/recording visual migration complete: {len(sources)} UI files; {len(new_consts)} theme tokens added; {len(unused)} unused Kotlin tokens and {removed_resources} unused XML values pruned.")
