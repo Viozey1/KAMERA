@@ -111,7 +111,7 @@ for activity in activity_files:
     rel = activity.relative_to(ANDROID).as_posix()
     for match in re.finditer(r"setContentView\(\s*([^)]*)\)", source, re.S):
         argument = re.sub(r"\s+", " ", match.group(1)).strip()
-        if argument.startswith("BulutTheme.withScreenBackground("):
+        if argument.startswith("BulutTheme.applyTo(") and "BulutTheme.withScreenBackground(" in argument:
             continue
         if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", argument) or re.fullmatch(r"R\.layout\.[A-Za-z_][A-Za-z0-9_]*", argument):
             screen_root_violations.append(f"{rel}: Activity content root bypasses BulutTheme.withScreenBackground")
