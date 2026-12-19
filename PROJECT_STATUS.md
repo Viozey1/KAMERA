@@ -649,3 +649,13 @@ Kullanıcının talebi: çok geniş bir tasarım kütüphanesinden tema ve tekil
 - Alt gezinme seçimi yalnızca önizleme olarak kalmasın diye bottom/tabs/rail/drawer düzenleri MainActivity gerçek yerleşimine bağlandı. Drawer aç/kapa kontrolü ve onay sonrası gezinme düzeninin yeniden kurulması eklendi.
 - Compact/comfortable/spacious ekran yoğunluğu; gerçek buton, menü satırı ve kart boşluklarında kullanılır. Disabled bileşen görünümü minimal/standard/high-contrast profiline bağlandı.
 - Bu ek entegrasyonun CI doğrulaması yeni 662 numaralı derlemede yapılacaktır; 661 APK'sı bu son gezinme/yoğunluk uygulamasını içermez.
+
+
+### Tema Stüdyosu gerçek gezinme/yoğunluk entegrasyonu — build 665
+- bottom/tabs/rail/drawer gezinme düzenleri gerçek MainActivity yerleşimine bağlandı; drawer açma/kapatma, sekme ve yan menü yerleşimleri eklendi. Onaylanan gezinme düzeniyle ana ekran geri açıldığında yerleşim yeniden kurulur.
+- compact/comfortable/spacious yoğunluk ayarı gerçek buton, menü satırı ve kart boşluklarını ölçekler. Disabled bileşenlerin görünümü minimal/standard/high-contrast seçimine göre değişir.
+- 665 (Actions run 50429263285): güncellenmiş statik tema doğrulaması, birim testleri, Android APK assemble, artifact yükleme ve GitHub Release adımları başarılı.
+- Son APK: https://github.com/Viozey1/KAMERA/releases/download/build-665/Bulut-Kamera-1.5-bk-665.apk
+- Release: https://github.com/Viozey1/KAMERA/releases/tag/build-665
+- SHA-256: dd8c6a674f854b38f6db439e61b30998ac14756b0086e795e619520e316b5cb4
+- Fiziksel cihaz testi hâlâ yapılmadı; özellikle dört gezinme düzeni, farklı ekran boyutları, drawer aç/kapa ve gerçek kamera detay kontrolleri cihazda doğrulanmalı.
