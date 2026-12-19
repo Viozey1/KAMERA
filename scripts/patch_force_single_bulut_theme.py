@@ -66,6 +66,12 @@ def main_segments(src):
     # Tokenize only the home/settings segment after the monitor header and stop before
     # buildCameraDetailOverlay is invoked. PlayerView, channel grid and monitor controls
     # are outside this range and remain untouched.
+    # The initial camera form/preview layout is safe UI. Keep it separate
+    # from the live-monitor and multiview methods below.
+    layout_start = src.find("        val pad = (16 * resources.displayMetrics.density).toInt()")
+    layout_end = src.find("            .forEach { root.addView(it) }", layout_start)
+    if layout_start >= 0 and layout_end > layout_start:
+        spans.append((layout_start, layout_end + len("            .forEach { root.addView(it) }")))
     start = src.find("        window.statusBarColor =")
     end = src.find("                buildCameraDetailOverlay(screen, root)", start)
     if start >= 0 and end > start:
