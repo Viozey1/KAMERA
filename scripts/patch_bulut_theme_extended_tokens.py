@@ -39,10 +39,20 @@ source = source.replace(r"\n    const val ", "\n    const val ")
 # (for example: const val DP_240 = 240\\n). Repair only constant declarations
 # with non-string initializers so intentional Kotlin string escapes stay intact.
 source = re.sub(
-    r'(?m)^([ \\t]*const[ \\t]+val[ \\t]+[A-Za-z_][A-Za-z0-9_]*[ \\t]*=[^"\\r\\n]*)\\\\n(?=\\r?$)',
+    r'(?m)^([ \\t]*const[ \\t]+val[ \\t]+[A-Za-z_][A-Za-z0-9_]*[ \\t]*=[^\\r\\n]*?)\\\\n(?=[ \\t]*$)',
     r'\\1',
     source,
 )
+# Fail closed if a generated declaration still contains a literal escaped newline.
+bad_escaped_lines = [
+    number for number, line in enumerate(source.splitlines(), 1)
+    if re.match(r'[ \\t]*const[ \\t]+val[ \\t]+', line) and line.rstrip().endswith(r'\\n')
+]
+if bad_escaped_lines:
+    raise SystemExit(
+        "BulutTheme token generator left literal \\\\n at declaration lines: "
+        + ", ".join(map(str, bad_escaped_lines))
+    )
 for key, value in TOKENS.items():
     declaration = re.compile(
         r"(?m)^[ \t]*(?:const[ \t]+)?val[ \t]+" + re.escape(key) + r"[ \t]*=.*(?:\n|$)"
