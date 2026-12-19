@@ -81,7 +81,7 @@ u=u[:start]+'''    private fun colorRoleEditor(label: String, current: String, a
                     grid.addView(row)
                 }
                 android.app.AlertDialog.Builder(this@ThemeStudioActivity).setTitle("$label · Renk paleti").setView(grid).setNegativeButton("Kapat",null).show()
-            },profile), matchWrap())
+            }, matchWrap())
         }
 
 ''' + u[end:]
@@ -176,9 +176,9 @@ if "BULUT_THEME_STUDIO_NAV_V1" not in m:
         }
 ''',1)
     # Reuse MainActivity's existing lifecycle method; never declare a second onDestroy().
-    cleanup = "        runCatching { unregisterReceiver(themePreviewReceiver) }\\n"
+    cleanup = "        runCatching { unregisterReceiver(themePreviewReceiver) }\n"
     if cleanup not in m:
-        destroy_block = "    override fun onDestroy() {\\n        runCatching { unregisterReceiver(themePreviewReceiver) }\\n        super.onDestroy()\\n    }\\n\\n"
+        destroy_block = "    override fun onDestroy() {\n        runCatching { unregisterReceiver(themePreviewReceiver) }\n        super.onDestroy()\n    }\n\n"
         if destroy_block in m:
             m = m.replace(destroy_block, "", 1)
         existing_destroy = "    override fun onDestroy() {"
