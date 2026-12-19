@@ -25,8 +25,8 @@ import java.util.WeakHashMap
 /** Shared dark-blue presentation only. Camera engines and view actions are not changed. */
 object BulutVisualSystem {
     private val styled = WeakHashMap<View, Boolean>()
-    fun applyTo(activity: Activity, root: View) {
-        prepareInputs(activity, root)
+    fun applyTo(activity: Activity, root: View): View {
+        return prepareInputs(activity, root)
     }
 
     fun prepareInputs(activity: Activity, root: View): View {
