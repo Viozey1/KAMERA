@@ -1,11 +1,11 @@
 {
   "note": "Theme files are frozen. Re-record only on purpose.",
   "files": {
-    "scripts/audit_design_system.py": "6cc7e51067be443433161b118d93efd3aad59766743fc40348d8a403bbf8914c",
+    "scripts/audit_design_system.py": "4428a92eb5f5268f3e6cefb62b1b3d3c2c853c277c6dc9cccbf9d3ed93df7d09",
     "scripts/consolidate_bulut_theme.py": "fd8ef29fce4425712117353449db53d13e341bc85f384bd767806b6c46255fe2",
     "scripts/patch_approved_light_ui.py": "89e75e80552a384e4a8f92d16206afa6f90d9291d748f4cfdbce6d3207957848",
-    "scripts/patch_design_system.py": "7f01a1e8b8935e37b0c639db560495225a136e7b43f93025af98c6fb9645af32",
-    "scripts/patch_reference_glass_everywhere.py": "c441613c601bd0ab60c57fd49d5746415cc99f8f37079eb2757779484fe4caae",
-    "scripts/verify_reference_glass.py": "e50aa154d66cfff28a646cef5d0259d9bb84cb7b146ca21e823637fa1d505050"
+    "scripts/patch_design_system.py": "bdb95b7973175c291825a67eab8a767b3e41bd855eeb40e7b6b23fa5b68db8b7",
+    "scripts/patch_reference_glass_everywhere.py": "6e6d2ce8d75b1614c59e954512ecc51dbe1728e804879eb69e9827361b1137da",
+    "scripts/verify_reference_glass.py": "e59a9c2f271a0db8e39755bab79c8e40cb9b567029927cb92242286cca4b7a95"
   }
 }
