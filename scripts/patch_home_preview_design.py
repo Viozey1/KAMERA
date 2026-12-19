@@ -84,9 +84,8 @@ new = """        val density = resources.displayMetrics.density
         setContentView(screen)"""
 if old in s:
     s = s.replace(old, new, 1)
-} else if ("emptyHomeView = LinearLayout(this)" not in s) {
+elif "emptyHomeView = LinearLayout(this)" not in s:
     raise SystemExit("Home screen insertion point missing or unexpected")
-}
 
 old_render = """        savedCamerasView.removeAllViews()
         val heading = TextView(this).apply {"""
