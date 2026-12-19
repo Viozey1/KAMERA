@@ -172,6 +172,8 @@ if settings_patch.is_file():
         component_errors.append("Settings action rows do not use the canonical BulutTheme button renderer")
     if "BulutTheme.styleButton(settingsPanel)" in settings_source:
         component_errors.append("Settings container is incorrectly passed to the Button renderer")
+    if "BulutTheme.stylePanel(this, settingsPanel)" not in settings_source:
+        component_errors.append("Settings container bypasses the canonical BulutTheme panel renderer")
     if "background = GradientDrawable()" in action_source:
         component_errors.append("Settings action rows still create independent backgrounds")
 
