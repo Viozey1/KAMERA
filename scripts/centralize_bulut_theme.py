@@ -20,6 +20,7 @@ PIPELINE = (
     "patch_force_single_bulut_theme.py",
     "patch_camera_flow_theme.py",
     "patch_bulut_theme_extended_tokens.py",
+    "enforce_single_screen_background.py",
 )
 
 def main() -> None:
