@@ -242,6 +242,9 @@ jobs:
       - name: Apply the fixed reference glass look to every popup surface
         run: python3 scripts/patch_reference_glass_everywhere.py
 
+      - name: Consolidate every visual helper into the one BulutTheme object
+        run: python3 scripts/consolidate_bulut_theme.py
+
       - name: Audit Android UI literals and reusable components (read-only)
         run: python3 scripts/audit_design_system.py
 
