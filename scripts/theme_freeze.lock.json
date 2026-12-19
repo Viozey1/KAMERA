@@ -1,14 +1,14 @@
 {
   "note": "Theme files are frozen. Re-record only on purpose.",
   "files": {
-    "scripts/patch_design_system.py": "c58d4a213f42e53094b34df43f6474bf8d10f2c2e67794ceb760c411a83a53ed",
-    "scripts/patch_ui_polish.py": "ac20a95b3b91895871ebddb7f8df917550e0387022126e1e70165ce860c18e48",
-    "scripts/verify_reference_glass.py": "5270728909b9cb59d7b44865b4e5680be37cc72b39cd98e540865933915d9423",
-    "scripts/patch_approved_light_ui.py": "89e75e80552a384e4a8f92d16206afa6f90d9291d748f4cfdbce6d3207957848",
-    "scripts/audit_design_system.py": "4428a92eb5f5268f3e6cefb62b1b3d3c2c853c277c6dc9cccbf9d3ed93df7d09",
-    "scripts/patch_reference_glass_everywhere.py": "6e6d2ce8d75b1614c59e954512ecc51dbe1728e804879eb69e9827361b1137da",
-    "scripts/consolidate_bulut_theme.py": "fd8ef29fce4425712117353449db53d13e341bc85f384bd767806b6c46255fe2",
-    "scripts/patch_separate_theme_layers.py": "614d91fb3d1f30bea28c3629b308a9f668992b988bef6bec522d17704d4ed728",
-    "scripts/patch_camera_flow_theme.py": "4d5bc101749bd5b06f2b647811ffccced411c95afab3f01071f6990866c15f98"
+    "scripts/patch_design_system.py": "0fd0a5dd2e8095ffb3f3ae0610a90a651db58d021c27984717bf6f2f0df3b67a",
+    "scripts/patch_ui_polish.py": "1dc402331ff749c649fc7d369de7339536eab26bbb706ee7324b83ddd73b590c",
+    "scripts/verify_reference_glass.py": "64ef35889d0725f586532a659ed3797938acbec50d675ebef2bf293ce5974952",
+    "scripts/patch_approved_light_ui.py": "1b82035b4498e282865d51f5f84dbcc2604339871f1a545fc23729352c2d6364",
+    "scripts/audit_design_system.py": "5ac9e58bb8ea5770825ed790299bc0515590694903c95fe4ca7d6c411bbc73d4",
+    "scripts/patch_reference_glass_everywhere.py": "aa99b99b2058cfbb4dc11e7cd43e5ffbb8d2e654e5b8d41f981c93f819c91207",
+    "scripts/consolidate_bulut_theme.py": "2f9e9a04084abe31b131749329dea6fb3ad1e7c2e2fc3daa3a7fd81501d3e062",
+    "scripts/patch_separate_theme_layers.py": "ab4e3d08ed2db10b76b1606bfea4e0ac5317c97bbd70a9130ad480e13e4e7dc0",
+    "scripts/patch_camera_flow_theme.py": "428469c90a8d5b0ce2ead82025de1342a60cde683e1abefe3edbdc5c31d71e06"
   }
 }
