@@ -201,7 +201,7 @@ object BulutThemeComponents {
             text = value
             setTextColor(BulutThemeColors.int(profile.text))
             textSize = sizeSp * profile.textScale
-            typeface = Typeface.create(profile.fontFamily, if (bold || profile.fontWeight == "bold") Typeface.BOLD else Typeface.NORMAL)
+            typeface = if (profile.fontWeight == "medium" && !bold) Typeface.create("sans-serif-medium", Typeface.NORMAL) else Typeface.create(profile.fontFamily, if (bold || profile.fontWeight == "bold") Typeface.BOLD else Typeface.NORMAL)
         }
 
     fun button(context: Context, value: CharSequence, onClick: () -> Unit,
@@ -215,7 +215,7 @@ object BulutThemeComponents {
             setPadding(dp(context, 18), dp(context, 8), dp(context, 18), dp(context, 8))
             setTextColor(BulutThemeColors.int(profile.text))
             textSize = 14f * profile.textScale
-            typeface = Typeface.create(profile.fontFamily, if (profile.fontWeight == "bold") Typeface.BOLD else Typeface.MEDIUM)
+            typeface = if (profile.fontWeight == "medium") Typeface.create("sans-serif-medium", Typeface.NORMAL) else Typeface.create(profile.fontFamily, if (profile.fontWeight == "bold") Typeface.BOLD else Typeface.NORMAL)
             val shape = GradientDrawable().apply {
                 cornerRadius = dp(context, when (profile.buttonShape) {
                     "pill" -> profile.buttonHeightDp / 2
