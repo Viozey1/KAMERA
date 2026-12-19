@@ -82,7 +82,7 @@ new = """        val density = resources.displayMetrics.density
             hostInput, portInput, rtspPathInput, channelSpinner, channelInput,
             userInput, passInput, subCheck).forEach { it.visibility = View.GONE }
         setContentView(screen)"""
-if (old in s) {
+if old in s:
     s = s.replace(old, new, 1)
 } else if ("emptyHomeView = LinearLayout(this)" not in s) {
     raise SystemExit("Home screen insertion point missing or unexpected")
