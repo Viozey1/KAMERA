@@ -44,7 +44,7 @@
     "scripts/patch_xmeye_funsdk_qr.py": "c0559dc4c8544f5282bf49442de8c4bceea32c89",
     "scripts/patch_bulut_theme_extended_tokens.py": "fe8c38050e4e8fe928a80abcd4ab2887d7417484",
     "scripts/verify_theme_generator_ownership.py": "b846cd582eb89f1604bda6601e7b35b42ddc375a",
-    "scripts/verify_bulut_theme_gate.py": "fafd695277ebeb53bc64fbf3d08333278605087d",
+    "scripts/verify_bulut_theme_gate.py": "2e7f30334aa8ee5cb3ece079602fe2368426f2cb",
     "scripts/enforce_single_screen_background.py": "4ec438e4535e055742fc84b0941353a9e6f0a8bf",
     "scripts/bulut_theme_tokens.json": "51615bcba05690488a2add1c5237fba387f9d5fc"
   }
