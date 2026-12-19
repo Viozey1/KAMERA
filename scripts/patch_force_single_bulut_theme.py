@@ -17,6 +17,24 @@ SAFE_FILES = {
     "BulutQrCaptureActivity.kt", "RtspDiagnosticsActivity.kt",
     "XmeyeFunSdkConnection.kt",
 }
+# Discover additional isolated UI screens automatically. The live camera viewer,
+# playback/player surfaces and multiview screens are intentionally excluded.
+PROTECTED_UI_NAME = re.compile(
+    r"(?:Live|Monitor|Viewer|Player|Stream|Playback|MultiView|SplitView|CameraPreview)",
+    re.IGNORECASE,
+)
+
+def discover_safe_ui_paths():
+    paths = {PKG / name for name in SAFE_FILES if (PKG / name).is_file()}
+    for path in PKG.rglob("*.kt"):
+        if path.name == "MainActivity.kt":
+            continue
+        if not path.name.endswith(("Activity.kt", "Fragment.kt")):
+            continue
+        if PROTECTED_UI_NAME.search(path.stem):
+            continue
+        paths.add(path)
+    return sorted(paths)
 MAIN_SAFE_METHODS = {
     "handleQrCameraCode", "addRtspCameraFromQr", "buildCameraCard",
     "showBulutAddMenu", "renderSavedCameras", "showAddCameraScreen", "showAddCameraIpScreen",
@@ -124,10 +142,7 @@ def transform(src, color_tokens, text_tokens, radius_tokens, dp_tokens):
 
 # Read only the safe presentation portions of MainActivity; onCreate and every live/multiview
 # method remain byte-for-byte unchanged.
-targets = []
-for name in sorted(SAFE_FILES):
-    p = PKG / name
-    if p.exists(): targets.append((p, "whole"))
+targets = [(path, "whole") for path in discover_safe_ui_paths()]
 main = PKG / "MainActivity.kt"
 if main.exists(): targets.append((main, "safe-methods"))
 
