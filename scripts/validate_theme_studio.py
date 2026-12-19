@@ -178,8 +178,8 @@ for marker in ["fun refresh(activity: Activity)", "styleTree(activity: Activity,
 main_activity = Path("source/bulutkamera-work/app/src/main/java/com/bulut/kamera/MainActivity.kt").read_text(encoding="utf-8")
 if "BulutVisualSystem.refresh(this)" not in main_activity:
     raise SystemExit("MainActivity does not refresh the approved theme after returning from Theme Studio")
-if 'root.tag = "no_theme_surface"' not in main_activity or 'tag = "no_theme_surface"' not in main_activity:
-    raise SystemExit("MainActivity camera section and camera cards must be transparent theme-surface exceptions")
+if 'root.tag = "no_theme_surface"' not in main_activity:
+    raise SystemExit("MainActivity camera section must remain a transparent theme-surface exception")
 if 'view.tag == "no_theme_surface"' not in generated_visual or 'ColorDrawable(Color.TRANSPARENT)' not in generated_visual:
     raise SystemExit("Global visual system does not preserve the transparent camera-section outer panel")
 
