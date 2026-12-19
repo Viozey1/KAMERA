@@ -633,3 +633,14 @@ Kullanıcının talebi: çok geniş bir tasarım kütüphanesinden tema ve tekil
 - Etkileşim animasyonu ayarı da gerçek buton ve tıklanabilir metinlere bağlandı: none/subtle/spring/fade profilleri ve süre değeri yerel dokunma durum animatörlerini yönetir; mevcut tıklama dinleyicileri değiştirilmez.
 
 - Tema penceresi neredeyse tam ekran görünümünden daha kompakt yüzen pencereye alındı (%88 genişlik, %82 yükseklik); ikon önizlemesinde çift yazı boyutu ataması da temizlendi.
+
+
+### Tema Stüdyosu tamamlandı — build 661
+- Son entegrasyon: üçüncü alt gezinme sekmesi, kompakt yüzen pencere, görsel renk paleti + HEX girişi, kişisel tema profili kaydetme/yükleme/silme, gerçek ortak bileşenlerde tasarım tokenları ve dokunma animasyonları.
+- Taslak/önizleme ile onaylı tema ayrıdır. Kullanıcı açıkça onaylamadan tema kilitlenmez; kilit açma ve taslağı geri alma seçenekleri korunur.
+- 661 (Actions run 50428732247): tüm tema yamaları ve statik sözleşme doğrulaması başarılı; birim testleri, APK derlemesi, APK yüklemesi ve GitHub Release yayımlaması başarılı.
+- APK: https://github.com/Viozey1/KAMERA/releases/download/build-661/Bulut-Kamera-1.5-bk-661.apk
+- Release: https://github.com/Viozey1/KAMERA/releases/tag/build-661
+- SHA-256: 7b028186d12cfb1337e82cd7a725dd7e33510e0da8b2aee0bf2f2dd57ea819c3
+- Kaynak commit: 18d3cfd1cc6cb1a3c72a97dab4071c7857c4d56a (sonraki commit yalnızca geliştirme defterini güncelledi).
+- Gerçek Android cihazında dokunma, farklı çözünürlük ve bütün ekranlar arası görsel kontrol henüz yapılmadı; CI başarısı cihaz testi yerine geçmez.
