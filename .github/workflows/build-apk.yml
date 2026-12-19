@@ -146,6 +146,9 @@ jobs:
           if [ "$status" -ne 0 ]; then
             if grep -Fxq "Old splash block missing" /tmp/requested-features.log; then
               echo "Legacy splash block already absent; the approved splash is installed by the dedicated step below."
+            elif grep -Fxq "Add menu P2P item anchor missing" /tmp/requested-features.log \
+              && grep -Fq 'BulutTheme.addItem(this, sheet, "P2P ile ekle"' app/src/main/java/com/bulut/kamera/MainActivity.kt; then
+              echo "P2P menu item is already composed by BulutTheme; skipping the obsolete legacy-menu insertion."
             else
               exit "$status"
             fi
