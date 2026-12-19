@@ -1,10 +1,10 @@
 {
   "note": "Theme files are frozen. Re-record only on purpose.",
   "files": {
-    "scripts/audit_design_system.py": "6cc7e51067be443433161b118d93efd3aad59766743fc40348d8a403bbf8914c",
-    "scripts/patch_design_system.py": "de8e56f6991a9784ee43bddcb4c2fa9fde537e0e1015a15041f1c2fa2ff73006",
-    "scripts/patch_global_glass_buttons.py": "6be909b62587789e7227cec40afe8c2a47a7d10124e4e14d235d996b8c1ce1e0",
-    "scripts/patch_reference_glass_everywhere.py": "21cee5bdb8987b9f36af9cb08675d7d2739c6abf29d697fff8afb538b6463b8b",
-    "scripts/verify_reference_glass.py": "c1aad8a95e7985b30350e8f014face9ea87707c10d37aee69fb10c92680ccfbc"
+    "scripts/audit_design_system.py": "42b702fce09b505a5bdc61ef703471cdf5961c364dc485aa7b2c3cdbe2f7e22b",
+    "scripts/patch_design_system.py": "743b2efdd135f97ec0491cee2aa1f4c8a31cd8b636fcb664f31fc3d4a3c1b7b3",
+    "scripts/patch_reference_glass_everywhere.py": "8f75d7961c7f7053d94ee591e5f8ea7dde4981fbd1abc15bda9cd7413913c373",
+    "scripts/verify_reference_glass.py": "786f36bd20862e0f8e80c92a6607ba100bf2f208996b6f8d9ff1c75194d94234",
+    "scripts/patch_approved_light_ui.py": "3e090b866b2466b110ab1ce845c2e21d7a33ce17e1fd2a55bbcbec660947932b"
   }
 }
