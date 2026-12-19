@@ -78,7 +78,7 @@ if "BULUT_THEME_LIVE_TOKEN_APPLICATION_V1" not in v:
     wrapper_branch = '''            when (view) {
                 is TextInputLayout -> {
                     view.boxBackgroundMode = if (theme.inputStyle == "outlined") TextInputLayout.BOX_BACKGROUND_OUTLINE else TextInputLayout.BOX_BACKGROUND_FILLED
-                    view.setBoxBackgroundColor(BulutThemeColors.int(if (theme.inputStyle == "filled") theme.surfaceAlt else theme.surface))
+                    view.setBoxBackgroundColor(if (theme.inputStyle == "underline") android.graphics.Color.TRANSPARENT else BulutThemeColors.int(if (theme.inputStyle == "filled") theme.surfaceAlt else theme.surface))
                     val radius = px(theme.inputRadiusDp).toFloat()
                     view.setBoxCornerRadii(radius, radius, radius, radius)
                     view.setBoxStrokeColorStateList(ColorStateList(
