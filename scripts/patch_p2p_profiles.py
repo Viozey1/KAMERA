@@ -79,18 +79,37 @@ methods=r'''    private fun showBulutAddMenu(anchor: View) {
             setPadding(4, 0, 4, pad / 2)
         })
         fun menuButton(label: String, detail: String, action: () -> Unit) {
-            val item = LinearLayout(this).apply {
-                orientation = 1; setPadding(pad, pad / 2, pad, pad / 2)
-                background = GradientDrawable().apply {
-                    setColor(Color.argb(34,255,255,255)); cornerRadius = 18f * resources.displayMetrics.density
-                    setStroke((resources.displayMetrics.density).toInt().coerceAtLeast(1), Color.argb(90,255,255,255))
+            // Menu option is a standard BulutTheme button; this function only supplies content and behavior.
+            val item = Button(this).apply {
+                val content = android.text.SpannableString("$label\n$detail")
+                val detailStart = label.length + 1
+                content.setSpan(
+                    android.text.style.RelativeSizeSpan(0.72f),
+                    detailStart, content.length,
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+                content.setSpan(
+                    android.text.style.ForegroundColorSpan(
+                        androidx.core.content.ContextCompat.getColor(this@MainActivity, R.color.bulut_ref_detail)
+                    ),
+                    detailStart, content.length,
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+                text = content
+                isAllCaps = false
+                gravity = android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL
+                textAlignment = View.TEXT_ALIGNMENT_VIEW_START
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    d.dismiss()
+                    action()
                 }
-                isClickable = true; isFocusable = true
-                setOnClickListener { d.dismiss(); action() }
+                BulutTheme.styleButton(this)
             }
-            item.addView(TextView(this).apply { text=label; textSize=17f; setTextColor(Color.WHITE) })
-            item.addView(TextView(this).apply { text=detail; textSize=12f; setTextColor(Color.rgb(215,237,255)) })
-            val lp=LinearLayout.LayoutParams(-1,-2); lp.bottomMargin=pad/2; panel.addView(item,lp)
+            val lp = LinearLayout.LayoutParams(-1, -2)
+            lp.bottomMargin = pad / 2
+            panel.addView(item, lp)
         }
         menuButton("IP ile ekle", "Yerel ağ veya RTSP bağlantısı") { showAddCameraIpScreen() }
         menuButton("P2P ile ekle", "Seri numarasıyla uzaktan bağlantı") { showAddCameraP2pScreen() }
