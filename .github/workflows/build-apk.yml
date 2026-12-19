@@ -52,6 +52,9 @@ jobs:
           mkdir -p source
           unzip -q BulutKamera-1.5-dev-kaynak.zip -d source
           test -f source/bulutkamera-work/settings.gradle
+      - name: Remove retired Theme Studio implementation
+        run: python3 scripts/remove_theme_studio.py
+
 
       - name: Add Dahua per-device P2P authentication
         run: python3 scripts/patch_dahua_auth.py
