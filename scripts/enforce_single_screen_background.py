@@ -126,6 +126,8 @@ if main_activity.is_file():
             segment = segment.replace(item_block, item_replacement, 1)
         elif "BulutTheme.styleMenuItem(item)" not in segment:
             raise SystemExit("BulutTheme add-menu enforcement: menu item renderer anchor missing")
+        source = source[:start] + segment + source[end:]
+        main_activity.write_text(source, encoding="utf-8")
 
 print("Single screen background enforced through BulutTheme.")
 print(f"Activity roots normalised: {root_count}; XML layout roots: {layout_count}; detail overlay routes: {overlay_count}.")
