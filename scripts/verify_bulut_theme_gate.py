@@ -145,14 +145,35 @@ if screen_root_violations:
     raise SystemExit(1)
 print(f"SINGLE SCREEN BACKGROUND GATE PASSED: {len(activity_files)} Activity files checked; all screen roots use BulutTheme.")
 
-# Floating + action must use the canonical button renderer, with no local paint producer.
-home_preview_patch = ROOT / "scripts/patch_home_preview_design.py"
+# Validate the Kotlin block that the home patch will actually emit (not old/template text).
+home_preview_patch = Path("scripts/patch_home_preview_design.py")
 if home_preview_patch.is_file():
     home_preview_source = home_preview_patch.read_text(encoding="utf-8")
-    if "BulutTheme.styleButton(fab)" not in home_preview_source:
-        component_errors.append("Floating + button bypasses BulutTheme.styleButton")
-    if "background = GradientDrawable().apply { shape=GradientDrawable.OVAL" in home_preview_source:
-        component_errors.append("Floating + button still creates an independent background")
+    generated_match = re.search(r'(?ms)^new = """(.*?)"""', home_preview_source)
+    if not generated_match:
+        component_errors.append("Home screen patch has no inspectable generated Kotlin block")
+    else:
+        generated_home = generated_match.group(1)
+        fab_start = generated_home.find("val fab =")
+        fab_end = generated_home.find("val size=", fab_start)
+        fab_source = generated_home[fab_start:fab_end] if fab_start >= 0 and fab_end > fab_start else ""
+        if "val fab = Button(this)" not in fab_source or "BulutTheme.styleButton(fab)" not in fab_source:
+            component_errors.append("Generated floating + button does not use BulutTheme.styleButton(Button)")
+        if re.search(r"background\\s*=|setBackground(?:Color)?\\s*\\(|GradientDrawable|elevation\\s*=", fab_source):
+            component_errors.append("Generated floating + button contains an independent appearance producer")
+
+# Settings action rows must be real Buttons styled individually by the canonical renderer.
+settings_patch = Path("scripts/patch_settings_expanded.py")
+if settings_patch.is_file():
+    settings_source = settings_patch.read_text(encoding="utf-8")
+    action_match = re.search(r"(?ms)^    def settingsAction.*?^    def openAppearanceSettings", settings_source)
+    action_source = action_match.group(0) if action_match else ""
+    if "val item = Button(this)" not in action_source or "BulutTheme.styleButton(item)" not in action_source:
+        component_errors.append("Settings action rows do not use the canonical BulutTheme button renderer")
+    if "BulutTheme.styleButton(settingsPanel)" in settings_source:
+        component_errors.append("Settings container is incorrectly passed to the Button renderer")
+    if "background = GradientDrawable()" in action_source:
+        component_errors.append("Settings action rows still create independent backgrounds")
 
 # Camera detail information surface must use the canonical gradient panel renderer.
 preview_patch = ROOT / "scripts/patch_preview_camera_ui.py"
