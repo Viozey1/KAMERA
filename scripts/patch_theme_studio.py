@@ -451,7 +451,7 @@ object BulutThemeComponents {
                 view.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.argb(190, 214, 230, 250))
             }
             is Button -> styleDialogButton(view, context, profile, view.text.toString() != "Vazgeç")
-            is TextView -> view.setTextColor(BulutThemeColors.int(profile.text))
+            is TextView -> view.setTextColor(BulutThemeColors.int(if (view.tag == "bulut-popup-subtitle") profile.textSecondary else profile.text))
         }
         if (view is ViewGroup) for (i in 0 until view.childCount) stylePopupTree(view.getChildAt(i), context, profile)
     }
@@ -564,6 +564,7 @@ object BulutThemeComponents {
                 maxLines = 1
             })
             if (subtitle.isNotEmpty()) addView(TextView(context).apply {
+                tag = "bulut-popup-subtitle"
                 text = subtitle
                 textSize = 12f * profile.textScale
                 setTextColor(BulutThemeColors.int(profile.textSecondary))
