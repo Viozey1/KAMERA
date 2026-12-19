@@ -68,6 +68,14 @@
       "properties": [
         "background_gradient"
       ]
+    },
+    "icon_tile": {
+      "renderer": "styleIconTile",
+      "properties": [
+        "shape",
+        "fill",
+        "border"
+      ]
     }
   }
 }
