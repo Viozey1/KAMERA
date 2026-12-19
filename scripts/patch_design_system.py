@@ -90,6 +90,12 @@ for path in files:
     for m in re.finditer(r"textSize\s*=\s*(\d+(?:\.\d+)?)f", src):
         text_sizes.add(m.group(1))
 text_sizes.update(THEME_SPEC["base_typography_sp"])
+    
+allowed_metrics = THEME_SPEC["approved_metrics"]
+for family, found in (("typography_sp", text_sizes), ("shape_dp", radius_values), ("spacing_dp", dp_values)):
+    rejected = sorted(set(found) - set(allowed_metrics[family]), key=float)
+    if rejected:
+        raise SystemExit(f"BulutTheme manifest rejected {family} values: {rejected}")
 for size in sorted(text_sizes, key=float):
     ident = size.replace(".", "_")
     kotlin.append(f"    const val TEXT_SIZE_{ident}_SP = {size}f")
