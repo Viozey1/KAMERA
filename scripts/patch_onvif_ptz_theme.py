@@ -30,6 +30,20 @@ if "BulutTheme.applyTo(this, BulutTheme.withScreenBackground(this" not in s:
 p.write_text(s, encoding="utf-8")
 print("ONVIF PTZ screen and every nested Button/EditText/TextView now pass through BulutTheme.styleTree.")
 
+
+# The sheet's clickable rows delegate appearance to the one popup-item renderer.
+theme_path = Path("source/bulutkamera-work/app/src/main/java/com/bulut/kamera/BulutTheme.kt")
+if not theme_path.is_file():
+    raise SystemExit("Camera-card popup theme wiring: BulutTheme.kt not found")
+theme_source = theme_path.read_text(encoding="utf-8")
+old_item_paint = "            background = itemDrawable(context)\\n            isClickable = true"
+new_item_paint = "            styleMenuItem(this)\\n            isClickable = true"
+if old_item_paint in theme_source:
+    theme_source = theme_source.replace(old_item_paint, new_item_paint, 1)
+elif new_item_paint not in theme_source:
+    raise SystemExit("Camera-card popup theme wiring: canonical addItem renderer anchor not found")
+theme_path.write_text(theme_source, encoding="utf-8")
+
 # Saved-camera overflow menu: use the same central glass sheet and item renderers.
 main = Path("source/bulutkamera-work/app/src/main/java/com/bulut/kamera/MainActivity.kt")
 if not main.is_file():
