@@ -196,7 +196,7 @@ tree = ET.parse(VALUES)
 root = tree.getroot()
 known = {el.attrib.get("name") for el in root}
 for rgba, token in color_tokens.items():
-    if token in known: continue
+    if token.lower() in known: continue
     a,r,g,b = rgba
     ET.SubElement(root, "color", {"name": token.lower()}).text = f"#{a:02X}{r:02X}{g:02X}{b:02X}"
 ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
