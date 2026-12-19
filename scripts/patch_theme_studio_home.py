@@ -61,7 +61,7 @@ card = card.replace(
 )
 card = card.replace(
     "background = GradientDrawable().apply {\n                setColor(BulutThemeColors.int(theme.surface))\n                cornerRadius = theme.cardRadiusDp * density\n                setStroke(dp(BulutDesignTokens.DP_1), BulutThemeColors.int(theme.outline))\n            }",
-    "background = GradientDrawable().apply {\\n                setColor(BulutThemeColors.int(theme.surface))\\n                cornerRadius = theme.cardRadiusDp * density\\n                setStroke(dp(BulutDesignTokens.DP_1), BulutThemeColors.int(theme.outline))\\n            }", 1
+    "background = GradientDrawable().apply {\n                setColor(BulutThemeColors.int(theme.surface))\n                cornerRadius = theme.cardRadiusDp * density\n                setStroke(dp(BulutDesignTokens.DP_1), BulutThemeColors.int(theme.outline))\n            }", 1
 )
 card = card.replace("setColor(BulutDesignTokens.COLOR_ON_SURFACE_VARIANT)", "setColor(BulutThemeColors.int(theme.surfaceAlt))")
 card = card.replace("setStroke(dp(BulutDesignTokens.DP_1), BulutDesignTokens.COLOR_ON_SURFACE_VARIANT)",
