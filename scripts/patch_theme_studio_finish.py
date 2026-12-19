@@ -59,6 +59,10 @@ if "BULUT_THEME_ICON_COMPONENT_TAG_V1" not in s:
     if anchor not in s:
         raise SystemExit("Theme Studio finish: shared icon component anchor missing")
     s = s.replace(anchor, repl, 1)
+    s = s.replace("textSize = 22f\\n            setTextColor(BulutThemeColors.int(profile.accent))",
+                  "textSize = profile.iconGlyphSizeSp.toFloat()\\n            setTextColor(BulutThemeColors.int(profile.accent))", 1)
+    s = s.replace("minimumWidth = dp(context, 44)\\n            minimumHeight = dp(context, 44)",
+                  "minimumWidth = dp(context, profile.iconSizeDp)\\n            minimumHeight = dp(context, profile.iconSizeDp)", 1)
     s += "\n// BULUT_THEME_ICON_COMPONENT_TAG_V1\n"
     studio.write_text(s, encoding="utf-8")
 
