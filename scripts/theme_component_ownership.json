@@ -120,6 +120,15 @@
         "border",
         "elevation"
       ]
+    },
+    "settings_action_panel": {
+      "renderer": "stylePanel",
+      "properties": [
+        "shape",
+        "fill",
+        "border",
+        "padding_surface"
+      ]
     }
   }
 }
