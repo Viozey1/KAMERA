@@ -1,5 +1,5 @@
 {
-  "note": "Theme files are frozen. Re-record only on purpose.",
+  "note": "Theme files are frozen. Re-record only on purpose. Add-menu canonicalization revision.",
   "files": {
     "scripts/patch_design_system.py": "67bdc9dc3fda1a0284368721b8beaf413987787e",
     "scripts/patch_ui_polish.py": "6854e3358c8674879ac67fa53f8012c3717d25c2",
