@@ -99,7 +99,9 @@ total_literals = sum(counts.values()) + sum(extended_counts.values())
 print(f"Design-system audit complete: {len(files)} source files; {total_literals} appearance matches across {len(counts) + len(extended_counts)} categories.")
 print("Reports: inspect/design-system-audit/inventory.md and inventory.json")
 if "--strict" in sys.argv and total_literals:
-    print("STRICT THEME AUDIT FAILED: appearance literals exist outside res/values/bulut_theme.xml.")
+    print("STRICT THEME AUDIT FAILED: appearance literals exist outside the canonical BulutTheme owner.")
+    for record in records:
+        print(f" - {record['file']}:{record['line']}: {record['kind']}: {record['value']}")
     raise SystemExit(1)
 if "--strict" in sys.argv:
     print("STRICT THEME AUDIT PASSED: no raw appearance literals outside BulutTheme resources.")
