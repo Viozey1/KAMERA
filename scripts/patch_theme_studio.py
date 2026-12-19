@@ -409,10 +409,10 @@ object BulutThemeComponents {
 
     private fun styleDialogNow(popup: Dialog, context: Context, profile: BulutThemeProfile) {
         val window = popup.window ?: return
-        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
+        window.setBackgroundDrawable(dialogSurface(context, profile))
         window.decorView.elevation = dp(context, 8).toFloat()
         val content = window.findViewById<ViewGroup>(android.R.id.content) ?: return
-        content.background = dialogSurface(context, profile)
+        content.background = android.graphics.drawable.ColorDrawable(Color.TRANSPARENT)
         for (i in 0 until content.childCount) {
             val child = content.getChildAt(i)
             if (child !is android.view.SurfaceView && child !is android.view.TextureView && child.tag != "bulut-popup-row") {
