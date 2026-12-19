@@ -109,6 +109,7 @@ if marker not in s:
                     "soft" -> setColor(BulutThemeColors.int(theme.surfaceAlt))
                     else -> setColor(BulutThemeColors.int(theme.primary))
                 }
+                alpha = (theme.buttonOpacity * 255f).toInt().coerceIn(25, 255)
             }
             when (view) {
                 is EditText -> {
