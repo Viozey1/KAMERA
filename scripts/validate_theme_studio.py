@@ -18,7 +18,7 @@ for name in families:
 ui_contract = [
     "Buton görünümü", "Yazı tipi", "Renk paleti", "Diğer renk rolleri",
     "Yazı ve buton ölçüleri", "Kart ve ikon stili", "Navigasyon ve kamera düzeni",
-    "Canlı örnek", "Bu tasarımı onayla ve kilitle", "Temanın kilidini aç",
+    "Canlı örnek", "BulutThemeComponents.textField", "BulutThemeComponents.icon",\n    "profile.navigationStyle", "Bu tasarımı onayla ve kilitle", "Temanın kilidini aç",
 ]
 for marker in ui_contract:
     if marker not in ui:
@@ -27,7 +27,7 @@ for marker in ui_contract:
 core_contract = [
     "object BulutThemeStore", "fun saveDraft(", "fun approveDraft(",
     "fun unlockForEditing(", "fun active(", "object BulutThemeComponents",
-    "fun button(", "fun card(", "approved_locked",
+    "fun button(", "fun card(", "fun textField(", "fun icon(", "approved_locked",
 ]
 for marker in core_contract:
     if marker not in core:
