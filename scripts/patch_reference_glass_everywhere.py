@@ -299,8 +299,8 @@ m = main.read_text(encoding="utf-8")
 if MARK not in m:
     light_panel = re.compile(
         r"background = GradientDrawable\(GradientDrawable\.Orientation\.TL_BR,\s*"
-        r"intArrayOf\(BulutDesignTokens\.COLOR_ON_SURFACE_VARIANT,\s*BulutDesignTokens\.COLOR_ON_SURFACE_VARIANT,\s*"
-        r"BulutDesignTokens\.COLOR_ON_SURFACE_VARIANT\)\s*\)\.apply \{ cornerRadius = BulutDesignTokens\.DP_26 \* "
+        r"intArrayOf\(BulutTheme\.COLOR_ON_SURFACE_VARIANT,\s*BulutTheme\.COLOR_ON_SURFACE_VARIANT,\s*"
+        r"BulutTheme\.COLOR_ON_SURFACE_VARIANT\)\s*\)\.apply \{ cornerRadius = BulutTheme\.DP_26 \* "
         r"resources\.displayMetrics\.density \}")
     m, replaced = light_panel.subn("background = BulutReferenceGlass.panelDrawable(this@MainActivity)", m)
     if replaced < 1:
