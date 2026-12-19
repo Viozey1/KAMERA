@@ -148,6 +148,7 @@ if "BULUT_ADD_MENU_STABILITY_V1" not in m:
         menuButton("ONVIF PTZ kontrolü", "Destekleyen kameraları yön ve zoom ile yönet") {
             startActivity(android.content.Intent(this, OnvifPtzActivity::class.java))
         }
+        menuButton("QR Kod ile Ekle", "Cihaz üzerindeki QR kodu tara") { startQrCameraScan() }
         menuButton("RTSP bağlantı testi", "Kamera bağlantısını ve akış yanıtını denetle") {
             startActivity(android.content.Intent(this, RtspDiagnosticsActivity::class.java))
         }
