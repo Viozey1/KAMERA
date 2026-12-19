@@ -214,7 +214,7 @@ bugfix_script = Path("scripts/patch_theme_studio_bugfixes.py").read_text(encodin
 for marker in [
     "BULUT_THEME_UI_BUGFIXES_V1", "BULUT_ADD_MENU_STABILITY_V1",
     "0.78f", "0.68f", "Canlı önizlemeyi kapat",
-    "HSVToColor", "colors.chunked(8)", "isDestroyed",
+    "HSVToColor", "0..345 step 15", "colors.chunked(8)", "isDestroyed",
 ]:
     if marker not in bugfix_script:
         raise SystemExit(f"Theme Studio bugfix contract missing: {marker}")
