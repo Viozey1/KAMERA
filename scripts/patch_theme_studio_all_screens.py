@@ -209,7 +209,7 @@ if marker not in s:
                                             else -> { setColor(BulutThemeColors.int(theme.surfaceAlt)); setStroke(px(1), BulutThemeColors.int(theme.outline)) }
                                         }
                                     }
-                                } else if (view.tag == "bulut-nav") {
+                                } else if (view.tag == "bulut-nav" || view.tag == "bulut-main-nav-bar") {
                                     view.background = GradientDrawable().apply {
                                         cornerRadius = px(theme.buttonHeightDp / 2).toFloat()
                                         setColor(BulutThemeColors.int(theme.surfaceAlt))
@@ -221,7 +221,7 @@ if marker not in s:
                                         cornerRadius = px(theme.buttonRadiusDp).toFloat()
                                         setStroke(px(1), BulutThemeColors.int(theme.accent))
                                     }
-                                } else if (view.tag != "bulut-nav" && view.tag != "bulut-main-screen") {
+                                } else if (view.tag != "bulut-nav" && view.tag != "bulut-main-nav-bar" && view.tag != "bulut-main-screen") {
                                     view.background = GradientDrawable().apply {
                                         cornerRadius = px(theme.cardRadiusDp).toFloat()
                                         when (theme.cardStyle) {
