@@ -27,7 +27,7 @@ component_terms = {
     "bottom_navigation": re.compile(r"\b(?:BottomNavigationView|NavigationBarView)\b"),
     "chip": re.compile(r"\b(?:Chip|ChipGroup)\b"),
     "text_input": re.compile(r"\b(?:TextInputLayout|TextInputEditText|EditText)\b"),
-    "dialog": re.compile(r"\b(?:AlertDialog|Dialog|BottomSheetDialog)\b"),
+    "dialog": re.compile(r"\b(?:AlertDialog|Dialog|BottomSheetDialog|ProgressDialog)\b"),
     "popup_menu": re.compile(r"\bPopupMenu\b"),
     "popup_window": re.compile(r"\bPopupWindow\b"),
     "central_popup_factory": re.compile(r"BulutThemeComponents\.(?:dialog|popupItem|menuItem|styleDialog|stylePopupMenu)\s*\("),
@@ -63,7 +63,7 @@ for path in files:
     except (UnicodeDecodeError, OSError):
         continue
     rel = path.relative_to(ROOT).as_posix()
-    has_dialog = bool(re.search(r"\bAlertDialog\.Builder\s*\(|(?<![A-Za-z])Dialog\s*\(", source))
+    has_dialog = bool(re.search(r"\bAlertDialog\.Builder\s*\(|(?<![A-Za-z])(?:Dialog|ProgressDialog)\s*\(", source))
     has_popup_menu = bool(re.search(r"\bPopupMenu\s*\(", source))
     if has_dialog:
         popup_coverage["dialog_sites"].append(rel)
