@@ -7,6 +7,7 @@ import xml.etree.ElementTree as ET
 ROOT = Path("source/bulutkamera-work/app/src/main")
 THEME = ROOT / "java/com/bulut/kamera/BulutTheme.kt"
 VALUES = ROOT / "res/values/bulut_theme.xml"
+RES = ROOT / "res"
 if not THEME.is_file() or not VALUES.is_file():
     raise SystemExit("Extended BulutTheme tokens: canonical Kotlin/XML theme files are missing")
 
