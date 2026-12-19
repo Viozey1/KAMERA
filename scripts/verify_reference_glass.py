@@ -77,6 +77,7 @@ def freeze_check() -> list:
 def gate_check() -> list:
     errors = []
     must_exist = [
+        RES / "values/colors.xml", RES / "values/dimens.xml",
         RES / "drawable/bulut_ref_panel_bg.xml",
         RES / "drawable/bulut_ref_dialog_bg.xml", RES / "drawable/bulut_ref_item_bg.xml",
         RES / "drawable/bulut_ref_popup_bg.xml", RES / "drawable/bulut_ref_snackbar_bg.xml",
@@ -85,6 +86,19 @@ def gate_check() -> list:
     for path in must_exist:
         if not path.exists():
             errors.append(f"missing reference file: {path}")
+    if (RES / "values/bulut_reference_glass.xml").exists():
+        errors.append("duplicate theme token file remains: values/bulut_reference_glass.xml; use colors.xml/dimens.xml")
+    colors = (RES / "values/colors.xml").read_text(encoding="utf-8")
+    dimens = (RES / "values/dimens.xml").read_text(encoding="utf-8")
+    for token in ("bulut_ref_gradient_start", "bulut_ref_gradient_mid", "bulut_ref_gradient_end",
+                  "bulut_ref_item_fill", "bulut_ref_item_stroke", "bulut_ref_detail"):
+        if f'name="{token}"' not in colors:
+            errors.append(f"central colors.xml is missing {token}")
+    for token in ("bulut_ref_panel_radius", "bulut_ref_item_radius", "bulut_ref_panel_padding",
+                  "bulut_ref_item_gap", "bulut_ref_dialog_inset", "bulut_ref_stroke",
+                  "bulut_ref_button_min_height", "bulut_ref_button_padding_h", "bulut_ref_bottom_offset"):
+        if f'name="{token}"' not in dimens:
+            errors.append(f"central dimens.xml is missing {token}")
     if errors:
         return errors
 
