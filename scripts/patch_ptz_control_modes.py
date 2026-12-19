@@ -185,6 +185,6 @@ if s.count(old) != 1:
     raise SystemExit("PTZ control modes: original direction/zoom control block not found uniquely")
 s=s.replace(old,new,1)
 s=s.replace('    private var profileToken=""','    private var profileToken=""',1)
-s += "\\n// "+marker+"\\n"
+s += "\n// "+marker+"\n"
 p.write_text(s,encoding="utf-8")
 print("Installed five selectable PTZ control layouts with analog joystick, speed control, and touch-release STOP.")
