@@ -38,6 +38,7 @@ core_contract = [
 component_gateway_contract = [
     "fun dialog(", "fun statusBadge(", "fun cameraControl(", "fun popupItem(",
     "BulutThemeColors.int(profile.surface)", "BulutThemeStore.active(context)",
+    "dialog(popup, context, profile)", "menuItem(context, \"\", false, profile)",
 ]
 for marker in component_gateway_contract:
     if marker not in core:
