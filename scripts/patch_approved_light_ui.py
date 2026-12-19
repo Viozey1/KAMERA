@@ -4,8 +4,6 @@ BASE = Path("source/bulutkamera-work/app/src/main")
 PKG = BASE / "java/com/bulut/kamera"
 
 helper_path = PKG / "BulutVisualSystem.kt"
-if not helper_path.exists():
-    raise SystemExit("BulutVisualSystem.kt missing")
 helper = r'''package com.bulut.kamera
 
 import android.app.Activity
