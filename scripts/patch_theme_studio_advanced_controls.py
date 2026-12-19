@@ -18,7 +18,7 @@ repls = [
     val iconGlyphSizeSp: Int = 22,
     val inputRadiusDp: Int = 12,
     val menuRadiusDp: Int = 9,
-    val menuItemHeightDp: Int = 44,
+    val menuItemHeightDp: Int = 72,
     val animationStyle: String = "subtle",
     val animationDurationMs: Int = 180,
     val componentStateStyle: String = "standard"
@@ -70,7 +70,7 @@ repls = [
 '''),
 ('            setPadding(dp(context, 16), dp(context, 14), dp(context, 16), dp(context, 14))', '            setPadding(dp(context, profile.cardPaddingDp), dp(context, profile.cardPaddingDp), dp(context, profile.cardPaddingDp), dp(context, profile.cardPaddingDp))'),
 ('                cornerRadius = dp(context, profile.buttonRadiusDp.coerceAtMost(18)).toFloat()', '                cornerRadius = dp(context, profile.inputRadiusDp).toFloat()'),
-('            textSize = 13f * profile.textScale\n            setTextColor(BulutThemeColors.int(if (selected)', '            textSize = 13f * profile.textScale\n            minHeight = dp(context, profile.menuItemHeightDp)\n            setTextColor(BulutThemeColors.int(if (selected)'),
+('            textSize = 16f * profile.textScale\n            setTextColor(BulutThemeColors.int(profile.text))\n', '            textSize = 16f * profile.textScale\n            minHeight = dp(context, profile.menuItemHeightDp)\n            setTextColor(BulutThemeColors.int(profile.text))\n'),
 ('                cornerRadius = dp(context, when (profile.menuStyle) {\n                    "pill" -> 28\n                    "compact" -> 6\n                    "cards" -> 14\n                    else -> 9\n                }).toFloat()', '                cornerRadius = dp(context, profile.menuRadiusDp).toFloat()'),
 ('            textSize = 22f\n', '            textSize = profile.iconGlyphSizeSp.toFloat()\n'),
 ('            minimumWidth = dp(context, 44)\n            minimumHeight = dp(context, 44)', '            minimumWidth = dp(context, profile.iconSizeDp)\n            minimumHeight = dp(context, profile.iconSizeDp)')
