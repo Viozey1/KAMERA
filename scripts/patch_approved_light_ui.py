@@ -224,12 +224,11 @@ object BulutVisualSystem {
     }
 }
 '''
-# Keep connection state behavior outside the theme owner; statusCard stays canonical.
+# Keep connection state behavior outside the theme owner.
 behavior_start = helper.index("    fun setLoading(")
-status_renderer_start = helper.index("    fun statusCard(", behavior_start)
-behavior_methods = helper[behavior_start:status_renderer_start]
-# statusCard is a component renderer and must stay inside the canonical BulutTheme object.
-helper = helper[:behavior_start] + helper[status_renderer_start:]
+behavior_end = helper.index("    fun applyLoadingIndicator(", behavior_start)
+behavior_methods = helper[behavior_start:behavior_end]
+helper = helper[:behavior_start] + helper[behavior_end:]
 behavior = """package com.bulut.kamera
 
 import android.app.Activity
