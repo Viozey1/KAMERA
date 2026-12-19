@@ -499,3 +499,15 @@ Kullanıcının talebi: çok geniş bir tasarım kütüphanesinden tema ve tekil
 - Yeni yama önce 590 numaralı gerçek üretilmiş Android kaynak paketi üzerinde denendi; başarıyla uygulandı ve ikinci çalıştırmada idempotent olduğu doğrulandı. Kotlin/Gradle derlemesi yeni yama için henüz yapılmadı.
 - Tema hâlâ taslak/onay kapılıdır; PR #6 taslak olarak kalır ve birleştirilmez.
 - Sonraki adım: yeni Actions derlemesinde statik kontrol, birim testleri ve APK derlemesini doğrula; ardından canlı görüntü oynatıcı, ONVIF/PTZ ve RTSP tanılama ekranlarına aynı görsel katman yaklaşımıyla geç.
+
+
+## 2026-12-19 — Theme Studio bileşen kataloğu genişletildi
+- Tasarım Merkezi'ne ayrı **giriş alanı stili** seçenekleri eklendi: filled, outlined, soft ve minimal.
+- Ayrı **menü stili** seçenekleri eklendi: list, cards, compact ve pill.
+- Seçimler BulutThemeProfile içine eklenip JSON taslak/onaylı tema saklamasına dahil edildi; eski profiller yeni alanlar için güvenli varsayılanlarla açılır.
+- BulutThemeComponents.textField artık seçilen giriş alanı stilini çizer; yeni menuItem ortak bileşeni seçilen menü stilini ve seçili öğe vurgusunu uygular.
+- Tasarım Merkezi canlı örneğine menü öğeleri eklendi; değişiklik kaydedilmeden önce gerçek Android View örneklerinde görülebilir.
+- Statik Theme Studio doğrulayıcısı yeni seçenekleri ve ortak bileşen sözleşmesini kontrol edecek şekilde genişletildi.
+- Bu tur görsel tema altyapısı ve Theme Studio içindir. QR çözümleme, P2P/DMSS, XMEye FunSDK, RTSP/ONVIF, kayıt ve oynatma motorları değiştirilmedi.
+- Önceki 593 derlemesi (run 50420521197) doğrulandı: workflow ve iki job başarılı; Bulut-Kamera-1.5-bk-593 APK artifact'i üretildi. Bu yeni tasarım kataloğu değişiklikleri henüz yeni CI derlemesinden geçmedi.
+- Tema tasarımı hâlâ taslaktır; kullanıcı açıkça onaylamadan kilitlenmez.
