@@ -215,13 +215,13 @@ for path, mode in targets:
 allowed_metrics = THEME_SPEC["approved_metrics"]
 metric_patterns = {
     "typography_sp": (
-        re.compile(r"textSize\\s*=\\s*(\\d+(?:\\.\\d+)?)f\\b"),
-        re.compile(r"setTextSize\\([^)]*?\\b(\\d+(?:\\.\\d+)?)f\\b"),
+        re.compile(r"textSize\s*=\s*(\d+(?:\.\d+)?)f\b"),
+        re.compile(r"setTextSize\([^)]*?\b(\d+(?:\.\d+)?)f\b"),
     ),
-    "shape_dp": (re.compile(r"cornerRadius\\s*=\\s*(\\d+(?:\\.\\d+)?)f\\b"),),
+    "shape_dp": (re.compile(r"cornerRadius\s*=\s*(\d+(?:\.\d+)?)f\b"),),
     "spacing_dp": (
-        re.compile(r"\\bdp\\(\\s*(\\d+)\\s*\\)"),
-        re.compile(r"(?<![\\w.])(\\d+)f?\\s*\\*\\s*(?:resources\\.displayMetrics\\.)?density\\b"),
+        re.compile(r"\bdp\(\s*(\d+)\s*\)"),
+        re.compile(r"(?<![\w.])(\d+)f?\s*\*\s*(?:resources\.displayMetrics\.)?density\b"),
     ),
 }
 metric_errors = []
@@ -234,11 +234,10 @@ for path, mode in targets:
                 for match in pattern.finditer(chunk):
                     value = match.group(1)
                     if value not in allowed_metrics[family]:
-                        line = full_source.count("\\n", 0, offset + match.start()) + 1
+                        line = full_source.count("\n", 0, offset + match.start()) + 1
                         metric_errors.append(f"{path.relative_to(PKG)}:{line}: {family}={value} is not approved by BulutTheme manifest")
 if metric_errors:
-    raise SystemExit("BulutTheme manifest rejected generated UI metrics:\\n" + "\\n".join(sorted(set(metric_errors))))
-
+    raise SystemExit("BulutTheme manifest rejected generated UI metrics:\n" + "\n".join(sorted(set(metric_errors))))
 theme_src = THEME.read_text(encoding="utf-8")
 existing = set(re.findall(r"\bconst val\s+([A-Z0-9_]+)\s*=", theme_src))
 def ident_num(s): return s.replace(".", "_")
