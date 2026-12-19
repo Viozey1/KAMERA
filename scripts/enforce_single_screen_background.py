@@ -131,6 +131,22 @@ if main_activity.is_file():
         source = source[:start] + segment + source[end:]
         main_activity.write_text(source, encoding="utf-8")
 
+    # Remove the orphaned tail of the retired add-camera chooser. The menu
+    # generator replaces that chooser, but a stale suffix could survive and
+    # break Kotlin parsing. The active IP and P2P screen functions remain intact.
+    source = main_activity.read_text(encoding="utf-8")
+    source, removed = re.subn(
+        r"\npScreen\(\) else showAddCameraP2pScreen\(\)\n\s*\}\n\s*\.setNegativeButton\(\"İptal\", null\)\n\s*\.show\(\)\n\s*\}\n(?=\n    private fun showAddCameraIpScreen)",
+        "",
+        source,
+        count=1,
+    )
+    if removed:
+        main_activity.write_text(source, encoding="utf-8")
+        print("Removed orphaned legacy add-camera chooser suffix.")
+    if "pScreen() else showAddCameraP2pScreen()" in source:
+        raise SystemExit("Orphaned add-camera chooser suffix remains after cleanup")
+
 print("Single screen background enforced through BulutTheme.")
 print(f"Activity roots normalised: {root_count}; XML layout roots: {layout_count}; detail overlay routes: {overlay_count}.")
 print("Cards, buttons, inputs and video surfaces were not traversed or restyled.")
