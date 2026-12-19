@@ -132,7 +132,7 @@ if ptz_activity.is_file():
         ptz_source,
     ):
         component_errors.append("OnvifPtzActivity: screen/control tree bypasses BulutTheme.applyTo + withScreenBackground")
-    if "BulutTheme.styleTree" not in theme_source or "is Button -> styleButton(view)" not in theme_source:
+    if "private fun styleTree(" not in theme_source or "is Button -> styleButton(view)" not in theme_source:
         component_errors.append("OnvifPtzActivity: BulutTheme tree dispatcher does not route Buttons through the canonical styleButton renderer")
 if component_errors:
     print("BULUTTHEME COMPONENT OWNERSHIP FAILED:")
