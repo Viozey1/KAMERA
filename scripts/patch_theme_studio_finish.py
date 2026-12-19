@@ -54,8 +54,7 @@ if "BULUT_THEME_ICON_COMPONENT_TAG_V1" not in s:
     repl = '''        TextView(context).apply {
             tag = "bulut-theme-icon"
             text = glyph
-            gravity = Gravity.CENTER
-            textSize = profile.iconGlyphSizeSp.toFloat()'''
+            gravity = Gravity.CENTER'''
     if anchor not in s:
         raise SystemExit("Theme Studio finish: shared icon component anchor missing")
     s = s.replace(anchor, repl, 1)
