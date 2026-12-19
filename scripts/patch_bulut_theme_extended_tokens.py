@@ -29,6 +29,15 @@ TOKENS = {
     "TEXT_LINE_SPACING_EXTRA_SP": "2f",
     "TEXT_LETTER_SPACING_BODY": "0.01f",
 }
+# Migrate generated Kotlin appearance properties that the earlier token pass
+# did not cover. The script runs last, after all screen generators.
+TEXT_PATTERNS = {
+    "alpha": re.compile(r"(?<![\\w.])alpha\\s*=\\s*(\\d+(?:\\.\\d+)?)f\\b"),
+    "letterSpacing": re.compile(r"(?<![\\w.])letterSpacing\\s*=\\s*(\\d+(?:\\.\\d+)?)f\\b"),
+    "lineSpacingExtra": re.compile(r"(?<![\\w.])lineSpacingExtra\\s*=\\s*(\\d+(?:\\.\\d+)?)f\\b"),
+    "lineSpacingMultiplier": re.compile(r"(?<![\\w.])lineSpacingMultiplier\\s*=\\s*(\\d+(?:\\.\\d+)?)f\\b"),
+}
+
 RESOURCES = {
     "dimen": {
         "bulut_border_width_thin": "1dp",
@@ -74,4 +83,45 @@ for tag, entries in RESOURCES.items():
             ET.SubElement(root, tag, {"name": name}).text = value
 ET.indent(tree, space="    ")
 tree.write(VALUES, encoding="utf-8", xml_declaration=True)
-print(f"Extended BulutTheme tokens installed: {len(TOKENS)} Kotlin tokens and {sum(map(len, RESOURCES.values()))} XML resources.")
+# Collect all literal text/opacity metrics from generated app Kotlin and move them
+# into the canonical object before the final source gate runs.
+files = sorted(p for p in ROOT.rglob("*.kt") if p.is_file() and p != THEME)
+sources = {path: path.read_text(encoding="utf-8") for path in files}
+dynamic_tokens = {}
+for category, pattern in TEXT_PATTERNS.items():
+    values = sorted({match.group(1) for source_text in sources.values() for match in pattern.finditer(source_text)}, key=float)
+    for value in values:
+        token_value = value.replace(".", "_")
+        if category == "alpha":
+            token = "ALPHA_CUSTOM_" + token_value
+        elif category == "letterSpacing":
+            token = "TEXT_LETTER_SPACING_" + token_value
+        elif category == "lineSpacingExtra":
+            token = "TEXT_LINE_SPACING_EXTRA_" + token_value
+        else:
+            token = "TEXT_LINE_SPACING_MULTIPLIER_" + token_value
+        dynamic_tokens[(category, value)] = token
+        if token not in declared:
+            TOKENS[token] = value + "f"
+            declared.add(token)
+
+if dynamic_tokens:
+    source = THEME.read_text(encoding="utf-8")
+    additions = []
+    for (category, value), token in dynamic_tokens.items():
+        if not re.search(r"(?m)^\\s*const val\\s+" + re.escape(token) + r"\\s*=", source):
+            additions.append(f"    const val {token} = {value}f")
+    if additions:
+        end = source.rfind("}")
+        source = source[:end].rstrip() + "\\n" + "\\n".join(additions) + "\\n" + source[end:]
+        THEME.write_text(source, encoding="utf-8")
+    for path, source_text in sources.items():
+        for (category, value), token in dynamic_tokens.items():
+            pattern = TEXT_PATTERNS[category]
+            source_text = pattern.sub(
+                lambda match, v=value, t=token: "BulutTheme." + t if match.group(1) == v else match.group(0),
+                source_text,
+            )
+        path.write_text(source_text, encoding="utf-8")
+
+print(f"Extended BulutTheme tokens installed: {len(TOKENS)} Kotlin tokens and {sum(map(len, RESOURCES.values()))} XML resources; migrated {len(dynamic_tokens)} generated alpha/text metrics.")
