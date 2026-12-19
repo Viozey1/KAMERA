@@ -37,14 +37,14 @@ activity_files = sorted(ANDROID.rglob("*Activity.kt"))
 for activity in activity_files:
     source = activity.read_text(encoding="utf-8")
     rel = activity.relative_to(ANDROID).as_posix()
-    for match in re.finditer(r"setContentView\\(\\s*([^)]*)\\)", source, re.S):
-        argument = re.sub(r"\\s+", " ", match.group(1)).strip()
+    for match in re.finditer(r"setContentView\(\s*([^)]*)\)", source, re.S):
+        argument = re.sub(r"\s+", " ", match.group(1)).strip()
         if argument.startswith("BulutTheme.withScreenBackground("):
             continue
-        if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", argument) or re.fullmatch(r"R\\.layout\\.[A-Za-z_][A-Za-z0-9_]*", argument):
+        if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", argument) or re.fullmatch(r"R\.layout\.[A-Za-z_][A-Za-z0-9_]*", argument):
             screen_root_violations.append(f"{rel}: Activity content root bypasses BulutTheme.withScreenBackground")
     if "detailOverlay" in source:
-        if re.search(r"detailOverlay\\.setBackground(?:Color)?\\s*\\(", source):
+        if re.search(r"detailOverlay\.setBackground(?:Color)?\s*\(", source):
             screen_root_violations.append(f"{rel}: camera-detail screen has a competing background setter")
         if "detailOverlay.addView(body" in source and "BulutTheme.withScreenBackground(this, detailOverlay)" not in source:
             screen_root_violations.append(f"{rel}: camera-detail screen is not routed through the canonical background")
