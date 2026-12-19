@@ -150,7 +150,7 @@ def gate_check() -> list:
     header_end = main.find("        root.addView(cameraSectionHeader", header_start)
     if header_start >= 0 and header_end > header_start:
         header = main[header_start:header_end]
-        if re.search(r"Color\\.(?:rgb|argb)\\(|textSize\\s*=\\s*\\d+(?:\\.\\d+)?f|\\bdp\\(\\s*\\d+\\s*\\)", header):
+        if re.search(r"Color\.(?:rgb|argb)\(|textSize\s*=\s*\d+(?:\.\d+)?f|\bdp\(\s*\d+\s*\)", header):
             errors.append("MainActivity: home section header still owns raw theme values")
     if re.search(r"intArrayOf\(BulutTheme\.COLOR_ON_SURFACE_VARIANT,\s*BulutTheme\.COLOR_ON_SURFACE_VARIANT", main):
         errors.append("MainActivity: a light solid popup panel is still present")
