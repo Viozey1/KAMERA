@@ -49,11 +49,8 @@ object BulutVisualSystem {
         button.text = if (loading) loadingText else idleText
         if (loading) {
             val drawable = ProgressBar(button.context, null, android.R.attr.progressBarStyleSmall).indeterminateDrawable?.mutate()
-            drawable?.setTint(Color.WHITE)
             val activity = button.context as? Activity
-            val size = activity?.let { dp(it, 16f).toInt() } ?: 48
-            drawable?.setBounds(0, 0, size, size)
-            button.compoundDrawablePadding = activity?.let { dp(it, 8f).toInt() } ?: 16
+            if (drawable != null && activity != null) BulutTheme.applyLoadingIndicator(button, drawable, activity)
             button.setCompoundDrawables(drawable, null, null, null)
         } else {
             button.setCompoundDrawables(null, null, null, null)
@@ -121,6 +118,13 @@ object BulutVisualSystem {
         })
         refresh()
         return card
+    }
+
+    fun applyLoadingIndicator(button: Button, drawable: android.graphics.drawable.Drawable, activity: Activity) {
+        drawable.setTint(BulutTheme.COLOR_ON_SURFACE)
+        val size = dp(activity, 16f).toInt()
+        drawable.setBounds(0, 0, size, size)
+        button.compoundDrawablePadding = dp(activity, 8f).toInt()
     }
 
     fun styleIconTile(tile: View) {
