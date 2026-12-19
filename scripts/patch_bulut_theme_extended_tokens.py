@@ -29,6 +29,16 @@ TOKENS = {
     "TEXT_LINE_SPACING_EXTRA_SP": "2f",
     "TEXT_LETTER_SPACING_BODY": "0.01f",
 }
+# Typed style choices are also owned by BulutTheme, not selected by screens.
+TYPED_TOKENS = {
+    "GRADIENT_ORIENTATION_DIAGONAL": "android.graphics.drawable.GradientDrawable.Orientation.TL_BR",
+    "GRADIENT_ORIENTATION_VERTICAL": "android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM",
+    "IMAGE_SCALE_FIT_CENTER": "android.widget.ImageView.ScaleType.FIT_CENTER",
+    "IMAGE_SCALE_CENTER": "android.widget.ImageView.ScaleType.CENTER",
+    "TEXT_INCLUDE_FONT_PADDING": "false",
+    "TEXT_STYLE_BOLD": "android.graphics.Typeface.BOLD",
+}
+
 # Migrate generated Kotlin appearance properties that the earlier token pass
 # did not cover. The script runs last, after all screen generators.
 TEXT_PATTERNS = {
@@ -72,6 +82,19 @@ if missing:
         raise SystemExit("BulutTheme object closing brace not found")
     addition = "\n".join(f"    const val {key} = {value}" for key, value in missing)
     source = source[:end].rstrip() + "\n" + addition + "\n" + source[end:]
+    THEME.write_text(source, encoding="utf-8")
+
+# Ensure typed theme choices exist exactly once.
+source = THEME.read_text(encoding="utf-8")
+typed_declared = set(re.findall(r"(?m)^\s*val\s+([A-Z0-9_]+)\s*=", source))
+typed_additions = [
+    f"    val {key} = {value}"
+    for key, value in TYPED_TOKENS.items()
+    if key not in typed_declared
+]
+if typed_additions:
+    end = source.rfind("}")
+    source = source[:end].rstrip() + "\n" + "\n".join(typed_additions) + "\n" + source[end:]
     THEME.write_text(source, encoding="utf-8")
 
 tree = ET.parse(VALUES)
@@ -123,5 +146,40 @@ if dynamic_tokens:
                 source_text,
             )
         path.write_text(source_text, encoding="utf-8")
+
+# Route enum and boolean style choices through typed BulutTheme values.
+for path in files:
+    source_text = path.read_text(encoding="utf-8")
+    source_text = source_text.replace(
+        "android.graphics.drawable.GradientDrawable.Orientation.TL_BR",
+        "BulutTheme.GRADIENT_ORIENTATION_DIAGONAL",
+    ).replace(
+        "GradientDrawable.Orientation.TL_BR",
+        "BulutTheme.GRADIENT_ORIENTATION_DIAGONAL",
+    ).replace(
+        "android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM",
+        "BulutTheme.GRADIENT_ORIENTATION_VERTICAL",
+    ).replace(
+        "GradientDrawable.Orientation.TOP_BOTTOM",
+        "BulutTheme.GRADIENT_ORIENTATION_VERTICAL",
+    ).replace(
+        "android.widget.ImageView.ScaleType.FIT_CENTER",
+        "BulutTheme.IMAGE_SCALE_FIT_CENTER",
+    ).replace(
+        "android.widget.ImageView.ScaleType.CENTER",
+        "BulutTheme.IMAGE_SCALE_CENTER",
+    ).replace(
+        "android.graphics.Typeface.BOLD",
+        "BulutTheme.TEXT_STYLE_BOLD",
+    ).replace(
+        "Typeface.BOLD",
+        "BulutTheme.TEXT_STYLE_BOLD",
+    )
+    source_text = re.sub(
+        r"includeFontPadding\s*=\s*false",
+        "includeFontPadding = BulutTheme.TEXT_INCLUDE_FONT_PADDING",
+        source_text,
+    )
+    path.write_text(source_text, encoding="utf-8")
 
 print(f"Extended BulutTheme tokens installed: {len(TOKENS)} Kotlin tokens and {sum(map(len, RESOURCES.values()))} XML resources; migrated {len(dynamic_tokens)} generated alpha/text metrics.")
