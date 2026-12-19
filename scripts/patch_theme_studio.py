@@ -11,11 +11,18 @@ if not JAVA.exists():
 theme = r'''package com.bulut.kamera
 
 import android.app.Activity
+import android.app.Dialog
 import android.content.Context
+import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
+import android.widget.Button
+import android.widget.PopupMenu
+import android.widget.PopupWindow
+import java.util.WeakHashMap
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -31,6 +38,9 @@ data class BulutThemeProfile(
     val background: String = "#0B2266",
     val surface: String = "#1A3F9E",
     val surfaceAlt: String = "#102B72",
+    val backgroundGradientStart: String = "#0D47A1",
+    val backgroundGradientEnd: String = "#2E96E0",
+    val surfaceAlpha: Float = 0.18f,
     val primary: String = "#3D8BFF",
     val accent: String = "#6CB8FF",
     val text: String = "#FFFFFF",
@@ -65,6 +75,8 @@ data class BulutThemeProfile(
         j.put("schemaVersion", 1)
         j.put("id", id); j.put("name", name)
         j.put("background", background); j.put("surface", surface); j.put("surfaceAlt", surfaceAlt)
+        j.put("backgroundGradientStart", backgroundGradientStart); j.put("backgroundGradientEnd", backgroundGradientEnd)
+        j.put("surfaceAlpha", surfaceAlpha.toDouble())
         j.put("primary", primary); j.put("accent", accent)
         j.put("text", text); j.put("textSecondary", textSecondary); j.put("outline", outline)
         j.put("success", success); j.put("danger", danger)
@@ -94,6 +106,9 @@ data class BulutThemeProfile(
                 background = BulutThemeColors.normalise(str("background", d.background)),
                 surface = BulutThemeColors.normalise(str("surface", d.surface)),
                 surfaceAlt = BulutThemeColors.normalise(str("surfaceAlt", d.surfaceAlt)),
+                backgroundGradientStart = BulutThemeColors.normalise(str("backgroundGradientStart", d.backgroundGradientStart)),
+                backgroundGradientEnd = BulutThemeColors.normalise(str("backgroundGradientEnd", d.backgroundGradientEnd)),
+                surfaceAlpha = j.optDouble("surfaceAlpha", d.surfaceAlpha.toDouble()).toFloat().coerceIn(0.08f, 0.32f),
                 primary = BulutThemeColors.normalise(str("primary", d.primary)),
                 accent = BulutThemeColors.normalise(str("accent", d.accent)),
                 text = BulutThemeColors.normalise(str("text", d.text)),
@@ -139,7 +154,8 @@ data class BulutThemeProfile(
         require(ptzPanelStyle in setOf("surface", "transparent", "outlined", "glass"))
         require(ptzControlSizeDp in 48..96 && ptzButtonRadiusDp in 0..40 && ptzSpeedPercent in 10..100)
         require(fontWeight in setOf("normal", "medium", "bold"))
-        listOf(background, surface, surfaceAlt, primary, accent, text, textSecondary, outline, success, danger)
+        require(surfaceAlpha in 0.08f..0.32f)
+        listOf(background, surface, surfaceAlt, backgroundGradientStart, backgroundGradientEnd, primary, accent, text, textSecondary, outline, success, danger)
             .forEach { BulutThemeColors.normalise(it) }
         return this
     }
@@ -304,34 +320,38 @@ object BulutThemeComponents {
             }
         }
 
+    private fun popupFill(profile: BulutThemeProfile): Int =
+        Color.argb((profile.surfaceAlpha * 255f).toInt(), 255, 255, 255)
+
+    private fun popupOutline(): Int = Color.argb(77, 255, 255, 255)
+
+    fun dialogSurface(context: Context, profile: BulutThemeProfile = BulutThemeStore.active(context)): GradientDrawable =
+        GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(
+            BulutThemeColors.int(profile.backgroundGradientStart),
+            BulutThemeColors.int(profile.backgroundGradientEnd)
+        )).apply {
+            cornerRadius = dp(context, 38).toFloat()
+        }
+
+    private fun popupRowBackground(context: Context, profile: BulutThemeProfile): GradientDrawable =
+        GradientDrawable().apply {
+            cornerRadius = dp(context, 28).toFloat()
+            setColor(popupFill(profile))
+            setStroke(dp(context, 1), popupOutline())
+        }
+
     fun menuItem(context: Context, value: String, selected: Boolean = false,
                  profile: BulutThemeProfile = BulutThemeStore.active(context)): TextView =
         TextView(context).apply {
             text = value
             gravity = Gravity.CENTER_VERTICAL
-            textSize = 13f * profile.textScale
-            setTextColor(BulutThemeColors.int(if (selected) profile.accent else profile.text))
-            setPadding(dp(context, 14), dp(context, 11), dp(context, 14), dp(context, 11))
-            background = GradientDrawable().apply {
-                cornerRadius = dp(context, when (profile.menuStyle) {
-                    "pill" -> 28
-                    "compact" -> 6
-                    "cards" -> 14
-                    else -> 9
-                }).toFloat()
-                when (profile.menuStyle) {
-                    "cards" -> {
-                        setColor(BulutThemeColors.int(profile.surface))
-                        setStroke(dp(context, 1), BulutThemeColors.int(profile.outline))
-                    }
-                    "pill" -> setColor(BulutThemeColors.int(if (selected) profile.surface else profile.surfaceAlt))
-                    "compact" -> setColor(BulutThemeColors.int(if (selected) profile.surfaceAlt else profile.background))
-                    else -> {
-                        setColor(BulutThemeColors.int(profile.surfaceAlt))
-                        if (selected) setStroke(dp(context, 1), BulutThemeColors.int(profile.primary))
-                    }
-                }
-            }
+            minHeight = dp(context, 76)
+            textSize = 16f * profile.textScale
+            setTextColor(BulutThemeColors.int(profile.text))
+            setPadding(dp(context, 20), dp(context, 12), dp(context, 20), dp(context, 12))
+            background = popupRowBackground(context, profile)
+            isClickable = true
+            isFocusable = true
         }
 
     fun icon(context: Context, glyph: String, profile: BulutThemeProfile = BulutThemeStore.active(context)): TextView =
@@ -354,7 +374,10 @@ object BulutThemeComponents {
             minimumHeight = dp(context, 44)
         }
 
-    /** Standard dialog surface: every popup inherits the active profile. */
+    private val dialogOwners = WeakHashMap<Dialog, Activity>()
+    private val dialogDecorListeners = WeakHashMap<View, Boolean>()
+
+    /** Standard dialog factory: the dialog's original callbacks and dismissal rules remain intact. */
     fun dialog(context: Context, title: CharSequence, message: CharSequence,
                positiveText: String, onPositive: () -> Unit,
                negativeText: String? = null, onNegative: (() -> Unit)? = null,
@@ -365,18 +388,109 @@ object BulutThemeComponents {
             .setPositiveButton(positiveText) { _, _ -> onPositive() }
         if (negativeText != null) builder.setNegativeButton(negativeText) { _, _ -> onNegative?.invoke() }
         return builder.create().also { popup ->
-            popup.setOnShowListener {
-                val color = BulutThemeColors.int(profile.text)
-                popup.window?.setBackgroundDrawable(GradientDrawable().apply {
-                    cornerRadius = dp(context, profile.cardRadiusDp).toFloat()
-                    setColor(BulutThemeColors.int(profile.surface))
-                    setStroke(dp(context, 1), BulutThemeColors.int(profile.outline))
-                })
-                popup.getButton(android.app.AlertDialog.BUTTON_POSITIVE)?.setTextColor(BulutThemeColors.int(profile.accent))
-                popup.getButton(android.app.AlertDialog.BUTTON_NEGATIVE)?.setTextColor(color)
-                popup.findViewById<TextView>(android.R.id.message)?.setTextColor(color)
-                popup.findViewById<TextView>(context.resources.getIdentifier("alertTitle", "id", "android"))?.setTextColor(color)
+            popup.setOnShowListener { styleDialog(popup, context, profile) }
+        }
+    }
+
+    /** Styles an already-shown Dialog without replacing its existing OnShow/OnDismiss callbacks. */
+    fun styleDialog(popup: Dialog, context: Context,
+                    profile: BulutThemeProfile = BulutThemeStore.active(context)) {
+        if (context is Activity) dialogOwners[popup] = context
+        val decor = popup.window?.decorView ?: return
+        styleDialogNow(popup, context, profile)
+        if (dialogDecorListeners[decor] != true) {
+            dialogDecorListeners[decor] = true
+            decor.viewTreeObserver.addOnGlobalLayoutListener {
+                styleDialogNow(popup, context, BulutThemeStore.active(context))
             }
+        }
+    }
+
+    private fun styleDialogNow(popup: Dialog, context: Context, profile: BulutThemeProfile) {
+        val window = popup.window ?: return
+        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
+        window.decorView.elevation = dp(context, 8).toFloat()
+        val content = window.findViewById<ViewGroup>(android.R.id.content) ?: return
+        content.background = dialogSurface(context, profile)
+        stylePopupTree(content, context, profile)
+        if (popup is android.app.AlertDialog) {
+            popup.getButton(android.app.AlertDialog.BUTTON_POSITIVE)?.let { styleDialogButton(it, context, profile, true) }
+            popup.getButton(android.app.AlertDialog.BUTTON_NEGATIVE)?.let { styleDialogButton(it, context, profile, false) }
+            popup.getButton(android.app.AlertDialog.BUTTON_NEUTRAL)?.let { styleDialogButton(it, context, profile, true) }
+            popup.findViewById<TextView>(android.R.id.message)?.setTextColor(BulutThemeColors.int(profile.textSecondary))
+            popup.findViewById<TextView>(context.resources.getIdentifier("alertTitle", "id", "android"))?.apply {
+                setTextColor(BulutThemeColors.int(profile.text))
+                textSize = 20f * profile.textScale
+                typeface = Typeface.create(profile.fontFamily, Typeface.BOLD)
+            }
+        }
+    }
+
+    private fun styleDialogButton(button: Button, context: Context, profile: BulutThemeProfile, filled: Boolean) {
+        button.setTextColor(BulutThemeColors.int(profile.text))
+        button.textSize = 14f * profile.textScale
+        button.background = if (filled) popupRowBackground(context, profile)
+            else android.graphics.drawable.ColorDrawable(Color.TRANSPARENT)
+        button.setPadding(dp(context, 18), dp(context, 8), dp(context, 18), dp(context, 8))
+    }
+
+    private fun stylePopupTree(view: View, context: Context, profile: BulutThemeProfile) {
+        if (view.tag == "bulut-video-overlay" || view is android.view.SurfaceView || view is android.view.TextureView) return
+        when (view) {
+            is EditText -> {
+                view.setTextColor(BulutThemeColors.int(profile.text))
+                view.setHintTextColor(BulutThemeColors.int(profile.textSecondary))
+                view.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.argb(190, 214, 230, 250))
+            }
+            is Button -> styleDialogButton(view, context, profile, true)
+            is TextView -> view.setTextColor(BulutThemeColors.int(profile.text))
+        }
+        if (view is ViewGroup) for (i in 0 until view.childCount) stylePopupTree(view.getChildAt(i), context, profile)
+    }
+
+    fun refreshDialogs(activity: Activity) {
+        val current = BulutThemeStore.active(activity)
+        dialogOwners.entries.toList().forEach { (dialog, owner) ->
+            if (owner === activity && dialog.isShowing) styleDialogNow(dialog, activity, current)
+        }
+    }
+
+    /** Apply the same gradient and pill rows to native PopupMenu windows after show(). */
+    fun stylePopupMenu(menu: PopupMenu, context: Context,
+                       profile: BulutThemeProfile = BulutThemeStore.active(context)) {
+        runCatching {
+            fun findPopup(target: Any, depth: Int): PopupWindow? {
+                if (target is PopupWindow) return target
+                if (depth > 4) return null
+                var type: Class<*>? = target.javaClass
+                while (type != null) {
+                    for (field in type.declaredFields) {
+                        if (!field.name.contains("popup", true) && !PopupWindow::class.java.isAssignableFrom(field.type)) continue
+                        runCatching {
+                            field.isAccessible = true
+                            val value = field.get(target) ?: return@runCatching
+                            if (value is PopupWindow) return value
+                            findPopup(value, depth + 1)?.let { return it }
+                        }
+                    }
+                    type = type.superclass
+                }
+                return null
+            }
+            val window = findPopup(menu, 0) ?: return
+            window.setBackgroundDrawable(dialogSurface(context, profile))
+            window.elevation = dp(context, 8).toFloat()
+            val content = window.contentView ?: return
+            fun styleRows() {
+                if (content is ViewGroup) for (i in 0 until content.childCount) {
+                    val row = content.getChildAt(i)
+                    row.background = popupRowBackground(context, profile)
+                    row.minimumHeight = dp(context, 76)
+                    row.setPadding(dp(context, 12), dp(context, 8), dp(context, 12), dp(context, 8))
+                }
+            }
+            styleRows()
+            content.viewTreeObserver.addOnGlobalLayoutListener { styleRows() }
         }
     }
 
@@ -421,14 +535,37 @@ object BulutThemeComponents {
             setOnClickListener { onClick() }
         }
 
-    /** Popup/menu rows use the same shape, typography and color roles as the theme editor. */
-    fun popupItem(context: Context, value: CharSequence, onClick: () -> Unit,
-                  profile: BulutThemeProfile = BulutThemeStore.active(context)): TextView =
-        menuItem(context, value.toString(), false, profile).apply {
+    /** Two-line popup row shared by camera actions and all custom popup surfaces. */
+    fun popupItem(context: Context, title: CharSequence, subtitle: CharSequence,
+                  onClick: () -> Unit,
+                  profile: BulutThemeProfile = BulutThemeStore.active(context)): LinearLayout =
+        LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(context, 76)
+            setPadding(dp(context, 20), dp(context, 10), dp(context, 20), dp(context, 10))
+            background = popupRowBackground(context, profile)
             isClickable = true
             isFocusable = true
+            addView(TextView(context).apply {
+                text = title
+                textSize = 16f * profile.textScale
+                setTextColor(BulutThemeColors.int(profile.text))
+                typeface = Typeface.create(profile.fontFamily, Typeface.BOLD)
+                maxLines = 1
+            })
+            if (subtitle.isNotEmpty()) addView(TextView(context).apply {
+                text = subtitle
+                textSize = 12f * profile.textScale
+                setTextColor(BulutThemeColors.int(profile.textSecondary))
+                maxLines = 2
+            })
             setOnClickListener { onClick() }
         }
+
+    fun popupItem(context: Context, value: CharSequence, onClick: () -> Unit,
+                  profile: BulutThemeProfile = BulutThemeStore.active(context)): LinearLayout =
+        popupItem(context, value, "", onClick, profile)
 
     fun applySystemBars(activity: Activity, profile: BulutThemeProfile = BulutThemeStore.active(activity)) {
         activity.window.statusBarColor = BulutThemeColors.int(profile.background)
