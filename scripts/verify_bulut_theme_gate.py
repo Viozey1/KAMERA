@@ -71,21 +71,21 @@ for legacy_name in legacy_helpers:
         component_errors.append(f"legacy appearance helper remains: {legacy_name}")
 for source_path in ANDROID.rglob("*.kt"):
     source_text = source_path.read_text(encoding="utf-8")
-    if re.search(r"\\b(?:BulutVisualSystem|BulutReferenceGlass|BulutUiComponents)\\s*\\.", source_text):
+    if re.search(r"\b(?:BulutVisualSystem|BulutReferenceGlass|BulutUiComponents)\s*\.", source_text):
         component_errors.append(f"{source_path.relative_to(ANDROID)}: callsite still uses a legacy appearance helper")
 behavior_path = THEME_KT.parent / "BulutUiBehavior.kt"
 if behavior_path.is_file():
     behavior_source = behavior_path.read_text(encoding="utf-8")
     behavior_appearance = re.search(
-        r"GradientDrawable|MaterialShapeDrawable|setBackground(?:Color)?\\s*\\(|setTextColor\\s*\\(|"
-        r"setTint\\s*\\(|setStroke\\s*\\(|cornerRadius\\s*=|textSize\\s*=|"
-        r"compoundDrawablePadding\\s*=|setBoxBackgroundColor\\s*\\(",
+        r"GradientDrawable|MaterialShapeDrawable|setBackground(?:Color)?\s*\(|setTextColor\s*\(|"
+        r"setTint\s*\(|setStroke\s*\(|cornerRadius\s*=|textSize\s*=|"
+        r"compoundDrawablePadding\s*=|setBoxBackgroundColor\s*\(",
         behavior_source,
     )
     if behavior_appearance:
         component_errors.append("BulutUiBehavior.kt contains an appearance producer; appearance must live in BulutTheme")
-    all_kotlin = "\\n".join(p.read_text(encoding="utf-8") for p in ANDROID.rglob("*.kt"))
-    behavior_calls = set(re.findall(r"BulutUiBehavior\\.(\\w+)", all_kotlin))
+    all_kotlin = "\n".join(p.read_text(encoding="utf-8") for p in ANDROID.rglob("*.kt"))
+    behavior_calls = set(re.findall(r"BulutUiBehavior\.(\w+)", all_kotlin))
     if behavior_calls - {"setLoading"}:
         component_errors.append("BulutUiBehavior exposes non-state helpers outside its allowed set: " + ", ".join(sorted(behavior_calls - {"setLoading"})))
 if component_errors:
