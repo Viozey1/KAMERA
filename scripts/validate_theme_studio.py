@@ -5,6 +5,7 @@ import re
 
 ui = Path("scripts/patch_theme_studio_ui.py").read_text(encoding="utf-8")
 core = Path("scripts/patch_theme_studio.py").read_text(encoding="utf-8")
+home = Path("scripts/patch_theme_studio_home.py").read_text(encoding="utf-8")
 
 families = [
     "Glass Premium", "Professional", "Neon Blue", "Minimal", "Dark Control",
@@ -42,6 +43,15 @@ listed = set(re.findall(r'"([^"]+)"', picker.group(1)))
 missing = set(families) - listed
 if missing:
     raise SystemExit("Preset picker is missing: " + ", ".join(sorted(missing)))
+
+home_contract = [
+    'BulutThemeStore.active(this)', 'BulutThemeComponents.applySystemBars',
+    'theme.cameraGridColumns', 'theme.cardRadiusDp', 'theme.surfaceAlt',
+    'theme.textScale', 'buildCameraCard(profile: CameraProfile)',
+]
+for marker in home_contract:
+    if marker not in home:
+        raise SystemExit(f"Theme Studio home integration contract missing: {marker}")
 
 print(f"Theme Studio static checks passed: {len(families)} preset families, "
       f"{len(ui_contract)} editor sections, approval lock and shared component APIs.")
