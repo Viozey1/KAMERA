@@ -55,14 +55,14 @@ RESOURCES = {
 }
 
 source = THEME.read_text(encoding="utf-8")
-declared = set(re.findall(r"(?m)^\\s*const val\\s+([A-Z0-9_]+)\\s*=", source))
+declared = set(re.findall(r"(?m)^\s*const val\s+([A-Z0-9_]+)\s*=", source))
 missing = [(key, value) for key, value in TOKENS.items() if key not in declared]
 if missing:
     end = source.rfind("}")
     if end < 0:
         raise SystemExit("BulutTheme object closing brace not found")
-    addition = "\\n".join(f"    const val {key} = {value}" for key, value in missing)
-    source = source[:end].rstrip() + "\\n" + addition + "\\n" + source[end:]
+    addition = "\n".join(f"    const val {key} = {value}" for key, value in missing)
+    source = source[:end].rstrip() + "\n" + addition + "\n" + source[end:]
     THEME.write_text(source, encoding="utf-8")
 
 tree = ET.parse(VALUES)
