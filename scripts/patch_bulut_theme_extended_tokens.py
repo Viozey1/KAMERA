@@ -46,10 +46,6 @@ for key, value in TOKENS.items():
         first = matches[0]
         source = source[:first.start()] + canonical + source[first.end():]
         seen = False
-        def keep_one(match):
-            nonlocal_placeholder = None
-            global_placeholder = None
-            return match.group(0)
         occurrences = list(declaration.finditer(source))
         if len(occurrences) > 1:
             rebuilt = []
