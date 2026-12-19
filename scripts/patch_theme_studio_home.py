@@ -25,6 +25,33 @@ if s.count("setContentView(screen)") != 1:
     raise SystemExit("Theme Studio home pilot: expected one home setContentView(screen)")
 s = s.replace("        setContentView(screen)", "        setContentView(screen)\n        BulutThemeComponents.applySystemBars(this, activeHomeTheme)", 1)
 
+# Bind the home header, empty state, logo tile and floating add control to semantic roles.
+visual_start = s.index("        val header = LinearLayout(this).apply {", s.index(screen_anchor))
+visual_end = s.index("        val settingsPanel = LinearLayout(this).apply {", visual_start)
+home_visual = s[visual_start:visual_end]
+home_visual = home_visual.replace("setColor(BulutDesignTokens.COLOR_PRIMARY)", "setColor(BulutThemeColors.int(activeHomeTheme.primary))")
+home_visual = home_visual.replace("setStroke((BulutDesignTokens.DP_1*density).toInt(), BulutDesignTokens.COLOR_PRIMARY)",
+                                  "setStroke((BulutDesignTokens.DP_1*density).toInt(), BulutThemeColors.int(activeHomeTheme.primary))")
+home_visual = home_visual.replace("setTextColor(BulutDesignTokens.COLOR_ON_SURFACE)",
+                                  "setTextColor(BulutThemeColors.int(activeHomeTheme.text))")
+home_visual = home_visual.replace("setTextColor(BulutDesignTokens.COLOR_ACCENT)",
+                                  "setTextColor(BulutThemeColors.int(activeHomeTheme.accent))")
+home_visual = home_visual.replace("setTextColor(BulutDesignTokens.COLOR_ON_SURFACE_VARIANT)",
+                                  "setTextColor(BulutThemeColors.int(activeHomeTheme.textSecondary))")
+home_visual = home_visual.replace(
+    "intArrayOf(BulutDesignTokens.COLOR_ON_SURFACE_VARIANT, BulutDesignTokens.COLOR_ACCENT, BulutDesignTokens.COLOR_PRIMARY)",
+    "intArrayOf(BulutThemeColors.int(activeHomeTheme.textSecondary), BulutThemeColors.int(activeHomeTheme.accent), BulutThemeColors.int(activeHomeTheme.primary))"
+)
+home_visual = home_visual.replace(
+    "setStroke((BulutDesignTokens.DP_1*density).toInt().coerceAtLeast(1), BulutDesignTokens.COLOR_ON_SURFACE_VARIANT)",
+    "setStroke((BulutDesignTokens.DP_1*density).toInt().coerceAtLeast(1), BulutThemeColors.int(activeHomeTheme.outline))"
+)
+home_visual = home_visual.replace(
+    "intArrayOf(BulutDesignTokens.COLOR_SURFACE, BulutDesignTokens.COLOR_ONLINE)",
+    "intArrayOf(BulutThemeColors.int(activeHomeTheme.primary), BulutThemeColors.int(activeHomeTheme.accent))"
+)
+s = s[:visual_start] + home_visual + s[visual_end:]
+
 a = s.index("    private fun buildCameraCard(profile: CameraProfile): View {")
 b = s.index("\n    private fun ", a + 10)
 card = s[a:b]
@@ -56,6 +83,23 @@ card = card.replace("setColor(BulutDesignTokens.COLOR_ON_SURFACE_VARIANT)", "set
 card = card.replace("setStroke(dp(BulutDesignTokens.DP_1), BulutDesignTokens.COLOR_ON_SURFACE_VARIANT)",
                     "setStroke(dp(BulutDesignTokens.DP_1), BulutThemeColors.int(theme.outline))")
 card = card.replace("cornerRadius = BulutDesignTokens.DP_14 * density", "cornerRadius = (theme.cardRadiusDp / 1.5f) * density")
+icon_before = """background = GradientDrawable().apply {
+                setColor(BulutThemeColors.int(theme.surfaceAlt))
+                cornerRadius = (theme.cardRadiusDp / 1.5f) * density
+                setStroke(dp(BulutDesignTokens.DP_1), BulutThemeColors.int(theme.outline))
+            }"""
+icon_after = """background = GradientDrawable().apply {
+                when (theme.iconStyle) {
+                    "filled" -> { setColor(BulutThemeColors.int(theme.primary)); setStroke(dp(BulutDesignTokens.DP_1), BulutThemeColors.int(theme.primary)) }
+                    "duotone" -> { setColor(BulutThemeColors.int(theme.surfaceAlt)); setStroke(dp(BulutDesignTokens.DP_2), BulutThemeColors.int(theme.accent)) }
+                    "sharp" -> { setColor(BulutThemeColors.int(theme.surfaceAlt)); setStroke(dp(BulutDesignTokens.DP_1), BulutThemeColors.int(theme.outline)); cornerRadius = 0f }
+                    "rounded" -> { setColor(BulutThemeColors.int(theme.surfaceAlt)); setStroke(dp(BulutDesignTokens.DP_1), BulutThemeColors.int(theme.outline)); cornerRadius = dp(BulutDesignTokens.DP_12).toFloat() }
+                    else -> { setColor(BulutThemeColors.int(theme.surfaceAlt)); setStroke(dp(BulutDesignTokens.DP_1), BulutThemeColors.int(theme.outline)); cornerRadius = (theme.cardRadiusDp / 1.5f) * density }
+                }
+            }"""
+if icon_before not in card:
+    raise SystemExit("Theme Studio home pilot: icon style anchor missing")
+card = card.replace(icon_before, icon_after, 1)
 card = card.replace("cornerRadius = BulutDesignTokens.DP_7 * density", "cornerRadius = (theme.cardRadiusDp / 2f) * density")
 card = card.replace("elevation = BulutDesignTokens.DP_2 * density",
                     "elevation = if (theme.cardStyle == \"elevated\") dp(BulutDesignTokens.DP_4).toFloat() else dp(BulutDesignTokens.DP_2).toFloat()", 1)
