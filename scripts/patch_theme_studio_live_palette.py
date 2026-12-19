@@ -145,7 +145,7 @@ if "BULUT_THEME_STUDIO_NAV_V1" not in m:
         val parent = settings.parent as? LinearLayout ?: return
         if ((0 until parent.childCount).any { parent.getChildAt(it).tag == "bulut-theme-studio-nav" }) return
         val studio = TextView(this).apply {
-            tag = "bulut-theme-studio-nav"; text = "✦\\nStudio"; gravity = android.view.Gravity.CENTER
+            tag = "bulut-theme-studio-nav"; text = "✦\\\\nStudio"; gravity = android.view.Gravity.CENTER
             textSize = 11f; setTextColor(BulutThemeColors.int(BulutThemeStore.active(this@MainActivity).textSecondary))
             isClickable = true; isFocusable = true; contentDescription = "Tema Stüdyosu"
             setOnClickListener { startActivity(Intent(this@MainActivity, ThemeStudioActivity::class.java)) }
@@ -175,16 +175,20 @@ if "BULUT_THEME_STUDIO_NAV_V1" not in m:
             registerReceiver(themePreviewReceiver, android.content.IntentFilter("com.bulut.kamera.THEME_PREVIEW_CHANGED"))
         }
 ''',1)
-    # Add cleanup before the existing onResume method.
-    resume="    override fun onResume() {"
-    if resume not in m: raise SystemExit("MainActivity onResume anchor missing")
-    m=m.replace(resume,'''    override fun onDestroy() {
-        runCatching { unregisterReceiver(themePreviewReceiver) }
-        super.onDestroy()
-    }
-
-'''+resume,1)
-    m+="\n// BULUT_THEME_STUDIO_NAV_V1\n"
+    # Reuse MainActivity's existing lifecycle method; never declare a second onDestroy().
+    cleanup = "        runCatching { unregisterReceiver(themePreviewReceiver) }\\n"
+    if cleanup not in m:
+        destroy_block = "    override fun onDestroy() {\\n        runCatching { unregisterReceiver(themePreviewReceiver) }\\n        super.onDestroy()\\n    }\\n\\n"
+        if destroy_block in m:
+            m = m.replace(destroy_block, "", 1)
+        existing_destroy = "    override fun onDestroy() {"
+        if existing_destroy not in m:
+            raise SystemExit("MainActivity existing onDestroy anchor missing")
+        destroy_start = m.find(existing_destroy)
+        super_destroy = m.find("        super.onDestroy()", destroy_start)
+        if super_destroy < 0:
+            raise SystemExit("MainActivity super.onDestroy anchor missing")
+        m = m[:super_destroy] + cleanup + m[super_destroy:]
     main.write_text(m,encoding="utf-8")
 
 # The temporary draft preview is discarded when the editor closes; approval remains explicit.
