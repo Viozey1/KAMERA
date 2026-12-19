@@ -87,6 +87,14 @@
         "typography",
         "error_state"
       ]
+    },
+    "loading_indicator": {
+      "renderer": "applyLoadingIndicator",
+      "properties": [
+        "tint",
+        "size",
+        "drawable_spacing"
+      ]
     }
   }
 }
