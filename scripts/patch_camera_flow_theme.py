@@ -23,6 +23,7 @@ existing = set(re.findall(r"\bconst val\s+([A-Z0-9_]+)\s*=", theme))
 # PTZ presentation dimensions are named values rather than inline dp() calls.
 # Keep their exact values while routing ownership through BulutTheme.
 ptz_dimension_tokens = {"DP_60": 60, "RADIUS_14_DP": 14, "DP_220": 220}
+theme_changed = False
 for token, value in ptz_dimension_tokens.items():
     if token not in existing:
         insert_at = theme.rfind("}")
@@ -30,6 +31,7 @@ for token, value in ptz_dimension_tokens.items():
             raise SystemExit("BulutTheme object closing brace not found")
         theme = theme[:insert_at] + f"    const val {token} = {value}\n" + theme[insert_at:]
         existing.add(token)
+        theme_changed = True
 color_values = set()
 sources = {}
 for name in TARGETS:
@@ -52,7 +54,7 @@ for value in sorted(color_values):
 
 if "COLOR_WHITE" not in existing:
     new_consts.append("    const val COLOR_WHITE = -1")
-if new_consts:
+if new_consts or theme_changed:
     end = theme.rfind("}")
     if end < 0:
         raise SystemExit("BulutTheme object closing brace not found")
