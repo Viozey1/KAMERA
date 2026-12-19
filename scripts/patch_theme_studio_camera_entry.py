@@ -15,9 +15,13 @@ else:
     helper = r'''    private fun applyBulutThemeToCameraForm(root: View, profile: BulutThemeProfile = BulutThemeStore.active(this)) {
         val density = resources.displayMetrics.density
         fun dp(value: Int) = (value * density).toInt()
-        fun shape(fill: Int, radius: Int, stroke: Int = BulutThemeColors.int(profile.outline)) =
+        fun alphaColor(color: Int, alpha: Float): Int = android.graphics.Color.argb(
+            (alpha.coerceIn(0f, 1f) * 255f).toInt(),
+            android.graphics.Color.red(color), android.graphics.Color.green(color), android.graphics.Color.blue(color)
+        )
+        fun shape(fill: Int, radius: Int, stroke: Int = BulutThemeColors.int(profile.outline), alpha: Float = 1f) =
             GradientDrawable().apply {
-                setColor(fill)
+                setColor(alphaColor(fill, alpha))
                 cornerRadius = dp(radius).toFloat()
                 setStroke(dp(1).coerceAtLeast(1), stroke)
             }
@@ -37,7 +41,7 @@ else:
                         "square" -> 0
                         else -> profile.buttonRadiusDp
                     }
-                    view.background = shape(fill, radius, stroke)
+                    view.background = shape(fill, radius, stroke, if (profile.buttonStyle == "glass") profile.surfaceAlpha else 1f)
                     view.setTextColor(BulutThemeColors.int(profile.text))
                     view.textSize = 14f * profile.textScale
                     view.minHeight = dp(profile.buttonHeightDp)
@@ -48,7 +52,14 @@ else:
                     view.setTextColor(BulutThemeColors.int(profile.text))
                     view.setHintTextColor(BulutThemeColors.int(profile.textSecondary))
                     view.textSize = 14f * profile.textScale
-                    view.background = shape(BulutThemeColors.int(profile.surfaceAlt), profile.buttonRadiusDp)
+                    if (profile.inputStyle == "underline") {
+                        view.background = android.graphics.drawable.LayerDrawable(arrayOf(
+                            android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT),
+                            android.graphics.drawable.ColorDrawable(BulutThemeColors.int(profile.outline))
+                        )).apply { setLayerInset(1, 0, dp(42), 0, 0) }
+                    } else {
+                        view.background = shape(BulutThemeColors.int(profile.surfaceAlt), profile.buttonRadiusDp)
+                    }
                     view.setPadding(dp(12), dp(10), dp(12), dp(10))
                 }
                 is android.widget.CompoundButton -> {
@@ -75,7 +86,13 @@ else:
                 for (i in 0 until view.childCount) visit(view.getChildAt(i), depth + 1)
             }
         }
-        root.background = shape(BulutThemeColors.int(profile.surface), profile.cardRadiusDp)
+        root.background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(
+            BulutThemeColors.int(profile.backgroundGradientStart.ifBlank { profile.background }),
+            BulutThemeColors.int(profile.backgroundGradientEnd.ifBlank { profile.background })
+        )).apply {
+            cornerRadius = dp(profile.cardRadiusDp).toFloat()
+            setStroke(dp(1), BulutThemeColors.int(profile.outline))
+        }
         visit(root)
     }
 
