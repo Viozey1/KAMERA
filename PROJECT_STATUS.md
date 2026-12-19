@@ -440,3 +440,15 @@ Kullanıcının talebi: çok geniş bir tasarım kütüphanesinden tema ve tekil
 - İlgili commitler: `bb392143db83a2b8e607bf63f90a382039088699` (ana ekran tema pilot yaması), `b452b26c0e6773b2fbbbbac667387848e3d845fc` (workflow adımı), `f234bd17c5068e477d39ae36c3f0b93a2e747b98` ve `51c0981f9823cfa73cebba3f1d33609f10523913` (doğrulayıcı sözleşmesi).
 - Güncel workflow run 576 (50417417522), commit `51c0981f9823cfa73cebba3f1d33609f10523913`, çalışıyor. Statik doğrulama, Kotlin derlemesi, unit test ve APK assemble sonuçları henüz alınmadı.
 - Bu, ana ekran için ilk kontrollü pilot entegrasyondur; Ayarlar, kamera detay/izleme, QR formları ve diğer ekranlar henüz onaylı tema motoruna taşınmadı. Ekranlar arası geniş geçiş, bu pilotun derleme ve cihaz testi doğrulandıktan sonra yapılacak.
+
+## 2026-12-19 — Ana ekran tema pilotu: gerçek kaynak çıktısı ve ince ayar
+- Run 582'nin `bulut-kamera-patched-source` artifact'i incelendi. Üretilen `MainActivity.kt` içinde onaylı tema arka planı, kart yüzeyi/kenarlığı, kart köşe yarıçapı, başlık metni, çevrimiçi/çevrimdışı renk rolleri ve 1–4 sütun kamera ızgarası gerçekten üretilmiş durumda.
+- Kaynak artifact incelemesi, ilk home patch'in eski renk literal'larını değil merkezi `BulutDesignTokens` isimlerini hedeflemesi gerektiğini gösterdi. Yama bu nedenle token sonrası gerçek kaynak biçimine göre düzeltildi; artık kart stili (solid/glass/outlined/soft/elevated), ikon varyantları ve kart font/ölçek rolleri de profil üzerinden üretiliyor.
+- Ana ekran başlığı, boş durum metinleri, logo çevresi, kaydırma göstergesi ve ekleme düğmesinin renkleri de onaylı tema rollerine bağlandı. Orijinal logo dosyası ve çizimi değişmedi.
+- Doğrulayıcı, yeni ikon ve başlık tema bağlarını da kontrol edecek şekilde genişletildi.
+- Düzeltme/geliştirme commitleri: `26f1e44c575ebc554e7f388f190c4cdd16d5e513`, `f5ba8a48fa0a93b70069d2d8a0ed8d7ba22cdfe3`, `48816542ec4199ca2c76c5e769c5bb93b7079152`, `a68f85e5101fbef84e3677b91b4a96bbde2212df`, `189f21f312d2403168aa616f96e34c237b26500d`, `84d9b7b4f4bd20c960464494cd103e2ce3c047b4`.
+- Run 575 eski doğrulayıcı ifadesi nedeniyle başarısız oldu; bu hata kod derlemesine ulaşmadan önce oluştu. Kontrol ifadesi düzeltildi. Run 576 ve 582'de home patch + Theme Studio statik doğrulama adımları başarıyla tamamlandı.
+- Run 582 (50417678611) şu an Go/DMSS ve Rust yerel derleme adımlarından sonra Gradle aşamasına ilerliyor; Kotlin/unit test/assembleDebug sonucu henüz tamamlanmış değil.
+- En güncel run 583 (50417844819), son başlık ve ikon varyantı düzeltmelerini içeriyor; hâlâ kaynak patch aşamasında. Bu son snapshot için APK/cihaz testi henüz yok.
+- Korumalı kamera protokolleri, repository işlemleri, kart click listener'ları, QR/P2P/DMSS/XMEye/RTSP, kayıt ve oynatma davranışları değiştirilmedi.
+- Sonraki kabul kapısı: run 583'te statik doğrulama, Kotlin derleme, unit test ve assembleDebug; ardından cihazda ana ekran, 1/2/3/4 sütun ve her kart varyantı görsel/işlev testi. Başarılı olmadan diğer ekranlara toplu tema geçişi yapılmayacak.
