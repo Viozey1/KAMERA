@@ -42,7 +42,7 @@
     "scripts/patch_qr_auto_add.py": "32e88f1bcaf41e44be6288c14db752f075a8f81d",
     "scripts/patch_qr_universal_formats.py": "13c1fc0b4cc049212d1d3b6fe48228183c8c6a60",
     "scripts/patch_xmeye_funsdk_qr.py": "c0559dc4c8544f5282bf49442de8c4bceea32c89",
-    "scripts/patch_bulut_theme_extended_tokens.py": "f42333ea8b65a783b43c716532edec0366bda361",
+    "scripts/patch_bulut_theme_extended_tokens.py": "9bcfb0237a7076efb397d6b0e6e7e2c198409051",
     "scripts/verify_theme_generator_ownership.py": "4436060e4875b2910f7df8df97b8681bbfa42df6",
     "scripts/verify_bulut_theme_gate.py": "92b41f9b3eac24b5ffe8dffb5e8e291723f48bc1",
     "scripts/bulut_theme_tokens.json": "4bfe4f80d05108409c5e2aa9eb0e8250b5d6b8ad"
