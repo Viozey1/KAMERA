@@ -123,6 +123,33 @@ object BulutVisualSystem {
         return card
     }
 
+    fun stylePanel(context: android.content.Context, panel: LinearLayout) {
+        panel.background = panelDrawable(context)
+    }
+
+    fun styleButton(button: Button) {
+        button.setTextColor(BulutTheme.COLOR_ON_SURFACE)
+        button.background = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(BulutTheme.COLOR_PRIMARY, BulutTheme.COLOR_BACKGROUND_GRADIENT_END)
+        ).apply {
+            cornerRadius = BulutTheme.RADIUS_14_DP
+            setStroke(BulutTheme.BORDER_WIDTH_THIN_DP.toInt().coerceAtLeast(1), BulutTheme.COLOR_ACCENT)
+        }
+        button.stateListAnimator = null
+    }
+
+    fun styleInput(activity: Activity, input: EditText) {
+        input.setTextColor(BulutTheme.COLOR_ON_SURFACE)
+        input.setHintTextColor(BulutTheme.COLOR_ON_SURFACE_VARIANT)
+        input.background = GradientDrawable().apply {
+            setColor(BulutTheme.COLOR_SURFACE)
+            cornerRadius = BulutTheme.RADIUS_14_DP
+            setStroke(BulutTheme.BORDER_WIDTH_THIN_DP.toInt().coerceAtLeast(1), BulutTheme.COLOR_OUTLINE)
+        }
+        input.backgroundTintList = null
+    }
+
     private fun wrapTextInputs(activity: Activity, view: View) {
         if (view is TextInputLayout || view !is ViewGroup) return
         var index = 0
