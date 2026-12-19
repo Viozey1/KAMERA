@@ -190,6 +190,14 @@ class ThemeStudioActivity : Activity() {
                     profile = profile.copy(screenDensity = it); persistDraft(); render()
                 }
             }
+            addSection("Giriş alanı ve menü tasarımı", "Form alanlarını ve açılır/gezinti menüsü yüzeylerini birbirinden bağımsız özelleştir.") {
+                optionRow(listOf("filled", "outlined", "soft", "minimal"), profile.inputStyle) {
+                    profile = profile.copy(inputStyle = it); persistDraft(); render()
+                }
+                optionRow(listOf("list", "cards", "compact", "pill"), profile.menuStyle) {
+                    profile = profile.copy(menuStyle = it); persistDraft(); render()
+                }
+            }
             addSection("Canlı örnek", "Bu alan, seçili taslakla gerçek Android View bileşenlerini gösterir; henüz diğer ekranlara uygulanmaz.") {
                 val sampleCard = BulutThemeComponents.card(this@ThemeStudioActivity, profile)
                 val heading = LinearLayout(this@ThemeStudioActivity).apply {
@@ -206,6 +214,20 @@ class ThemeStudioActivity : Activity() {
                 sampleCard.addView(BulutThemeComponents.textField(this@ThemeStudioActivity, "Kamera adı veya IP adresi", profile), matchWrap())
                 sampleCard.addView(BulutThemeComponents.button(this@ThemeStudioActivity, "Kamerayı aç", {}, profile), matchWrap())
                 content.addView(sampleCard, matchWrap())
+
+                addView(BulutThemeComponents.label(this@ThemeStudioActivity, "Menü öğesi önizlemesi · ${profile.menuStyle}", 12f, false, profile))
+                val menuPreview = LinearLayout(this@ThemeStudioActivity).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dim(R.dimen.space_8), dim(R.dimen.space_8), dim(R.dimen.space_8), dim(R.dimen.space_8))
+                    background = GradientDrawable().apply {
+                        setColor(BulutThemeColors.int(profile.surfaceAlt))
+                        cornerRadius = dim(R.dimen.space_12).toFloat()
+                    }
+                }
+                menuPreview.addView(BulutThemeComponents.menuItem(this@ThemeStudioActivity, "Canlı görüntü", true, profile), matchWrap())
+                menuPreview.addView(BulutThemeComponents.menuItem(this@ThemeStudioActivity, "Kayıtlar ve arşiv", false, profile), matchWrap())
+                menuPreview.addView(BulutThemeComponents.menuItem(this@ThemeStudioActivity, "Kamera ayarları", false, profile), matchWrap())
+                addView(menuPreview, matchWrap())
 
                 val navPreview = LinearLayout(this@ThemeStudioActivity).apply {
                     orientation = if (profile.navigationStyle == "rail" || profile.navigationStyle == "drawer") LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
