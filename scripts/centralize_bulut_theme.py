@@ -20,10 +20,14 @@ PIPELINE = (
     "patch_camera_flow_theme.py",
     "patch_onvif_ptz_theme.py",
     "patch_bulut_theme_extended_tokens.py",
+    "enforce_single_screen_background.py",
 )
 
 def main() -> None:
     for name in PIPELINE:
+        if name == "enforce_single_screen_background.py":
+            # Run this final gate after the add menu has been canonicalized below.
+            continue
         script = ROOT / name
         if not script.is_file():
             raise SystemExit(f"BulutTheme pipeline is incomplete: missing {script}")
