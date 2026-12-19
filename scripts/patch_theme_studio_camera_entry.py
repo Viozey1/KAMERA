@@ -109,7 +109,7 @@ if qr_marker not in q:
     q = q.replace("setColor(BulutDesignTokens.COLOR_PRIMARY)\n                cornerRadius = BulutDesignTokens.DP_18 * density\n                setStroke(dp(BulutDesignTokens.DP_1), BulutDesignTokens.COLOR_ON_SURFACE_VARIANT)",
                   "setColor(when (theme.buttonStyle) {\n                    \"soft\" -> BulutThemeColors.int(theme.surfaceAlt)\n                    \"glass\" -> BulutThemeColors.int(theme.surface)\n                    \"outline\" -> BulutThemeColors.int(theme.background)\n                    else -> BulutThemeColors.int(theme.primary)\n                })\n                cornerRadius = dp(when (theme.buttonShape) {\n                    \"pill\" -> theme.buttonHeightDp / 2\n                    \"square\" -> 0\n                    else -> theme.buttonRadiusDp\n                }).toFloat()\n                setStroke(dp(BulutDesignTokens.DP_1), BulutThemeColors.int(theme.outline))", 1)
     q = q.replace("        val back = control(\"‹  Geri\").apply", "        BulutThemeComponents.applySystemBars(this, theme)\n        val back = control(\"‹  Geri\").apply", 1)
-    q = q.replace("// QR_GALLERY_PICKER_V1", "// QR_GALLERY_PICKER_V1"\n// " + qr_marker, 1)
+    q = q.replace("// QR_GALLERY_PICKER_V1", "// QR_GALLERY_PICKER_V1\\n// " + qr_marker, 1)
     qr.write_text(q, encoding="utf-8")
 
 print("Applied approved Theme Studio profile to IP/P2P add forms, XMEye QR details and QR scanner controls.")
