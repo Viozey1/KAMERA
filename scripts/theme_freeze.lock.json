@@ -5,6 +5,6 @@
     "scripts/patch_design_system.py": "de8e56f6991a9784ee43bddcb4c2fa9fde537e0e1015a15041f1c2fa2ff73006",
     "scripts/patch_global_glass_buttons.py": "6be909b62587789e7227cec40afe8c2a47a7d10124e4e14d235d996b8c1ce1e0",
     "scripts/patch_reference_glass_everywhere.py": "21cee5bdb8987b9f36af9cb08675d7d2739c6abf29d697fff8afb538b6463b8b",
-    "scripts/verify_reference_glass.py": "6751be69a4d82c98bee63197289e4af77fb4df13850be3d837b8759adeb02b71"
+    "scripts/verify_reference_glass.py": "4856174962f3e68a02ce7119b29bfe1568f27f370a1d187fca6ee5c9365cbdc5"
   }
 }
