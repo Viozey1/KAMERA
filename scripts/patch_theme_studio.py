@@ -27,29 +27,32 @@ import org.json.JSONObject
  */
 data class BulutThemeProfile(
     val id: String = "bulut-default",
-    val name: String = "Bulut Blue",
-    val background: String = "#0B2266",
-    val surface: String = "#1A3F9E",
-    val surfaceAlt: String = "#102B72",
-    val primary: String = "#3D8BFF",
-    val accent: String = "#6CB8FF",
+    val name: String = "Bulut Cam Mavi",
+    val background: String = "#1565C0",
+    val backgroundGradientStart: String = "#0B3D91",
+    val backgroundGradientEnd: String = "#3FA2EE",
+    val surface: String = "#2A7BD0",
+    val surfaceAlt: String = "#0F2547",
+    val surfaceAlpha: Float = 0.15f,
+    val primary: String = "#2272E6",
+    val accent: String = "#6EC1FF",
     val text: String = "#FFFFFF",
-    val textSecondary: String = "#B8CCF5",
-    val outline: String = "#4D4DA3",
-    val success: String = "#34D96B",
-    val danger: String = "#FF3B3B",
-    val buttonStyle: String = "rounded",
-    val buttonShape: String = "rounded",
+    val textSecondary: String = "#BFD6F5",
+    val outline: String = "#5C9BE0",
+    val success: String = "#3DDC84",
+    val danger: String = "#FF5A5F",
+    val buttonStyle: String = "glass",
+    val buttonShape: String = "pill",
     val fontFamily: String = "sans-serif",
     val fontWeight: String = "normal",
     val textScale: Float = 1.0f,
-    val cardStyle: String = "solid",
-    val cardRadiusDp: Int = 16,
-    val buttonRadiusDp: Int = 12,
-    val buttonHeightDp: Int = 48,
+    val cardStyle: String = "glass",
+    val cardRadiusDp: Int = 28,
+    val buttonRadiusDp: Int = 22,
+    val buttonHeightDp: Int = 56,
     val iconStyle: String = "outline",
-    val inputStyle: String = "outlined",
-    val menuStyle: String = "list",
+    val inputStyle: String = "underline",
+    val menuStyle: String = "pill",
     val navigationStyle: String = "bottom",
     val screenDensity: String = "comfortable",
     val cameraGridColumns: Int = 2,
@@ -64,7 +67,11 @@ data class BulutThemeProfile(
         val j = JSONObject()
         j.put("schemaVersion", 1)
         j.put("id", id); j.put("name", name)
-        j.put("background", background); j.put("surface", surface); j.put("surfaceAlt", surfaceAlt)
+        j.put("background", background)
+        j.put("backgroundGradientStart", backgroundGradientStart)
+        j.put("backgroundGradientEnd", backgroundGradientEnd)
+        j.put("surfaceAlpha", surfaceAlpha.toDouble())
+        j.put("surface", surface); j.put("surfaceAlt", surfaceAlt)
         j.put("primary", primary); j.put("accent", accent)
         j.put("text", text); j.put("textSecondary", textSecondary); j.put("outline", outline)
         j.put("success", success); j.put("danger", danger)
@@ -92,6 +99,9 @@ data class BulutThemeProfile(
             return BulutThemeProfile(
                 id = str("id", d.id), name = str("name", d.name),
                 background = BulutThemeColors.normalise(str("background", d.background)),
+                backgroundGradientStart = BulutThemeColors.normalise(str("backgroundGradientStart", d.backgroundGradientStart)),
+                backgroundGradientEnd = BulutThemeColors.normalise(str("backgroundGradientEnd", d.backgroundGradientEnd)),
+                surfaceAlpha = j.optDouble("surfaceAlpha", d.surfaceAlpha.toDouble()).toFloat().coerceIn(0f, 1f),
                 surface = BulutThemeColors.normalise(str("surface", d.surface)),
                 surfaceAlt = BulutThemeColors.normalise(str("surfaceAlt", d.surfaceAlt)),
                 primary = BulutThemeColors.normalise(str("primary", d.primary)),
@@ -131,7 +141,7 @@ data class BulutThemeProfile(
         require(buttonShape in setOf("rounded", "pill", "square"))
         require(cardStyle in setOf("solid", "glass", "outlined", "soft", "elevated"))
         require(iconStyle in setOf("outline", "filled", "rounded", "sharp", "duotone"))
-        require(inputStyle in setOf("filled", "outlined", "soft", "minimal"))
+        require(inputStyle in setOf("filled", "outlined", "soft", "minimal", "underline"))
         require(menuStyle in setOf("list", "cards", "compact", "pill"))
         require(navigationStyle in setOf("bottom", "rail", "drawer", "tabs"))
         require(screenDensity in setOf("compact", "comfortable", "spacious"))
@@ -139,9 +149,9 @@ data class BulutThemeProfile(
         require(ptzPanelStyle in setOf("surface", "transparent", "outlined", "glass"))
         require(ptzControlSizeDp in 48..96 && ptzButtonRadiusDp in 0..40 && ptzSpeedPercent in 10..100)
         require(fontWeight in setOf("normal", "medium", "bold"))
-        listOf(background, surface, surfaceAlt, primary, accent, text, textSecondary, outline, success, danger)
+        listOf(background, backgroundGradientStart, backgroundGradientEnd, surface, surfaceAlt, primary, accent, text, textSecondary, outline, success, danger)
             .forEach { BulutThemeColors.normalise(it) }
-        return this
+        return copy(surfaceAlpha = surfaceAlpha.coerceIn(0f, 1f))
     }
 }
 
@@ -221,6 +231,12 @@ object BulutThemeComponents {
     private fun dp(context: Context, value: Int): Int =
         (value * context.resources.displayMetrics.density).toInt()
 
+    private fun alphaColor(value: String, alpha: Float): Int {
+        val color = BulutThemeColors.int(value)
+        return android.graphics.Color.argb((alpha.coerceIn(0f, 1f) * 255f).toInt(),
+            android.graphics.Color.red(color), android.graphics.Color.green(color), android.graphics.Color.blue(color))
+    }
+
     fun label(context: Context, value: CharSequence, sizeSp: Float = 14f, bold: Boolean = false,
               profile: BulutThemeProfile = BulutThemeStore.active(context)): TextView =
         TextView(context).apply {
@@ -250,7 +266,7 @@ object BulutThemeComponents {
                 }).toFloat()
                 when (profile.buttonStyle) {
                     "outline" -> { setColor(BulutThemeColors.int(profile.background)); setStroke(dp(context, 1), BulutThemeColors.int(profile.primary)) }
-                    "glass" -> { setColor(BulutThemeColors.int(profile.surface)); setStroke(dp(context, 1), BulutThemeColors.int(profile.outline)) }
+                    "glass" -> { setColor(alphaColor(profile.surface, profile.surfaceAlpha)); setStroke(dp(context, 1), BulutThemeColors.int(profile.outline)) }
                     "gradient" -> setColors(intArrayOf(BulutThemeColors.int(profile.primary), BulutThemeColors.int(profile.accent)))
                     "soft" -> setColor(BulutThemeColors.int(profile.surfaceAlt))
                     else -> setColor(BulutThemeColors.int(profile.primary))
@@ -431,8 +447,8 @@ object BulutThemeComponents {
         }
 
     fun applySystemBars(activity: Activity, profile: BulutThemeProfile = BulutThemeStore.active(activity)) {
-        activity.window.statusBarColor = BulutThemeColors.int(profile.background)
-        activity.window.navigationBarColor = BulutThemeColors.int(profile.background)
+        activity.window.statusBarColor = BulutThemeColors.int(profile.backgroundGradientStart.ifBlank { profile.background })
+        activity.window.navigationBarColor = BulutThemeColors.int(profile.surfaceAlt)
     }
 }
 '''
