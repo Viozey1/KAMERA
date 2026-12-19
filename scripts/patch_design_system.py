@@ -14,6 +14,7 @@ if not JAVA.exists() or not VALUES.exists():
 # sources are intentionally excluded so monitor grids, playback and camera behavior stay untouched.
 THEME_KOTLIN = {
     "BulutVisualSystem.kt",
+    "BulutUiBehavior.kt",
     "CameraBackupActivity.kt",
     "RecordingLibraryActivity.kt",
     "OnvifPtzActivity.kt",
