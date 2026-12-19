@@ -48,6 +48,22 @@ for activity in activity_files:
             screen_root_violations.append(f"{rel}: camera-detail screen has a competing background setter")
         if "detailOverlay.addView(body" in source and "BulutTheme.withScreenBackground(this, detailOverlay)" not in source:
             screen_root_violations.append(f"{rel}: camera-detail screen is not routed through the canonical background")
+
+# The custom + camera-add dialog is a separate surface; certify its panel owner.
+main_activity = ANDROID / "java/com/bulut/kamera/MainActivity.kt"
+if main_activity.is_file():
+    main_source = main_activity.read_text(encoding="utf-8")
+    menu_start = main_source.find("private fun showBulutAddMenu(")
+    if menu_start >= 0:
+        menu_end = main_source.find("\\n    private fun ", menu_start + 1)
+        if menu_end < 0:
+            menu_end = len(main_source)
+        menu_source = main_source[menu_start:menu_end]
+        if "BulutTheme.stylePanel(this, panel)" not in menu_source:
+            screen_root_violations.append("MainActivity.kt: + camera-add dialog panel bypasses BulutTheme.stylePanel")
+        if "background = GradientDrawable(" in menu_source:
+            screen_root_violations.append("MainActivity.kt: + camera-add dialog still creates an independent panel gradient")
+
 if screen_root_violations:
     print("SINGLE SCREEN BACKGROUND GATE FAILED:")
     for item in screen_root_violations:
