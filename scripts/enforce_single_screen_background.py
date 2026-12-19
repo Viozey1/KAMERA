@@ -28,10 +28,13 @@ for path in sorted(ROOT.rglob("*Activity.kt")):
     def wrap_view(match):
         global root_count
         view = match.group(1)
-        if view.startswith("BulutTheme.withScreenBackground("):
+        if view.startswith("BulutTheme.applyTo("):
             return match.group(0)
+        if view.startswith("BulutTheme.withScreenBackground("):
+            root_count += 1
+            return "setContentView(BulutTheme.applyTo(this, " + view + "))"
         root_count += 1
-        return "setContentView(BulutTheme.withScreenBackground(this, " + view + "))"
+        return "setContentView(BulutTheme.applyTo(this, BulutTheme.withScreenBackground(this, " + view + ")))"
 
     source = re.sub(
         r"setContentView\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)",
@@ -46,8 +49,8 @@ for path in sorted(ROOT.rglob("*Activity.kt")):
         layout = match.group(1)
         layout_count += 1
         return (
-            "setContentView(BulutTheme.withScreenBackground(this, layoutInflater.inflate("
-            + layout + ", null)))"
+            "setContentView(BulutTheme.applyTo(this, BulutTheme.withScreenBackground(this, layoutInflater.inflate("
+            + layout + ", null))))"
         )
 
     source = re.sub(r"setContentView\(\s*(R\.layout\.[A-Za-z_][A-Za-z0-9_]*)\s*\)", wrap_layout, source)
