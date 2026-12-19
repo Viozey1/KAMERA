@@ -573,3 +573,11 @@ Kullanıcının talebi: çok geniş bir tasarım kütüphanesinden tema ve tekil
 
 ## 2026-12-19 — PTZ görünüm geliştirmesi CI sonucu
 - PTZ görünüm geliştirmesi CI run 617 (50424465044) ile başarılı: statik sözleşme doğrulaması, birim testleri, Android APK assemble, APK yeniden adlandırma ve Release yayımı tamamlandı. APK: `Bulut-Kamera-1.5-bk-617.apk`; SHA-256: `d55c22a7ea5108f6b6add75f9c8da653d263c592d7ae153f733ac04a2f48a723`. Fiziksel kamera testi henüz yapılmadı.
+
+
+## 2026-12-19 — Tema seçiminden sonra kaydırma konumu korunuyor
+- Tema Stüdyosu'nda seçenek seçilince ekranın tamamı yeniden oluşturulduğu için ScrollView sıfır konumuna dönüyordu.
+- ThemeStudioActivity.render() artık yeniden çizimden önce mevcut dikey kaydırma konumunu alıyor ve yeni içerik yerleştikten sonra aynı konuma geri dönüyor.
+- Böylece hazır tema, buton/font, renk, kart, navigasyon, giriş/menü ve PTZ seçenekleri değiştirildiğinde kullanıcı bulunduğu bölümde kalmalı.
+- Değişiklik yalnızca Tasarım Merkezi ekranının yeniden çizim/kaydırma davranışıdır; kamera motorları ve diğer ekran akışları hedeflenmedi.
+- Kaynak commit: 78be022f1f77c770bc783be0bf8756e3d2119680. Yeni CI derlemesi bekleniyor; APK ve cihaz doğrulaması henüz yok.
