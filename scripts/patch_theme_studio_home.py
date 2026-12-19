@@ -38,6 +38,10 @@ card = card.replace(
 card = card.replace("setColor(BulutDesignTokens.COLOR_ON_SURFACE)", "setColor(BulutThemeColors.int(theme.surface))", 1)
 card = card.replace("cornerRadius = BulutDesignTokens.DP_18 * density", "cornerRadius = theme.cardRadiusDp * density", 1)
 card = card.replace(
+    "setStroke(dp(BulutDesignTokens.DP_1), BulutDesignTokens.COLOR_ON_SURFACE_VARIANT)",
+    "setStroke(dp(BulutDesignTokens.DP_1), BulutThemeColors.int(theme.outline))", 1
+)
+card = card.replace(
     "background = GradientDrawable().apply {\n                setColor(BulutThemeColors.int(theme.surface))\n                cornerRadius = theme.cardRadiusDp * density\n                setStroke(dp(BulutDesignTokens.DP_1), BulutThemeColors.int(theme.outline))\n            }",
     """background = GradientDrawable().apply {
                 cornerRadius = theme.cardRadiusDp * density
@@ -45,7 +49,7 @@ card = card.replace(
                     "outlined" -> { setColor(BulutThemeColors.int(theme.background)); setStroke(dp(BulutDesignTokens.DP_1), BulutThemeColors.int(theme.outline)) }
                     "glass" -> { setColor(BulutThemeColors.int(theme.surface)); setStroke(dp(BulutDesignTokens.DP_1), BulutThemeColors.int(theme.outline)) }
                     "soft" -> setColor(BulutThemeColors.int(theme.surfaceAlt))
-                    else -> { setColor(BulutThemeColors.int(theme.surface)); if (theme.cardStyle == "elevated") elevation = dp(BulutDesignTokens.DP_4).toFloat() }
+                    else -> setColor(BulutThemeColors.int(theme.surface))
                 }
             }""", 1
 )
@@ -54,6 +58,8 @@ card = card.replace("setStroke(dp(BulutDesignTokens.DP_1), BulutDesignTokens.COL
                     "setStroke(dp(BulutDesignTokens.DP_1), BulutThemeColors.int(theme.outline))")
 card = card.replace("cornerRadius = BulutDesignTokens.DP_14 * density", "cornerRadius = (theme.cardRadiusDp / 1.5f) * density")
 card = card.replace("cornerRadius = BulutDesignTokens.DP_7 * density", "cornerRadius = (theme.cardRadiusDp / 2f) * density")
+card = card.replace("elevation = BulutDesignTokens.DP_2 * density",
+                    "elevation = if (theme.cardStyle == \"elevated\") dp(BulutDesignTokens.DP_4).toFloat() else dp(BulutDesignTokens.DP_2).toFloat()", 1)
 card = card.replace("setTextColor(BulutDesignTokens.COLOR_PRIMARY)", "setTextColor(BulutThemeColors.int(theme.accent))")
 card = card.replace("setTextColor(BulutDesignTokens.COLOR_ON_SURFACE)", "setTextColor(BulutThemeColors.int(theme.text))")
 card = card.replace("setTextColor(BulutDesignTokens.COLOR_ON_SURFACE_VARIANT)", "setTextColor(BulutThemeColors.int(theme.textSecondary))")
