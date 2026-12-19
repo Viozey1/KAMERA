@@ -3,7 +3,7 @@
   "files": {
     "scripts/patch_design_system.py": "871c0d934c21587114a609dca19158a9ec73ea49",
     "scripts/patch_ui_polish.py": "6854e3358c8674879ac67fa53f8012c3717d25c2",
-    "scripts/verify_reference_glass.py": "89fffac87aac8fa6847f3a76821dbe1211bc086d",
+    "scripts/verify_reference_glass.py": "8978638ac38b1cb42bd5ce754426efdae427dd78",
     "scripts/patch_approved_light_ui.py": "50639c7c57b6fbab12f38471fc8790d95384bb1b",
     "scripts/patch_force_single_bulut_theme.py": "bf1aeec7135879247a832882d6d7551f8e95c56a",
     "scripts/audit_design_system.py": "2109ebb073a4d6448685b1fe642b337fcea4716b",
@@ -26,6 +26,7 @@
     "scripts/patch_camera_detail_navigation.py": "8c21fde443d1950c08817ded40ead04c7d51a896",
     "scripts/patch_settings_version_label.py": "f1d9cd22078a80f3e2210dde761a1e6afc93f9c4",
     "scripts/patch_remote_ui.py": "2f515829c1a2d4ab7cc4e90badce564ecd02ea58",
-    "scripts/patch_requested_features.py": "d7870d13d80e817a6e6c89e44f1a1de0d58fef99"
+    "scripts/patch_requested_features.py": "d7870d13d80e817a6e6c89e44f1a1de0d58fef99",
+    "scripts/centralize_bulut_theme.py": "44f768ae3d42467a86a4bbc3a436eb5d70333256"
   }
 }
