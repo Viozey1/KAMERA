@@ -232,12 +232,24 @@ if main_activity.is_file():
         if menu_end < 0:
             menu_end = len(main_source)
         menu_source = main_source[menu_start:menu_end]
-        if "BulutTheme.stylePanel(this, panel)" not in menu_source:
-            screen_root_violations.append("MainActivity.kt: + camera-add dialog panel bypasses BulutTheme.stylePanel")
-        if "BulutTheme.styleButton(this)" not in menu_source:
-            screen_root_violations.append("MainActivity.kt: + camera-add options bypass the canonical BulutTheme.styleButton renderer")
+        for marker in (
+            "BulutTheme.newSheet(this, \\"Kamera ekle\\")",
+            "BulutTheme.addItem(this, sheet, \\"Wi-Fi ağında kamera ara\\"",
+            "BulutTheme.addItem(this, sheet, \\"IP ile ekle\\"",
+            "BulutTheme.addItem(this, sheet, \\"P2P ile ekle\\"",
+            "BulutTheme.addCancel(this, sheet",
+            "BulutTheme.show(this, sheet)",
+        ):
+            if marker not in menu_source:
+                screen_root_violations.append("MainActivity.kt: + camera-add menu bypasses canonical " + marker)
+        if "menuButton(" in menu_source or "val item = Button(this)" in menu_source or "val item = LinearLayout(this)" in menu_source:
+            screen_root_violations.append("MainActivity.kt: + camera-add menu contains a local item producer")
         if "background = GradientDrawable(" in menu_source:
             screen_root_violations.append("MainActivity.kt: + camera-add dialog still creates an independent panel gradient")
+        if "fun addItem(" not in theme_source or "styleMenuItem(" not in theme_source:
+            screen_root_violations.append("BulutTheme.kt: canonical addItem does not delegate item appearance to styleMenuItem")
+        if "fun newSheet(" not in theme_source or "stylePanel(" not in theme_source:
+            screen_root_violations.append("BulutTheme.kt: canonical newSheet does not delegate panel appearance to stylePanel")
 
 
 # Saved-camera overflow menu must use the central BulutTheme sheet and item
