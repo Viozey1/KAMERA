@@ -55,7 +55,7 @@ def write_new(path: Path, text: str) -> None:
 # ---------------------------------------------------------------------------
 
 
-GRADIENT = ('<gradient android:type="linear" android:angle="315"\n'
+GRADIENT = ('<gradient android:type="linear" android:angle="@integer/bulut_gradient_angle_primary"\n'
             '            android:startColor="@color/bulut_ref_gradient_start"\n'
             '            android:centerColor="@color/bulut_ref_gradient_mid"\n'
             '            android:endColor="@color/bulut_ref_gradient_end" />')
