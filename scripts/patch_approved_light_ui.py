@@ -530,7 +530,7 @@ m = m[:start_index] + start_body + m[stop_index:]
 m = m.replace('connectBtn.text = "Baglan"', 'BulutUiBehavior.setLoading(connectBtn, false, "Baglan")')
 m = m.replace('connectBtn.text = "Bağlan"', 'BulutUiBehavior.setLoading(connectBtn, false, "Bağlan")')
 
-m = m.replace("dvripTestBtn, connectBtn, statusView, playerView)", "dvripTestBtn, connectBtn, BulutUiBehavior.statusCard(this, statusView), playerView)", 1)
+m = m.replace("dvripTestBtn, connectBtn, statusView, playerView)", "dvripTestBtn, connectBtn, BulutTheme.statusCard(this, statusView), playerView)", 1)
 # Keep the app mark and title fully visible on narrow and scaled displays.
 m = m.replace(
     'labels.addView(TextView(this@MainActivity).apply { text="Bulut Kamera"; textSize = BulutTheme.TEXT_SIZE_21_SP; setTextColor(BulutTheme.COLOR_ON_SURFACE_VARIANT); setTypeface(null, android.graphics.Typeface.BOLD) })',
