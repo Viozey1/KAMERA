@@ -123,6 +123,14 @@ object BulutVisualSystem {
         return card
     }
 
+    fun styleIconTile(tile: View) {
+        tile.background = GradientDrawable().apply {
+            setColor(BulutTheme.COLOR_SURFACE_GLASS)
+            cornerRadius = BulutTheme.RADIUS_14_DP
+            setStroke(BulutTheme.BORDER_WIDTH_THIN_DP.toInt().coerceAtLeast(1), BulutTheme.COLOR_OUTLINE)
+        }
+    }
+
     fun styleCard(card: View) {
         card.background = GradientDrawable().apply {
             setColor(BulutTheme.COLOR_SURFACE)
@@ -413,11 +421,6 @@ grid_functions = r'''    private fun renderSavedCameras() {
             gravity = android.view.Gravity.CENTER_VERTICAL
         }
         val iconTile = FrameLayout(this).apply {
-            background = GradientDrawable().apply {
-                setColor(Color.rgb(231, 243, 255))
-                cornerRadius = 14f * density
-                setStroke(dp(1), Color.rgb(195, 218, 241))
-            }
             addView(TextView(this@MainActivity).apply {
                 text = "◉"
                 textSize = 25f
@@ -425,6 +428,7 @@ grid_functions = r'''    private fun renderSavedCameras() {
                 setTextColor(Color.rgb(22, 119, 223))
             }, FrameLayout.LayoutParams(-1, -1))
         }
+        BulutTheme.styleIconTile(iconTile)
         header.addView(iconTile, LinearLayout.LayoutParams(dp(46), dp(46)))
         header.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
         val more = TextView(this).apply {
