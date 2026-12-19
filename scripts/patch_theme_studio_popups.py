@@ -165,11 +165,14 @@ def patch_created_dialog_variables(source):
     return source
 
 def patch_custom_dialogs(source):
-    constructors = list(re.finditer(r"\b(?:val|var)\s+(\w+)\s*=\s*(?:android\.app\.)?Dialog\(([^)]*)\)", source))
+    constructors = list(re.finditer(
+        r"\b(?:val|var)\s+(\w+)\s*=\s*(?:android\.app\.)?(?:Dialog|ProgressDialog)\(([^)]*)\)",
+        source
+    ))
     for match in reversed(constructors):
         name = match.group(1)
         context = match.group(2).split(",", 1)[0].strip()
-        pattern = re.compile(rf"\b{re.escape(name)}\.show\(\)(?!\s*;\s*BulutThemeComponents\.styleDialog)")
+        pattern = re.compile(rf"\b{re.escape(name)}\.show\(\)(?!\s*;?\s*BulutThemeComponents\.styleDialog)")
         source = pattern.sub(
             lambda m: m.group(0) + f"; BulutThemeComponents.styleDialog({name}, {context})",
             source
