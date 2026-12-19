@@ -73,6 +73,11 @@ if marker not in s:
         val profile=BulutThemeStore.active(this)
         val density=resources.displayMetrics.density
         fun px(value:Int)=(value*density).toInt().coerceAtLeast(1)
+        fun alphaColor(value:String, alpha:Float):Int {
+            val color=BulutThemeColors.int(value)
+            return android.graphics.Color.argb((alpha.coerceIn(0f,1f)*255f).toInt(),
+                android.graphics.Color.red(color),android.graphics.Color.green(color),android.graphics.Color.blue(color))
+        }
         for (index in 0 until detailControls.childCount) {
             val item=detailControls.getChildAt(index) as? LinearLayout ?: continue
             if (item.tag != "bulut-camera-control") continue
@@ -84,7 +89,7 @@ if marker not in s:
                 }).toFloat()
                 when(profile.buttonStyle) {
                     "outline" -> { setColor(BulutThemeColors.int(profile.background)); setStroke(px(1),BulutThemeColors.int(profile.primary)) }
-                    "glass" -> { setColor(BulutThemeColors.int(profile.surface)); setStroke(px(1),BulutThemeColors.int(profile.outline)) }
+                    "glass" -> { setColor(alphaColor(profile.surface,profile.surfaceAlpha)); setStroke(px(1),BulutThemeColors.int(profile.outline)) }
                     "gradient" -> setColors(intArrayOf(BulutThemeColors.int(profile.primary),BulutThemeColors.int(profile.accent)))
                     "soft" -> setColor(BulutThemeColors.int(profile.surfaceAlt))
                     else -> setColor(BulutThemeColors.int(profile.primary))
