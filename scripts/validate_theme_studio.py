@@ -96,6 +96,31 @@ for marker in camera_entry_contract:
     if marker not in camera_entry:
         raise SystemExit(f"Theme Studio camera-entry integration contract missing: {marker}")
 
+advanced_script = Path("scripts/patch_theme_studio_advanced_controls.py").read_text(encoding="utf-8")
+for marker in [
+    "BILEŞEN KONTROL", "buttonTextSizeSp", "buttonElevationDp",
+    "cardPaddingDp", "iconSizeDp", "iconGlyphSizeSp",
+    "inputRadiusDp", "menuRadiusDp", "menuItemHeightDp",
+    "animationStyle", "animationDurationMs", "componentStateStyle",
+]:
+    if marker not in advanced_script:
+        raise SystemExit(f"Advanced Theme Studio control missing: {marker}")
+advanced_core = Path("source/bulutkamera-work/app/src/main/java/com/bulut/kamera/BulutThemeStudio.kt").read_text(encoding="utf-8")
+for marker in [
+    "val buttonTextSizeSp", "val cardPaddingDp", "val iconSizeDp",
+    "val inputRadiusDp", "val menuRadiusDp", "val animationStyle",
+    "profile.animationDurationMs", "profile.menuItemHeightDp",
+]:
+    if marker not in advanced_core:
+        raise SystemExit(f"Advanced Theme Studio component implementation missing: {marker}")
+advanced_ui = Path("source/bulutkamera-work/app/src/main/java/com/bulut/kamera/ThemeStudioActivity.kt").read_text(encoding="utf-8")
+for marker in ["Bileşen kontrol merkezi", "Dokunma animasyonu", "Bileşen durum kontrastı"]:
+    if marker not in advanced_ui:
+        raise SystemExit(f"Advanced Theme Studio editor section missing: {marker}")
+workflow_source = Path(".github/workflows/build-apk.yml").read_text(encoding="utf-8")
+if "python3 scripts/patch_theme_studio_advanced_controls.py" not in workflow_source:
+    raise SystemExit("Advanced Theme Studio patch is not wired into the APK workflow")
+
 catalog_script = Path("scripts/patch_theme_studio_component_catalog.py").read_text(encoding="utf-8")
 for marker in ["BULUT_THEME_COMPONENT_CATALOG_V1", "addComponentCatalog()", "Buton durumları", "Metin hiyerarşisi", "Form ve seçim kontrolleri", "Yükleme ve durum", "Kamera kontrol araç çubuğu", "Bilgi / onay penceresi örneği"]:
     if marker not in catalog_script:
