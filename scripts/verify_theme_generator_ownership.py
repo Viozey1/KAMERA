@@ -12,6 +12,7 @@ transport/protocol behavior is preserved and is not rewritten by this audit.
 """
 from pathlib import Path
 import ast
+import json
 import re
 import sys
 
@@ -19,6 +20,7 @@ ROOT = Path(__file__).resolve().parent
 ANDROID = Path("source/bulutkamera-work/app/src/main")
 THEME_KT = ANDROID / "java/com/bulut/kamera/BulutTheme.kt"
 THEME_XML = ANDROID / "res/values/bulut_theme.xml"
+MANIFEST = ROOT / "bulut_theme_tokens.json"
 
 # One declared owner per visual-value family. These are runtime owners, not
 # patch scripts: all patch scripts must consume these files rather than define
@@ -158,6 +160,21 @@ if not THEME_KT.is_file():
     violations.append(f"{THEME_KT}: canonical Kotlin theme owner is missing")
 if not THEME_XML.is_file():
     violations.append(f"{THEME_XML}: canonical XML theme owner is missing")
+if not MANIFEST.is_file():
+    violations.append(f"{MANIFEST}: single authoring manifest is missing")
+else:
+    try:
+        spec = json.loads(MANIFEST.read_text(encoding="utf-8"))
+        required = {"schema_version", "kotlin_tokens", "typed_kotlin_tokens", "android_xml_resources"}
+        missing = required - set(spec)
+        if missing:
+            violations.append(f"{MANIFEST}: missing manifest sections: {sorted(missing)}")
+        if spec.get("schema_version") != 1:
+            violations.append(f"{MANIFEST}: unsupported schema_version")
+        if not isinstance(spec.get("kotlin_tokens"), dict) or not isinstance(spec.get("typed_kotlin_tokens"), dict) or not isinstance(spec.get("android_xml_resources"), dict):
+            violations.append(f"{MANIFEST}: token sections must be JSON objects")
+    except (OSError, json.JSONDecodeError) as exc:
+        violations.append(f"{MANIFEST}: invalid JSON manifest: {exc}")
 
 for category, owner in OWNERS.items():
     if not owner:
@@ -174,6 +191,8 @@ for name in generators:
     if not (ROOT / name).is_file():
         missing_generators.append(f"{name}: registered UI migration generator is missing")
 
+if "patch_bulut_theme_extended_tokens.py" not in pipeline:
+    violations.append("the manifest-driven BulutTheme writer must be registered in the centralizer pipeline")
 if not pipeline or pipeline[-1] != "patch_bulut_theme_extended_tokens.py":
     violations.append(
         "BulutTheme extended token writer must be the final centralizer stage"
