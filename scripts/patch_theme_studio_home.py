@@ -137,6 +137,14 @@ render = render.replace(
 )
 s = s[:render_start] + render + s[render_end:]
 
+home_surface_anchor = "        root.setBackgroundColor(BulutDesignTokens.COLOR_TRANSPARENT)"
+if s.count(home_surface_anchor) != 1:
+    raise SystemExit("Theme Studio home pilot: unique home camera-section surface anchor missing")
+s = s.replace(home_surface_anchor, '''        root.tag = "no_theme_surface"
+        root.background = android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
+        root.elevation = 0f
+''' + home_surface_anchor, 1)
+
 p.write_text(s, encoding="utf-8")
 print("Applied approved Theme Studio background, system bars, saved-camera card roles, and camera-grid columns to MainActivity only.")
 print("Camera actions, repository operations, QR/P2P/DMSS/XMEye/RTSP, recording, and playback code were not edited.")

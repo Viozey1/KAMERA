@@ -711,3 +711,13 @@ Kullanıcının talebi: çok geniş bir tasarım kütüphanesinden tema ve tekil
 - Seçim sırasında pencere önce kapatılır, işlem anchor görünümünün kuyruğunda başlatılır; böylece üst üste pencere açma kaynaklı çakışma azaltılır.
 - QR/P2P/XMEye/RTSP/ONVIF kamera motorlarına müdahale edilmedi. Yalnızca menü sunumu ve menüden ekranlara yönlendirme düzenlendi.
 - CI doğrulaması bekleniyor; APK henüz doğrulanmadı.
+
+
+## 2026-12-19 — Ana ekran Monitör Merkezi dış panelini şeffaflaştırma
+- Kullanıcının isteğiyle yalnızca ana ekranın kamera bölümü dış kapsayıcısı tema yüzeyi olmaktan çıkarıldı.
+- `patch_theme_studio_home.py`, ana ekran kaydırma içeriği kök kapsayıcısına `no_theme_surface` etiketi verir; arka planı `Color.TRANSPARENT`, elevation değerini sıfır yapar. Padding ve çocuk yerleşimleri değiştirilmez.
+- `patch_theme_studio_all_screens.py`, yalnızca bu etikete sahip View için tema arka planı/kart biçimlendirmesini atlar; çocuklarına normal tema uygulaması devam eder. Böylece kamera kartları kendi tasarımlarını korur.
+- `validate_theme_studio.py`, bu dar kapsamlı istisnanın hem ana ekrana hem ortak görsel katmana bağlandığını kontrol eder. Tasarım sistemi envanter denetimi değiştirilmedi.
+- `.github/workflows/build-apk.yml` içine yalnızca `ana-panel-seffaf` dalı CI tetikleyicisi olarak eklendi; yama adımlarının sırası korunmuştur.
+- QR, P2P/DMSS, XMEye, RTSP, ONVIF, kayıt/oynatma, diğer ekranlar ve Theme Studio tema verisi değiştirilmedi.
+- CI doğrulaması bu commit sonrasında çalıştırılacak; APK ve test sonucu doğrulanmadan başarılı sayılmayacak.
