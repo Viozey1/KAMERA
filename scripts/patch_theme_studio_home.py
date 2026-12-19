@@ -148,7 +148,7 @@ s = s.replace(home_surface_anchor, '''        # Keep this one outer home surface
         root.elevation = 0f
         root.translationZ = 0f
         root.stateListAnimator = null
-        root.clipToOutline = False
+        root.clipToOutline = false
 ''', 1)
 
 p.write_text(s, encoding="utf-8")

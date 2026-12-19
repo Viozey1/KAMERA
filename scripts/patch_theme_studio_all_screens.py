@@ -100,7 +100,7 @@ if marker not in s:
             view.foreground = null
             view.elevation = 0f
             view.translationZ = 0f
-            view.stateListAnimator = null
+            view.setStateListAnimator(null)
             view.clipToOutline = false
         } else {
             val themeSignature = theme.hashCode()
