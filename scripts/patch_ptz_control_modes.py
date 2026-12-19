@@ -35,7 +35,9 @@ new = '''        val modeTitle=TextView(this).apply {
         val modeNames=listOf("8 yönlü tuş takımı","Analog joystick","Dairesel yön kontrolü","Dokunmatik yön paneli","Profesyonel konsol")
         modeSpinner.adapter=ArrayAdapter(this,android.R.layout.simple_spinner_dropdown_item,modeNames)
         val prefs=getSharedPreferences("bulut_ptz_controls",MODE_PRIVATE)
-        modeSpinner.setSelection(prefs.getInt("mode",0).coerceIn(0,modeNames.lastIndex))
+        val themePtzMode = BulutThemeStore.active(this).ptzControlStyle
+        val initialPtzMode = mapOf("dpad" to 0, "joystick" to 1, "radial" to 2, "touch" to 3, "pro" to 4)[themePtzMode] ?: 0
+        modeSpinner.setSelection(initialPtzMode)
         root.addView(modeSpinner,LinearLayout.LayoutParams(-1,dp(50)))
         val controlHost=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL;gravity=Gravity.CENTER_HORIZONTAL }
         root.addView(controlHost,LinearLayout.LayoutParams(-1,-2))
