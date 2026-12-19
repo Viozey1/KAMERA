@@ -727,3 +727,5 @@ Kullanıcının talebi: çok geniş bir tasarım kütüphanesinden tema ve tekil
 - Build 723 failed in generated `BulutVisualSystem.kt`: a later theme-signature transformation changes the view cache from Boolean to Int, while the first transparent-surface exception still used Boolean values and its `else if` was split by that transformation.
 - Corrected the source patch generator to use `theme.hashCode()` consistently for the tagged surface and normal views, and explicitly scope the normal styling branch. This keeps the tagged surface transparent on every theme pass and leaves child styling intact.
 - No Kotlin source was edited directly; no camera or theme profile logic changed. A new CI build is required to verify the fix.
+
+- Düzeltme commit'i: `7596315522e350a32a9d80d5ffbcf7e1bd192063`; CI tetiklenmesi için bu not da branch'e kaydedildi.
