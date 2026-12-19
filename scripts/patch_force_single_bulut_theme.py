@@ -69,6 +69,13 @@ def main_segments(src):
     end = src.find("                buildCameraDetailOverlay(screen, root)", start)
     if start >= 0 and end > start:
         spans.append((start, end))
+    # The home-screen section heading is outside the safe method span above.
+    # Centralize its text colors, sizes and spacing without entering the live viewer.
+    header_start = src.find("        val cameraSectionHeader =")
+    header_end = src.find("        root.addView(cameraSectionHeader", header_start)
+    if header_start >= 0 and header_end > header_start:
+        line_end = src.find("\\n", header_end)
+        spans.append((header_start, line_end if line_end >= 0 else len(src)))
     spans.sort()
     merged = []
     for a, b in spans:
