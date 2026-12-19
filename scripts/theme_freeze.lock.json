@@ -46,7 +46,6 @@
     "scripts/verify_theme_generator_ownership.py": "b846cd582eb89f1604bda6601e7b35b42ddc375a",
     "scripts/verify_bulut_theme_gate.py": "fafd695277ebeb53bc64fbf3d08333278605087d",
     "scripts/enforce_single_screen_background.py": "4ec438e4535e055742fc84b0941353a9e6f0a8bf",
-    "scripts/bulut_theme_tokens.json": "51615bcba05690488a2add1c5237fba387f9d5fc",
-    "scripts/theme_component_ownership.json": ""
+    "scripts/bulut_theme_tokens.json": "51615bcba05690488a2add1c5237fba387f9d5fc"
   }
 }
