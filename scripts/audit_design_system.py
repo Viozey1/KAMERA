@@ -73,14 +73,16 @@ for path in files:
         popup_coverage["popup_menu_sites"].append(rel)
         if "BulutThemeComponents.stylePopupMenu" not in source:
             popup_coverage["uncovered"].append({"file": rel, "kind": "PopupMenu"})
-if popup_coverage["uncovered"]:
+audit_output = os.environ.get("AUDIT_OUTPUT_DIR", "inspect/design-system-audit")
+is_baseline_audit = audit_output.rstrip("/").endswith("baseline")
+if popup_coverage["uncovered"] and not is_baseline_audit:
     raise SystemExit("Unstyled popup/dialog production points remain: " + json.dumps(popup_coverage["uncovered"], ensure_ascii=False))
 
-out = Path(os.environ.get("AUDIT_OUTPUT_DIR", "inspect/design-system-audit"))
+out = Path(audit_output)
 out.mkdir(parents=True, exist_ok=True)
 (out / "inventory.json").write_text(json.dumps({"files_scanned": len(files), "counts": counts, "literals": records, "components": components, "popup_coverage": popup_coverage}, ensure_ascii=False, indent=2), encoding="utf-8")
 md = ["# Android UI design-system audit", "", f"- Scanned source files: **{len(files)}**", "- This is a read-only inventory; no Android source file is modified.", "", "## Literal inventory"]
-md += ["", "## Shared popup coverage", f"- Dialog source files: **{len(popup_coverage['dialog_sites'])}**", f"- PopupMenu source files: **{len(popup_coverage['popup_menu_sites'])}**", "- Uncovered popup sources: **0**"]
+md += ["", "## Shared popup coverage", f"- Dialog source files: **{len(popup_coverage['dialog_sites'])}**", f"- PopupMenu source files: **{len(popup_coverage['popup_menu_sites'])}**", f"- Uncovered popup sources: **{len(popup_coverage['uncovered'])}**"]
 md += [f"- Dialog: `{x}`" for x in popup_coverage["dialog_sites"]]
 md += [f"- PopupMenu: `{x}`" for x in popup_coverage["popup_menu_sites"]]
 for kind, count in counts.items():
