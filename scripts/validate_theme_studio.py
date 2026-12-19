@@ -133,7 +133,8 @@ if "profile-driven shared Button renderer" not in glass_patch:
     raise SystemExit("Global glass button patch no longer preserves the active profile renderer")
 if "android.graphics.Color.argb(38, 255, 255, 255)" in glass_patch or "cornerRadius = px(20)" in glass_patch:
     raise SystemExit("Global glass button patch contains a hard-coded palette override")
-if "view.background = buttonShape()" not in all_screens_script or "when (theme.buttonStyle)" not in all_screens_script:
+all_screens_button_source = Path("scripts/patch_theme_studio_all_screens.py").read_text(encoding="utf-8")
+if "view.background = buttonShape()" not in all_screens_button_source or "when (theme.buttonStyle)" not in all_screens_button_source:
     raise SystemExit("All-screen Button renderer is not driven by the active theme profile")
 if "python3 scripts/patch_theme_studio_advanced_controls.py" not in workflow_source:
     raise SystemExit("Advanced Theme Studio patch is not wired into the APK workflow")
