@@ -294,6 +294,9 @@ jobs:
       - name: Apply shared gradient and pill styling to every popup and dialog
         run: python3 scripts/patch_theme_studio_popups.py
 
+      - name: Normalize all gradient directions to the home screen
+        run: python3 scripts/normalize_gradient_directions.py
+
       - name: Add categorized Theme Studio icon catalogue
         run: python3 scripts/patch_theme_studio_icon_catalog.py
 
