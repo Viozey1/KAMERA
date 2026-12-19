@@ -295,10 +295,12 @@ main = KT / "MainActivity.kt"
 m = main.read_text(encoding="utf-8")
 if MARK not in m:
     light_panel = re.compile(
-        r"background = GradientDrawable\(GradientDrawable\.Orientation\.TL_BR,\s*"
-        r"intArrayOf\(BulutTheme\.COLOR_ON_SURFACE_VARIANT,\s*BulutTheme\.COLOR_ON_SURFACE_VARIANT,\s*"
-        r"BulutTheme\.COLOR_ON_SURFACE_VARIANT\)\s*\)\.apply \{ cornerRadius = BulutTheme\.DP_26 \* "
-        r"resources\.displayMetrics\.density \}")
+        r"background = GradientDrawable\\(GradientDrawable\\.Orientation\\.TL_BR,\\s*"
+        r"intArrayOf\\((?:"
+        r"BulutTheme\\.COLOR_ON_SURFACE_VARIANT,\\s*BulutTheme\\.COLOR_ON_SURFACE_VARIANT,\\s*BulutTheme\\.COLOR_ON_SURFACE_VARIANT"
+        r"|Color\\.rgb\\(239,246,253\\),\\s*Color\\.rgb\\(230,241,252\\),\\s*Color\\.rgb\\(220,235,250\\)"
+        r")\\)\\s*\\)\\.apply \\{ cornerRadius = (?:BulutTheme\\.DP_26|26f) \\* "
+        r"resources\\.displayMetrics\\.density \\}")
     m, replaced = light_panel.subn("background = BulutReferenceGlass.panelDrawable(this@MainActivity)", m)
     if replaced < 1:
         raise SystemExit("Reference glass: IP/P2P add-screen panel anchor not found in MainActivity")
