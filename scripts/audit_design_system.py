@@ -28,6 +28,9 @@ component_terms = {
     "chip": re.compile(r"\b(?:Chip|ChipGroup)\b"),
     "text_input": re.compile(r"\b(?:TextInputLayout|TextInputEditText|EditText)\b"),
     "dialog": re.compile(r"\b(?:AlertDialog|Dialog|BottomSheetDialog)\b"),
+    "popup_menu": re.compile(r"\bPopupMenu\b"),
+    "popup_window": re.compile(r"\bPopupWindow\b"),
+    "central_popup_factory": re.compile(r"BulutThemeComponents\.(?:dialog|popupItem|menuItem|styleDialog|stylePopupMenu)\s*\("),
 }
 records = []
 counts = {k: 0 for k in patterns}
@@ -50,10 +53,36 @@ for path in files:
             if pattern.search(line):
                 components[kind].append(f"{rel}:{number}: {line.strip()[:180]}")
 
+# Popup coverage is a build contract: every generated dialog/menu must enter the shared factories.
+popup_coverage = {"dialog_sites": [], "popup_menu_sites": [], "uncovered": []}
+for path in files:
+    if path.suffix.lower() not in {".kt", ".java"}:
+        continue
+    try:
+        source = path.read_text(encoding="utf-8")
+    except (UnicodeDecodeError, OSError):
+        continue
+    rel = path.relative_to(ROOT).as_posix()
+    has_dialog = bool(re.search(r"\bAlertDialog\.Builder\s*\(|(?<![A-Za-z])Dialog\s*\(", source))
+    has_popup_menu = bool(re.search(r"\bPopupMenu\s*\(", source))
+    if has_dialog:
+        popup_coverage["dialog_sites"].append(rel)
+        if "BulutThemeComponents.styleDialog" not in source and "BulutThemeComponents.dialog(" not in source:
+            popup_coverage["uncovered"].append({"file": rel, "kind": "dialog"})
+    if has_popup_menu:
+        popup_coverage["popup_menu_sites"].append(rel)
+        if "BulutThemeComponents.stylePopupMenu" not in source:
+            popup_coverage["uncovered"].append({"file": rel, "kind": "PopupMenu"})
+if popup_coverage["uncovered"]:
+    raise SystemExit("Unstyled popup/dialog production points remain: " + json.dumps(popup_coverage["uncovered"], ensure_ascii=False))
+
 out = Path(os.environ.get("AUDIT_OUTPUT_DIR", "inspect/design-system-audit"))
 out.mkdir(parents=True, exist_ok=True)
-(out / "inventory.json").write_text(json.dumps({"files_scanned": len(files), "counts": counts, "literals": records, "components": components}, ensure_ascii=False, indent=2), encoding="utf-8")
+(out / "inventory.json").write_text(json.dumps({"files_scanned": len(files), "counts": counts, "literals": records, "components": components, "popup_coverage": popup_coverage}, ensure_ascii=False, indent=2), encoding="utf-8")
 md = ["# Android UI design-system audit", "", f"- Scanned source files: **{len(files)}**", "- This is a read-only inventory; no Android source file is modified.", "", "## Literal inventory"]
+md += ["", "## Shared popup coverage", f"- Dialog source files: **{len(popup_coverage['dialog_sites'])}**", f"- PopupMenu source files: **{len(popup_coverage['popup_menu_sites'])}**", "- Uncovered popup sources: **0**"]
+md += [f"- Dialog: `{x}`" for x in popup_coverage["dialog_sites"]]
+md += [f"- PopupMenu: `{x}`" for x in popup_coverage["popup_menu_sites"]]
 for kind, count in counts.items():
     md += [f"### {kind} ({count})"]
     matches = [r for r in records if r["kind"] == kind]
