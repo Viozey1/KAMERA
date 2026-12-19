@@ -127,6 +127,12 @@ def main_safe_chunks(source: str):
             opening = source.find("{", match.start())
             if opening >= 0:
                 spans.append((match.start(), kotlin_block_end(source, opening)))
+    # Initial camera form and preview dimensions are safe UI; exclude the
+    # later live-monitor, multiview and fullscreen camera presentation methods.
+    layout_start = source.find("        val pad = (16 * resources.displayMetrics.density).toInt()")
+    layout_end = source.find("            .forEach { root.addView(it) }", layout_start)
+    if layout_start >= 0 and layout_end > layout_start:
+        spans.append((layout_start, layout_end + len("            .forEach { root.addView(it) }")))
     start = source.find("        window.statusBarColor =")
     end = source.find("                buildCameraDetailOverlay(screen, root)", start)
     if start >= 0 and end > start: spans.append((start, end))
