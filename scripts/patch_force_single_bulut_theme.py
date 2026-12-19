@@ -212,6 +212,12 @@ for path, mode in targets:
         dp_values.update(m.group(1) for m in re.finditer(r"\bdp\(\s*(\d+)\s*\)", chunk))
         dp_values.update(m.group(1) for m in re.finditer(r"(?<![\w.])(\d+)f?\s*\*\s*(?:resources\.displayMetrics\.)?density\b", chunk))
 
+allowed_metrics = THEME_SPEC["approved_metrics"]
+for family, found in (("typography_sp", text_sizes), ("shape_dp", radii), ("spacing_dp", dp_values)):
+    rejected = sorted(set(found) - set(allowed_metrics[family]), key=float)
+    if rejected:
+        raise SystemExit(f"BulutTheme manifest rejected {family} values in generated UI: {rejected}")
+
 theme_src = THEME.read_text(encoding="utf-8")
 existing = set(re.findall(r"\bconst val\s+([A-Z0-9_]+)\s*=", theme_src))
 def ident_num(s): return s.replace(".", "_")
