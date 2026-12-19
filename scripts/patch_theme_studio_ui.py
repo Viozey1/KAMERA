@@ -65,7 +65,7 @@ class ThemeStudioActivity : Activity() {
             }, matchWrap())
         } else {
             addSection("Hazır tasarım aileleri", "Bir başlangıç görünümü seç; sonra parçalarını kendin özelleştir.") {
-                optionRow(listOf("Glass Premium", "Professional", "Neon Blue", "Minimal", "Dark Control", "Classic Blue", "Material", "Fluent", "Neumorphism", "Cyber", "Midnight", "Light Premium", "Soft Gradient", "Industrial", "High Contrast"), profile.name) { name ->
+                optionRow(listOf("Bulut Cam Mavi", "Glass Premium", "Professional", "Neon Blue", "Minimal", "Dark Control", "Classic Blue", "Material", "Fluent", "Neumorphism", "Cyber", "Midnight", "Light Premium", "Soft Gradient", "Industrial", "High Contrast"), profile.name) { name ->
                     profile = preset(name); persistDraft(); render()
                 }
             }
@@ -122,6 +122,19 @@ class ThemeStudioActivity : Activity() {
             }
             addSection("Diğer renk rolleri", "Arka plan, kart yüzeyi, metin ve kenarlık renklerini ayrı ayrı ayarla.") {
                 addView(colorRoleEditor("Arka plan", profile.background) { value -> profile = profile.copy(background = value) })
+                addView(colorRoleEditor("Gradyan başlangıç", profile.backgroundGradientStart) { value -> profile = profile.copy(backgroundGradientStart = value) })
+                addView(colorRoleEditor("Gradyan bitiş", profile.backgroundGradientEnd) { value -> profile = profile.copy(backgroundGradientEnd = value) })
+                addView(BulutThemeComponents.label(this@ThemeStudioActivity, "Cam yüzey saydamlığı · %${(profile.surfaceAlpha * 100).toInt()}", 13f, false, profile))
+                addView(SeekBar(this@ThemeStudioActivity).apply {
+                    max = 100; progress = (profile.surfaceAlpha * 100).toInt()
+                    setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                        override fun onProgressChanged(bar: SeekBar?, value: Int, fromUser: Boolean) {
+                            if (fromUser) profile = profile.copy(surfaceAlpha = value.coerceIn(0, 100) / 100f)
+                        }
+                        override fun onStartTrackingTouch(bar: SeekBar?) {}
+                        override fun onStopTrackingTouch(bar: SeekBar?) { persistDraft(); render() }
+                    })
+                })
                 addView(colorRoleEditor("Kart yüzeyi", profile.surface) { value -> profile = profile.copy(surface = value) })
                 addView(colorRoleEditor("İkincil yüzey", profile.surfaceAlt) { value -> profile = profile.copy(surfaceAlt = value) })
                 addView(colorRoleEditor("Ana metin", profile.text) { value -> profile = profile.copy(text = value) })
@@ -359,6 +372,14 @@ class ThemeStudioActivity : Activity() {
     private fun preset(name: String): BulutThemeProfile {
         val base = BulutThemeProfile()
         return when (name) {
+            "Bulut Cam Mavi" -> base.copy(id = "bulut-cam-mavi", name = name,
+                background = "#1565C0", backgroundGradientStart = "#0B3D91", backgroundGradientEnd = "#3FA2EE",
+                surface = "#2A7BD0", surfaceAlt = "#0F2547", surfaceAlpha = 0.15f,
+                primary = "#2272E6", accent = "#6EC1FF", text = "#FFFFFF", textSecondary = "#BFD6F5",
+                outline = "#5C9BE0", success = "#3DDC84", danger = "#FF5A5F",
+                buttonRadiusDp = 22, buttonHeightDp = 56, cardRadiusDp = 28, textScale = 1.0f,
+                cameraGridColumns = 2, buttonStyle = "glass", buttonShape = "pill", cardStyle = "glass",
+                navigationStyle = "bottom", menuStyle = "pill", inputStyle = "underline")
             "Glass Premium" -> base.copy(id = "glass-premium", name = name, surface = "#263B59", surfaceAlt = "#172B45", primary = "#56A8FF", accent = "#8AC8FF", cardStyle = "glass", buttonStyle = "glass")
             "Professional" -> base.copy(id = "professional", name = name, background = "#111820", surface = "#263440", surfaceAlt = "#1B2934", primary = "#39B8D5", accent = "#80D9E8", cardStyle = "outlined", buttonStyle = "solid")
             "Neon Blue" -> base.copy(id = "neon-blue", name = name, background = "#090D20", surface = "#171D3B", surfaceAlt = "#10162D", primary = "#627BFF", accent = "#8D9DFF", cardStyle = "glass", buttonStyle = "gradient")
