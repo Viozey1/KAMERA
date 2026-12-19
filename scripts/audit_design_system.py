@@ -30,17 +30,17 @@ patterns = {
 # Extended appearance families, reported independently by visual subsystem.
 extended_patterns = {
     "opacity_alpha": re.compile(r"(?:\.alpha|\balpha|opacity)\s*=\s*(?:0?\.\d+|1(?:\.0+)?|\d{1,3}%)|setAlpha\s*\(\s*\d+"),
-    "gradient_definition": re.compile(r"(?:startColor|centerColor|endColor|gradientRadius|centerX|centerY)\s*=|(?:LinearGradient|RadialGradient|SweepGradient)\s*\(|GradientDrawable\s*\("),
-    "border_stroke": re.compile(r"(?:strokeWidth|borderWidth|strokeColor)\s*=|setStroke\s*\("),
-    "elevation_shadow": re.compile(r"(?:elevation|translationZ|shadowRadius|shadowDx|shadowDy)\s*=|setElevation\s*\("),
-    "interaction_states": re.compile(r"(?:RippleDrawable|StateListDrawable|AnimatedStateListDrawable)\s*\(|state_(?:pressed|selected|enabled|focused|checked)"),
-    "animation_motion": re.compile(r"(?:duration|startOffset|repeatCount|interpolator)\s*=|(?:ObjectAnimator|ValueAnimator|AnimatorSet|TransitionManager)\s*\(|withDuration\s*\("),
-    "system_bars": re.compile(r"(?:statusBarColor|navigationBarColor|windowLightStatusBar|windowLightNavigationBar|SYSTEM_UI_FLAG_(?:LIGHT_STATUS_BAR|LIGHT_NAVIGATION_BAR))"),
-    "icon_presentation": re.compile(r"(?:iconSize|drawablePadding|compoundDrawablePadding|imageTintList|imageTintMode)\s*=|setImageTintList\s*\("),
-    "image_scaling": re.compile(r"(?:scaleType|adjustViewBounds|cropToPadding)\s*=|setScaleType\s*\("),
-    "text_metrics": re.compile(r"(?:lineSpacingExtra|lineSpacingMultiplier|letterSpacing|includeFontPadding|fontWeight|fontFamily)\s*=|setLineSpacing\s*\("),
-    "view_transform": re.compile(r"(?:rotationX|rotationY|rotation|scaleX|scaleY|translationX|translationY|translationZ)\s*=|(?:setRotation|setScaleX|setScaleY|setTranslationX|setTranslationY)\s*\("),
-    "tint_and_filter": re.compile(r"(?:backgroundTintList|foregroundTintList|imageTintList|colorFilter)\s*=|(?:setTint|setColorFilter)\s*\("),
+    "gradient_definition": re.compile(r"(?:startColor|centerColor|endColor|gradientRadius|centerX|centerY)\s*=\s*(?:0x|#|Color\.(?:rgb|argb))"),
+    "border_stroke": re.compile(r"(?:strokeWidth|borderWidth)\s*=\s*\d|setStroke\s*\([^,]+,\s*(?:0x|Color\.(?:rgb|argb)|#)"),
+    "elevation_shadow": re.compile(r"(?:elevation|translationZ|shadowRadius|shadowDx|shadowDy)\s*=\s*\d+(?:\.\d+)?f?\b|setElevation\s*\(\s*\d"),
+    "interaction_states": re.compile(r"(?:state_(?:pressed|selected|enabled|focused|checked)\s*=\s*true|setButtonTintList\s*\(\s*ColorStateList\.valueOf\s*\(\s*(?:0x|Color\.))"),
+    "animation_motion": re.compile(r"\.duration\s*=\s*\d+|(?:ObjectAnimator|ValueAnimator)\s*\([^)]*(?:0x|Color\.)"),
+    "system_bars": re.compile(r"window\.(?:statusBarColor|navigationBarColor)\s*=\s*(?:0x|Color\.(?:rgb|argb|WHITE|BLACK))"),
+    "icon_presentation": re.compile(r"(?:iconSize|drawablePadding|compoundDrawablePadding)\s*=\s*\d+|setImageTintList\s*\(\s*ColorStateList\.valueOf\s*\(\s*(?:0x|Color\.)"),
+    "image_scaling": re.compile(r"scaleType\s*=\s*(?:ImageView|android\.widget\.ImageView)\.ScaleType\."),
+    "text_metrics": re.compile(r"(?:lineSpacingExtra|lineSpacingMultiplier|letterSpacing)\s*=\s*\d|includeFontPadding\s*=\s*(?:true|false)|setTypeface\s*\([^)]*Typeface\.BOLD"),
+    "view_transform": re.compile(r"(?:rotationX|rotationY|rotation|scaleX|scaleY|translationX|translationY|translationZ)\s*=\s*-?\d+(?:\.\d+)?f?"),
+    "tint_and_filter": re.compile(r"(?:setTint|setColorFilter)\s*\(\s*(?:0x|Color\.(?:rgb|argb|WHITE|BLACK))"),
 }
 component_terms = {
     "button": re.compile(r"\b(?:Button|MaterialButton|AppCompatButton)\b"),
