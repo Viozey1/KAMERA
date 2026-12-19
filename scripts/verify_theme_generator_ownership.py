@@ -53,7 +53,6 @@ GENERATORS = (
     "patch_design_system.py",
     "patch_reference_glass_everywhere.py",
     "consolidate_bulut_theme.py",
-    "patch_separate_theme_layers.py",
     "patch_force_single_bulut_theme.py",
     "patch_camera_flow_theme.py",
     "patch_home_preview_design.py",
