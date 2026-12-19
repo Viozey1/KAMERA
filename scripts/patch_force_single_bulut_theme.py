@@ -149,8 +149,8 @@ def transform(src, color_tokens, text_tokens, radius_tokens, dp_tokens):
     src = re.sub(r"(?:android\.graphics\.)?Color\.TRANSPARENT\b", "BulutTheme.COLOR_TRANSPARENT", src)
     def hex_replace(m):
         return m.group(1) + "BulutTheme." + hex_tokens[m.group(2)]
-    src = re.sub(r"((?:setColor|setTextColor|setBackgroundColor|backgroundTintList|paint\\.color|\\.color)\\s*(?:=|\\()\\s*(?:ColorStateList\\.valueOf\\()?)((?:0x)[0-9A-Fa-f]{6,8})(?:\\.toInt\\(\\))?", hex_replace, src)
-    src = re.sub(r"(setStroke\\([^,]+,\\s*)(0x[0-9A-Fa-f]{6,8})(?:\\.toInt\\(\\))?", hex_replace, src)
+    src = re.sub(r"((?:setColor|setTextColor|setBackgroundColor|backgroundTintList|paint\.color|\.color)\s*(?:=|\()\s*(?:ColorStateList\.valueOf\()?)((?:0x)[0-9A-Fa-f]{6,8})(?:\.toInt\(\))?", hex_replace, src)
+    src = re.sub(r"(setStroke\([^,]+,\s*)(0x[0-9A-Fa-f]{6,8})(?:\.toInt\(\))?", hex_replace, src)
     src = re.sub(r"setTextColor\s*\(\s*-1\s*\)", "setTextColor(BulutTheme.COLOR_ON_SURFACE)", src)
     src = re.sub(r"textSize\s*=\s*(\d+(?:\.\d+)?)f\b",
                  lambda m: "textSize = BulutTheme." + text_tokens[m.group(1)], src)
@@ -190,8 +190,8 @@ for path, mode in targets:
             except ValueError: continue
             if m.group(1) == "rgb" and len(nums) == 3: color_rgba.add((255,*nums))
             elif m.group(1) == "argb" and len(nums) == 4: color_rgba.add(tuple(nums))
-        hex_colors.update(m.group(1) for m in re.finditer(r"(?:setColor|setTextColor|setBackgroundColor|backgroundTintList|paint\\.color|\\.color)\\s*(?:=|\\()\\s*(?:ColorStateList\\.valueOf\\()?((?:0x)[0-9A-Fa-f]{6,8})", chunk))
-        hex_colors.update(m.group(1) for m in re.finditer(r"setStroke\\([^,]+,\\s*(0x[0-9A-Fa-f]{6,8})", chunk))
+        hex_colors.update(m.group(1) for m in re.finditer(r"(?:setColor|setTextColor|setBackgroundColor|backgroundTintList|paint\.color|\.color)\s*(?:=|\()\s*(?:ColorStateList\.valueOf\()?((?:0x)[0-9A-Fa-f]{6,8})", chunk))
+        hex_colors.update(m.group(1) for m in re.finditer(r"setStroke\([^,]+,\s*(0x[0-9A-Fa-f]{6,8})", chunk))
         text_sizes.update(m.group(1) for m in re.finditer(r"textSize\s*=\s*(\d+(?:\.\d+)?)f\b", chunk))
         text_sizes.update(m.group(1) for m in re.finditer(r"setTextSize\([^)]*?\b(\d+(?:\.\d+)?)f\b", chunk))
         radii.update(m.group(1) for m in re.finditer(r"cornerRadius\s*=\s*(\d+(?:\.\d+)?)f\b", chunk))
