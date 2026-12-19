@@ -54,7 +54,10 @@ def frozen_files():
 
 
 def digest(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    # Match GitHub's immutable blob identifier so lock values can be checked
+    # directly against the repository's current file objects.
+    data = path.read_bytes()
+    return hashlib.sha1(f"blob {len(data)}\\0".encode("utf-8") + data).hexdigest()
 
 
 def freeze_check() -> list:
