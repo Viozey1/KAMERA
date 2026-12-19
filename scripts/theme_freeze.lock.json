@@ -9,6 +9,6 @@
     "scripts/patch_reference_glass_everywhere.py": "4e726e8e32cfa8f274ccb87c0d1d966b87ad5d2d",
     "scripts/consolidate_bulut_theme.py": "cf94a792e31cd30f5ce92cb50607060a5362dcc2",
     "scripts/patch_separate_theme_layers.py": "8a27231ef9ed8c64c2487367f52c0737271765fb",
-    "scripts/patch_camera_flow_theme.py": "278b4f6b54987d8882137df84627f120411bc124"
+    "scripts/patch_camera_flow_theme.py": "8a530a4443d0d434f5471c9419ba6b327ac0f71f"
   }
 }
