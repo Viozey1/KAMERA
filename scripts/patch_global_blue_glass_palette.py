@@ -3,12 +3,12 @@
 from pathlib import Path
 
 base = Path("source/bulutkamera-work/app/src/main/java/com/bulut/kamera")
-studio = base / "BulutThemeStudio.kt"
+engine = base / "BulutThemeEngine.kt"
 visual = base / "BulutVisualSystem.kt"
-if not studio.exists() or not visual.exists():
+if not engine.exists() or not visual.exists():
     raise SystemExit("Global color palette: generated theme sources are missing")
 
-s = studio.read_text(encoding="utf-8")
+s = engine.read_text(encoding="utf-8")
 repls = {
     'val background: String = "#0B2266"': 'val background: String = "#1558A6"',
     'val surface: String = "#1A3F9E"': 'val surface: String = "#407FC6E8"',
@@ -27,7 +27,7 @@ for old,new in repls.items():
         raise SystemExit("Global color palette: profile default anchor missing: "+old)
 
 # Existing saved profiles are left intact: the user's approved choices must not be overwritten.
-studio.write_text(s,encoding="utf-8")
+engine.write_text(s,encoding="utf-8")
 
 # Keep the runtime renderer fully profile-driven. The all-screen patch already calls
 # BulutThemeComponents.applySystemBars(activity, theme) and styles roots from that
