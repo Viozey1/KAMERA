@@ -581,3 +581,12 @@ Kullanıcının talebi: çok geniş bir tasarım kütüphanesinden tema ve tekil
 - Böylece hazır tema, buton/font, renk, kart, navigasyon, giriş/menü ve PTZ seçenekleri değiştirildiğinde kullanıcı bulunduğu bölümde kalmalı.
 - Değişiklik yalnızca Tasarım Merkezi ekranının yeniden çizim/kaydırma davranışıdır; kamera motorları ve diğer ekran akışları hedeflenmedi.
 - Kaynak commit: 78be022f1f77c770bc783be0bf8756e3d2119680. Yeni CI derlemesi bekleniyor; APK ve cihaz doğrulaması henüz yok.
+
+
+### Tema Stüdyosu — ayrıntılı bileşen kontrolleri (yeni)
+- Yeni `scripts/patch_theme_studio_advanced_controls.py` yaması, onaylı tema profiline ayrı bileşen ayarları ekler: buton yazı boyutu/yükseltisi, kart iç boşluğu, ikon kutusu ve sembol boyutu, giriş alanı köşe yarıçapı, menü köşe yarıçapı/satır yüksekliği.
+- Dokunma animasyonu için none/subtle/spring/fade seçenekleri ve 0–600 ms süre ayarı eklendi. Bu animasyonlar ortak Theme Studio buton bileşeninde uygulanır.
+- Bileşen durum kontrastı için minimal/standard/high-contrast tercihi eklendi; özel erişilebilirlik ve gerçek disabled/pressed state davranışlarının tüm ekranlarda tamamlanması ayrı bir takip işidir.
+- Yeni alanlar JSON profilinde saklanır, eski profiller için varsayılan değerlerle geriye dönük uyumludur ve sınır kontrollerinden geçer.
+- Workflow'a yeni patch ve statik sözleşme doğrulaması eklendi. CI derlemesi henüz bekleniyor; fiziksel cihaz testi yapılmadı.
+- Yalnızca Theme Studio tasarım profili ve ortak görsel bileşenler hedeflendi. QR, P2P/DMSS, XMEye FunSDK, RTSP ve ONVIF motorlarına dokunulmadı.
