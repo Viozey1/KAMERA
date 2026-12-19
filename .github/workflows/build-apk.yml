@@ -253,6 +253,22 @@ jobs:
       - name: Install Theme Studio data foundation for existing PTZ compatibility only
         run: python3 scripts/patch_theme_studio.py
 
+      - name: Keep dormant theme data model compatible with existing PTZ controls
+        working-directory: source/bulutkamera-work
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("app/src/main/java/com/bulut/kamera/BulutThemeStudio.kt")
+          s = p.read_text(encoding="utf-8")
+          field = '    val iconGlyphSizeSp: Int = 20,'
+          if field not in s:
+              anchor = '    val iconStyle: String = "outline",'
+              if anchor not in s:
+                  raise SystemExit("PTZ compatibility: theme profile iconStyle anchor missing")
+              p.write_text(s.replace(anchor, anchor + "\\n" + field, 1), encoding="utf-8")
+          print("Dormant Theme Studio model provides the fixed icon size required by existing PTZ UI.")
+          PY
+
       - name: Add native Theme Studio editor to Settings
         if: false # Theme Studio disabled; fixed reference glass is authoritative.
         run: python3 scripts/patch_theme_studio_ui.py
