@@ -34,19 +34,33 @@ card = card.replace(
     1
 )
 # The design-token pass runs before this script, so target the generated token names.
-replacements = [
-    ("setColor(BulutDesignTokens.COLOR_ON_SURFACE)", "setColor(BulutThemeColors.int(theme.surface))"),
-    ("cornerRadius = BulutDesignTokens.DP_18 * density", "cornerRadius = theme.cardRadiusDp * density"),
-    ("setStroke(dp(BulutDesignTokens.DP_1), BulutDesignTokens.COLOR_ON_SURFACE_VARIANT)",
-     "setStroke(dp(BulutDesignTokens.DP_1), BulutThemeColors.int(theme.outline))"),
-    ("setColor(BulutDesignTokens.COLOR_ON_SURFACE_VARIANT)", "setColor(BulutThemeColors.int(theme.surfaceAlt))"),
-    ("setTextColor(BulutDesignTokens.COLOR_PRIMARY)", "setTextColor(BulutThemeColors.int(theme.accent))"),
-    ("setTextColor(BulutDesignTokens.COLOR_ON_SURFACE)", "setTextColor(BulutThemeColors.int(theme.text))"),
-    ("setTextColor(BulutDesignTokens.COLOR_ON_SURFACE_VARIANT)", "setTextColor(BulutThemeColors.int(theme.textSecondary))"),
-]
-for old, new in replacements:
-    if old in card:
-        card = card.replace(old, new, 1)
+# The design-token pass runs before this script, so target the generated token names.
+card = card.replace("setColor(BulutDesignTokens.COLOR_ON_SURFACE)", "setColor(BulutThemeColors.int(theme.surface))", 1)
+card = card.replace("cornerRadius = BulutDesignTokens.DP_18 * density", "cornerRadius = theme.cardRadiusDp * density", 1)
+card = card.replace(
+    "background = GradientDrawable().apply {\n                setColor(BulutThemeColors.int(theme.surface))\n                cornerRadius = theme.cardRadiusDp * density\n                setStroke(dp(BulutDesignTokens.DP_1), BulutThemeColors.int(theme.outline))\n            }",
+    """background = GradientDrawable().apply {
+                cornerRadius = theme.cardRadiusDp * density
+                when (theme.cardStyle) {
+                    "outlined" -> { setColor(BulutThemeColors.int(theme.background)); setStroke(dp(BulutDesignTokens.DP_1), BulutThemeColors.int(theme.outline)) }
+                    "glass" -> { setColor(BulutThemeColors.int(theme.surface)); setStroke(dp(BulutDesignTokens.DP_1), BulutThemeColors.int(theme.outline)) }
+                    "soft" -> setColor(BulutThemeColors.int(theme.surfaceAlt))
+                    else -> { setColor(BulutThemeColors.int(theme.surface)); if (theme.cardStyle == "elevated") elevation = dp(BulutDesignTokens.DP_4).toFloat() }
+                }
+            }""", 1
+)
+card = card.replace("setColor(BulutDesignTokens.COLOR_ON_SURFACE_VARIANT)", "setColor(BulutThemeColors.int(theme.surfaceAlt))")
+card = card.replace("setStroke(dp(BulutDesignTokens.DP_1), BulutDesignTokens.COLOR_ON_SURFACE_VARIANT)",
+                    "setStroke(dp(BulutDesignTokens.DP_1), BulutThemeColors.int(theme.outline))")
+card = card.replace("cornerRadius = BulutDesignTokens.DP_14 * density", "cornerRadius = (theme.cardRadiusDp / 1.5f) * density")
+card = card.replace("cornerRadius = BulutDesignTokens.DP_7 * density", "cornerRadius = (theme.cardRadiusDp / 2f) * density")
+card = card.replace("setTextColor(BulutDesignTokens.COLOR_PRIMARY)", "setTextColor(BulutThemeColors.int(theme.accent))")
+card = card.replace("setTextColor(BulutDesignTokens.COLOR_ON_SURFACE)", "setTextColor(BulutThemeColors.int(theme.text))")
+card = card.replace("setTextColor(BulutDesignTokens.COLOR_ON_SURFACE_VARIANT)", "setTextColor(BulutThemeColors.int(theme.textSecondary))")
+card = card.replace(
+    "text = profile.name\n            textSize = BulutDesignTokens.TEXT_SIZE_14_SP\n            setTextColor(BulutThemeColors.int(theme.accent))",
+    "text = profile.name\n            textSize = BulutDesignTokens.TEXT_SIZE_14_SP * theme.textScale\n            setTextColor(BulutThemeColors.int(theme.text))", 1
+)
 card = card.replace(
     "setColor(if (isConnected) BulutDesignTokens.COLOR_ONLINE else BulutDesignTokens.COLOR_PRIMARY)",
     "setColor(if (isConnected) BulutThemeColors.int(theme.success) else BulutThemeColors.int(theme.textSecondary))", 1
@@ -55,8 +69,6 @@ card = card.replace(
     "setTextColor(if (isConnected) BulutDesignTokens.COLOR_ONLINE else BulutDesignTokens.COLOR_PRIMARY)",
     "setTextColor(if (isConnected) BulutThemeColors.int(theme.success) else BulutThemeColors.int(theme.textSecondary))", 1
 )
-card = card.replace("textSize = BulutDesignTokens.TEXT_SIZE_14_SP",
-                    "textSize = BulutDesignTokens.TEXT_SIZE_14_SP * theme.textScale", 1)
 s = s[:a] + card + s[b:]
 
 render_start = s.index("    private fun renderSavedCameras() {")
