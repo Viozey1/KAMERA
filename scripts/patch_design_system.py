@@ -433,5 +433,26 @@ if manifest.exists():
     src = src.replace('android:theme="@style/Theme.Material3.Light.NoActionBar"', 'android:theme="@style/Theme.BulutKamera"')
     manifest.write_text(src, encoding="utf-8")
 
+# Android keeps XML resources under res/values, but all theme tokens and styles
+# are emitted into one canonical values file. Drawables remain separate Android assets.
+resource_files = [
+    VALUES / "colors.xml",
+    VALUES / "dimens.xml",
+    VALUES / "styles.xml",
+    VALUES / "themes.xml",
+    VALUES / "bulut_dialog.xml",
+]
+combined = ET.Element("resources")
+for resource_file in resource_files:
+    if not resource_file.exists():
+        continue
+    parsed = ET.parse(resource_file)
+    for child in list(parsed.getroot()):
+        combined.append(child)
+    resource_file.unlink()
+combined_tree = ET.ElementTree(combined)
+ET.indent(combined_tree, space="    ")
+combined_tree.write(VALUES / "bulut_theme.xml", encoding="utf-8", xml_declaration=True)
+
 print(f"Design tokens applied: {len(names)} colors, {len(text_sizes)} text sizes, {len(radius_values)} radii.")
-print("Generated colors.xml, dimens.xml, styles.xml, themes.xml and BulutTheme.kt.")
+print("Generated one canonical bulut_theme.xml values file and BulutTheme.kt runtime owner.")
