@@ -104,6 +104,8 @@ def main():
         raise SystemExit("Canonical object BulutTheme missing")
     start, end, theme_body = theme_span
     merged_body = theme_body.rstrip()
+    # The popup item drawable is the single menu-row renderer; give it the canonical component name.
+    body_sources = [re.sub(r"\bitemDrawable\b", "styleMenuItem", body) for body in body_sources]
     for body in body_sources:
         if body:
             merged_body += "\n\n    // Consolidated shared visual helper\n" + body
