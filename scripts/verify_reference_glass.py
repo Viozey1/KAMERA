@@ -184,7 +184,7 @@ def gate_check() -> list:
     xmeye = KT / "XmeyeFunSdkConnection.kt"
     if xmeye.exists():
         xmeye_source = xmeye.read_text(encoding="utf-8")
-        if re.search(r"Color\\.(?:rgb|argb|WHITE|BLACK|TRANSPARENT)\\b|textSize\\s*=\\s*\\d+(?:\\.\\d+)?f", xmeye_source):
+        if re.search(r"Color\.(?:rgb|argb|WHITE|BLACK|TRANSPARENT)\b|textSize\s*=\s*\d+(?:\.\d+)?f", xmeye_source):
             errors.append("XmeyeFunSdkConnection.kt: status view appearance bypasses BulutTheme")
     if re.search(r"\bBulut(?:VisualSystem|ReferenceGlass)\.", main):
         errors.append("MainActivity still calls a legacy theme object instead of BulutTheme")
