@@ -562,3 +562,11 @@ Kullanıcının talebi: çok geniş bir tasarım kütüphanesinden tema ve tekil
 - Sonraki adım: yeni CI çalışmasında statik doğrulama, Kotlin derlemesi ve APK üretimini kontrol et; ardından joystick ve yön kontrollerini gerçek ONVIF kamera üzerinde doğrula.
 
 - Run 610 APK SHA-256: `6a0b8e6c096b3e492bc55206f06b244e30eb2f2ef8e65f03511f4ba653cd709d`. Bu sonuç CI derlemesidir; fiziksel cihaz ve gerçek ONVIF kamera doğrulaması değildir.
+
+
+## 2026-12-19 — PTZ görünüm ve hız ayarları Tema Stüdyosu'na eklendi
+- Tema profiline PTZ kontrol boyutu (48–96 dp), tuş köşe yuvarlaklığı (0–40 dp), varsayılan hız (%10–100) ve panel stili (surface/transparent/outlined/glass) eklendi.
+- Bu alanlar taslak/onaylı profil JSON kaydına ve doğrulama kurallarına bağlandı; eski profiller varsayılan değerlerle açılır.
+- Tasarım Merkezi'nde PTZ kontrol düzeni yanında boyut, köşe ve hız kaydırıcıları ile panel yüzeyi seçimi bulunuyor.
+- ONVIF PTZ ekranı onaylı profilden boyut, tuş stili ve başlangıç hızını alıyor. Yön/stop komutlarının gönderim yolu değiştirilmedi.
+- Yeni kaynak yamaları CI tarafından doğrulanacak; fiziksel kamera testi henüz yapılmadı.
