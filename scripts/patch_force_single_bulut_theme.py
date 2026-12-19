@@ -147,6 +147,10 @@ def transform(src, color_tokens, text_tokens, radius_tokens, dp_tokens):
     src = re.sub(r"(?:android\.graphics\.)?Color\.WHITE\b", "BulutTheme.COLOR_ON_SURFACE", src)
     src = re.sub(r"(?:android\.graphics\.)?Color\.BLACK\b", "BulutTheme.COLOR_BLACK", src)
     src = re.sub(r"(?:android\.graphics\.)?Color\.TRANSPARENT\b", "BulutTheme.COLOR_TRANSPARENT", src)
+    def hex_replace(m):
+        return m.group(1) + "BulutTheme." + hex_tokens[m.group(2)]
+    src = re.sub(r"((?:setColor|setTextColor|setBackgroundColor|backgroundTintList|paint\.color|\.color)\s*(?:=|\()\s*(?:ColorStateList\.valueOf\()?)((?:0x)[0-9A-Fa-f]{6,8})(?:\.toInt\(\))?", hex_replace, src)
+    src = re.sub(r"setTextColor\s*\(\s*-1\s*\)", "setTextColor(BulutTheme.COLOR_ON_SURFACE)", src)
     src = re.sub(r"textSize\s*=\s*(\d+(?:\.\d+)?)f\b",
                  lambda m: "textSize = BulutTheme." + text_tokens[m.group(1)], src)
     src = re.sub(r"(cornerRadius\s*=\s*)(\d+(?:\.\d+)?)f\s*\*\s*resources\.displayMetrics\.density",
@@ -170,6 +174,7 @@ main = PKG / "MainActivity.kt"
 if main.exists(): targets.append((main, "safe-methods"))
 
 color_rgba = set()
+hex_colors = set()
 text_sizes = set()
 radii = set()
 dp_values = set()
@@ -182,6 +187,7 @@ for path, mode in targets:
             except ValueError: continue
             if m.group(1) == "rgb" and len(nums) == 3: color_rgba.add((255,*nums))
             elif m.group(1) == "argb" and len(nums) == 4: color_rgba.add(tuple(nums))
+        hex_colors.update(m.group(1) for m in re.finditer(r"(?:setColor|setTextColor|setBackgroundColor|backgroundTintList|paint\.color|\.color)\s*(?:=|\()\s*(?:ColorStateList\.valueOf\()?((?:0x)[0-9A-Fa-f]{6,8})(?=\.toInt\(\))?", chunk))
         text_sizes.update(m.group(1) for m in re.finditer(r"textSize\s*=\s*(\d+(?:\.\d+)?)f\b", chunk))
         radii.update(m.group(1) for m in re.finditer(r"cornerRadius\s*=\s*(\d+(?:\.\d+)?)f\b", chunk))
         dp_values.update(m.group(1) for m in re.finditer(r"\bdp\(\s*(\d+)\s*\)", chunk))
@@ -191,7 +197,15 @@ theme_src = THEME.read_text(encoding="utf-8")
 existing = set(re.findall(r"\bconst val\s+([A-Z0-9_]+)\s*=", theme_src))
 def ident_num(s): return s.replace(".", "_")
 color_tokens = {}
+hex_tokens = {}
 new_consts = []
+for raw in sorted(hex_colors):
+    token = "COLOR_CUSTOM_HEX_" + raw[2:].upper()
+    hex_tokens[raw] = token
+    if token not in existing:
+        value = int(raw, 16)
+        if value >= 2**31: value -= 2**32
+        new_consts.append(f"    const val {token} = {value}")
 for rgba in sorted(color_rgba):
     a,r,g,b = rgba
     token = "COLOR_CUSTOM_" + "".join(f"{v:02X}" for v in rgba)
@@ -258,6 +272,9 @@ for rgba, token in color_tokens.items():
     if token.lower() in known: continue
     a,r,g,b = rgba
     ET.SubElement(root, "color", {"name": token.lower()}).text = f"#{a:02X}{r:02X}{g:02X}{b:02X}"
+for raw, token in hex_tokens.items():
+    if token.lower() not in known:
+        ET.SubElement(root, "color", {"name": token.lower()}).text = f"#{int(raw, 16):08X}"
 ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
 ET.indent(tree, space="    ")
 tree.write(VALUES, encoding="utf-8", xml_declaration=True)
