@@ -102,6 +102,7 @@ GENERATORS = (
     "patch_settings_expanded.py",
     "patch_v380_engine.py",
     "patch_bulut_theme_extended_tokens.py",
+    "enforce_single_screen_background.py",
 )
 
 AUTHORIZED_THEME_WRITERS = {"patch_bulut_theme_extended_tokens.py"}
@@ -217,9 +218,13 @@ for name in generators:
 
 if "patch_bulut_theme_extended_tokens.py" not in pipeline:
     violations.append("the manifest-driven BulutTheme writer must be registered in the centralizer pipeline")
-if not pipeline or pipeline[-1] != "patch_bulut_theme_extended_tokens.py":
+if len(pipeline) < 2 or pipeline[-2] != "patch_bulut_theme_extended_tokens.py":
     violations.append(
-        "BulutTheme extended token writer must be the final centralizer stage"
+        "BulutTheme extended token writer must run immediately before final screen-background enforcement"
+    )
+if not pipeline or pipeline[-1] != "enforce_single_screen_background.py":
+    violations.append(
+        "single approved screen-background enforcement must be the final centralizer stage"
     )
 violations.extend(missing_generators)
 if unregistered_patchers:
