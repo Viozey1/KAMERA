@@ -120,7 +120,7 @@ if component_errors:
 add_item_start = theme_source.find("fun addItem(")
 add_item_end = theme_source.find("\n    fun addCancel(", add_item_start)
 add_item_source = theme_source[add_item_start:add_item_end] if add_item_start >= 0 and add_item_end > add_item_start else ""
-if "styleMenuItem(this)" not in add_item_source:
+if "background = styleMenuItem(context)" not in add_item_source:
     component_errors.append("BulutTheme.addItem: clickable popup rows bypass the canonical styleMenuItem renderer")
 # The menu renderer/composition must consume the manifest-backed tokens rather
 # than hard-code another appearance producer or silently fall back to old values.
@@ -136,7 +136,7 @@ for token in ("TEXT_SIZE_17_SP", "TEXT_SIZE_12_SP", "bulut_ref_detail", "bulut_r
 if "setPadding(pad, pad / 2, pad, pad / 2)" not in add_item_source:
     component_errors.append("BulutTheme.addItem: menu row padding must remain 20dp horizontal and 10dp vertical via the central padding token")
 if "background = itemDrawable(context)" in add_item_source:
-    component_errors.append("BulutTheme.addItem: duplicate popup-item background producer remains")
+    component_errors.append("BulutTheme.addItem: legacy popup-item renderer remains")
 
 if component_errors:
     print("BULUTTHEME COMPONENT OWNERSHIP FAILED:")
