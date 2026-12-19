@@ -14,6 +14,8 @@ import android.app.Activity
 import android.content.Context
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
+import android.graphics.drawable.ColorDrawable
 import android.view.Gravity
 import android.view.View
 import android.widget.EditText
@@ -312,11 +314,21 @@ object BulutThemeComponents {
                         setColor(BulutThemeColors.int(profile.background))
                         setStroke(dp(context, 1), BulutThemeColors.int(profile.background))
                     }
+                    "underline" -> {
+                        setColor(android.graphics.Color.TRANSPARENT)
+                        setStroke(0, android.graphics.Color.TRANSPARENT)
+                    }
                     else -> {
                         setColor(BulutThemeColors.int(profile.surface))
                         setStroke(dp(context, 1), BulutThemeColors.int(profile.outline))
                     }
                 }
+            }
+            if (profile.inputStyle == "underline") {
+                background = LayerDrawable(arrayOf(
+                    ColorDrawable(android.graphics.Color.TRANSPARENT),
+                    ColorDrawable(BulutThemeColors.int(profile.outline))
+                )).apply { setLayerInset(1, 0, dp(context, 42), 0, 0) }
             }
         }
 
@@ -337,7 +349,7 @@ object BulutThemeComponents {
                 }).toFloat()
                 when (profile.menuStyle) {
                     "cards" -> {
-                        setColor(BulutThemeColors.int(profile.surface))
+                        setColor(alphaColor(profile.surface, profile.surfaceAlpha))
                         setStroke(dp(context, 1), BulutThemeColors.int(profile.outline))
                     }
                     "pill" -> { setColor(alphaColor(if (selected) profile.surface else profile.surfaceAlt, profile.surfaceAlpha)); setStroke(dp(context, 1), BulutThemeColors.int(profile.outline)) }
@@ -413,7 +425,8 @@ object BulutThemeComponents {
             setPadding(dp(context, 10), dp(context, 5), dp(context, 10), dp(context, 5))
             background = GradientDrawable().apply {
                 cornerRadius = dp(context, 20).toFloat()
-                setColor(BulutThemeColors.int(fill))
+                setColor(alphaColor(fill, profile.surfaceAlpha))
+                setStroke(dp(context, 1), BulutThemeColors.int(profile.outline))
             }
         }
 
@@ -431,7 +444,7 @@ object BulutThemeComponents {
             setTextColor(BulutThemeColors.int(profile.accent))
             background = GradientDrawable().apply {
                 cornerRadius = dp(context, profile.buttonRadiusDp).toFloat()
-                setColor(BulutThemeColors.int(profile.surface))
+                setColor(alphaColor(profile.surface, profile.surfaceAlpha))
                 setStroke(dp(context, 1), BulutThemeColors.int(profile.outline))
             }
             setOnClickListener { onClick() }
