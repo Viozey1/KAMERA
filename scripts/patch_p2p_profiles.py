@@ -71,7 +71,7 @@ methods=r'''    private fun showBulutAddMenu(anchor: View) {
             orientation = 1
             setPadding(pad, pad, pad, pad)
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(9,55,126), Color.rgb(22,105,196), Color.rgb(55,151,220))
+                intArrayOf(Color.rgb(11,62,145), Color.rgb(18,101,197), Color.rgb(67,165,238))
             ).apply { cornerRadius = 28f * resources.displayMetrics.density }
         }
         panel.addView(TextView(this).apply {
@@ -83,7 +83,7 @@ methods=r'''    private fun showBulutAddMenu(anchor: View) {
                 orientation = 1; setPadding(pad, pad / 2, pad, pad / 2)
                 background = GradientDrawable().apply {
                     setColor(Color.argb(34,255,255,255)); cornerRadius = 18f * resources.displayMetrics.density
-                    setStroke((resources.displayMetrics.density).toInt(), Color.argb(90,255,255,255))
+                    setStroke((resources.displayMetrics.density).toInt().coerceAtLeast(1), Color.argb(90,255,255,255))
                 }
                 isClickable = true; isFocusable = true
                 setOnClickListener { d.dismiss(); action() }
