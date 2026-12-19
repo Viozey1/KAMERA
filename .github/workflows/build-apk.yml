@@ -3,7 +3,7 @@ name: Build Bulut Kamera APK # requested UI correction validation
 on:
   workflow_dispatch:
   push:
-    branches: [main, camera-add-ip-or-p2p, ui-full-app-refresh, yeni-tasarim, ana-panel-seffaf]
+    branches: [main, camera-add-ip-or-p2p, ui-full-app-refresh, yeni-tasarim, ana-panel-seffaf, reference-glass-everywhere]
 
 permissions:
   contents: write
@@ -247,58 +247,96 @@ jobs:
       - name: Centralize existing UI values without visual changes
         run: python3 scripts/patch_design_system.py
 
-      - name: Install approval-gated Theme Studio foundation
+      - name: Apply the fixed reference glass look to every popup surface
+        run: python3 scripts/patch_reference_glass_everywhere.py
+
+      - name: Install Theme Studio data foundation for existing PTZ compatibility only
         run: python3 scripts/patch_theme_studio.py
 
+      - name: Keep dormant theme data model compatible with existing PTZ controls
+        working-directory: source/bulutkamera-work
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("app/src/main/java/com/bulut/kamera/BulutThemeStudio.kt")
+          s = p.read_text(encoding="utf-8")
+          field = '    val iconGlyphSizeSp: Int = 20,'
+          if field not in s:
+              anchor = '    val iconStyle: String = "outline",'
+              if anchor not in s:
+                  raise SystemExit("PTZ compatibility: theme profile iconStyle anchor missing")
+              p.write_text(s.replace(anchor, anchor + chr(10) + field, 1), encoding="utf-8")
+          print("Dormant Theme Studio model provides the fixed icon size required by existing PTZ UI.")
+          PY
+
       - name: Add native Theme Studio editor to Settings
+        if: ${{ false }} # Theme Studio disabled; fixed reference glass is authoritative.
         run: python3 scripts/patch_theme_studio_ui.py
       - name: Add draft-only native component preview catalogue
+        if: ${{ false }} # Theme Studio disabled; fixed reference glass is authoritative.
         run: python3 scripts/patch_theme_studio_component_catalog.py
 
       - name: Add granular Theme Studio component controls and interaction previews
+        if: ${{ false }} # Theme Studio disabled; fixed reference glass is authoritative.
         run: python3 scripts/patch_theme_studio_advanced_controls.py
 
       - name: Apply approved Theme Studio profile to home camera screen
+        if: ${{ false }} # Theme Studio disabled; fixed reference glass is authoritative.
         run: python3 scripts/patch_theme_studio_home.py
 
       - name: Apply active Theme Studio profile to recording and encrypted backup screens
+        if: ${{ false }} # Theme Studio disabled; fixed reference glass is authoritative.
         run: python3 scripts/patch_theme_studio_library.py
 
       - name: Apply active Theme Studio profile to Settings and bottom navigation
+        if: ${{ false }} # Theme Studio disabled; fixed reference glass is authoritative.
         run: python3 scripts/patch_theme_studio_settings.py
 
       - name: Apply active Theme Studio profile to camera add and QR entry screens
+        if: ${{ false }} # Theme Studio disabled; fixed reference glass is authoritative.
         run: python3 scripts/patch_theme_studio_camera_entry.py
 
       - name: Apply active Theme Studio profile across every native screen
+        if: ${{ false }} # Theme Studio disabled; fixed reference glass is authoritative.
         run: python3 scripts/patch_theme_studio_all_screens.py
 
       - name: Apply Theme Studio profile to real camera action controls
+        if: ${{ false }} # Theme Studio disabled; fixed reference glass is authoritative.
         run: python3 scripts/patch_theme_studio_camera_controls.py
 
       - name: Add floating live Theme Studio and visual color palettes
+        if: ${{ false }} # Theme Studio disabled; fixed reference glass is authoritative.
         run: python3 scripts/patch_theme_studio_live_palette.py
 
       - name: Finish Theme Studio navigation and global design-token application
+        if: ${{ false }} # Theme Studio disabled; fixed reference glass is authoritative.
         run: python3 scripts/patch_theme_studio_finish.py
 
       - name: Fix Theme Studio sizing, persistent preview, expanded palette and camera-add menu
+        if: ${{ false }} # Theme Studio disabled; fixed reference glass is authoritative.
         run: python3 scripts/patch_theme_studio_bugfixes.py
 
       - name: Apply translucent glass styling to all native action buttons
+        if: ${{ false }} # Theme Studio disabled; fixed reference glass is authoritative.
         run: python3 scripts/patch_global_glass_buttons.py
 
       - name: Carry blue glass colors across all native screens
+        if: ${{ false }} # Theme Studio disabled; fixed reference glass is authoritative.
         run: python3 scripts/patch_global_blue_glass_palette.py
 
       - name: Add categorized Theme Studio icon catalogue
+        if: ${{ false }} # Theme Studio disabled; fixed reference glass is authoritative.
         run: python3 scripts/patch_theme_studio_icon_catalog.py
 
       - name: Validate Theme Studio catalogue and approval contract
+        if: ${{ false }} # Theme Studio runtime is intentionally disabled.
         run: python3 scripts/validate_theme_studio.py
 
       - name: Audit Android UI literals and reusable components (read-only)
         run: python3 scripts/audit_design_system.py
+
+      - name: Verify reference glass wiring and freeze protected theme scripts
+        run: python3 scripts/verify_reference_glass.py
 
       - name: Upload design-system audit report
         uses: actions/upload-artifact@v4
@@ -410,6 +448,23 @@ jobs:
           cargo ndk --platform 24 -t arm64-v8a -t armeabi-v7a -t x86_64 \
             -o ../app/src/main/jniLibs build --release
 
+      - name: Set app version to 1.5-bk.<run number>
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          import re
+          run_number = int(os.environ["GITHUB_RUN_NUMBER"])
+          path = Path("source/bulutkamera-work/app/build.gradle")
+          source = path.read_text(encoding="utf-8")
+          source, code_count = re.subn(r"versionCode\s+\d+", f"versionCode {run_number}", source, count=1)
+          source, name_count = re.subn(r'versionName\s+"[^"]+"', f'versionName "1.5-bk.{run_number}"', source, count=1)
+          if code_count != 1 or name_count != 1:
+              raise SystemExit(f"Version anchors missing in {path}: versionCode={code_count}, versionName={name_count}")
+          path.write_text(source, encoding="utf-8")
+          print(f"App version set to 1.5-bk.{run_number}; versionCode={run_number}")
+          PY
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
         with:
@@ -495,13 +550,13 @@ jobs:
       - name: Rename APK with Bulut Kamera version
         run: |
           cp source/bulutkamera-work/app/build/outputs/apk/debug/app-debug.apk \
-            "source/bulutkamera-work/app/build/outputs/apk/debug/Bulut-Kamera-1.5-bk-${GITHUB_RUN_NUMBER}.apk"
+            "source/bulutkamera-work/app/build/outputs/apk/debug/Bulut-Kamera-1.5-bk.${GITHUB_RUN_NUMBER}.apk"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Bulut-Kamera-1.5-bk-${{ github.run_number }}
-          path: source/bulutkamera-work/app/build/outputs/apk/debug/Bulut-Kamera-1.5-bk-${{ github.run_number }}.apk
+          name: Bulut-Kamera-1.5-bk.${{ github.run_number }}
+          path: source/bulutkamera-work/app/build/outputs/apk/debug/Bulut-Kamera-1.5-bk.${{ github.run_number }}.apk
           if-no-files-found: error
 
       - name: Publish APK for in-app updates
@@ -509,7 +564,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "build-${GITHUB_RUN_NUMBER}" \
-            "source/bulutkamera-work/app/build/outputs/apk/debug/Bulut-Kamera-1.5-bk-${GITHUB_RUN_NUMBER}.apk" \
+            "source/bulutkamera-work/app/build/outputs/apk/debug/Bulut-Kamera-1.5-bk.${GITHUB_RUN_NUMBER}.apk" \
             --title "Bulut Kamera build ${GITHUB_RUN_NUMBER}" \
             --notes "Bulut Kamera otomatik güncelleme paketi." \
             --latest
