@@ -128,10 +128,13 @@ if main_activity.is_file():
     elif "pScreen() else showAddCameraP2pScreen()" in source:
         # First remove the known dangling chooser suffix with whitespace-tolerant
         # matching. This leaves the active IP/P2P form implementations untouched.
+        whitespace = chr(92) + "s*"
         dangling_pattern = (
-            r"pScreen\\(\\)\\s*else\\s*showAddCameraP2pScreen\\(\\)"
-            r"\\s*\\}\\s*\\.setNegativeButton\\(\\\"İptal\\\", null\\)"
-            r"\\s*\\.show\\(\\)\\s*\\}"
+            re.escape("pScreen() else showAddCameraP2pScreen()")
+            + whitespace + re.escape("}")
+            + whitespace + re.escape('.setNegativeButton("İptal", null)')
+            + whitespace + re.escape(".show()")
+            + whitespace + re.escape("}")
         )
         source, removed_flexible = re.subn(dangling_pattern, "", source, count=1)
         if removed_flexible:
