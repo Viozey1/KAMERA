@@ -3,7 +3,7 @@ name: Build Bulut Kamera APK # requested UI correction validation
 on:
   workflow_dispatch:
   push:
-    branches: [main, camera-add-ip-or-p2p, ui-full-app-refresh, yeni-tasarim, ana-panel-seffaf, reference-glass-everywhere]
+    branches: [main, camera-add-ip-or-p2p, ui-full-app-refresh, yeni-tasarim, ana-panel-seffaf, reference-glass-everywhere, referans-tema-tum-uygulama]
 
 permissions:
   contents: write
@@ -249,6 +249,9 @@ jobs:
 
       - name: Apply the fixed reference glass look to every popup surface
         run: python3 scripts/patch_reference_glass_everywhere.py
+
+      - name: Apply the reference glass look to every native screen
+        run: python3 scripts/patch_reference_glass_screens.py
 
       - name: Install Theme Studio data foundation for existing PTZ compatibility only
         run: python3 scripts/patch_theme_studio.py
