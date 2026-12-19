@@ -265,7 +265,7 @@ jobs:
               anchor = '    val iconStyle: String = "outline",'
               if anchor not in s:
                   raise SystemExit("PTZ compatibility: theme profile iconStyle anchor missing")
-              p.write_text(s.replace(anchor, anchor + "\\n" + field, 1), encoding="utf-8")
+              p.write_text(s.replace(anchor, anchor + chr(10) + field, 1), encoding="utf-8")
           print("Dormant Theme Studio model provides the fixed icon size required by existing PTZ UI.")
           PY
 
