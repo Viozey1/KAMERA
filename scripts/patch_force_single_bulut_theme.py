@@ -74,7 +74,7 @@ def main_segments(src):
     header_start = src.find("        val cameraSectionHeader =")
     header_end = src.find("        root.addView(cameraSectionHeader", header_start)
     if header_start >= 0 and header_end > header_start:
-        line_end = src.find("\\n", header_end)
+        line_end = src.find("\n", header_end)
         spans.append((header_start, line_end if line_end >= 0 else len(src)))
     spans.sort()
     merged = []
