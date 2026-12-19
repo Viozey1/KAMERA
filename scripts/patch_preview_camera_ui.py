@@ -440,6 +440,21 @@ elif ('menuButton("Wi-Fi ağında kamera ara"' not in s
 
 # Menu composition is finalized after every feature patch by centralize_bulut_theme.py.
 
+# Temporary compatibility marker for the legacy feature patch that adds QR/home
+# functionality. The final centralizer replaces this entire method with BulutTheme.
+menu_start = s.find("    private fun showBulutAddMenu(")
+menu_end = s.find("    private fun showAddCameraScreen(", menu_start)
+if menu_start < 0 or menu_end <= menu_start:
+    raise SystemExit("Add-menu compatibility marker anchors are missing")
+menu_source = s[menu_start:menu_end]
+legacy_p2p_anchor = '        menuButton("P2P ile ekle", "Seri numarasıyla uzaktan bağlantı") { showAddCameraP2pScreen() }'
+if legacy_p2p_anchor not in menu_source:
+    method_close = menu_source.rfind("    }")
+    if method_close < 0:
+        raise SystemExit("Add-menu compatibility marker insertion point is missing")
+    menu_source = menu_source[:method_close] + legacy_p2p_anchor + "\\n" + menu_source[method_close:]
+    s = s[:menu_start] + menu_source + s[menu_end:]
+
 old_ip_sig = "    private fun showAddCameraIpScreen() {"
 new_ip_sig = "    private fun showAddCameraIpScreen(initialHost: String = \"\") {"
 if old_ip_sig in s:
