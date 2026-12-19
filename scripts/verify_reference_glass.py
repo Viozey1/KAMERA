@@ -49,6 +49,7 @@ def frozen_files():
                 "patch_ui_polish.py", "patch_force_single_bulut_theme.py", "audit_design_system.py",
                 "patch_reference_glass_everywhere.py", "verify_reference_glass.py",
                 "consolidate_bulut_theme.py", "patch_separate_theme_layers.py", "patch_camera_flow_theme.py",
+                "centralize_bulut_theme.py",
                 # UI generators whose output is normalized by patch_design_system.py.
                 "patch_camera_backup.py", "patch_channel_fullscreen.py", "patch_landscape_fullscreen.py",
                 "patch_user_corrections.py", "patch_dmss_profile_and_form_buttons.py",
