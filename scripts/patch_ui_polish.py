@@ -79,39 +79,7 @@ elif "ProgressDialog(this@MainActivity, R.style.BulutDialog)" not in s:
 
 # Button appearance is owned only by BulutVisualSystem and BulutTheme.
 
-# Blue glass theme resources for Android dialogs.
-res = base / "res"
-(res / "values").mkdir(parents=True, exist_ok=True)
-(res / "drawable").mkdir(parents=True, exist_ok=True)
-(res / "drawable/bulut_dialog_bg.xml").write_text("""<inset xmlns:android="http://schemas.android.com/apk/res/android" android:inset="20dp">
-    <shape android:shape="rectangle">
-        <gradient android:angle="315" android:startColor="#09377E" android:centerColor="#1669C4" android:endColor="#3797DC"/>
-        <corners android:radius="28dp"/>
-    </shape>
-</inset>
-""", encoding="utf-8")
-(res / "drawable/bulut_bubble.xml").write_text("""<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="#26FFFFFF"/>
-    <stroke android:width="1dp" android:color="#64FFFFFF"/>
-    <corners android:radius="20dp"/>
-</shape>
-""", encoding="utf-8")
-(res / "values/bulut_dialog.xml").write_text("""<resources>
-    <style name="BulutDialog" parent="android:Theme.Material.Dialog.Alert">
-        <item name="android:windowBackground">@drawable/bulut_dialog_bg</item>
-        <item name="android:textColorPrimary">#FFFFFF</item>
-        <item name="android:textColorSecondary">#D7EDFF</item>
-        <item name="android:colorAccent">#9DD8FF</item>
-        <item name="android:buttonBarButtonStyle">@style/BulutDialogButton</item>
-    </style>
-    <style name="BulutDialogButton" parent="android:Widget.Material.Button.Borderless">
-        <item name="android:background">@drawable/bulut_bubble</item>
-        <item name="android:textColor">#FFFFFF</item>
-        <item name="android:textAllCaps">false</item>
-        <item name="android:layout_marginStart">8dp</item>
-    </style>
-</resources>
-""", encoding="utf-8")
+# Dialog appearance is defined only by scripts/patch_design_system.py.
 
 # Floating add button remains on the home screen only; fade the scrollbar while idle.
 rep("        setContentView(screen)",
