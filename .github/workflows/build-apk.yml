@@ -1,4 +1,4 @@
-name: Build Bulut Kamera APK # requested UI correction validation
+name: Build Bulut Kamera APK # single BulutTheme source validation
 
 on:
   workflow_dispatch:
