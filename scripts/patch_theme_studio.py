@@ -402,8 +402,16 @@ object BulutThemeComponents {
                     setColors(intArrayOf(BulutThemeColors.int(profile.backgroundGradientStart.ifBlank { profile.background }), BulutThemeColors.int(profile.backgroundGradientEnd.ifBlank { profile.background })), GradientDrawable.Orientation.TOP_BOTTOM)
                     setStroke(dp(context, 1), BulutThemeColors.int(profile.outline))
                 })
-                popup.getButton(android.app.AlertDialog.BUTTON_POSITIVE)?.setTextColor(BulutThemeColors.int(profile.accent))
-                popup.getButton(android.app.AlertDialog.BUTTON_NEGATIVE)?.setTextColor(color)
+                listOf(android.app.AlertDialog.BUTTON_POSITIVE, android.app.AlertDialog.BUTTON_NEGATIVE).forEach { which ->
+                    popup.getButton(which)?.apply {
+                        setTextColor(BulutThemeColors.int(profile.text))
+                        background = GradientDrawable().apply {
+                            cornerRadius = dp(context, profile.buttonHeightDp / 2).toFloat()
+                            setColor(alphaColor(profile.surface, profile.surfaceAlpha))
+                            setStroke(dp(context, 1), BulutThemeColors.int(profile.outline))
+                        }
+                    }
+                }
                 popup.findViewById<TextView>(android.R.id.message)?.setTextColor(color)
                 popup.findViewById<TextView>(context.resources.getIdentifier("alertTitle", "id", "android"))?.setTextColor(color)
             }
