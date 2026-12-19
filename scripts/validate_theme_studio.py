@@ -131,5 +131,21 @@ main_activity = Path("source/bulutkamera-work/app/src/main/java/com/bulut/kamera
 if "BulutVisualSystem.refresh(this)" not in main_activity:
     raise SystemExit("MainActivity does not refresh the approved theme after returning from Theme Studio")
 
+camera_controls = Path("scripts/patch_theme_studio_camera_controls.py").read_text(encoding="utf-8")
+for marker in [
+    "BULUT_THEME_CAMERA_CONTROLS_V1", "applyCameraDetailControlTheme()",
+    "bulut-camera-control", "BulutThemeStore.active(this)",
+    "android.graphics.drawable.RippleDrawable",
+]:
+    if marker not in camera_controls:
+        raise SystemExit(f"Real camera control theme contract missing: {marker}")
+generated_camera = Path("source/bulutkamera-work/app/src/main/java/com/bulut/kamera/MainActivity.kt").read_text(encoding="utf-8")
+for marker in ["BULUT_THEME_CAMERA_CONTROLS_V1", "captureCameraSnapshot()", "toggleMotionDetection()", "toggleScreenRecording()", "RecordingLibraryActivity::class.java"]:
+    if marker not in generated_camera:
+        raise SystemExit(f"Real camera controls or their existing actions missing: {marker}")
+generated_visual = Path("source/bulutkamera-work/app/src/main/java/com/bulut/kamera/BulutVisualSystem.kt").read_text(encoding="utf-8")
+if 'view.tag == "bulut-camera-control"' not in generated_visual:
+    raise SystemExit("Shared theme traversal does not preserve custom camera-control styling")
+
 print(f"Theme Studio static checks passed: {len(families)} preset families, "
       f"{len(ui_contract)} editor sections, input/menu variants, approval lock and shared component APIs.")

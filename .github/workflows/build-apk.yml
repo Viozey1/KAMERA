@@ -268,6 +268,9 @@ jobs:
       - name: Apply active Theme Studio profile across every native screen
         run: python3 scripts/patch_theme_studio_all_screens.py
 
+      - name: Apply Theme Studio profile to real camera action controls
+        run: python3 scripts/patch_theme_studio_camera_controls.py
+
       - name: Validate Theme Studio catalogue and approval contract
         run: python3 scripts/validate_theme_studio.py
 

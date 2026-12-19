@@ -529,3 +529,13 @@ Kullanıcının talebi: çok geniş bir tasarım kütüphanesinden tema ve tekil
 - Bu katalog yalnızca Tema Studio içinde önizlemedir; gerçek ekranların davranışlarını, kamera tıklamalarını veya bağlantı motorlarını değiştirmez.
 - CI 598 doğrulandı: QR/P2P/XMEye koruma denetimi, tema doğrulaması, birim testleri, DMSS Go derlemesi, Rust yerel kütüphanesi ve APK assemble/imzalama/yükleme adımları başarılı. APK artifact: Bulut-Kamera-1.5-bk-598.
 - Yeni bileşen kataloğu bu commit ile eklendi; yeni CI derlemesi henüz çalıştırılmadı. Fiziksel Android cihaz testi yapılmış sayılmaz.
+
+
+## 2026-12-19 — Gerçek kamera kontrol çubuğu Theme Studio profiline bağlandı
+- Kamera detayındaki gerçek Ses, Fotoğraf, Hareket, Kayıt, Kayıtlar ve Kalite kontrollerinin görünümü artık onaylı Theme Studio profiline göre çizilir.
+- Buton stili/şekli, renkler, yazı tipi ve ölçeği, yükseklik ve dokunma ripple geri bildirimi ortak tema profilinden okunur.
+- Theme Studio'dan geri dönüldüğünde kontrol çubuğu yeniden stillenir; tıklama dinleyicileri korunur.
+- Ortak görsel ağaç tarayıcısı bu özel kamera kontrol yüzeylerini genel kart stiliyle ezmez.
+- Bu yama yalnızca gerçek kontrol çubuğunun görsel katmanını değiştirir. Fotoğraf yakalama, ses aç/kapat, hareket algılama, ekran kaydı, kayıt arşivi, kalite/akış değiştirme, canlı görüntü ve P2P/DMSS/XMEye/RTSP motorlarına dokunmaz.
+- Bileşen kataloğundaki kamera araç çubuğu örneğinden farklı olarak bu adım gerçek kamera detay ekranındaki kontrolleri hedefler.
+- Yeni CI doğrulaması ve APK henüz bekleniyor; cihaz üzerinde kamera testi yapılmış sayılmaz.
