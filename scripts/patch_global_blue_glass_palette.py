@@ -9,25 +9,26 @@ if not studio.exists() or not visual.exists():
     raise SystemExit("Global color palette: generated theme sources are missing")
 
 s = studio.read_text(encoding="utf-8")
-repls = {
-    'val background: String = "#0B2266"': 'val background: String = "#1558A6"',
-    'val surface: String = "#1A3F9E"': 'val surface: String = "#407FC6E8"',
-    'val surfaceAlt: String = "#102B72"': 'val surfaceAlt: String = "#3068B8E8"',
-    'val primary: String = "#3D8BFF"': 'val primary: String = "#287DE0"',
-    'val accent: String = "#6CB8FF"': 'val accent: String = "#91D6FF"',
-    'val textSecondary: String = "#B8CCF5"': 'val textSecondary: String = "#D8ECFF"',
-    'val outline: String = "#4D4DA3"': 'val outline: String = "#80BDEBFF"',
-    'val cardStyle: String = "solid"': 'val cardStyle: String = "glass"',
-    'val buttonStyle: String = "rounded"': 'val buttonStyle: String = "glass"',
-}
-for old,new in repls.items():
-    if old in s:
-        s=s.replace(old,new,1)
-    elif new not in s:
-        raise SystemExit("Global color palette: profile default anchor missing: "+old)
-
-# Existing saved profiles are left intact: the user's approved choices must not be overwritten.
-studio.write_text(s,encoding="utf-8")
+# The profile generator owns these defaults. This pass validates them and must not
+# replace or hard-code a second, competing palette.
+required_profile = [
+    'val name: String = "Bulut Cam Mavi"',
+    'val background: String = "#1565C0"',
+    'val backgroundGradientStart: String = "#0B3D91"',
+    'val backgroundGradientEnd: String = "#3FA2EE"',
+    'val surface: String = "#2A7BD0"',
+    'val surfaceAlt: String = "#0F2547"',
+    'val surfaceAlpha: Float = 0.15f',
+    'val primary: String = "#2272E6"',
+    'val accent: String = "#6EC1FF"',
+    'val textSecondary: String = "#BFD6F5"',
+    'val outline: String = "#5C9BE0"',
+    'val cardStyle: String = "glass"',
+    'val buttonStyle: String = "glass"',
+]
+for marker in required_profile:
+    if marker not in s:
+        raise SystemExit("Global color palette: Bulut Cam Mavi profile token missing: " + marker)
 
 # Keep the runtime renderer fully profile-driven. The all-screen patch already calls
 # BulutThemeComponents.applySystemBars(activity, theme) and styles roots from that
