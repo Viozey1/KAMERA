@@ -177,12 +177,12 @@ def patch_custom_dialogs(source):
     return source
 
 def patch_popup_menus(source):
-    positions = [m.start() for m in re.finditer(r"PopupMenu\\(", source)]
+    positions = [m.start() for m in re.finditer(r"PopupMenu\(", source)]
     for pos in reversed(positions):
         opening = source.find("(", pos)
         closing = matching_delimiter(source, opening)
         context = first_argument(source, opening, closing)
-        apply = re.search(r"\\.apply\\s*\\{", source[closing + 1:])
+        apply = re.search(r"\.apply\s*\{", source[closing + 1:])
         if not apply:
             continue
         brace = closing + 1 + apply.end() - 1
