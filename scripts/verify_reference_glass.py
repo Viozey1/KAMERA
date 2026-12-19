@@ -44,9 +44,11 @@ BUILDER = re.compile(r"AlertDialog\.Builder\(([^()]*(?:\([^()]*\))?[^()]*)\)")
 
 
 def frozen_files():
-    patterns = ["patch_design_system.py", "patch_approved_light_ui.py", "patch_ui_polish.py", "patch_force_single_bulut_theme.py",
-                "audit_design_system.py", "patch_reference_glass_everywhere.py",
-                "verify_reference_glass.py", "consolidate_bulut_theme.py", "patch_separate_theme_layers.py", "patch_camera_flow_theme.py"]
+    patterns = ["patch_modern_ui.py", "patch_home_preview_design.py", "patch_preview_camera_ui.py",
+                "patch_preview_exact_parity.py", "patch_design_system.py", "patch_approved_light_ui.py",
+                "patch_ui_polish.py", "patch_force_single_bulut_theme.py", "audit_design_system.py",
+                "patch_reference_glass_everywhere.py", "verify_reference_glass.py",
+                "consolidate_bulut_theme.py", "patch_separate_theme_layers.py", "patch_camera_flow_theme.py"]
     found = set()
     for pattern in patterns:
         found.update(p for p in SCRIPTS.glob(pattern) if p.is_file())
