@@ -9,7 +9,7 @@ HELPERS = ("BulutVisualSystem.kt", "BulutReferenceGlass.kt")
 
 
 def object_span(source: str, name: str):
-    match = re.search(r"(?m)^object\\s+" + re.escape(name) + r"\\s*\\{", source)
+    match = re.search(r"(?m)^object\s+" + re.escape(name) + r"\s*\{", source)
     if not match:
         return None
     opening = source.find("{", match.start())
@@ -23,7 +23,7 @@ def object_span(source: str, name: str):
         ch = source[i]
         nxt = source[i + 1] if i + 1 < len(source) else ""
         if line_comment:
-            if ch == "\\n":
+            if ch == "\n":
                 line_comment = False
         elif block_comment:
             if ch == "*" and nxt == "/":
@@ -32,7 +32,7 @@ def object_span(source: str, name: str):
         elif quote:
             if escaped:
                 escaped = False
-            elif ch == "\\\\":
+            elif ch == "\\":
                 escaped = True
             elif ch == quote:
                 quote = None
@@ -55,7 +55,7 @@ def object_span(source: str, name: str):
 
 
 def imports_and_package(source: str):
-    imports = sorted(set(re.findall(r"(?m)^import\\s+[^\\n]+", source)))
+    imports = sorted(set(re.findall(r"(?m)^import\s+[^\n]+", source)))
     return imports
 
 
@@ -63,7 +63,7 @@ def main():
     if not THEME.exists():
         raise SystemExit("BulutTheme.kt was not generated")
     source = THEME.read_text(encoding="utf-8")
-    package = re.search(r"(?m)^package\\s+[^\\n]+", source)
+    package = re.search(r"(?m)^package\s+[^\n]+", source)
     if not package:
         raise SystemExit("BulutTheme.kt package declaration missing")
     package_line = package.group(0)
@@ -106,32 +106,32 @@ def main():
     merged_body = theme_body.rstrip()
     for body in body_sources:
         if body:
-            merged_body += "\\n\\n    // Consolidated shared visual helper\\n" + body
-    source = source[:start] + "object BulutTheme {" + merged_body + "\\n}" + source[end:]
+            merged_body += "\n\n    // Consolidated shared visual helper\n" + body
+    source = source[:start] + "object BulutTheme {" + merged_body + "\n}" + source[end:]
 
     # All call sites must use the canonical object, never legacy helper names.
-    source = re.sub(r"\\bBulutVisualSystem\\.", "BulutTheme.", source)
-    source = re.sub(r"\\bBulutReferenceGlass\\.", "BulutTheme.", source)
+    source = re.sub(r"\bBulutVisualSystem\.", "BulutTheme.", source)
+    source = re.sub(r"\bBulutReferenceGlass\.", "BulutTheme.", source)
 
     # Apply call-site replacements across the generated Kotlin tree as well.
     for path in ROOT.rglob("*.kt"):
         if path == THEME:
             continue
         text = path.read_text(encoding="utf-8")
-        updated = re.sub(r"\\bBulutVisualSystem\\.", "BulutTheme.", text)
-        updated = re.sub(r"\\bBulutReferenceGlass\\.", "BulutTheme.", updated)
+        updated = re.sub(r"\bBulutVisualSystem\.", "BulutTheme.", text)
+        updated = re.sub(r"\bBulutReferenceGlass\.", "BulutTheme.", updated)
         if updated != text:
             path.write_text(updated, encoding="utf-8")
 
     # Keep one package line, one import set, and one canonical object.
     declarations = source
-    declarations = re.sub(r"(?m)^package\\s+[^\\n]+\\n?", "", declarations, count=1)
-    declarations = re.sub(r"(?m)^import\\s+[^\\n]+\\n?", "", declarations)
-    result = package_line + "\\n" + "\\n".join(sorted(imports)) + "\\n\\n" + declarations.lstrip()
-    THEME.write_text(result.rstrip() + "\\n", encoding="utf-8")
+    declarations = re.sub(r"(?m)^package\s+[^\n]+\n?", "", declarations, count=1)
+    declarations = re.sub(r"(?m)^import\s+[^\n]+\n?", "", declarations)
+    result = package_line + "\n" + "\n".join(sorted(imports)) + "\n\n" + declarations.lstrip()
+    THEME.write_text(result.rstrip() + "\n", encoding="utf-8")
 
     final = THEME.read_text(encoding="utf-8")
-    objects = re.findall(r"(?m)^object\\s+(\\w+)\\s*\\{", final)
+    objects = re.findall(r"(?m)^object\s+(\w+)\s*\{", final)
     if objects != ["BulutTheme"]:
         raise SystemExit("Theme consolidation failed; top-level objects found: " + ", ".join(objects))
     if any((ROOT / name).exists() for name in HELPERS):
