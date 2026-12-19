@@ -79,7 +79,7 @@ for marker in settings_contract:
 main_activity = Path("source/bulutkamera-work/app/src/main/java/com/bulut/kamera/MainActivity.kt").read_text(encoding="utf-8")
 settings_behavior_contract = [
     "checkForAppUpdate()", "CameraBackupActivity::class.java",
-    "ThemeStudioActivity::class.java", "mainNavBar", "themeStudioSetting",
+    "ThemeStudioActivity::class.java", "mainNavBar", "installThemeStudioShortcut",
 ]
 for marker in settings_behavior_contract:
     if marker not in main_activity:
@@ -186,6 +186,12 @@ for marker in [
 workflow = Path(".github/workflows/build-apk.yml").read_text(encoding="utf-8")
 if "python3 scripts/patch_ptz_control_modes.py" not in workflow:
     raise SystemExit("Selectable ONVIF PTZ control modes are not wired into the APK workflow")
+
+
+live_patch = Path("scripts/patch_theme_studio_live_palette.py").read_text(encoding="utf-8")
+for marker in ["KEY_LIVE_PREVIEW", "THEME_STUDIO_FLOATING_WINDOW_V1", "Renk paleti", "BULUT_THEME_STUDIO_NAV_V1", "THEME_PREVIEW_CHANGED", "themePreviewReceiver"]:
+    if marker not in live_patch:
+        raise SystemExit(f"Live Theme Studio feature missing: {marker}")
 
 print(f"Theme Studio static checks passed: {len(families)} preset families, "
       f"{len(ui_contract)} editor sections, input/menu variants, approval lock and shared component APIs.")
