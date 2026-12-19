@@ -10,34 +10,15 @@ VALUES = ROOT / "res/values/bulut_theme.xml"
 if not THEME.is_file() or not VALUES.is_file():
     raise SystemExit("Extended BulutTheme tokens: canonical Kotlin/XML theme files are missing")
 
-TOKENS = {
-    "ALPHA_DISABLED": "0.38f",
-    "ALPHA_PRESSED": "0.12f",
-    "ALPHA_OVERLAY": "0.16f",
-    "ALPHA_GLASS_HIGHLIGHT": "0.22f",
-    "GRADIENT_ANGLE_PRIMARY": "315",
-    "GRADIENT_ANGLE_VERTICAL": "270",
-    "BORDER_WIDTH_THIN_DP": "1f",
-    "BORDER_WIDTH_MEDIUM_DP": "2f",
-    "ICON_SIZE_SMALL_DP": "18",
-    "ICON_SIZE_MEDIUM_DP": "24",
-    "ICON_SIZE_LARGE_DP": "32",
-    "ANIMATION_FAST_MS": "120L",
-    "ANIMATION_STANDARD_MS": "220L",
-    "ANIMATION_SLOW_MS": "320L",
-    "GLASS_BLUR_RADIUS_DP": "18f",
-    "TEXT_LINE_SPACING_EXTRA_SP": "2f",
-    "TEXT_LETTER_SPACING_BODY": "0.01f",
-}
-# Typed style choices are also owned by BulutTheme, not selected by screens.
-TYPED_TOKENS = {
-    "GRADIENT_ORIENTATION_DIAGONAL": "android.graphics.drawable.GradientDrawable.Orientation.TL_BR",
-    "GRADIENT_ORIENTATION_VERTICAL": "android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM",
-    "IMAGE_SCALE_FIT_CENTER": "android.widget.ImageView.ScaleType.FIT_CENTER",
-    "IMAGE_SCALE_CENTER": "android.widget.ImageView.ScaleType.CENTER",
-    "TEXT_INCLUDE_FONT_PADDING": "false",
-    "TEXT_STYLE_BOLD": "android.graphics.Typeface.BOLD",
-}
+# All canonical values are authored in bulut_theme_tokens.json.
+import json
+
+MANIFEST = Path("scripts/bulut_theme_tokens.json")
+if not MANIFEST.is_file():
+    raise SystemExit(f"BulutTheme manifest is missing: {MANIFEST}")
+THEME_SPEC = json.loads(MANIFEST.read_text(encoding="utf-8"))
+TOKENS = THEME_SPEC["kotlin_tokens"]
+TYPED_TOKENS = THEME_SPEC["typed_kotlin_tokens"]
 
 # Migrate generated Kotlin appearance properties that the earlier token pass
 # did not cover. The script runs last, after all screen generators.
@@ -48,30 +29,7 @@ TEXT_PATTERNS = {
     "lineSpacingMultiplier": re.compile(r"(?P<prefix>\blineSpacingMultiplier\s*=\s*)(?P<value>\d+(?:\.\d+)?)f\b"),
 }
 
-RESOURCES = {
-    "dimen": {
-        "bulut_border_width_thin": "1dp",
-        "bulut_border_width_medium": "2dp",
-        "bulut_icon_size_small": "18dp",
-        "bulut_icon_size_medium": "24dp",
-        "bulut_icon_size_large": "32dp",
-        "bulut_glass_blur_radius": "18dp",
-        "bulut_text_line_spacing_extra": "2sp",
-    },
-    "integer": {
-        "bulut_gradient_angle_primary": "315",
-        "bulut_gradient_angle_vertical": "270",
-        "bulut_animation_fast_ms": "120",
-        "bulut_animation_standard_ms": "220",
-        "bulut_animation_slow_ms": "320",
-    },
-    "fraction": {
-        "bulut_alpha_disabled": "38%",
-        "bulut_alpha_pressed": "12%",
-        "bulut_alpha_overlay": "16%",
-        "bulut_alpha_glass_highlight": "22%",
-    },
-}
+RESOURCES = THEME_SPEC["android_xml_resources"]
 
 source = THEME.read_text(encoding="utf-8")
 declared = set(re.findall(r"(?m)^\s*const val\s+([A-Z0-9_]+)\s*=", source))
