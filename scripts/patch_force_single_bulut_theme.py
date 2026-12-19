@@ -42,6 +42,8 @@ MAIN_SAFE_METHODS = {
     # Appearance-only spans: detail viewer, its fullscreen state, and channel fullscreen chrome.
     # These methods still own playback/layout actions; token replacement preserves numeric values.
     "buildCameraDetailOverlay", "setDetailFullscreen", "openChannelFullscreen",
+    # Multi-camera UI composition: token substitutions keep all numeric layout values unchanged.
+    "startMultiCameraPlayback", "startDahuaChannelGrid",
 }
 
 def block_end(src, opening):
@@ -239,12 +241,19 @@ for path, mode in targets:
 trash_icon = Path("source/bulutkamera-work/app/src/main/res/drawable/ic_bulut_trash.xml")
 if trash_icon.exists():
     icon_src = trash_icon.read_text(encoding="utf-8").replace("#FFFFFFFF", "@color/color_on_surface")
+    icon_src = icon_src.replace('android:width="24dp"', 'android:width="@dimen/bulut_icon_size"')
+    icon_src = icon_src.replace('android:height="24dp"', 'android:height="@dimen/bulut_icon_size"')
+    if 'android:width="@dimen/bulut_icon_size"' not in icon_src or 'android:height="@dimen/bulut_icon_size"' not in icon_src:
+        raise SystemExit("Trash icon dimensions were not routed through BulutTheme resources")
     trash_icon.write_text(icon_src, encoding="utf-8")
 
 # XML resources remain in one values file; drawable geometry can reference these tokens.
 tree = ET.parse(VALUES)
 root = tree.getroot()
 known = {el.attrib.get("name") for el in root}
+known_dimens = {el.attrib.get("name") for el in root if el.tag == "dimen"}
+if "bulut_icon_size" not in known_dimens:
+    ET.SubElement(root, "dimen", {"name": "bulut_icon_size"}).text = "24dp"
 for rgba, token in color_tokens.items():
     if token.lower() in known: continue
     a,r,g,b = rgba
