@@ -22,7 +22,10 @@
     "TEXT_LINE_SPACING_MULTIPLIER_NORMAL": "1f",
     "DP_60": "60",
     "RADIUS_14_DP": "14f",
-    "DP_220": "220"
+    "DP_220": "220",
+    "ALPHA_HIDDEN": "0f",
+    "TEXT_LETTER_SPACING_LABEL": "0.10f",
+    "TEXT_LETTER_SPACING_HEADING": "0.12f"
   },
   "typed_kotlin_tokens": {
     "GRADIENT_ORIENTATION_DIAGONAL": "android.graphics.drawable.GradientDrawable.Orientation.TL_BR",
@@ -130,13 +133,16 @@
   },
   "metric_token_aliases": {
     "alpha": {
+      "0": "ALPHA_HIDDEN",
       "0.12": "ALPHA_PRESSED",
       "0.16": "ALPHA_OVERLAY",
       "0.22": "ALPHA_GLASS_HIGHLIGHT",
       "0.38": "ALPHA_DISABLED"
     },
     "letterSpacing": {
-      "0.01": "TEXT_LETTER_SPACING_BODY"
+      "0.01": "TEXT_LETTER_SPACING_BODY",
+      "0.10": "TEXT_LETTER_SPACING_LABEL",
+      "0.12": "TEXT_LETTER_SPACING_HEADING"
     },
     "lineSpacingExtra": {
       "2": "TEXT_LINE_SPACING_EXTRA_SP"
