@@ -1,14 +1,14 @@
 {
   "note": "Theme files are frozen. Re-record only on purpose.",
   "files": {
-    "scripts/patch_design_system.py": "0fd0a5dd2e8095ffb3f3ae0610a90a651db58d021c27984717bf6f2f0df3b67a",
-    "scripts/patch_ui_polish.py": "1dc402331ff749c649fc7d369de7339536eab26bbb706ee7324b83ddd73b590c",
-    "scripts/verify_reference_glass.py": "64ef35889d0725f586532a659ed3797938acbec50d675ebef2bf293ce5974952",
-    "scripts/patch_approved_light_ui.py": "1b82035b4498e282865d51f5f84dbcc2604339871f1a545fc23729352c2d6364",
-    "scripts/audit_design_system.py": "5ac9e58bb8ea5770825ed790299bc0515590694903c95fe4ca7d6c411bbc73d4",
-    "scripts/patch_reference_glass_everywhere.py": "aa99b99b2058cfbb4dc11e7cd43e5ffbb8d2e654e5b8d41f981c93f819c91207",
-    "scripts/consolidate_bulut_theme.py": "2f9e9a04084abe31b131749329dea6fb3ad1e7c2e2fc3daa3a7fd81501d3e062",
-    "scripts/patch_separate_theme_layers.py": "ab4e3d08ed2db10b76b1606bfea4e0ac5317c97bbd70a9130ad480e13e4e7dc0",
-    "scripts/patch_camera_flow_theme.py": "428469c90a8d5b0ce2ead82025de1342a60cde683e1abefe3edbdc5c31d71e06"
+    "scripts/patch_design_system.py": "fe17b2f442adeeb3cb60ff5023c7213256ad5fa5095c256ace6045cbd069a974",
+    "scripts/patch_ui_polish.py": "5af7a41a9b49ff55af56dd3c5a4a5206d3b9b3bef9e92cb671598ea252a82b72",
+    "scripts/verify_reference_glass.py": "7216294b97aeda463c3416ba198921ac96d6dce4f88860e9fa462bce121c9b15",
+    "scripts/patch_approved_light_ui.py": "22af7576e7c13127a3ab7b7335ea91a6399ec51739e95cab4e4f052985ba8d40",
+    "scripts/audit_design_system.py": "3fabfd7dee2e4a94facdeb499eaf07c3560a96b6bac1debd4991aeb0080b94d0",
+    "scripts/patch_reference_glass_everywhere.py": "86c81626135af5d137c900787a76f95c55cd5810791e2cef3da37005ae31ed62",
+    "scripts/consolidate_bulut_theme.py": "5428a4d135a980a6353b8220428fa0f9ff6e0649250112adc0d2afefd0e2fc01",
+    "scripts/patch_separate_theme_layers.py": "bab4f8f262a7802098125f0df6416ba551c66caef7813d4c29e413c14a92ad52",
+    "scripts/patch_camera_flow_theme.py": "d6f2cd166b2db38a6ef52784c72fa2ba6cac9bf1bcef25eeb6812acd593033de"
   }
 }
