@@ -133,6 +133,8 @@ if main_activity.is_file():
         menu_source = main_source[menu_start:menu_end]
         if "BulutTheme.stylePanel(this, panel)" not in menu_source:
             screen_root_violations.append("MainActivity.kt: + camera-add dialog panel bypasses BulutTheme.stylePanel")
+        if "BulutTheme.styleMenuItem(item)" not in menu_source:
+            screen_root_violations.append("MainActivity.kt: + camera-add menu items bypass BulutTheme.styleMenuItem")
         if "background = GradientDrawable(" in menu_source:
             screen_root_violations.append("MainActivity.kt: + camera-add dialog still creates an independent panel gradient")
 
