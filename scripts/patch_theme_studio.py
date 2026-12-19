@@ -397,9 +397,14 @@ object BulutThemeComponents {
         return builder.create().also { popup ->
             popup.setOnShowListener {
                 val color = BulutThemeColors.int(profile.text)
-                popup.window?.setBackgroundDrawable(GradientDrawable().apply {
+                popup.window?.setBackgroundDrawable(GradientDrawable(
+                    GradientDrawable.Orientation.TOP_BOTTOM,
+                    intArrayOf(
+                        BulutThemeColors.int(profile.backgroundGradientStart.ifBlank { profile.background }),
+                        BulutThemeColors.int(profile.backgroundGradientEnd.ifBlank { profile.background })
+                    )
+                ).apply {
                     cornerRadius = dp(context, profile.cardRadiusDp).toFloat()
-                    setColors(intArrayOf(BulutThemeColors.int(profile.backgroundGradientStart.ifBlank { profile.background }), BulutThemeColors.int(profile.backgroundGradientEnd.ifBlank { profile.background })), GradientDrawable.Orientation.TOP_BOTTOM)
                     setStroke(dp(context, 1), BulutThemeColors.int(profile.outline))
                 })
                 listOf(android.app.AlertDialog.BUTTON_POSITIVE, android.app.AlertDialog.BUTTON_NEGATIVE).forEach { which ->
