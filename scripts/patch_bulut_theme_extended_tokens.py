@@ -124,18 +124,18 @@ def replace_renderer_radius(source_text, signature, old, new):
 # One global corner rule: every canonical radius token resolves to exactly 25dp.
 # This intentionally overrides old 7/12/14/18/28/999dp geometry without touching
 # spacing, typography, video sizing, playback, or camera transport.
-radius_tokens = re.compile(r"(?m)^(\\s*const val RADIUS_\\d+_DP\\s*=\\s*)[^\\n]+$")
-theme_source, radius_count = radius_tokens.subn(r"\\g<1>25f", theme_source)
+radius_tokens = re.compile(r"(?m)^(\s*const val RADIUS_\d+_DP\s*=\s*)[^\n]+$")
+theme_source, radius_count = radius_tokens.subn(r"\g<1>25f", theme_source)
 if "const val RADIUS_25_DP = 25f" not in theme_source:
     raise SystemExit("BulutTheme global radius token RADIUS_25_DP was not generated")
 # Canonical button renderers explicitly name the shared 25dp token.
 for signature in ("fun styleButton(button: Button)", "fun styleActionText(action: TextView)"):
     start = theme_source.find(signature)
-    end = theme_source.find("\\n    }", start)
+    end = theme_source.find("\n    }", start)
     if start < 0 or end < 0:
         raise SystemExit("BulutTheme 25dp migration: renderer block missing: " + signature)
     block = theme_source[start:end]
-    block = re.sub(r"cornerRadius\\s*=\\s*[^\\n]+", "cornerRadius = BulutTheme.RADIUS_25_DP", block)
+    block = re.sub(r"cornerRadius\s*=\s*[^\n]+", "cornerRadius = BulutTheme.RADIUS_25_DP", block)
     theme_source = theme_source[:start] + block + theme_source[end:]
 THEME.write_text(theme_source, encoding="utf-8")
 
