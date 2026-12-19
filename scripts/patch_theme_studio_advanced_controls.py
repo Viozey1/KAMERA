@@ -55,6 +55,7 @@ repls = [
 ('            textSize = 14f * profile.textScale\n            typeface = if (profile.fontWeight == "medium")', '            textSize = profile.buttonTextSizeSp.toFloat() * profile.textScale\n            typeface = if (profile.fontWeight == "medium")'),
 ('            background = shape\n            setOnClickListener { onClick() }\n', '''            background = shape
             elevation = dp(context, profile.buttonElevationDp).toFloat()
+            alpha = when (profile.componentStateStyle) { "minimal" -> 0.90f; "high-contrast" -> 1f; else -> 0.97f }
             setOnClickListener {
                 when (profile.animationStyle) {
                     "subtle" -> animate().scaleX(0.97f).scaleY(0.97f).setDuration(profile.animationDurationMs.toLong() / 2)
