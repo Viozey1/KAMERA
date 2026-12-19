@@ -3,14 +3,14 @@
   "files": {
     "scripts/patch_design_system.py": "871c0d934c21587114a609dca19158a9ec73ea49",
     "scripts/patch_ui_polish.py": "6854e3358c8674879ac67fa53f8012c3717d25c2",
-    "scripts/verify_reference_glass.py": "09087e3c32dcb29d6fee1903a87bde3605299eab",
+    "scripts/verify_reference_glass.py": "2b2607112351c2be4bc29fd992b31f308ff0b83c",
     "scripts/patch_approved_light_ui.py": "50639c7c57b6fbab12f38471fc8790d95384bb1b",
-    "scripts/patch_force_single_bulut_theme.py": "9498248374922b85a6fca4cec11efcc5480bb348",
+    "scripts/patch_force_single_bulut_theme.py": "ee99e7577a84d190288a0f7162a0d259d42dfc87",
     "scripts/audit_design_system.py": "109046c5d73a6156fbc3336feae5b9e8548df96b",
     "scripts/patch_reference_glass_everywhere.py": "4e726e8e32cfa8f274ccb87c0d1d966b87ad5d2d",
     "scripts/consolidate_bulut_theme.py": "cf94a792e31cd30f5ce92cb50607060a5362dcc2",
     "scripts/patch_separate_theme_layers.py": "8a27231ef9ed8c64c2487367f52c0737271765fb",
-    "scripts/patch_camera_flow_theme.py": "06d9b86aaa3268fac7841ab81c43369304e1f8ca",
+    "scripts/patch_camera_flow_theme.py": "6ec890c4a835c4094e7ad0ddaa06243bfbfdbdbb",
     "scripts/patch_modern_ui.py": "2037d042a166f341ef2a36bad7ad6f2bf52160bb",
     "scripts/patch_home_preview_design.py": "554c7725e105f1fe7c82b7933ced1e48bcf31e73",
     "scripts/patch_preview_camera_ui.py": "f7bf4f1f8aba9c21880766a9cc91f0f8f0055de2",
@@ -27,6 +27,10 @@
     "scripts/patch_settings_version_label.py": "f1d9cd22078a80f3e2210dde761a1e6afc93f9c4",
     "scripts/patch_remote_ui.py": "2f515829c1a2d4ab7cc4e90badce564ecd02ea58",
     "scripts/patch_requested_features.py": "d7870d13d80e817a6e6c89e44f1a1de0d58fef99",
-    "scripts/centralize_bulut_theme.py": "9842c8bc19ef3eaa07ae76c94474b14121d35232"
+    "scripts/centralize_bulut_theme.py": "9842c8bc19ef3eaa07ae76c94474b14121d35232",
+    "scripts/patch_auto_channels.py": "0bc29af90eb486aa99651207f19b9a5965ec6246",
+    "scripts/patch_p2p_profiles.py": "23f28abd6ed4d1c68428658ead076d25858811dc",
+    "scripts/patch_screen_recording.py": "b384614b468412a763665e4e181cd702bfe515a2",
+    "scripts/patch_ptz_control_modes.py": "1ef710571655e501adae5eb247cb0ecf66cc1f53"
   }
 }
