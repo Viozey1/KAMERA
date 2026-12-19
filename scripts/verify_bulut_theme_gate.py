@@ -55,7 +55,7 @@ if main_activity.is_file():
     main_source = main_activity.read_text(encoding="utf-8")
     menu_start = main_source.find("private fun showBulutAddMenu(")
     if menu_start >= 0:
-        menu_end = main_source.find("\\n    private fun ", menu_start + 1)
+        menu_end = main_source.find("\n    private fun ", menu_start + 1)
         if menu_end < 0:
             menu_end = len(main_source)
         menu_source = main_source[menu_start:menu_end]
