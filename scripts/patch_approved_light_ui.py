@@ -128,11 +128,7 @@ object BulutVisualSystem {
     }
 
     fun styleMenuItem(item: View) {
-        item.background = GradientDrawable().apply {
-            setColor(BulutTheme.COLOR_SURFACE_GLASS)
-            cornerRadius = BulutTheme.RADIUS_18_DP
-            setStroke(BulutTheme.BORDER_WIDTH_THIN_DP.toInt().coerceAtLeast(1), BulutTheme.COLOR_OUTLINE)
-        }
+        item.background = itemDrawable(item.context)
     }
 
     fun styleIconTile(tile: View) {
