@@ -590,3 +590,16 @@ Kullanıcının talebi: çok geniş bir tasarım kütüphanesinden tema ve tekil
 - Yeni alanlar JSON profilinde saklanır, eski profiller için varsayılan değerlerle geriye dönük uyumludur ve sınır kontrollerinden geçer.
 - Workflow'a yeni patch ve statik sözleşme doğrulaması eklendi. CI derlemesi henüz bekleniyor; fiziksel cihaz testi yapılmadı.
 - Yalnızca Theme Studio tasarım profili ve ortak görsel bileşenler hedeflendi. QR, P2P/DMSS, XMEye FunSDK, RTSP ve ONVIF motorlarına dokunulmadı.
+
+
+### 2026-12-19 — Tema Stüdyosu hızlı erişim, canlı taslak ve renk paleti
+- Tema Stüdyosu için Ayarlar panelindeki eski kısayol kaldırılacak; Ana Sayfa/Ayarlar alt gezinme alanına ayrı Studio kısayolu ekleniyor.
+- Tema Stüdyosu penceresi, uygulamanın arkasındaki ekranı görünür bırakan kompakt/yüzen Activity penceresi olarak ayarlanıyor.
+- Taslak seçimleri geçici canlı önizleme profili olarak BulutThemeStore.active() üzerinden sunuluyor. MainActivity yayın alıcısı, seçim değiştiğinde mevcut ekranın ortak tema katmanını yeniliyor. Pencere kapatılınca geçici önizleme kapatılıyor; kullanıcı onaylamadıkça taslak kalıcı/onaylı tema olmuyor.
+- Renk alanları için görsel renk ızgarası eklendi; seçilen renk HEX kodu profile otomatik kaydediliyor. Ana ve ikincil vurgu renkleri ile renk rolleri görsel paletten seçiliyor.
+- + kamera ekleme menüsündeki IP/P2P formu geçişinde, menü kapatıldıktan sonra yeni pencere ana iş parçacığı kuyruğunda açılacak şekilde güvenli geçiş eklendi. Korunan patch_p2p_profiles.py dosyası eski hâline döndürüldü; güvenlik düzeltmesi yeni tema/UI yamasına taşındı.
+- Yeni yama: scripts/patch_theme_studio_live_palette.py; workflow'da tema ekranı yamalarından sonra ve statik doğrulamadan önce çalışır.
+- Run 633 (50426853279): tema/UI yamaları ve Theme Studio statik doğrulaması başarılı; APK derlemesi henüz tamamlanmadı.
+- Run 635 (50426892355): korunan kaynak kontrolü geçti; APK aşaması devam ediyor.
+- Sonraki commit'ler canlı önizleme kapanış geri alma ve ana vurgu paleti değişikliklerini içerir; son APK sonucu ayrıca doğrulanmalıdır.
+- Gerçek Android cihazında dokunma/ekran davranışı ve + menüsü çökme testi henüz yapılmadı. CI başarısı fiziksel cihaz testi yerine geçmez.
