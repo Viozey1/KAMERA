@@ -109,7 +109,7 @@ if main_activity.is_file():
                 "BulutTheme add-menu enforcement: canonical composition missing: "
                 + ", ".join(missing)
             )
-        if re.search(r"menuButton\\s*\\(|val item = (?:Button|LinearLayout)\\(this\\)", segment):
+        if "menuButton(" in segment or "val item = Button(this)" in segment or "val item = LinearLayout(this)" in segment:
             raise SystemExit("BulutTheme add-menu enforcement: legacy local menu-item producer remains")
         print("Floating + camera-add menu uses only canonical BulutTheme composition.")
     # Remove the orphaned tail of the retired add-camera chooser. The menu
