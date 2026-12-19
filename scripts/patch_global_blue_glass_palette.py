@@ -37,7 +37,7 @@ marker = "BULUT_GLOBAL_BLUE_GLASS_PALETTE_V1"
 if marker not in v:
     if "BulutThemeComponents.applySystemBars(activity, theme)" not in v:
         raise SystemExit("Global color palette: active-profile system-bar integration missing")
-    v += "\\n// " + marker + "\\n"
+    v += "\n// " + marker + "\n"
     visual.write_text(v, encoding="utf-8")
 
 print("Applied screenshot-inspired blue gradient canvas, translucent blue glass surfaces, light-blue accents and white typography defaults across native screens.")
