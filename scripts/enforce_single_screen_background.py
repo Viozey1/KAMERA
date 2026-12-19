@@ -82,7 +82,7 @@ for path in sorted(ROOT.rglob("*Activity.kt")):
 # The floating + camera-add sheet is a dialog, not an Activity root.
 # Its outer panel must use the same canonical BulutTheme glass panel as other
 # approved dialogs; preserve all menu rows, actions, dimensions and placement.
-main_activity = ROOT.parent / "source/bulutkamera-work/app/src/main/java/com/bulut/kamera/MainActivity.kt"
+main_activity = ROOT / "MainActivity.kt"
 if main_activity.is_file():
     source = main_activity.read_text(encoding="utf-8")
     start = source.find("private fun showBulutAddMenu(")
@@ -92,7 +92,7 @@ if main_activity.is_file():
             end = len(source)
         segment = source[start:end]
         panel_start = segment.find("        val panel = LinearLayout(this).apply {")
-        panel_end = segment.find("\\n        panel.addView(TextView(this)", panel_start)
+        panel_end = segment.find("\n        panel.addView(TextView(this)", panel_start)
         if panel_start < 0 or panel_end < 0:
             raise SystemExit("BulutTheme add-menu enforcement: panel block anchor missing")
         replacement = """        val panel = LinearLayout(this).apply {
