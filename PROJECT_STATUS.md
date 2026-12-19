@@ -686,3 +686,12 @@ Kullanıcının talebi: çok geniş bir tasarım kütüphanesinden tema ve tekil
 - Yeni derleme adımı `scripts/patch_global_glass_buttons.py` workflow'a eklendi.
 - Sadece görsel özellikler değişti; click listener'lar, menü yönlendirmeleri, PTZ hareketleri, kamera protokolleri ve bağlantı motorları değiştirilmedi.
 - Kod commitleri: `5c8c73d` (patch script), `f54d5b2` (workflow). CI sonucu henüz doğrulanmadı; APK hazır olduğu iddia edilmemelidir.
+
+
+## Referans görselin mavi/cam renk paletinin uygulama geneline taşınması (2026-12-19)
+- Tema varsayılanları referans ekrana yaklaştırıldı: koyu mavi üstten açık maviye dikey arka plan geçişi, yarı saydam açık mavi cam yüzeyler, açık mavi vurgu/kenarlıklar ve beyaz/açık metinler.
+- Ortak Android sistem çubukları koyu lacivert tonlara alındı; tüm Activity ekranlarının koyu kök yüzeyleri ortak mavi gradient zeminle stillendiriliyor.
+- Kartların varsayılan stili glass, butonların varsayılan stili glass olarak ayarlandı. Önceki commitlerde ortak butonlar yarı saydam beyaz dolgulu/beyaz konturlu hale getirilmişti.
+- `scripts/patch_global_blue_glass_palette.py` workflow'a eklendi. Renkler ekran ekran değil, ortak tema profili ve BulutVisualSystem üzerinden uygulanıyor.
+- Kullanıcının daha önce kaydettiği/onayladığı özel tema profilleri otomatik ezilmiyor. Kamera/video yüzeyleri, click listener'lar, menü yönlendirmeleri ve bağlantı protokolleri değiştirilmedi.
+- Kod commitleri: `4a99030` (palette patch), `70fa8dd` (workflow). CI ve cihaz testi henüz doğrulanmadı; APK hazır değildir.
