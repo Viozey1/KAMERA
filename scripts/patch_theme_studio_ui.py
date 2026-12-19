@@ -43,7 +43,7 @@ class ThemeStudioActivity : Activity() {
         content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dim(R.dimen.space_16), dim(R.dimen.space_24), dim(R.dimen.space_16), dim(R.dimen.space_24))
-            setBackgroundColor(BulutThemeColors.int(profile.background))
+            background = BulutThemeComponents.screenBackground(this@ThemeStudioActivity, profile)
         }
         scroll.addView(content)
         setContentView(scroll)
