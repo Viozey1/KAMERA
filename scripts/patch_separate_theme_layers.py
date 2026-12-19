@@ -68,9 +68,6 @@ t = t.replace("decor.viewTreeObserver.addOnGlobalLayoutListener { wrapTextInputs
               "decor.viewTreeObserver.addOnGlobalLayoutListener { BulutUiBehavior.prepareInputs(activity, decor) }")
 t = t.replace("""        wrapTextInputs(activity, decor)
         styleTree(activity, decor)""", """        BulutUiBehavior.prepareInputs(activity, decor)""", 1)
-t = t.replace("import android.content.res.ColorStateList\n", "")
-t = t.replace("import android.widget.EditText\n", "")
-t = t.replace("import com.google.android.material.textfield.TextInputLayout\n", "")
 
 # Extract sheet construction and event wiring into a dedicated UI component layer.
 sheet_class = re.search(r"(?m)^class Sheet\(val dialog: Dialog, val panel: LinearLayout\)\n", t)
@@ -111,6 +108,7 @@ for block in sheet_blocks:
                           "fun addCancel(context: Context, sheet: BulutSheet,")
     block = block.replace("fun show(context: Context, sheet: Sheet)",
                           "fun show(context: Context, sheet: BulutSheet)")
+    block = block.replace("return Sheet(", "return BulutSheet(")
     block = block.replace("background = panelDrawable(context)",
                           "background = BulutTheme.panelDrawable(context)")
     block = block.replace("val pad = padding(context)",
@@ -171,6 +169,9 @@ theme_now = THEME.read_text(encoding="utf-8")
 for forbidden in ("fun prepareInputs(", "fun wrapSingleInput(", "fun newSheet(", "fun addItem(", "fun addCancel(", "fun show("):
     if forbidden in theme_now:
         raise SystemExit("Theme still owns non-theme API: " + forbidden)
-if not COMPONENTS.exists() or "BulutTheme.panelDrawable(context)" not in COMPONENTS.read_text(encoding="utf-8"):
+if not COMPONENTS.exists() or "BulutTheme.panelDrawable(context)" not in COMPONENTS.read_text(encoding="utf-8") or "return BulutSheet(" not in COMPONENTS.read_text(encoding="utf-8"):
     raise SystemExit("Popup component extraction incomplete")
+for required_import in ("import android.content.res.ColorStateList", "import android.widget.EditText", "import com.google.android.material.textfield.TextInputLayout"):
+    if required_import not in theme_now:
+        raise SystemExit("BulutTheme renderer import missing: " + required_import)
 print("Separated theme renderer, input behavior, and popup composition.")
