@@ -86,7 +86,7 @@ methods=r'''    private fun showBulutAddMenu(anchor: View) {
                     setStroke((resources.displayMetrics.density).toInt(), Color.argb(90,255,255,255))
                 }
                 isClickable = true; isFocusable = true
-                setOnClickListener { d.dismiss(); android.os.Handler(android.os.Looper.getMainLooper()).post { action() } }
+                setOnClickListener { d.dismiss(); action() }
             }
             item.addView(TextView(this).apply { text=label; textSize=17f; setTextColor(Color.WHITE) })
             item.addView(TextView(this).apply { text=detail; textSize=12f; setTextColor(Color.rgb(215,237,255)) })
