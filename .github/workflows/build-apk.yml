@@ -248,6 +248,9 @@ jobs:
       - name: Separate theme rendering, input behavior and popup components
         run: python3 scripts/patch_separate_theme_layers.py
 
+      - name: Route remaining UI appearance through the single BulutTheme source
+        run: python3 scripts/patch_force_single_bulut_theme.py
+
       - name: Audit Android UI literals and reusable components (read-only)
         run: python3 scripts/audit_design_system.py
 
