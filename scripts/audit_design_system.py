@@ -4,6 +4,7 @@ from pathlib import Path
 import re
 import json
 import os
+import sys
 
 ROOT = Path("source/bulutkamera-work/app/src/main")
 if not ROOT.exists():
@@ -67,5 +68,11 @@ for kind, occurrences in components.items():
     if len(occurrences) > 300:
         md.append(f"- ... {len(occurrences)-300} additional matches; see inventory.json")
 (out / "inventory.md").write_text("\n".join(md) + "\n", encoding="utf-8")
-print(f"Design-system audit complete: {len(files)} source files; {sum(counts.values())} literal matches.")
+total_literals = sum(counts.values())
+print(f"Design-system audit complete: {len(files)} source files; {total_literals} literal matches.")
 print("Reports: inspect/design-system-audit/inventory.md and inventory.json")
+if "--strict" in sys.argv and total_literals:
+    print("STRICT THEME AUDIT FAILED: appearance literals exist outside res/values/bulut_theme.xml.")
+    raise SystemExit(1)
+if "--strict" in sys.argv:
+    print("STRICT THEME AUDIT PASSED: no raw appearance literals outside BulutTheme resources.")
