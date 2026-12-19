@@ -294,16 +294,29 @@ if popup_helper.exists():
 main = KT / "MainActivity.kt"
 m = main.read_text(encoding="utf-8")
 if MARK not in m:
-    light_panel = re.compile(
-        r"background = GradientDrawable\\(GradientDrawable\\.Orientation\\.TL_BR,\\s*"
-        r"intArrayOf\\((?:"
-        r"BulutTheme\\.COLOR_ON_SURFACE_VARIANT,\\s*BulutTheme\\.COLOR_ON_SURFACE_VARIANT,\\s*BulutTheme\\.COLOR_ON_SURFACE_VARIANT"
-        r"|Color\\.rgb\\(239,246,253\\),\\s*Color\\.rgb\\(230,241,252\\),\\s*Color\\.rgb\\(220,235,250\\)"
-        r")\\)\\s*\\)\\.apply \\{ cornerRadius = (?:BulutTheme\\.DP_26|26f) \\* "
-        r"resources\\.displayMetrics\\.density \\}")
-    m, replaced = light_panel.subn("background = BulutReferenceGlass.panelDrawable(this@MainActivity)", m)
-    if replaced < 1:
-        raise SystemExit("Reference glass: IP/P2P add-screen panel anchor not found in MainActivity")
+    # Scope this visual replacement to the two add-camera forms only. Do not scan or
+    # rewrite MainActivity's camera viewer, channel grid, playback or multi-view methods.
+    panel_pattern = re.compile(
+        r"background\\s*=\\s*GradientDrawable\\(GradientDrawable\\.Orientation\\.TL_BR,\\s*"
+        r"intArrayOf\\([^)]*\\)\\)\\.apply\\s*\\{\\s*cornerRadius\\s*=\\s*[^}]+\\}"
+    )
+    replaced = 0
+    for method, next_method in (
+        ("private fun showAddCameraIpScreen(", "private fun showAddCameraP2pScreen("),
+        ("private fun showAddCameraP2pScreen(", "private fun saveCameraProfile("),
+    ):
+        if method not in m or next_method not in m:
+            raise SystemExit("Reference glass: IP/P2P form method boundary missing")
+        start = m.index(method)
+        end = m.index(next_method, start)
+        segment, count = panel_pattern.subn(
+            "background = BulutReferenceGlass.panelDrawable(this@MainActivity)",
+            m[start:end], count=1
+        )
+        if count != 1:
+            raise SystemExit("Reference glass: add-camera form panel anchor missing in " + method)
+        replaced += count
+        m = m[:start] + segment + m[end:]
     report.append(f"IP/P2P add screens now use the reference panel ({replaced} panels)")
 
     if os.environ.get("BULUT_SYNC_ADD_MENU_GRADIENT") == "1":
