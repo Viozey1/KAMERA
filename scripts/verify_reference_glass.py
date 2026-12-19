@@ -11,7 +11,7 @@ Gate (runs on the generated Android sources after every patch):
   * BulutTheme.kt is the only Kotlin theme object and the IP/P2P add sheets use it
   * NEW raw Dialog(...), PopupWindow(...), BottomSheetDialog(...), MaterialAlertDialogBuilder(...),
     Date/TimePickerDialog(...) or an AlertDialog.Builder with a style other than R.style.BulutDialog
-    fail the build. Build new popups with BulutUiComponents.newSheet(...). A file that
+    fail the build. Build new popups with BulutTheme.newSheet(...). A file that
     must keep a deliberate exception carries the comment BULUT_REFERENCE_GLASS_OK.
 
 Freeze: the theme scripts are recorded in scripts/theme_freeze.lock.json. Any later change fails
@@ -48,7 +48,7 @@ def frozen_files():
                 "patch_preview_exact_parity.py", "patch_design_system.py", "patch_approved_light_ui.py",
                 "patch_ui_polish.py", "patch_force_single_bulut_theme.py", "audit_design_system.py", "verify_bulut_theme_gate.py",
                 "patch_reference_glass_everywhere.py", "verify_reference_glass.py",
-                "consolidate_bulut_theme.py", "patch_separate_theme_layers.py", "patch_camera_flow_theme.py",
+                "consolidate_bulut_theme.py", "patch_camera_flow_theme.py",
                 "centralize_bulut_theme.py", "patch_bulut_theme_extended_tokens.py", "enforce_single_screen_background.py", "bulut_theme_tokens.json",
                 "verify_theme_generator_ownership.py",
                 # UI generators whose output is normalized by patch_design_system.py.
@@ -95,7 +95,7 @@ def freeze_check() -> list:
 
 
 SAFE_UI_FILES = {
-    "BulutUiBehavior.kt", "BulutUiComponents.kt", "CameraBackupActivity.kt",
+    "BulutUiBehavior.kt", "CameraBackupActivity.kt",
     "RecordingLibraryActivity.kt", "OnvifPtzActivity.kt",
     "BulutQrCaptureActivity.kt", "RtspDiagnosticsActivity.kt",
     "XmeyeFunSdkConnection.kt",
@@ -226,7 +226,7 @@ def gate_check() -> list:
         RES / "drawable/bulut_ref_panel_bg.xml",
         RES / "drawable/bulut_ref_dialog_bg.xml", RES / "drawable/bulut_ref_item_bg.xml",
         RES / "drawable/bulut_ref_popup_bg.xml", RES / "drawable/bulut_ref_snackbar_bg.xml",
-        KT / "BulutTheme.kt", KT / "BulutUiBehavior.kt", KT / "BulutUiComponents.kt",
+        KT / "BulutTheme.kt", KT / "BulutUiBehavior.kt",
     ]
     for path in must_exist:
         if not path.exists():
@@ -270,13 +270,13 @@ def gate_check() -> list:
 
     for kt in sorted(KT.rglob("*.kt")):
         text = kt.read_text(encoding="utf-8")
-        if kt.name in {"BulutTheme.kt", "BulutUiComponents.kt"}:
+        if kt.name == "BulutTheme.kt":
             continue  # the single canonical theme owns shared Dialog construction
         rel = kt.name
         raw = len(RAW_DIALOG.findall(text))
         allowed = RAW_DIALOG_BASELINE.get(rel, 0)
         if raw > allowed:
-            errors.append(f"{rel}: {raw - allowed} new raw Dialog(...); use BulutUiComponents.newSheet(...)")
+            errors.append(f"{rel}: {raw - allowed} new raw Dialog(...); use BulutTheme.newSheet(...)")
         for label, pattern in FORBIDDEN.items():
             if re.search(pattern, text):
                 errors.append(f"{rel}: {label} is not allowed; use BulutTheme or add {OK_MARK}")
@@ -298,13 +298,16 @@ def gate_check() -> list:
         errors.append("MainActivity: a light solid popup panel is still present")
     theme_source = (KT / "BulutTheme.kt").read_text(encoding="utf-8")
     behavior_source = (KT / "BulutUiBehavior.kt").read_text(encoding="utf-8")
-    if "fun setLoading(" not in behavior_source or "fun statusCard(" not in behavior_source or "fun prepareInputs(" not in behavior_source or "fun wrapSingleInput(" not in behavior_source:
-        errors.append("BulutUiBehavior.kt must own connection, status and input behavior")
-    if any(marker in theme_source for marker in ("fun setLoading(", "fun statusCard(", "fun prepareInputs(", "fun wrapSingleInput(", "fun newSheet(", "fun addItem(", "fun addCancel(")):
-        errors.append("BulutTheme must contain visual tokens/rendering only; move behavior and popup composition out")
-    components_source = (KT / "BulutUiComponents.kt").read_text(encoding="utf-8")
-    if not all(marker in components_source for marker in ("fun newSheet(", "fun addItem(", "fun addCancel(", "fun show(")):
-        errors.append("BulutUiComponents.kt must own popup composition and dismissal behavior")
+    if "fun setLoading(" not in behavior_source:
+        errors.append("BulutUiBehavior.kt must own connection loading state only")
+    required_theme_renderers = ("fun statusCard(", "fun prepareInputs(", "fun wrapSingleInput(",
+                                "fun newSheet(", "fun addItem(", "fun addCancel(", "fun show(",
+                                "fun stylePanel(", "fun styleMenuItem(")
+    for marker in required_theme_renderers:
+        if marker not in theme_source:
+            errors.append("BulutTheme is missing canonical renderer/composition method: " + marker)
+    if any(marker in behavior_source for marker in ("GradientDrawable", "setTextColor(", "setBackgroundColor(", "setTint(")):
+        errors.append("BulutUiBehavior contains appearance code outside BulutTheme")
     objects = re.findall(r"(?m)^object\s+(\w+)\s*\{", theme_source)
     if objects != ["BulutTheme"]:
         errors.append("BulutTheme.kt must contain exactly one top-level object: BulutTheme")
