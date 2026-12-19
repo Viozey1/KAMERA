@@ -631,3 +631,5 @@ Kullanıcının talebi: çok geniş bir tasarım kütüphanesinden tema ve tekil
 - scripts/patch_theme_studio_finish.py bu işlevleri üretilen Kotlin tema deposuna ve Tema Stüdyosu ekranına ekler; scripts/validate_theme_studio.py sözleşmeyi doğrular.
 
 - Etkileşim animasyonu ayarı da gerçek buton ve tıklanabilir metinlere bağlandı: none/subtle/spring/fade profilleri ve süre değeri yerel dokunma durum animatörlerini yönetir; mevcut tıklama dinleyicileri değiştirilmez.
+
+- Tema penceresi neredeyse tam ekran görünümünden daha kompakt yüzen pencereye alındı (%88 genişlik, %82 yükseklik); ikon önizlemesinde çift yazı boyutu ataması da temizlendi.
