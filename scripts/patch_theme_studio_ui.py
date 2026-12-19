@@ -364,7 +364,7 @@ class ThemeStudioActivity : Activity() {
                     background = GradientDrawable().apply {
                         shape = GradientDrawable.OVAL
                         setColor(BulutThemeColors.int(color))
-                        setStroke(dim(R.dimen.dimen_1_dp), BulutThemeColors.int(profile.outline))
+                        setStroke(dim(R.dimen.dimen_2_dp), BulutThemeColors.int(profile.outline))
                     }
                     contentDescription = "$label $color"
                     setOnClickListener {
@@ -374,7 +374,7 @@ class ThemeStudioActivity : Activity() {
                         render()
                     }
                 }
-                palette.addView(chip, LinearLayout.LayoutParams(dim(R.dimen.dimen_28_dp), dim(R.dimen.dimen_28_dp)).apply {
+                palette.addView(chip, LinearLayout.LayoutParams(dim(R.dimen.dimen_32_dp), dim(R.dimen.dimen_28_dp)).apply {
                     marginEnd = dim(R.dimen.space_8)
                 })
             }
