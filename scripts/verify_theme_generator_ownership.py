@@ -31,6 +31,16 @@ OWNERS = {
     "elevation": "BulutTheme.kt",
     "spacing": "BulutTheme.kt",
     "component_style": "BulutTheme.kt",
+    "opacity": "BulutTheme.kt + bulut_theme.xml",
+    "gradient": "BulutTheme.kt + bulut_theme.xml",
+    "border": "BulutTheme.kt + bulut_theme.xml",
+    "icon": "BulutTheme.kt + bulut_theme.xml",
+    "interaction_state": "BulutTheme.kt + bulut_theme.xml",
+    "animation": "BulutTheme.kt + bulut_theme.xml",
+    "system_bars": "BulutTheme.kt + bulut_theme.xml",
+    "image_presentation": "BulutTheme.kt",
+    "text_metrics": "BulutTheme.kt",
+    "blur": "BulutTheme.kt + bulut_theme.xml",
 }
 
 # All known scripts that can create or rewrite Android UI. This list is
@@ -74,9 +84,22 @@ GENERATORS = (
     "patch_qr_auto_add.py",
     "patch_qr_universal_formats.py",
     "patch_xmeye_funsdk_qr.py",
+    "patch_bulut_theme_extended_tokens.py",
 )
 
+AUTHORIZED_THEME_WRITERS = {"patch_bulut_theme_extended_tokens.py"}
+
 RULES = {
+    "opacity": re.compile(r"(?:alpha|opacity)\\s*=\\s*(?:0?\\.\\d+|\\d{1,3}%?)|setAlpha\\s*\\(\\s*(?:\\d+|0?\\.\\d+)"),
+    "gradient": re.compile(r"GradientDrawable\\.Orientation|(?:startColor|centerColor|endColor)\\s*=|LinearGradient\\s*\\(|SweepGradient\\s*\\(|RadialGradient\\s*\\("),
+    "border": re.compile(r"(?:strokeWidth|borderWidth)\\s*=\\s*\\d|setStroke\\s*\\("),
+    "icon": re.compile(r"(?:iconSize|drawablePadding|compoundDrawablePadding)\\s*=\\s*\\d|setImageResource\\s*\\("),
+    "interaction_state": re.compile(r"StateListDrawable\\s*\\(|RippleDrawable\\s*\\(|state_(?:pressed|selected|enabled|focused)|android:state_(?:pressed|selected|enabled|focused)"),
+    "animation": re.compile(r"(?:duration|startOffset|interpolator)\\s*=\\s*\\d|ObjectAnimator\\s*\\(|ValueAnimator\\s*\\(|withDuration\\s*\\("),
+    "system_bars": re.compile(r"(?:statusBarColor|navigationBarColor|windowLightStatusBar|windowLightNavigationBar)\\s*="),
+    "image_presentation": re.compile(r"(?:scaleType|adjustViewBounds|cropToPadding)\\s*=|setScaleType\\s*\\("),
+    "text_metrics": re.compile(r"(?:lineSpacingExtra|lineSpacingMultiplier|letterSpacing|includeFontPadding)\\s*=|setLineSpacing\\s*\\("),
+    "blur": re.compile(r"(?:blurRadius|radius)\\s*=\\s*\\d|RenderEffect\\.createBlurEffect|BlurMaskFilter\\s*\\("),
     "color": re.compile(
         r"Color\.(?:rgb|argb|parseColor)\s*\(|"
         r"#[0-9A-Fa-f]{6,8}(?![0-9A-Fa-f])|"
@@ -140,6 +163,8 @@ for category, owner in OWNERS.items():
         violations.append(f"{category}: no unique canonical owner declared")
 
 for name in generators:
+    if name in AUTHORIZED_THEME_WRITERS:
+        continue
     path = ROOT / name
     if not path.is_file():
         violations.append(f"{name}: registered UI generator is missing")
