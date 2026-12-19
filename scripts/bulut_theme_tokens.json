@@ -26,7 +26,9 @@
     "ALPHA_HIDDEN": "0f",
     "TEXT_LETTER_SPACING_LABEL": "0.10f",
     "TEXT_LETTER_SPACING_HEADING": "0.12f",
-    "ALPHA_HIGH_EMPHASIS": "0.92f"
+    "ALPHA_HIGH_EMPHASIS": "0.92f",
+    "RADIUS_18_DP": "18f",
+    "ELEVATION_CARD_DP": "2f"
   },
   "typed_kotlin_tokens": {
     "GRADIENT_ORIENTATION_DIAGONAL": "android.graphics.drawable.GradientDrawable.Orientation.TL_BR",
