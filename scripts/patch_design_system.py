@@ -243,6 +243,7 @@ styles = """<?xml version="1.0" encoding="utf-8"?>
         <item name="android:paddingEnd">@dimen/bulut_ref_button_padding_h</item>
     </style>
 </resources>
+"""
 (VALUES / "styles.xml").write_text(styles, encoding="utf-8")
 
 themes = """<?xml version="1.0" encoding="utf-8"?>
