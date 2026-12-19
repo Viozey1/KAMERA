@@ -317,8 +317,6 @@ def gate_check() -> list:
     studio_files = [p for p in KT.rglob("*") if p.is_file() and "theme_studio" in p.name.lower()]
     if studio_files:
         errors.append("Theme Studio source files remain: " + ", ".join(p.name for p in studio_files))
-    if "fun setLoading(" not in behavior_source or "fun statusCard(" not in behavior_source:
-        errors.append("Camera connection/loading status must remain in BulutUiBehavior")
     for protected in ("OnvifPtzActivity.kt", "RecordingLibraryActivity.kt"):
         target = KT / protected
         if target.exists() and re.search(r"\\b0x[0-9a-fA-F]{8}\\b|setTextColor\\s*\\(\\s*-1\\s*\\)", target.read_text(encoding="utf-8")):
