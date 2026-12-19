@@ -142,6 +142,16 @@ if main_activity.is_file():
             print("Removed the orphaned legacy chooser suffix; active IP/P2P forms preserved.")
         else:
             raise SystemExit("Orphaned chooser fragment shape is unknown; refusing unsafe source deletion.")
+    # The canonical sheet replaced this old chooser completely. Its earlier
+    # feature patch can leave a truncated AlertDialog method behind; it is unused.
+    legacy_start = source.find("    private fun showAddCameraScreen(")
+    legacy_end = source.find("\\n    private fun showAddCameraIpScreen(", legacy_start)
+    if legacy_start >= 0:
+        if legacy_end <= legacy_start:
+            raise SystemExit("Cannot safely remove the retired add-camera chooser method")
+        source = source[:legacy_start] + source[legacy_end:]
+        main_activity.write_text(source, encoding="utf-8")
+        print("Removed the obsolete add-camera chooser method; canonical BulutTheme sheet remains active.")
     if "pScreen() else showAddCameraP2pScreen()" in source:
         raise SystemExit("Orphaned add-camera chooser suffix remains after cleanup")
 
