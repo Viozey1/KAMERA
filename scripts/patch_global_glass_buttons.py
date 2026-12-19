@@ -21,9 +21,9 @@ if marker not in s:
                         if (theme.fontWeight == "bold") android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
                     view.background = GradientDrawable().apply {
                         shape = GradientDrawable.RECTANGLE
-                        cornerRadius = px(20).toFloat()
-                        setColor(android.graphics.Color.argb(38, 255, 255, 255))
-                        setStroke(px(1), android.graphics.Color.argb(100, 255, 255, 255))
+                        cornerRadius = px(18).toFloat()
+                        setColor(android.graphics.Color.argb(34, 255, 255, 255))
+                        setStroke(px(1), android.graphics.Color.argb(90, 255, 255, 255))
                     }
                     view.minHeight = px(theme.buttonHeightDp.coerceAtLeast(48))
                     view.setPadding(px(18), view.paddingTop, px(18), view.paddingBottom)
