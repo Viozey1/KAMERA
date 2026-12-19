@@ -474,7 +474,7 @@ catalog = r'''{
   "product": "Bulut Kamera",
   "purpose": "Theme Studio catalogue seed; every profile remains editable until user approval.",
   "themeFamilies": [
-    "glass-premium", "professional", "neon-blue", "minimal", "dark-control",
+    "bulut-cam-mavi", "glass-premium", "professional", "neon-blue", "minimal", "dark-control",
     "classic-blue", "material", "fluent", "neumorphism", "cyber", "midnight",
     "light-premium", "soft-gradient", "industrial", "high-contrast"
   ],
