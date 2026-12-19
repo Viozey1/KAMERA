@@ -411,7 +411,7 @@ object BulutThemeComponents {
             isFocusable = true
             minimumWidth = dp(context, 48)
             minimumHeight = dp(context, 48)
-            textSize = profile.iconGlyphSizeSp
+            textSize = profile.iconGlyphSizeSp.toFloat()
             setTextColor(BulutThemeColors.int(profile.accent))
             background = GradientDrawable().apply {
                 cornerRadius = dp(context, profile.buttonRadiusDp).toFloat()
