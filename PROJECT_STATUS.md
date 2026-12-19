@@ -612,3 +612,14 @@ Kullanıcının talebi: çok geniş bir tasarım kütüphanesinden tema ve tekil
 - Bu aşama ikon kataloğu ve ortak ikon görünümü önizlemesidir; tüm sabit metin/emoji ikonlarının otomatik vektör ikonlara dönüştürüldüğü anlamına gelmez. Ekran bazlı ikon değişimi ayrı entegrasyon işidir.
 - Runs 638/639/640 devam ediyor veya sırada; son APK sonucu henüz doğrulanmadı.
 - Tema Stüdyosu canlı önizleme, renk paleti ve + menü geçişi gerçek cihazda henüz test edilmedi.
+
+
+## 2026-12-19 — Tema Stüdyosu son entegrasyon turu
+- Tema Stüdyosu artık Ayarlar sekmesinin içine yanlışlıkla eklenen bir kısayol değil; ana ekranın alt gezinme çubuğunda Ev ve Ayarlar ile aynı seviyede üçüncü bir sekme olarak yer alır. Çubuk genişliği üç eşit hedefe göre ayarlanır.
+- Tema düzenleyicisi küçük, ortalanmış ve arka planı karartan kayan pencere olarak kalır; kullanıcı ana uygulama bağlamını kaybetmeden düzenleme yapabilir.
+- Renk rolleri hem görsel renk paletinden hem de doğrudan HEX girişinden ayarlanır. Seçilen renk HEX alanında görünür ve taslağa yazılır.
+- Ortak görsel katmanın görünüm önbelleği tema profilinin imzasına göre çalışır. Tema değişince daha önce biçimlendirilmiş kontroller yeni profili alır; metin boyutları her yenilemede üst üste çarpılmaz.
+- Mevcut TextInputLayout alanları, butonlar, metinler, kartlar, menü satırları ve ortak ikon bileşenleri canlı tema profiline göre yeniden biçimlendirilir. Buton metin boyutu/yüksekliği/yükseltisi, kart iç boşluğu, ikon ailesi ve ölçüsü, giriş alanı köşesi, menü köşesi ve satır yüksekliği ilgili profil değerlerinden beslenir.
+- Yeni yama `scripts/patch_theme_studio_finish.py` ile uygulanır ve APK workflow'unda canlı önizleme adımından hemen sonra, statik doğrulamadan önce çalışır. `scripts/validate_theme_studio.py` yeni navigasyon ve gerçek token uygulama sözleşmelerini kontrol eder.
+- Değişiklikler yalnızca arayüz ve tema sunum katmanındadır. QR çözümleme, P2P/DMSS, XMEye FunSDK, RTSP oynatma, kayıt ve ONVIF komut mantığına müdahale edilmez.
+- Yeni CI çalıştırması: commit `59f0b0d543e083249fd89d7defd0c89357081f42` ve takip eden workflow güncellemeleriyle başlatılacak. Derleme/Release sonucu ve cihaz testi ayrı ayrı doğrulanmalıdır.
