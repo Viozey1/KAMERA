@@ -51,5 +51,77 @@
       "bulut_alpha_overlay": "16%",
       "bulut_alpha_glass_highlight": "22%"
     }
+  },
+  "semantic_palette": {
+    "color_background": "#FF0B2266",
+    "color_background_gradient_end": "#FF123A9C",
+    "color_primary": "#FF3D8BFF",
+    "color_accent": "#FF6CB8FF",
+    "color_surface": "#FF1A3F9E",
+    "color_surface_glass": "#D91A3F9E",
+    "color_outline": "#4D4DA3FF",
+    "color_on_surface": "#FFFFFFFF",
+    "color_on_surface_variant": "#FFB8CCF5",
+    "color_error": "#FFFF3B3B",
+    "color_online": "#FF34D96B",
+    "color_offline": "#FF7C8FCB",
+    "bulut_ref_detail": "#FFD7EDFF",
+    "bulut_ref_gradient_start": "#FF0B3E91",
+    "bulut_ref_gradient_mid": "#FF1265C5",
+    "bulut_ref_gradient_end": "#FF43A5EE",
+    "bulut_ref_item_fill": "#22FFFFFF",
+    "bulut_ref_item_stroke": "#5AFFFFFF",
+    "color_black": "#FF000000",
+    "color_transparent": "#00000000"
+  },
+  "base_typography_sp": [
+    "12",
+    "14",
+    "17",
+    "20"
+  ],
+  "base_shape_dp": [
+    "12",
+    "14",
+    "15",
+    "18",
+    "28"
+  ],
+  "base_spacing_dp": [
+    "1",
+    "3",
+    "4",
+    "8",
+    "10",
+    "16",
+    "18",
+    "20",
+    "24",
+    "28",
+    "44"
+  ],
+  "base_dimensions": {
+    "space_4": "4dp",
+    "space_8": "8dp",
+    "space_12": "12dp",
+    "space_16": "16dp",
+    "space_20": "20dp",
+    "space_24": "24dp",
+    "icon_20": "20dp",
+    "icon_24": "24dp",
+    "button_height": "48dp",
+    "bulut_ref_panel_radius": "28dp",
+    "bulut_ref_item_radius": "18dp",
+    "bulut_ref_panel_padding": "20dp",
+    "bulut_ref_item_gap": "10dp",
+    "bulut_ref_dialog_inset": "16dp",
+    "bulut_ref_stroke": "1dp",
+    "bulut_ref_button_min_height": "44dp",
+    "bulut_ref_button_padding_h": "18dp",
+    "bulut_ref_bottom_offset": "18dp"
+  },
+  "android_xml_templates": {
+    "styles.xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<resources>\n    <style name=\"Widget.Bulut.TextInput.Filled\" parent=\"Widget.MaterialComponents.TextInputLayout.FilledBox\">\n        <item name=\"boxBackgroundColor\">@color/color_surface</item>\n        <item name=\"boxStrokeColor\">@color/color_accent</item>\n        <item name=\"boxCornerRadiusTopStart\">@dimen/radius_12_dp</item>\n        <item name=\"boxCornerRadiusTopEnd\">@dimen/radius_12_dp</item>\n        <item name=\"boxCornerRadiusBottomStart\">@dimen/radius_12_dp</item>\n        <item name=\"boxCornerRadiusBottomEnd\">@dimen/radius_12_dp</item>\n        <item name=\"hintTextColor\">@color/color_on_surface_variant</item>\n        <item name=\"passwordToggleEnabled\">true</item>\n        <item name=\"passwordToggleTint\">@color/color_accent</item>\n    </style>\n    <style name=\"Widget.Bulut.Menu\" parent=\"Widget.AppCompat.PopupMenu\">\n        <item name=\"android:popupBackground\">@color/color_surface</item>\n    </style>\n    <style name=\"Widget.Bulut.Snackbar\" parent=\"Widget.MaterialComponents.Snackbar\">\n        <item name=\"android:background\">@color/color_surface</item>\n        <item name=\"android:textColor\">@color/color_on_surface</item>\n    </style>\n    <style name=\"BulutDialog\" parent=\"android:Theme.Material.Dialog.Alert\">\n        <item name=\"android:windowBackground\">@drawable/bulut_ref_dialog_bg</item>\n        <item name=\"android:backgroundDimAmount\">0.6</item>\n        <item name=\"android:windowSoftInputMode\">adjustResize</item>\n        <item name=\"android:textColorPrimary\">@color/color_on_surface</item>\n        <item name=\"android:textColorSecondary\">@color/bulut_ref_detail</item>\n        <item name=\"android:colorAccent\">@color/color_accent</item>\n        <item name=\"android:buttonBarButtonStyle\">@style/BulutDialogButton</item>\n    </style>\n    <style name=\"BulutDialogButton\" parent=\"android:Widget.Material.Button.Borderless\">\n        <item name=\"android:background\">@drawable/bulut_ref_item_bg</item>\n        <item name=\"android:textColor\">@color/color_on_surface</item>\n        <item name=\"android:textAllCaps\">false</item>\n        <item name=\"android:layout_marginStart\">@dimen/space_8</item>\n        <item name=\"android:minHeight\">@dimen/bulut_ref_button_min_height</item>\n        <item name=\"android:paddingStart\">@dimen/bulut_ref_button_padding_h</item>\n        <item name=\"android:paddingEnd\">@dimen/bulut_ref_button_padding_h</item>\n    </style>\n</resources>\n",
+    "themes.xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<resources>\n    <!-- Poppins is not bundled in this project; sans selects the Android Roboto fallback. -->\n    <style name=\"Theme.BulutKamera\" parent=\"Theme.Material3.Dark.NoActionBar\">\n        <item name=\"android:fontFamily\">sans</item>\n        <item name=\"android:colorAccent\">@color/color_accent</item>\n        <item name=\"colorPrimary\">@color/color_primary</item>\n        <item name=\"colorSecondary\">@color/color_accent</item>\n        <item name=\"textInputStyle\">@style/Widget.Bulut.TextInput.Filled</item>\n        <item name=\"popupMenuStyle\">@style/Widget.Bulut.Menu</item>\n        <item name=\"snackbarStyle\">@style/Widget.Bulut.Snackbar</item>\n        <item name=\"android:statusBarColor\">@color/color_background</item>\n        <item name=\"android:navigationBarColor\">@color/color_background</item>\n        <item name=\"android:windowLightStatusBar\">false</item>\n        <item name=\"android:alertDialogTheme\">@style/BulutDialog</item>\n    </style>\n</resources>\n"
   }
 }
