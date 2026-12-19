@@ -298,6 +298,10 @@ t = studio.read_text(encoding="utf-8")
 old = '''        setContentView(scroll)
 '''
 new = '''        setContentView(scroll)
+        scroll.background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(
+            BulutThemeColors.int(profile.backgroundGradientStart.ifBlank { profile.background }),
+            BulutThemeColors.int(profile.backgroundGradientEnd.ifBlank { profile.background })
+        ))
         BulutThemeComponents.applySystemBars(this, profile)
 '''
 if old in t and "BULUT_THEME_ALL_SCREENS_STUDIO_V1" not in t:
