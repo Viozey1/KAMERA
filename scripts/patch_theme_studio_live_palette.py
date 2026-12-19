@@ -85,6 +85,18 @@ u=u[:start]+'''    private fun colorRoleEditor(label: String, current: String, a
         }
 
 ''' + u[end:]
+# Revert temporary live preview when the floating editor closes; approved theme is untouched.
+if "override fun onDestroy()" not in u:
+    u=u.replace("    private fun render() {",'''    override fun onDestroy() {
+        if (!isChangingConfigurations) {
+            BulutThemeStore.setLivePreview(this,false)
+            sendBroadcast(android.content.Intent("com.bulut.kamera.THEME_PREVIEW_CHANGED"))
+        }
+        super.onDestroy()
+    }
+
+    private fun render() {''',1)
+u=u.replace("BulutThemeStore.approveDraft(this@ThemeStudioActivity)","BulutThemeStore.approveDraft(this@ThemeStudioActivity)\n                BulutThemeStore.setLivePreview(this@ThemeStudioActivity,false)\n                sendBroadcast(android.content.Intent(\"com.bulut.kamera.THEME_PREVIEW_CHANGED\"))",1)
 ui.write_text(u,encoding="utf-8")
 
 # Expose the studio beside the Home/Settings tabs and refresh MainActivity on every draft change.
