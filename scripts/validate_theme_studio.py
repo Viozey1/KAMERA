@@ -128,6 +128,12 @@ for marker in ["Bileşen kontrol merkezi", "Dokunma animasyonu", "Bileşen durum
     if marker not in advanced_ui:
         raise SystemExit(f"Advanced Theme Studio editor section missing: {marker}")
 workflow_source = Path(".github/workflows/build-apk.yml").read_text(encoding="utf-8")
+glass_patch = Path("scripts/patch_global_glass_buttons.py").read_text(encoding="utf-8")
+for marker in ["view.background = buttonShape()", "when (theme.buttonStyle)", "profile-driven shared Button renderer"]:
+    if marker not in glass_patch and marker not in generated_visual:
+        raise SystemExit(f"Global glass button profile contract missing: {marker}")
+if "android.graphics.Color.argb(38, 255, 255, 255)" in glass_patch or "cornerRadius = px(20)" in glass_patch:
+    raise SystemExit("Global glass button patch contains a hard-coded palette override")
 if "python3 scripts/patch_theme_studio_advanced_controls.py" not in workflow_source:
     raise SystemExit("Advanced Theme Studio patch is not wired into the APK workflow")
 
