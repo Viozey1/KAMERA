@@ -92,6 +92,14 @@
         "fill",
         "border"
       ]
+    },
+    "camera_info_panel": {
+      "renderer": "stylePanel",
+      "properties": [
+        "shape",
+        "gradient_fill",
+        "border"
+      ]
     }
   }
 }
