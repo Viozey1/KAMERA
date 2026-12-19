@@ -54,6 +54,10 @@ data class BulutThemeProfile(
     val screenDensity: String = "comfortable",
     val cameraGridColumns: Int = 2,
     val ptzControlStyle: String = "dpad",
+    val ptzControlSizeDp: Int = 64,
+    val ptzButtonRadiusDp: Int = 18,
+    val ptzSpeedPercent: Int = 55,
+    val ptzPanelStyle: String = "surface",
     val motionEnabled: Boolean = true
 ) {
     fun toJson(): String {
@@ -72,6 +76,10 @@ data class BulutThemeProfile(
         j.put("navigationStyle", navigationStyle)
         j.put("screenDensity", screenDensity); j.put("cameraGridColumns", cameraGridColumns)
         j.put("ptzControlStyle", ptzControlStyle)
+        j.put("ptzControlSizeDp", ptzControlSizeDp)
+        j.put("ptzButtonRadiusDp", ptzButtonRadiusDp)
+        j.put("ptzSpeedPercent", ptzSpeedPercent)
+        j.put("ptzPanelStyle", ptzPanelStyle)
         j.put("motionEnabled", motionEnabled)
         return j.toString()
     }
@@ -109,6 +117,10 @@ data class BulutThemeProfile(
                 screenDensity = str("screenDensity", d.screenDensity),
                 cameraGridColumns = j.optInt("cameraGridColumns", d.cameraGridColumns).coerceIn(1, 4),
                 ptzControlStyle = str("ptzControlStyle", d.ptzControlStyle),
+                ptzControlSizeDp = j.optInt("ptzControlSizeDp", d.ptzControlSizeDp).coerceIn(48, 96),
+                ptzButtonRadiusDp = j.optInt("ptzButtonRadiusDp", d.ptzButtonRadiusDp).coerceIn(0, 40),
+                ptzSpeedPercent = j.optInt("ptzSpeedPercent", d.ptzSpeedPercent).coerceIn(10, 100),
+                ptzPanelStyle = str("ptzPanelStyle", d.ptzPanelStyle),
                 motionEnabled = j.optBoolean("motionEnabled", d.motionEnabled)
             ).validated()
         }
@@ -124,6 +136,8 @@ data class BulutThemeProfile(
         require(navigationStyle in setOf("bottom", "rail", "drawer", "tabs"))
         require(screenDensity in setOf("compact", "comfortable", "spacious"))
         require(ptzControlStyle in setOf("dpad", "joystick", "radial", "touch", "pro"))
+        require(ptzPanelStyle in setOf("surface", "transparent", "outlined", "glass"))
+        require(ptzControlSizeDp in 48..96 && ptzButtonRadiusDp in 0..40 && ptzSpeedPercent in 10..100)
         require(fontWeight in setOf("normal", "medium", "bold"))
         listOf(background, surface, surfaceAlt, primary, accent, text, textSecondary, outline, success, danger)
             .forEach { BulutThemeColors.normalise(it) }
