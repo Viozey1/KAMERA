@@ -101,16 +101,17 @@
         "border"
       ]
     },
-    "settings_action_group": {
+    "floating_add_button": {
       "renderer": "styleButton",
       "properties": [
         "shape",
         "fill",
+        "text_color",
         "border",
         "elevation"
       ]
     },
-    "floating_add_button": {
+    "settings_action_button": {
       "renderer": "styleButton",
       "properties": [
         "shape",
