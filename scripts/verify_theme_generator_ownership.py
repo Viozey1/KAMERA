@@ -78,32 +78,32 @@ GENERATORS = (
 
 RULES = {
     "color": re.compile(
-        r"Color\\.(?:rgb|argb|parseColor)\\s*\\(|"
+        r"Color\.(?:rgb|argb|parseColor)\s*\(|"
         r"#[0-9A-Fa-f]{6,8}(?![0-9A-Fa-f])|"
-        r"setBackgroundColor\\s*\\(|setTextColor\\s*\\("
+        r"setBackgroundColor\s*\(|setTextColor\s*\("
     ),
     "typography": re.compile(
-        r"textSize\\s*=\\s*\\d|setTextSize\\s*\\([^,]+,\\s*\\d|"
-        r"letterSpacing\\s*=\\s*\\d|textStyle\\s*=\\s*"
+        r"textSize\s*=\s*\d|setTextSize\s*\([^,]+,\s*\d|"
+        r"letterSpacing\s*=\s*\d|textStyle\s*=\s*"
     ),
     "font_family": re.compile(
-        r"Typeface\\.(?:DEFAULT|DEFAULT_BOLD|SANS_SERIF|SERIF|MONOSPACE)|"
-        r"fontFamily\\s*=|setTypeface\\s*\\("
+        r"Typeface\.(?:DEFAULT|DEFAULT_BOLD|SANS_SERIF|SERIF|MONOSPACE)|"
+        r"fontFamily\s*=|setTypeface\s*\("
     ),
     "shape": re.compile(
-        r"cornerRadius\\s*=\\s*\\d|GradientDrawable\\s*\\(|"
-        r"setCornerRadius\\s*\\(|setStroke\\s*\\(|"
-        r"shape\\s*=\\s*GradientDrawable"
+        r"cornerRadius\s*=\s*\d|GradientDrawable\s*\(|"
+        r"setCornerRadius\s*\(|setStroke\s*\(|"
+        r"shape\s*=\s*GradientDrawable"
     ),
-    "elevation": re.compile(r"(?:elevation|translationZ)\\s*=\\s*\\d+(?:\\.\\d+)?f?"),
+    "elevation": re.compile(r"(?:elevation|translationZ)\s*=\s*\d+(?:\.\d+)?f?"),
     "spacing": re.compile(
-        r"(?:dp|sp)\\s*\\(\\s*\\d+(?:\\.\\d+)?\\s*\\)|"
-        r"\\d+(?:\\.\\d+)?\\s*(?:dp|sp)\\b|"
-        r"\\d+\\s*\\*\\s*(?:density|resources\\.displayMetrics\\.density)"
+        r"(?:dp|sp)\s*\(\s*\d+(?:\.\d+)?\s*\)|"
+        r"\d+(?:\.\d+)?\s*(?:dp|sp)\b|"
+        r"\d+\s*\*\s*(?:density|resources\.displayMetrics\.density)"
     ),
     "component_style": re.compile(
-        r"GradientDrawable\\.Orientation|RippleDrawable\\s*\\(|"
-        r"MaterialShapeDrawable\\s*\\(|StateListDrawable\\s*\\("
+        r"GradientDrawable\.Orientation|RippleDrawable\s*\(|"
+        r"MaterialShapeDrawable\s*\(|StateListDrawable\s*\("
     ),
 }
 
