@@ -236,7 +236,7 @@ for marker in [
     "BULUT_THEME_UI_BUGFIXES_V1", "BULUT_ADD_MENU_STABILITY_V1",
     "0.78f", "0.68f", "Canlı önizlemeyi kapat",
     "HSVToColor", "0..345 step 15", "colors.chunked(8)", "isDestroyed",
-    "ONVIF PTZ kontrolü", "RTSP bağlantı testi", "P2P ile ekle", "IP ile ekle",
+    "ONVIF PTZ kontrolü", "RTSP bağlantı testi", "QR Kod ile Ekle", "P2P ile ekle", "IP ile ekle",
     "Kamera işlemleri", "anchor.post { if (!isFinishing && !isDestroyed) action() }",
 ]:
     if marker not in bugfix_script:
