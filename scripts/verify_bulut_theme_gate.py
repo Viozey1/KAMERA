@@ -102,8 +102,6 @@ for path in sorted(p for p in ANDROID.rglob("*") if p.is_file() and p.suffix.low
             if dimension.search(line):
                 violations.append(f"{rel}:{number}: literal dp/sp dimension outside bulut_theme.xml")
             if xml_visual_value.search(line):
-                violations.append(f"{rel}:{number}: literal opacity/border/gradient/animation/system-bar/image/text visual value outside BulutTheme")
-            if xml_visual_value.search(line):
                 violations.append(f"{rel}:{number}: literal extended visual value outside BulutTheme")
             if paint_attrs.search(line):
                 violations.append(f"{rel}:{number}: literal paint attribute outside BulutTheme")
