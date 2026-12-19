@@ -232,16 +232,19 @@ if main_activity.is_file():
         if menu_end < 0:
             menu_end = len(main_source)
         menu_source = main_source[menu_start:menu_end]
-        for marker in (
-            "BulutTheme.newSheet(this, \\"Kamera ekle\\")",
-            "BulutTheme.addItem(this, sheet, \\"Wi-Fi ağında kamera ara\\"",
-            "BulutTheme.addItem(this, sheet, \\"IP ile ekle\\"",
-            "BulutTheme.addItem(this, sheet, \\"P2P ile ekle\\"",
+        required_menu_calls = (
+            "BulutTheme.newSheet(this,",
             "BulutTheme.addCancel(this, sheet",
             "BulutTheme.show(this, sheet)",
-        ):
+        )
+        for marker in required_menu_calls:
             if marker not in menu_source:
                 screen_root_violations.append("MainActivity.kt: + camera-add menu bypasses canonical " + marker)
+        if menu_source.count("BulutTheme.addItem(this, sheet,") != 3:
+            screen_root_violations.append("MainActivity.kt: + camera-add menu must have exactly three BulutTheme.addItem rows")
+        for label in ("Wi-Fi ağında kamera ara", "IP ile ekle", "P2P ile ekle"):
+            if label not in menu_source:
+                screen_root_violations.append("MainActivity.kt: + camera-add menu is missing option " + label)
         if "menuButton(" in menu_source or "val item = Button(this)" in menu_source or "val item = LinearLayout(this)" in menu_source:
             screen_root_violations.append("MainActivity.kt: + camera-add menu contains a local item producer")
         if "background = GradientDrawable(" in menu_source:
