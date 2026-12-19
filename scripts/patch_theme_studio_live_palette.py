@@ -97,6 +97,20 @@ if "override fun onDestroy()" not in u:
 
     private fun render() {''',1)
 u=u.replace("BulutThemeStore.approveDraft(this@ThemeStudioActivity)","BulutThemeStore.approveDraft(this@ThemeStudioActivity)\n                BulutThemeStore.setLivePreview(this@ThemeStudioActivity,false)\n                sendBroadcast(android.content.Intent(\"com.bulut.kamera.THEME_PREVIEW_CHANGED\"))",1)
+# Replace the HEX-first main accent block with visual swatch pickers too.
+palette_start = u.find('            addSection("Renk paleti"')
+palette_end = u.find('            addSection("Diğer renk rolleri"', palette_start)
+if palette_start < 0 or palette_end < 0:
+    raise SystemExit("Primary color palette section anchors missing")
+u = u[:palette_start] + """            addSection("Renk paleti", "Rengi görerek seç; HEX kodu otomatik kaydedilir.") {
+                addView(colorRoleEditor("Ana vurgu rengi", profile.primary) { value ->
+                    profile = profile.copy(primary = value, accent = value)
+                })
+                addView(colorRoleEditor("İkincil vurgu rengi", profile.accent) { value ->
+                    profile = profile.copy(accent = value)
+                })
+            }
+""" + u[palette_end:]
 ui.write_text(u,encoding="utf-8")
 
 # Expose the studio beside the Home/Settings tabs and refresh MainActivity on every draft change.
