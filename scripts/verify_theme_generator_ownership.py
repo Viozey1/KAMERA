@@ -80,6 +80,7 @@ GENERATORS = (
     "patch_camera_snapshot.py",
     "patch_motion_detection.py",
     "patch_onvif_ptz.py",
+    "patch_onvif_ptz_theme.py",
     "patch_onvif_presets.py",
     "patch_qr_gallery_picker.py",
     "patch_qr_auto_add.py",
