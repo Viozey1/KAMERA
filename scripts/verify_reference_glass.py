@@ -55,7 +55,9 @@ def frozen_files():
                 "patch_user_corrections.py", "patch_dmss_profile_and_form_buttons.py",
                 "patch_camera_player_fill.py", "patch_camera_viewer_sizing.py", "patch_multibrand.py",
                 "patch_camera_detail_navigation.py", "patch_settings_version_label.py",
-                "patch_remote_ui.py", "patch_requested_features.py"]
+                "patch_remote_ui.py", "patch_requested_features.py",
+                "patch_auto_channels.py", "patch_p2p_profiles.py",
+                "patch_screen_recording.py", "patch_ptz_control_modes.py"]
     found = set()
     for pattern in patterns:
         found.update(p for p in SCRIPTS.glob(pattern) if p.is_file())
@@ -201,6 +203,12 @@ def raw_appearance(chunk: str) -> bool:
         r"\bdp\(\s*\d+\s*\)",
         r"\bpx\(\s*\d+(?:\.\d+)?f?\s*\)",
         r"(?<![\w.])\d+f?\s*\*\s*(?:resources\.displayMetrics\.)?density\b",
+    )
+    patterns += (
+        r"(?:setColor|setTextColor|setBackgroundColor|backgroundTintList|paint\\.color|\\.color)\\s*(?:=|\\()\\s*(?:ColorStateList\\.valueOf\\()?0x[0-9A-Fa-f]{6,8}\\b",
+        r"setTextColor\\s*\\(\\s*-1\\s*\\)",
+        r"(?:paint\\.)?textSize\\s*=\\s*\\d+(?:\\.\\d+)?f?\\b",
+        r"setTextSize\\s*\\([^)]*\\b\\d+(?:\\.\\d+)?f?\\b",
     )
     return any(re.search(pattern, chunk) for pattern in patterns)
 
