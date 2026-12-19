@@ -98,6 +98,14 @@ if marker not in s:
                 intArrayOf(BulutThemeColors.int(theme.backgroundGradientStart.ifBlank { theme.background }),
                     BulutThemeColors.int(theme.backgroundGradientEnd.ifBlank { theme.background })))
         }
+        if (view.tag == "bulut-main-nav-bar") {
+            val navDensity = activity.resources.displayMetrics.density
+            view.background = GradientDrawable().apply {
+                cornerRadius = (theme.buttonHeightDp * navDensity / 2f)
+                setColor(BulutThemeColors.int(theme.surfaceAlt))
+                setStroke((navDensity).toInt().coerceAtLeast(1), BulutThemeColors.int(theme.outline))
+            }
+        }
         if (styled[view] != true) {
             styled[view] = true
             val density = activity.resources.displayMetrics.density
