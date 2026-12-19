@@ -625,26 +625,7 @@ for name in ["CameraBackupActivity.kt", "RecordingLibraryActivity.kt"]:
     t = t.replace('.setView(input)', '.setView(BulutVisualSystem.wrapSingleInput(this, input))')
     p.write_text(t, encoding="utf-8")
 
-values = BASE / "res/values/bulut_dialog.xml"
-if not values.exists():
-    raise SystemExit("Bulut dialog style resource missing")
-x = values.read_text(encoding="utf-8")
-x = x.replace('<item name="android:textColorPrimary">#FFFFFF</item>', '<item name="android:textColorPrimary">#12365C</item>')
-x = x.replace('<item name="android:textColorSecondary">#D7EDFF</item>', '<item name="android:textColorSecondary">#5B7491</item>')
-x = x.replace('<item name="android:colorAccent">#9DD8FF</item>', '<item name="android:colorAccent">#1677DF</item>')
-x = x.replace('<item name="android:textColor">#FFFFFF</item>', '<item name="android:textColor">#12365C</item>')
-values.write_text(x, encoding="utf-8")
-
-dialog_bg = BASE / "res/drawable/bulut_dialog_bg.xml"
-if not dialog_bg.exists():
-    raise SystemExit("Bulut dialog background missing")
-x = dialog_bg.read_text(encoding="utf-8").replace("#09377E", "#EFF6FD").replace("#1669C4", "#E6F1FC").replace("#3797DC", "#DCEBFA")
-dialog_bg.write_text(x, encoding="utf-8")
-
-bubble = BASE / "res/drawable/bulut_bubble.xml"
-if bubble.exists():
-    x = bubble.read_text(encoding="utf-8").replace("#26FFFFFF", "#E7F2FD").replace("#64FFFFFF", "#B7D5F2")
-    bubble.write_text(x, encoding="utf-8")
+# Dialog resources and colors are owned by the canonical BulutTheme generator.
 
 onvif = PKG / "OnvifPtzActivity.kt"
 if onvif.exists():
