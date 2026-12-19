@@ -378,3 +378,13 @@ Kullanıcının talebi: çok geniş bir tasarım kütüphanesinden tema ve tekil
 - Tema Merkezi yalnızca Ayarlar girişini ve yeni ekranı ekler. QR/P2P/DMSS, XMEye FunSDK, RTSP, kayıt/oynatma motorlarına müdahale edilmez.
 - İlk CI run'larında patch adımları başarılı geçti; son editör düzeltmelerinden sonra güncel tam Kotlin derlemesi/assemble sonucu bekleniyor. APK ve fiziksel cihaz testi henüz onaylanmış değil.
 - Sonraki adım: en güncel workflow run'ında Tema Merkezi Kotlin derlemesini doğrula; hata varsa yalnızca editör/tema dosyalarını düzelt. Ardından editörün tüm bileşen kategorileri için genişletilmiş önizleme kataloğunu geliştir ve mevcut ekranları sırayla tema motoruna bağla.
+
+
+## 2026-12-19 — Tasarım Merkezi hazır tema kütüphanesi genişletildi
+- Tasarım editöründeki hazır tema seçimi 6 aileden 15 aileye çıkarıldı: Glass Premium, Professional, Neon Blue, Minimal, Dark Control, Classic Blue, Material, Fluent, Neumorphism, Cyber, Midnight, Light Premium, Soft Gradient, Industrial ve High Contrast.
+- Her yeni aile için merkezi `BulutThemeProfile` alanlarına eşlenen başlangıç renk/yüzey/buton/kart profili tanımlandı. Kullanıcı bunları seçtikten sonra tekil bileşen ayarlarını değiştirmeye devam edebilir.
+- Açık tema (Light Premium) ve yüksek kontrast (High Contrast) profilleri de eklendi. Bu seçeneklerin tüm mevcut ekranlara otomatik uygulandığı iddia edilmez; mevcut ekranların merkezi tema sistemine taşınması ayrı aşamadır.
+- Yalnızca `scripts/patch_theme_studio_ui.py` değiştirildi. Kamera kaynak ZIP'i, QR, P2P/DMSS, XMEye, RTSP, kayıt/oynatma, logo ve mevcut ekranların işlev kodları değiştirilmedi.
+- Commit: `60fc721b371421797c6d40dc86e20826cddfcee5`.
+- CI sonucu yeni commit için bekleniyor; APK başarısı ve fiziksel cihaz doğrulaması henüz yok.
+- Sonraki adım: yeni presetlerin Kotlin derlemesini doğrula; ardından kütüphane ailelerini yalnızca isim seçimi olmaktan çıkarıp gerçek bileşen varyantları ve kapsamlı önizlemelerle genişlet. Tema onayı verilmeden hiçbir preset mevcut uygulamanın varsayılan görünümüne uygulanmayacak.
