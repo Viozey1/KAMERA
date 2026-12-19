@@ -25,7 +25,8 @@
     "DP_220": "220",
     "ALPHA_HIDDEN": "0f",
     "TEXT_LETTER_SPACING_LABEL": "0.10f",
-    "TEXT_LETTER_SPACING_HEADING": "0.12f"
+    "TEXT_LETTER_SPACING_HEADING": "0.12f",
+    "ALPHA_HIGH_EMPHASIS": "0.92f"
   },
   "typed_kotlin_tokens": {
     "GRADIENT_ORIENTATION_DIAGONAL": "android.graphics.drawable.GradientDrawable.Orientation.TL_BR",
@@ -165,7 +166,8 @@
       "0.12": "ALPHA_PRESSED",
       "0.16": "ALPHA_OVERLAY",
       "0.22": "ALPHA_GLASS_HIGHLIGHT",
-      "0.38": "ALPHA_DISABLED"
+      "0.38": "ALPHA_DISABLED",
+      "0.92": "ALPHA_HIGH_EMPHASIS"
     },
     "letterSpacing": {
       "0.01": "TEXT_LETTER_SPACING_BODY",
