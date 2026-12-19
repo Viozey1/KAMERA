@@ -343,6 +343,7 @@ object BulutThemeComponents {
     fun menuItem(context: Context, value: String, selected: Boolean = false,
                  profile: BulutThemeProfile = BulutThemeStore.active(context)): TextView =
         TextView(context).apply {
+            tag = "bulut-popup-row"
             text = value
             gravity = Gravity.CENTER_VERTICAL
             minHeight = dp(context, 76)
@@ -412,7 +413,13 @@ object BulutThemeComponents {
         window.decorView.elevation = dp(context, 8).toFloat()
         val content = window.findViewById<ViewGroup>(android.R.id.content) ?: return
         content.background = dialogSurface(context, profile)
-        stylePopupTree(content, context, profile)
+        for (i in 0 until content.childCount) {
+            val child = content.getChildAt(i)
+            if (child !is android.view.SurfaceView && child !is android.view.TextureView && child.tag != "bulut-popup-row") {
+                child.background = android.graphics.drawable.ColorDrawable(Color.TRANSPARENT)
+            }
+            stylePopupTree(child, context, profile)
+        }
         if (popup is android.app.AlertDialog) {
             popup.getButton(android.app.AlertDialog.BUTTON_POSITIVE)?.let { styleDialogButton(it, context, profile, true) }
             popup.getButton(android.app.AlertDialog.BUTTON_NEGATIVE)?.let { styleDialogButton(it, context, profile, false) }
@@ -437,6 +444,7 @@ object BulutThemeComponents {
     private fun stylePopupTree(view: View, context: Context, profile: BulutThemeProfile) {
         if (view.tag == "bulut-video-overlay" || view is android.view.SurfaceView || view is android.view.TextureView) return
         when (view) {
+            is ViewGroup -> if (view.tag != "bulut-popup-row") view.background = android.graphics.drawable.ColorDrawable(Color.TRANSPARENT)
             is EditText -> {
                 view.setTextColor(BulutThemeColors.int(profile.text))
                 view.setHintTextColor(BulutThemeColors.int(profile.textSecondary))
@@ -540,6 +548,7 @@ object BulutThemeComponents {
                   onClick: () -> Unit,
                   profile: BulutThemeProfile = BulutThemeStore.active(context)): LinearLayout =
         LinearLayout(context).apply {
+            tag = "bulut-popup-row"
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
             minimumHeight = dp(context, 76)
