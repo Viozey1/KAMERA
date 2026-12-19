@@ -297,7 +297,7 @@ def gate_check() -> list:
         for renderer in ("BulutTheme.newSheet(", "BulutTheme.addItem(", "BulutTheme.addCancel(", "BulutTheme.show("):
             if renderer not in add_menu:
                 errors.append("MainActivity add menu bypasses canonical BulutTheme composition: " + renderer)
-        if re.search(r"Button\\s*\\(|styleButton\\s*\\(", add_menu):
+        if re.search(r"Button\s*\(|styleButton\s*\(", add_menu):
             errors.append("MainActivity add menu must use BulutTheme.addItem glass rows, not Button/styleButton")
     header_start = main.find("        val cameraSectionHeader =")
     header_end = main.find("        root.addView(cameraSectionHeader", header_start)
