@@ -202,7 +202,7 @@ for marker in [
     "BULUT_THEME_STUDIO_NAV_V2", "studioNav", "BULUT_THEME_LIVE_TOKEN_APPLICATION_V1",
     "baseTextSizesSp", "buttonTextSizeSp", "buttonElevationDp", "cardPaddingDp",
     "iconGlyphSizeSp", "inputRadiusDp", "menuRadiusDp", "menuItemHeightDp",
-    "BULUT_THEME_HEX_FIELD_V1", "BULUT_THEME_NAMED_PROFILES_V1", "saveNamedProfile", "savedProfiles", "deleteNamedProfile", "BulutVisualSystem",
+    "BULUT_THEME_HEX_FIELD_V1", "BULUT_THEME_NAMED_PROFILES_V1", "BULUT_THEME_MOTION_APPLICATION_V1", "interactionAnimator", "StateListAnimator", "saveNamedProfile", "savedProfiles", "deleteNamedProfile", "BulutVisualSystem",
 ]:
     if marker not in finish_patch:
         raise SystemExit(f"Theme Studio final integration contract missing: {marker}")
