@@ -92,7 +92,7 @@ old_render = """        savedCamerasView.removeAllViews()
 new_render = """        savedCamerasView.removeAllViews()
         if (::emptyHomeView.isInitialized) emptyHomeView.visibility = if (cameraRepository.all().isEmpty()) View.VISIBLE else View.GONE
         val heading = TextView(this).apply {"""
-if (old_render in s) {
+if old_render in s:
     s = s.replace(old_render, new_render, 1)
 elif "emptyHomeView.visibility = if (cameraRepository.all().isEmpty())" not in s and "emptyHomeView.visibility = if (profiles.isEmpty())" not in s:
     raise SystemExit("Saved camera rendering anchor missing")
