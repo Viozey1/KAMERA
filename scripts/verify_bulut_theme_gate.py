@@ -60,7 +60,7 @@ if dispatcher:
 # The canonical sheet composition must delegate clickable-row appearance to
 # the unique popup-item renderer instead of painting its own background.
 add_item_start = theme_source.find("fun addItem(")
-add_item_end = theme_source.find("\\n    fun addCancel(", add_item_start)
+add_item_end = theme_source.find("\n    fun addCancel(", add_item_start)
 add_item_source = theme_source[add_item_start:add_item_end] if add_item_start >= 0 and add_item_end > add_item_start else ""
 if "styleMenuItem(this)" not in add_item_source:
     component_errors.append("BulutTheme.addItem: clickable popup rows bypass the canonical styleMenuItem renderer")
