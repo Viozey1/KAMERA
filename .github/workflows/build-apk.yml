@@ -238,7 +238,7 @@ jobs:
         run: python3 scripts/centralize_bulut_theme.py
 
       - name: Apply approved two-tab navigation labels
-        run: python3 scripts/patch_bottom_navigation_labels.py
+        run: python3 scripts/set_bottom_navigation_labels.py
 
       - name: Capture final navigation and theme source for inspection
         working-directory: source/bulutkamera-work
