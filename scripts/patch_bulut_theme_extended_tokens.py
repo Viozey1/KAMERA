@@ -32,10 +32,10 @@ TOKENS = {
 # Migrate generated Kotlin appearance properties that the earlier token pass
 # did not cover. The script runs last, after all screen generators.
 TEXT_PATTERNS = {
-    "alpha": re.compile(r"(?<![\w.])alpha\s*=\s*(\d+(?:\.\d+)?)f\b"),
-    "letterSpacing": re.compile(r"(?<![\w.])letterSpacing\s*=\s*(\d+(?:\.\d+)?)f\b"),
-    "lineSpacingExtra": re.compile(r"(?<![\w.])lineSpacingExtra\s*=\s*(\d+(?:\.\d+)?)f\b"),
-    "lineSpacingMultiplier": re.compile(r"(?<![\w.])lineSpacingMultiplier\s*=\s*(\d+(?:\.\d+)?)f\b"),
+    "alpha": re.compile(r"(?<![\w])alpha\s*=\s*(\d+(?:\.\d+)?)f\b"),
+    "letterSpacing": re.compile(r"(?<![\w])letterSpacing\s*=\s*(\d+(?:\.\d+)?)f\b"),
+    "lineSpacingExtra": re.compile(r"(?<![\w])lineSpacingExtra\s*=\s*(\d+(?:\.\d+)?)f\b"),
+    "lineSpacingMultiplier": re.compile(r"(?<![\w])lineSpacingMultiplier\s*=\s*(\d+(?:\.\d+)?)f\b"),
 }
 
 RESOURCES = {
