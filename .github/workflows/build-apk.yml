@@ -457,8 +457,8 @@ jobs:
           run_number = int(os.environ["GITHUB_RUN_NUMBER"])
           path = Path("source/bulutkamera-work/app/build.gradle")
           source = path.read_text(encoding="utf-8")
-          source, code_count = re.subn(r"versionCode\\s+\\d+", f"versionCode {run_number}", source, count=1)
-          source, name_count = re.subn(r'versionName\\s+"[^"]+"', f'versionName "1.5-bk.{run_number}"', source, count=1)
+          source, code_count = re.subn(r"versionCode\s+\d+", f"versionCode {run_number}", source, count=1)
+          source, name_count = re.subn(r'versionName\s+"[^"]+"', f'versionName "1.5-bk.{run_number}"', source, count=1)
           if code_count != 1 or name_count != 1:
               raise SystemExit(f"Version anchors missing in {path}: versionCode={code_count}, versionName={name_count}")
           path.write_text(source, encoding="utf-8")
