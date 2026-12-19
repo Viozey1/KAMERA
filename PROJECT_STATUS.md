@@ -418,3 +418,14 @@ Kullanıcının talebi: çok geniş bir tasarım kütüphanesinden tema ve tekil
 - Düzeltme commit'ine ait yeni Actions run kaydı kontrol anında henüz görünmüyordu. Bu nedenle statik kontrolün yeniden geçtiği, Gradle derlemesi veya APK üretildiği henüz doğrulanmış değildir.
 - QR, P2P/DMSS, XMEye FunSDK, RTSP, kayıt/oynatma ve mevcut kamera ekranı davranış kodlarına dokunulmadı.
 - Sonraki adım: düzeltme commit'inin PR Actions run'ını doğrula; statik kontrolden sonra Kotlin derlemesini çalıştır. Derleme geçerse gerçek Android önizlemesini buton/kart/metin/ikon/navigasyon/giriş alanları için genişlet; daha sonra pilot ekran entegrasyonuna geç.
+
+## 2026-12-19 — Tasarım Merkezi canlı bileşen önizlemesi genişletildi
+- Ortak `BulutThemeComponents` içine taslak profiliyle çalışan `textField()` ve `icon()` View fabrikaları eklendi. Giriş alanı yüzey/kenarlık/yuvarlaklık/metin renklerini; ikon önizlemesi outline/filled/rounded/sharp/duotone görünümlerini profilden alır.
+- Tasarım Merkezi'nin canlı örneği artık yalnızca buton/metin değil; kamera kartı, kamera simgesi, düzenlenebilir örnek giriş alanı ve seçili navigasyon biçimine göre yatay/dikey düzenlenen gezinme örneğini de gösterir.
+- Bu önizleme, seçili taslak değerlerinin Android View üzerinde nasıl çizildiğini gösterir. **Mevcut ana ekranın ve diğer eski ekranların tamamına temanın otomatik uygulandığı anlamına gelmez.** Ekran bazlı ortak bileşen adaptasyonu hâlâ ayrı iştir.
+- Statik sözleşme denetimi, yeni `textField` ve `icon` API'lerini ve canlı örnekteki kullanımlarını da kontrol edecek şekilde genişletildi.
+- Geliştirme sırasında önizleme için mevcut olmayan bir boyut kaynağı ve doğrulayıcıdaki kaçışlı satır sonu sorunu tespit edilip düzeltildi; ikon ölçüsü mevcut ortak spacing token'larından oluşturuldu.
+- Son ilgili commitler: `24e83012b8fe3108361b78e0514abf1cc4fbad01` (ortak input/icon fabrikaları), `a98ac825708e8286c5b05d16a1b2d77884ead084` (önizleme), `72fd33b93e4fa9f7a2e39e6730bf77450cad10d6` ve `797e75aaf2d07523dca1b87b27d6e41f8f2669ec` (ölçü ve Kotlin metni düzeltmeleri), `8dd53371716a153fdc3d8c07e7f674bc1955a436` (validator Python satır düzeltmesi), `4fdbd9504c55c9252fd37b310d0bc197c4c8ce06` (son ikon ölçüsü).
+- Son kontrol anında bu commit için GitHub Actions run kaydı henüz görünmüyordu. Python statik kontrolünün, Kotlin derlemesinin, APK assemble'ın ve cihaz testinin sonucu bekleniyor.
+- Kamera kaynak ZIP'i, QR/P2P/DMSS, XMEye FunSDK, RTSP, kayıt/oynatma motorları ve logo değiştirilmedi.
+- Sonraki adım: en güncel Actions çalışmasını doğrula; hata çıkarsa yalnızca Theme Studio yama/önizleme betiklerini düzelt. Build geçtikten sonra pilot ana ekranı merkezi bileşenlere taşıma planına başla.
