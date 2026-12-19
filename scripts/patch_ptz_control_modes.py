@@ -35,15 +35,15 @@ new = '''        val modeTitle=TextView(this).apply {
         val modeNames=listOf("8 yönlü tuş takımı","Analog joystick","Dairesel yön kontrolü","Dokunmatik yön paneli","Profesyonel konsol")
         modeSpinner.adapter=ArrayAdapter(this,android.R.layout.simple_spinner_dropdown_item,modeNames)
         val prefs=getSharedPreferences("bulut_ptz_controls",MODE_PRIVATE)
-        val themePtzMode = BulutThemeStore.active(this).ptzControlStyle
-        val initialPtzMode = mapOf("dpad" to 0, "joystick" to 1, "radial" to 2, "touch" to 3, "pro" to 4)[themePtzMode] ?: 0
+        val initialPtzMode = prefs.getInt("mode", 0).coerceIn(0, 4)
         modeSpinner.setSelection(initialPtzMode)
         root.addView(modeSpinner,LinearLayout.LayoutParams(-1,dp(50)))
         val controlHost=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL;gravity=Gravity.CENTER_HORIZONTAL }
         root.addView(controlHost,LinearLayout.LayoutParams(-1,-2))
-        val ptzTheme = BulutThemeStore.active(this)
-        var speed = ptzTheme.ptzSpeedPercent / 100f
-        val controlSize = ptzTheme.ptzControlSizeDp
+        var speed = prefs.getInt("speed_percent", 50).coerceIn(10, 100) / 100f
+        val controlSize = 60
+        val controlRadius = 14
+        val panelStyle = "glass"
         var lastJoystickSend=0L
         fun commandButton(label:String,x:Float=0f,y:Float=0f,z:Float=0f,round:Boolean=false):Button =
             Button(this).apply {
@@ -52,14 +52,14 @@ new = '''        val modeTitle=TextView(this).apply {
                 minWidth=dp(controlSize);minHeight=dp((controlSize * 0.75f).toInt())
                 val shape = android.graphics.drawable.GradientDrawable().apply {
                     shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-                    cornerRadius = dp(ptzTheme.ptzButtonRadiusDp).toFloat()
-                    setColor(when (ptzTheme.ptzPanelStyle) {
+                    cornerRadius = dp(controlRadius).toFloat()
+                    setColor(when (panelStyle) {
                         "transparent" -> android.graphics.Color.TRANSPARENT
                         "outlined" -> android.graphics.Color.TRANSPARENT
                         "glass" -> 0x995A9BEE.toInt()
                         else -> 0xff245fc5.toInt()
                     })
-                    if (ptzTheme.ptzPanelStyle == "outlined") setStroke(dp(1), 0xff9ecbff.toInt())
+                    if (panelStyle == "outlined") setStroke(dp(1), 0xff9ecbff.toInt())
                 }
                 background = shape
                 if(round) backgroundTintList=android.content.res.ColorStateList.valueOf(0xff245fc5.toInt())
