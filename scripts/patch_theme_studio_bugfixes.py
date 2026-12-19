@@ -150,7 +150,8 @@ if "BULUT_ADD_MENU_STABILITY_V1" not in m:
         d.window?.attributes = d.window?.attributes?.apply { y = (18 * density).toInt() }
     }
 
-"""    m = m[:start] + stable_menu + m[end:]
+"""
+    m = m[:start] + stable_menu + m[end:]
     m += "\n// BULUT_ADD_MENU_STABILITY_V1\n"
     main.write_text(m, encoding="utf-8")
 
