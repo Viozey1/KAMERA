@@ -276,7 +276,7 @@ new = '''        val settingsScroll = ScrollView(this).apply {
             setPadding(0,0,0,(12*density).toInt())
             addView(settingsPanel)
         }
-        # The Settings action group uses the canonical BulutTheme button renderer.
+        // The Settings action group uses the canonical BulutTheme button renderer.
         BulutTheme.styleButton(settingsPanel)
         screen.addView(settingsScroll, FrameLayout.LayoutParams(-1,-1).apply {
             leftMargin=(18*density).toInt(); rightMargin=(18*density).toInt()
