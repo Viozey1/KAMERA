@@ -284,7 +284,7 @@ object BulutThemeComponents {
                 cornerRadius = dp(context, profile.cardRadiusDp).toFloat()
                 when (profile.cardStyle) {
                     "outlined" -> { setColor(BulutThemeColors.int(profile.background)); setStroke(dp(context, 1), BulutThemeColors.int(profile.outline)) }
-                    "glass" -> { setColor(BulutThemeColors.int(profile.surface)); setStroke(dp(context, 1), BulutThemeColors.int(profile.outline)) }
+                    "glass" -> { setColor(alphaColor(profile.surface, profile.surfaceAlpha)); setStroke(dp(context, 1), BulutThemeColors.int(profile.outline)) }
                     "soft" -> setColor(BulutThemeColors.int(profile.surfaceAlt))
                     else -> setColor(BulutThemeColors.int(profile.surface))
                 }
@@ -340,7 +340,7 @@ object BulutThemeComponents {
                         setColor(BulutThemeColors.int(profile.surface))
                         setStroke(dp(context, 1), BulutThemeColors.int(profile.outline))
                     }
-                    "pill" -> setColor(BulutThemeColors.int(if (selected) profile.surface else profile.surfaceAlt))
+                    "pill" -> { setColor(alphaColor(if (selected) profile.surface else profile.surfaceAlt, profile.surfaceAlpha)); setStroke(dp(context, 1), BulutThemeColors.int(profile.outline)) }
                     "compact" -> setColor(BulutThemeColors.int(if (selected) profile.surfaceAlt else profile.background))
                     else -> {
                         setColor(BulutThemeColors.int(profile.surfaceAlt))
@@ -385,7 +385,7 @@ object BulutThemeComponents {
                 val color = BulutThemeColors.int(profile.text)
                 popup.window?.setBackgroundDrawable(GradientDrawable().apply {
                     cornerRadius = dp(context, profile.cardRadiusDp).toFloat()
-                    setColor(BulutThemeColors.int(profile.surface))
+                    setColors(intArrayOf(BulutThemeColors.int(profile.backgroundGradientStart), BulutThemeColors.int(profile.backgroundGradientEnd)), GradientDrawable.Orientation.TOP_BOTTOM)
                     setStroke(dp(context, 1), BulutThemeColors.int(profile.outline))
                 })
                 popup.getButton(android.app.AlertDialog.BUTTON_POSITIVE)?.setTextColor(BulutThemeColors.int(profile.accent))
