@@ -250,32 +250,9 @@ jobs:
       - name: Apply the fixed reference glass look to every popup surface
         run: python3 scripts/patch_reference_glass_everywhere.py
 
-      - name: Install shared Theme Engine for existing PTZ controls
-        run: python3 scripts/patch_theme_engine.py
-
-      - name: Keep shared theme engine compatible with existing PTZ controls
-        working-directory: source/bulutkamera-work
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path("app/src/main/java/com/bulut/kamera/BulutThemeEngine.kt")
-          s = p.read_text(encoding="utf-8")
-          field = '    val iconGlyphSizeSp: Int = 20,'
-          if field not in s:
-              anchor = '    val iconStyle: String = "outline",'
-              if anchor not in s:
-                  raise SystemExit("PTZ compatibility: theme profile iconStyle anchor missing")
-              p.write_text(s.replace(anchor, anchor + chr(10) + field, 1), encoding="utf-8")
-          print("Shared theme engine provides the icon size required by existing PTZ controls.")
-          PY
-
       - name: Apply translucent glass styling to all native action buttons
         if: ${{ false }} # Disabled; the approved reference glass remains authoritative.
         run: python3 scripts/patch_global_glass_buttons.py
-
-      - name: Carry blue glass colors across all native screens
-        if: ${{ false }} # Disabled; the approved reference glass remains authoritative.
-        run: python3 scripts/patch_global_blue_glass_palette.py
 
       - name: Audit Android UI literals and reusable components (read-only)
         run: python3 scripts/audit_design_system.py
