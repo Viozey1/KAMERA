@@ -186,6 +186,47 @@ if "BULUT_THEME_HEX_FIELD_V1" not in u:
     ui.write_text(u, encoding="utf-8")
 
 
+
+# Apply the selected motion preset to real interactive controls without replacing click listeners.
+v = visual.read_text(encoding="utf-8")
+if "BULUT_THEME_MOTION_APPLICATION_V1" not in v:
+    motion_helper = '''            fun interactionAnimator(target: View): android.animation.StateListAnimator? {
+                if (!theme.motionEnabled || theme.animationStyle == "none") return null
+                val duration = theme.animationDurationMs.coerceIn(80, 600).toLong()
+                val fade = theme.animationStyle == "fade"
+                val pressedValue = if (fade) 0.82f else if (theme.animationStyle == "spring") 0.96f else 0.985f
+                fun animator(value: Float): android.animation.AnimatorSet =
+                    android.animation.AnimatorSet().apply {
+                        val property = if (fade) View.ALPHA else View.SCALE_X
+                        val first = android.animation.ObjectAnimator.ofFloat(target, property, value)
+                        val second = if (fade) null else android.animation.ObjectAnimator.ofFloat(target, View.SCALE_Y, value)
+                        if (second == null) playTogether(first) else playTogether(first, second)
+                        this.duration = duration
+                        interpolator = if (theme.animationStyle == "spring")
+                            android.view.animation.OvershootInterpolator(1.2f)
+                        else android.view.animation.AccelerateDecelerateInterpolator()
+                    }
+                return android.animation.StateListAnimator().apply {
+                    addState(intArrayOf(android.R.attr.state_pressed), animator(pressedValue))
+                    addState(intArrayOf(), animator(1f))
+                }
+            }
+'''
+    helper_anchor = '''            when (view) {
+                is TextInputLayout -> {'''
+    if helper_anchor not in v:
+        raise SystemExit("Theme Studio finish: motion animator insertion anchor missing")
+    v = v.replace(helper_anchor, motion_helper + helper_anchor, 1)
+    if "view.stateListAnimator = null" not in v:
+        raise SystemExit("Theme Studio finish: button animator anchor missing")
+    v = v.replace("view.stateListAnimator = null", "view.stateListAnimator = interactionAnimator(view)", 1)
+    text_click = "if (view.isClickable && view.background != null) view.background = buttonShape()"
+    if text_click not in v:
+        raise SystemExit("Theme Studio finish: clickable text animation anchor missing")
+    v = v.replace(text_click, text_click + "\n                    if (view.isClickable) view.stateListAnimator = interactionAnimator(view)", 1)
+    v += "\n// BULUT_THEME_MOTION_APPLICATION_V1\n"
+    visual.write_text(v, encoding="utf-8")
+
 # Persist multiple user-named custom profiles, independently from the active approved theme.
 core_text = studio.read_text(encoding="utf-8")
 if "BULUT_THEME_NAMED_PROFILES_V1" not in core_text:
