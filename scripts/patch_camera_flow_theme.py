@@ -103,7 +103,7 @@ if unused:
 # The central resource file keeps only values actually used by renderers/styles.
 resource_tree = ET.parse(VALUES)
 resource_root = resource_tree.getroot()
-resource_sources = "\\n".join(
+resource_sources = "\n".join(
     p.read_text(encoding="utf-8")
     for p in ROOT.rglob("*")
     if p.is_file() and p.suffix in {".kt", ".xml"}
@@ -115,7 +115,7 @@ for kind in ("color", "dimen"):
             continue
         name = node.attrib.get("name", "")
         reference = re.compile(
-            r"(?:@" + kind + r"/" + re.escape(name) + r"\\b|R\\." + kind + r"\\." + re.escape(name) + r"\\b)"
+            r"(?:@" + kind + r"/" + re.escape(name) + r"\b|R\." + kind + r"\." + re.escape(name) + r"\b)"
         )
         if not reference.search(resource_sources):
             resource_root.remove(node)
