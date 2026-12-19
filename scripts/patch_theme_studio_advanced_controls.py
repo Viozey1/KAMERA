@@ -70,7 +70,7 @@ repls = [
 '''),
 ('            setPadding(dp(context, 16), dp(context, 14), dp(context, 16), dp(context, 14))', '            setPadding(dp(context, profile.cardPaddingDp), dp(context, profile.cardPaddingDp), dp(context, profile.cardPaddingDp), dp(context, profile.cardPaddingDp))'),
 ('                cornerRadius = dp(context, profile.buttonRadiusDp.coerceAtMost(18)).toFloat()', '                cornerRadius = dp(context, profile.inputRadiusDp).toFloat()'),
-('            textSize = 16f * profile.textScale\n            setTextColor(BulutThemeColors.int(profile.text))\n', '            textSize = 16f * profile.textScale\n            minHeight = dp(context, profile.menuItemHeightDp)\n            setTextColor(BulutThemeColors.int(profile.text))\n'),
+('            textSize = 16f * profile.textScale\n            setTextColor(BulutThemeColors.int(profile.text))\n', '            textSize = 16f * profile.textScale\n            minHeight = dp(context, profile.menuItemHeightDp.coerceAtLeast(72))\n            setTextColor(BulutThemeColors.int(profile.text))\n'),
 ('            textSize = 22f\n', '            textSize = profile.iconGlyphSizeSp.toFloat()\n'),
 ('            minimumWidth = dp(context, 44)\n            minimumHeight = dp(context, 44)', '            minimumWidth = dp(context, profile.iconSizeDp)\n            minimumHeight = dp(context, profile.iconSizeDp)')
 ]
