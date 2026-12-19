@@ -125,6 +125,16 @@ if main_activity.is_file():
     if removed:
         main_activity.write_text(source, encoding="utf-8")
         print("Removed orphaned legacy add-camera chooser suffix.")
+    elif "pScreen() else showAddCameraP2pScreen()" in source:
+        # The retired chooser can be malformed by earlier feature migrations.
+        # Remove that whole obsolete method, preserving the active IP/P2P forms.
+        chooser_start = source.find("    private fun showAddCameraScreen(")
+        chooser_end = source.find("\\n    private fun showAddCameraIpScreen", chooser_start)
+        if chooser_start < 0 or chooser_end <= chooser_start:
+            raise SystemExit("Cannot safely remove the orphaned legacy camera chooser")
+        source = source[:chooser_start] + source[chooser_end:]
+        main_activity.write_text(source, encoding="utf-8")
+        print("Removed the retired malformed camera chooser; active IP/P2P forms preserved.")
     if "pScreen() else showAddCameraP2pScreen()" in source:
         raise SystemExit("Orphaned add-camera chooser suffix remains after cleanup")
 
