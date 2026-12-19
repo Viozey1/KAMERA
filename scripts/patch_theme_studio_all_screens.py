@@ -123,14 +123,20 @@ if marker not in s:
                         view.background = null
                         view.backgroundTintList = null
                     } else {
-                        view.background = GradientDrawable().apply {
-                            cornerRadius = px(theme.buttonRadiusDp.coerceAtMost(20)).toFloat()
-                            when (theme.inputStyle) {
-                                "filled" -> setColor(BulutThemeColors.int(theme.surfaceAlt))
-                                "minimal" -> { setColor(BulutThemeColors.int(theme.background)); setStroke(px(1), BulutThemeColors.int(theme.background)) }
-                                "soft" -> { setColor(BulutThemeColors.int(theme.surface)); setStroke(px(1), BulutThemeColors.int(theme.surfaceAlt)) }
-                                "underline" -> { setColor(android.graphics.Color.TRANSPARENT); setStroke(px(1), BulutThemeColors.int(theme.outline)) }
-                                else -> { setColor(BulutThemeColors.int(theme.surface)); setStroke(px(1), BulutThemeColors.int(theme.outline)) }
+                        if (theme.inputStyle == "underline") {
+                            view.background = android.graphics.drawable.LayerDrawable(arrayOf(
+                                android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT),
+                                android.graphics.drawable.ColorDrawable(BulutThemeColors.int(theme.outline))
+                            )).apply { setLayerInset(1, 0, px(42), 0, 0) }
+                        } else {
+                            view.background = GradientDrawable().apply {
+                                cornerRadius = px(theme.buttonRadiusDp.coerceAtMost(20)).toFloat()
+                                when (theme.inputStyle) {
+                                    "filled" -> setColor(BulutThemeColors.int(theme.surfaceAlt))
+                                    "minimal" -> { setColor(BulutThemeColors.int(theme.background)); setStroke(px(1), BulutThemeColors.int(theme.background)) }
+                                    "soft" -> { setColor(BulutThemeColors.int(theme.surface)); setStroke(px(1), BulutThemeColors.int(theme.surfaceAlt)) }
+                                    else -> { setColor(BulutThemeColors.int(theme.surface)); setStroke(px(1), BulutThemeColors.int(theme.outline)) }
+                                }
                             }
                         }
                         view.backgroundTintList = null
@@ -187,8 +193,8 @@ if marker not in s:
                                     view.background = GradientDrawable().apply {
                                         cornerRadius = px(when (theme.menuStyle) { "pill" -> 28; "compact" -> 6; "cards" -> 14; else -> 9 }).toFloat()
                                         when (theme.menuStyle) {
-                                            "cards" -> { setColor(BulutThemeColors.int(theme.surface)); setStroke(px(1), BulutThemeColors.int(theme.outline)) }
-                                            "pill" -> setColor(BulutThemeColors.int(theme.surfaceAlt))
+                                            "cards" -> { setColor(android.graphics.Color.argb((theme.surfaceAlpha.coerceIn(0f, 1f) * 255f).toInt(), android.graphics.Color.red(BulutThemeColors.int(theme.surface)), android.graphics.Color.green(BulutThemeColors.int(theme.surface)), android.graphics.Color.blue(BulutThemeColors.int(theme.surface)))); setStroke(px(1), BulutThemeColors.int(theme.outline)) }
+                                            "pill" -> { setColor(android.graphics.Color.argb((theme.surfaceAlpha.coerceIn(0f, 1f) * 255f).toInt(), android.graphics.Color.red(BulutThemeColors.int(theme.surfaceAlt)), android.graphics.Color.green(BulutThemeColors.int(theme.surfaceAlt)), android.graphics.Color.blue(BulutThemeColors.int(theme.surfaceAlt)))); setStroke(px(1), BulutThemeColors.int(theme.outline)) }
                                             "compact" -> setColor(BulutThemeColors.int(theme.background))
                                             else -> { setColor(BulutThemeColors.int(theme.surfaceAlt)); setStroke(px(1), BulutThemeColors.int(theme.outline)) }
                                         }
