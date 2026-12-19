@@ -125,7 +125,7 @@ new = '''        val modeTitle=TextView(this).apply {
         }.apply {
             contentDescription="Analog PTZ joystick. Sürükleyerek yön ver, bırakınca durur."
             isFocusable=true
-            layoutParams=LinearLayout.LayoutParams(dp(maxOf(size, controlSize * 3)),dp(maxOf(size, controlSize * 3))).apply { gravity=Gravity.CENTER;topMargin=dp(10) }
+            layoutParams=LinearLayout.LayoutParams(dp(maxOf(size, (controlSize * 3).toInt())),dp(maxOf(size, controlSize * 3))).apply { gravity=Gravity.CENTER;topMargin=dp(10) }
         }
         fun directionGrid(target:LinearLayout,circular:Boolean=false,large:Boolean=false) {
             val labels=listOf("↖","↑","↗","←","■","→","↙","↓","↘")
