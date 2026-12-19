@@ -250,7 +250,7 @@ jobs:
 
       - name: Route remaining UI appearance through the single BulutTheme source
         run: python3 scripts/patch_force_single_bulut_theme.py
-
+\n      - name: Move camera-flow UI appearance into BulutTheme without changing stream behavior\n        run: python3 scripts/patch_camera_flow_theme.py\n
       - name: Audit Android UI literals and reusable components (read-only)
         run: python3 scripts/audit_design_system.py
 
