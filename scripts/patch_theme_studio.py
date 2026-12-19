@@ -1,0 +1,295 @@
+#!/usr/bin/env python3
+"""Install the persistent, approval-gated theme foundation into the extracted Android app."""
+from pathlib import Path
+
+ROOT = Path("source/bulutkamera-work/app/src/main")
+JAVA = ROOT / "java/com/bulut/kamera"
+ASSETS = ROOT / "assets"
+if not JAVA.exists():
+    raise SystemExit("Theme Studio: extracted Android Kotlin package not found")
+
+theme = r'''package com.bulut.kamera
+
+import android.app.Activity
+import android.content.Context
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.view.Gravity
+import android.view.View
+import android.widget.LinearLayout
+import android.widget.TextView
+import org.json.JSONObject
+
+/**
+ * User-selectable visual profile. Values are persisted independently from camera data and
+ * camera engines. Add new visual controls here before exposing them in the Studio UI.
+ */
+data class BulutThemeProfile(
+    val id: String = "bulut-default",
+    val name: String = "Bulut Blue",
+    val background: String = "#0B2266",
+    val surface: String = "#1A3F9E",
+    val surfaceAlt: String = "#102B72",
+    val primary: String = "#3D8BFF",
+    val accent: String = "#6CB8FF",
+    val text: String = "#FFFFFF",
+    val textSecondary: String = "#B8CCF5",
+    val outline: String = "#4D4DA3",
+    val success: String = "#34D96B",
+    val danger: String = "#FF3B3B",
+    val buttonStyle: String = "rounded",
+    val buttonShape: String = "rounded",
+    val fontFamily: String = "sans-serif",
+    val fontWeight: String = "normal",
+    val textScale: Float = 1.0f,
+    val cardStyle: String = "solid",
+    val cardRadiusDp: Int = 16,
+    val buttonRadiusDp: Int = 12,
+    val buttonHeightDp: Int = 48,
+    val iconStyle: String = "outline",
+    val navigationStyle: String = "bottom",
+    val screenDensity: String = "comfortable",
+    val cameraGridColumns: Int = 2,
+    val motionEnabled: Boolean = true
+) {
+    fun toJson(): String {
+        val j = JSONObject()
+        j.put("schemaVersion", 1)
+        j.put("id", id); j.put("name", name)
+        j.put("background", background); j.put("surface", surface); j.put("surfaceAlt", surfaceAlt)
+        j.put("primary", primary); j.put("accent", accent)
+        j.put("text", text); j.put("textSecondary", textSecondary); j.put("outline", outline)
+        j.put("success", success); j.put("danger", danger)
+        j.put("buttonStyle", buttonStyle); j.put("buttonShape", buttonShape)
+        j.put("fontFamily", fontFamily); j.put("fontWeight", fontWeight); j.put("textScale", textScale.toDouble())
+        j.put("cardStyle", cardStyle); j.put("cardRadiusDp", cardRadiusDp)
+        j.put("buttonRadiusDp", buttonRadiusDp); j.put("buttonHeightDp", buttonHeightDp)
+        j.put("iconStyle", iconStyle); j.put("navigationStyle", navigationStyle)
+        j.put("screenDensity", screenDensity); j.put("cameraGridColumns", cameraGridColumns)
+        j.put("motionEnabled", motionEnabled)
+        return j.toString()
+    }
+
+    companion object {
+        fun fromJson(raw: String): BulutThemeProfile {
+            val j = JSONObject(raw)
+            val d = BulutThemeProfile()
+            fun str(key: String, fallback: String) = j.optString(key, fallback).takeIf { it.isNotBlank() } ?: fallback
+            return BulutThemeProfile(
+                id = str("id", d.id), name = str("name", d.name),
+                background = BulutThemeColors.normalise(str("background", d.background)),
+                surface = BulutThemeColors.normalise(str("surface", d.surface)),
+                surfaceAlt = BulutThemeColors.normalise(str("surfaceAlt", d.surfaceAlt)),
+                primary = BulutThemeColors.normalise(str("primary", d.primary)),
+                accent = BulutThemeColors.normalise(str("accent", d.accent)),
+                text = BulutThemeColors.normalise(str("text", d.text)),
+                textSecondary = BulutThemeColors.normalise(str("textSecondary", d.textSecondary)),
+                outline = BulutThemeColors.normalise(str("outline", d.outline)),
+                success = BulutThemeColors.normalise(str("success", d.success)),
+                danger = BulutThemeColors.normalise(str("danger", d.danger)),
+                buttonStyle = str("buttonStyle", d.buttonStyle),
+                buttonShape = str("buttonShape", d.buttonShape),
+                fontFamily = str("fontFamily", d.fontFamily),
+                fontWeight = str("fontWeight", d.fontWeight),
+                textScale = j.optDouble("textScale", d.textScale.toDouble()).toFloat().coerceIn(0.75f, 1.5f),
+                cardStyle = str("cardStyle", d.cardStyle),
+                cardRadiusDp = j.optInt("cardRadiusDp", d.cardRadiusDp).coerceIn(0, 36),
+                buttonRadiusDp = j.optInt("buttonRadiusDp", d.buttonRadiusDp).coerceIn(0, 36),
+                buttonHeightDp = j.optInt("buttonHeightDp", d.buttonHeightDp).coerceIn(36, 72),
+                iconStyle = str("iconStyle", d.iconStyle),
+                navigationStyle = str("navigationStyle", d.navigationStyle),
+                screenDensity = str("screenDensity", d.screenDensity),
+                cameraGridColumns = j.optInt("cameraGridColumns", d.cameraGridColumns).coerceIn(1, 4),
+                motionEnabled = j.optBoolean("motionEnabled", d.motionEnabled)
+            ).validated()
+        }
+    }
+
+    fun validated(): BulutThemeProfile {
+        require(buttonStyle in setOf("solid", "outline", "glass", "gradient", "soft"))
+        require(buttonShape in setOf("rounded", "pill", "square"))
+        require(cardStyle in setOf("solid", "glass", "outlined", "soft", "elevated"))
+        require(iconStyle in setOf("outline", "filled", "rounded", "sharp", "duotone"))
+        require(navigationStyle in setOf("bottom", "rail", "drawer", "tabs"))
+        require(screenDensity in setOf("compact", "comfortable", "spacious"))
+        require(fontWeight in setOf("normal", "medium", "bold"))
+        listOf(background, surface, surfaceAlt, primary, accent, text, textSecondary, outline, success, danger)
+            .forEach { BulutThemeColors.normalise(it) }
+        return this
+    }
+}
+
+/** Hex colour parsing is centralised here; no screen owns literal colour values. */
+object BulutThemeColors {
+    fun normalise(value: String): String {
+        val raw = value.trim().removePrefix("#")
+        require(raw.matches(Regex("([0-9a-fA-F]{6}|[0-9a-fA-F]{8})"))) { "Invalid theme colour: $value" }
+        return "#" + raw.uppercase()
+    }
+
+    fun int(value: String): Int {
+        val raw = normalise(value).removePrefix("#")
+        val argb = if (raw.length == 6) "FF$raw" else raw
+        return argb.toLong(16).toInt()
+    }
+}
+
+/**
+ * Draft preferences are editable. Approval snapshots the selected profile and locks it.
+ * Unlocking is an explicit action; draft edits never silently change the approved theme.
+ */
+object BulutThemeStore {
+    private const val PREFS = "bulut_theme_studio_v1"
+    private const val KEY_DRAFT = "draft_profile"
+    private const val KEY_APPROVED = "approved_profile"
+    private const val KEY_LOCKED = "approved_locked"
+    private const val KEY_REVISION = "approved_revision"
+
+    private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    fun draft(context: Context): BulutThemeProfile =
+        prefs(context).getString(KEY_DRAFT, null)?.let { runCatching { BulutThemeProfile.fromJson(it) }.getOrNull() }
+            ?: approved(context) ?: BulutThemeProfile()
+
+    fun approved(context: Context): BulutThemeProfile? =
+        prefs(context).getString(KEY_APPROVED, null)?.let { runCatching { BulutThemeProfile.fromJson(it) }.getOrNull() }
+
+    fun active(context: Context): BulutThemeProfile = approved(context) ?: BulutThemeProfile()
+
+    fun isLocked(context: Context): Boolean = approved(context) != null && prefs(context).getBoolean(KEY_LOCKED, true)
+
+    fun revision(context: Context): Int = prefs(context).getInt(KEY_REVISION, 0)
+
+    fun saveDraft(context: Context, profile: BulutThemeProfile) {
+        check(!isLocked(context)) { "Approved theme is locked. Explicitly unlock it before editing." }
+        prefs(context).edit().putString(KEY_DRAFT, profile.validated().toJson()).apply()
+    }
+
+    fun approveDraft(context: Context): BulutThemeProfile {
+        check(!isLocked(context)) { "Theme is already approved and locked." }
+        val selected = draft(context).validated()
+        prefs(context).edit()
+            .putString(KEY_APPROVED, selected.toJson())
+            .putString(KEY_DRAFT, selected.toJson())
+            .putBoolean(KEY_LOCKED, true)
+            .putInt(KEY_REVISION, revision(context) + 1)
+            .apply()
+        return selected
+    }
+
+    fun unlockForEditing(context: Context) {
+        val current = approved(context) ?: return
+        prefs(context).edit().putBoolean(KEY_LOCKED, false).putString(KEY_DRAFT, current.toJson()).apply()
+    }
+
+    fun discardDraft(context: Context) {
+        val current = approved(context) ?: BulutThemeProfile()
+        prefs(context).edit().putString(KEY_DRAFT, current.toJson()).apply()
+    }
+
+    fun hasApprovedTheme(context: Context): Boolean = approved(context) != null
+}
+
+/** Shared native View factories for new and migrated screens. Legacy screens are not auto-mutated. */
+object BulutThemeComponents {
+    private fun dp(context: Context, value: Int): Int =
+        (value * context.resources.displayMetrics.density).toInt()
+
+    fun label(context: Context, value: CharSequence, sizeSp: Float = 14f, bold: Boolean = false,
+              profile: BulutThemeProfile = BulutThemeStore.active(context)): TextView =
+        TextView(context).apply {
+            text = value
+            setTextColor(BulutThemeColors.int(profile.text))
+            textSize = sizeSp * profile.textScale
+            typeface = Typeface.create(profile.fontFamily, if (bold || profile.fontWeight == "bold") Typeface.BOLD else Typeface.NORMAL)
+        }
+
+    fun button(context: Context, value: CharSequence, onClick: () -> Unit,
+               profile: BulutThemeProfile = BulutThemeStore.active(context)): TextView =
+        TextView(context).apply {
+            text = value
+            gravity = Gravity.CENTER
+            isClickable = true
+            isFocusable = true
+            minHeight = dp(context, profile.buttonHeightDp)
+            setPadding(dp(context, 18), dp(context, 8), dp(context, 18), dp(context, 8))
+            setTextColor(BulutThemeColors.int(profile.text))
+            textSize = 14f * profile.textScale
+            typeface = Typeface.create(profile.fontFamily, if (profile.fontWeight == "bold") Typeface.BOLD else Typeface.MEDIUM)
+            val shape = GradientDrawable().apply {
+                cornerRadius = dp(context, when (profile.buttonShape) {
+                    "pill" -> profile.buttonHeightDp / 2
+                    "square" -> 0
+                    else -> profile.buttonRadiusDp
+                }).toFloat()
+                when (profile.buttonStyle) {
+                    "outline" -> { setColor(BulutThemeColors.int(profile.background)); setStroke(dp(context, 1), BulutThemeColors.int(profile.primary)) }
+                    "glass" -> { setColor(BulutThemeColors.int(profile.surface)); setStroke(dp(context, 1), BulutThemeColors.int(profile.outline)) }
+                    "soft" -> setColor(BulutThemeColors.int(profile.surfaceAlt))
+                    else -> setColor(BulutThemeColors.int(profile.primary))
+                }
+            }
+            background = shape
+            setOnClickListener { onClick() }
+        }
+
+    fun card(context: Context, profile: BulutThemeProfile = BulutThemeStore.active(context)): LinearLayout =
+        LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(context, 16), dp(context, 14), dp(context, 16), dp(context, 14))
+            background = GradientDrawable().apply {
+                cornerRadius = dp(context, profile.cardRadiusDp).toFloat()
+                when (profile.cardStyle) {
+                    "outlined" -> { setColor(BulutThemeColors.int(profile.background)); setStroke(dp(context, 1), BulutThemeColors.int(profile.outline)) }
+                    "glass" -> { setColor(BulutThemeColors.int(profile.surface)); setStroke(dp(context, 1), BulutThemeColors.int(profile.outline)) }
+                    "soft" -> setColor(BulutThemeColors.int(profile.surfaceAlt))
+                    else -> setColor(BulutThemeColors.int(profile.surface))
+                }
+            }
+        }
+
+    fun applySystemBars(activity: Activity, profile: BulutThemeProfile = BulutThemeStore.active(activity)) {
+        activity.window.statusBarColor = BulutThemeColors.int(profile.background)
+        activity.window.navigationBarColor = BulutThemeColors.int(profile.background)
+    }
+}
+'''
+path = JAVA / "BulutThemeStudio.kt"
+path.write_text(theme, encoding="utf-8")
+
+ASSETS.mkdir(parents=True, exist_ok=True)
+catalog = r'''{
+  "schemaVersion": 1,
+  "product": "Bulut Kamera",
+  "purpose": "Theme Studio catalogue seed; every profile remains editable until user approval.",
+  "themeFamilies": [
+    "glass-premium", "professional", "neon-blue", "minimal", "dark-control",
+    "classic-blue", "material", "fluent", "neumorphism", "cyber", "midnight",
+    "light-premium", "soft-gradient", "industrial", "high-contrast"
+  ],
+  "componentFamilies": {
+    "buttons": ["solid", "outline", "glass", "gradient", "soft"],
+    "buttonShapes": ["rounded", "pill", "square"],
+    "cards": ["solid", "glass", "outlined", "soft", "elevated"],
+    "fonts": ["sans-serif", "sans-serif-medium", "sans-serif-light", "serif", "monospace"],
+    "icons": ["outline", "filled", "rounded", "sharp", "duotone"],
+    "navigation": ["bottom", "rail", "drawer", "tabs"],
+    "density": ["compact", "comfortable", "spacious"],
+    "cameraGridColumns": [1, 2, 3, 4]
+  },
+  "note": "Catalogue identifiers are design directions. Add only implemented and preview-tested options to the interactive picker."
+}
+'''
+(ASSETS / "bulut-theme-catalog.json").write_text(catalog, encoding="utf-8")
+
+# Fail the patch if critical approval/lock or shared-component APIs were accidentally omitted.
+required = [
+    "object BulutThemeStore", "fun saveDraft(", "fun approveDraft(", "fun unlockForEditing(",
+    "fun active(", "object BulutThemeComponents", "fun button(", "fun card(",
+    "approved_locked", "BulutThemeProfile.fromJson"
+]
+for marker in required:
+    if marker not in theme:
+        raise SystemExit("Theme Studio foundation validation failed: missing " + marker)
+print("Installed approval-gated Bulut Theme Studio foundation and catalogue seed.")
+print("Existing screens, navigation, logo, and camera engines were not modified.")
