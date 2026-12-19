@@ -22,7 +22,7 @@ if not CENTRAL_XML.is_file():
 if not THEME_KT.is_file():
     raise SystemExit(f"Canonical theme implementation missing: {THEME_KT}")
 
-# Existing semantic inventory covers Kotlin/Java literals and repeated UI controls.
+ownership = subprocess.run(\n    [sys.executable, "scripts/verify_theme_generator_ownership.py"],\n    check=False,\n)\nif ownership.returncode:\n    raise SystemExit("BULUTTHEME GATE FAILED: multiple appearance producers detected.")\n\n# Existing semantic inventory covers Kotlin/Java literals and repeated UI controls.
 result = subprocess.run(
     [sys.executable, "scripts/audit_design_system.py", "--strict"],
     check=False,
