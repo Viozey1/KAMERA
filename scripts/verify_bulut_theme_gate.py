@@ -145,6 +145,15 @@ if screen_root_violations:
     raise SystemExit(1)
 print(f"SINGLE SCREEN BACKGROUND GATE PASSED: {len(activity_files)} Activity files checked; all screen roots use BulutTheme.")
 
+# Camera detail information surface must use the canonical gradient panel renderer.
+preview_patch = ROOT / "scripts/patch_preview_camera_ui.py"
+if preview_patch.is_file():
+    preview_source = preview_patch.read_text(encoding="utf-8")
+    if "BulutTheme.stylePanel(this, detailInfo)" not in preview_source:
+        component_errors.append("Camera information panel bypasses BulutTheme.stylePanel")
+    if "background=GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(Color.argb(145,9,55,126)" in preview_source:
+        component_errors.append("Camera information panel still owns a local gradient producer")
+
 # Existing semantic inventory covers Kotlin/Java literals and repeated UI controls.
 result = subprocess.run(
     [sys.executable, "scripts/audit_design_system.py", "--strict"],
