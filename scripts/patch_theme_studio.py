@@ -346,7 +346,7 @@ object BulutThemeComponents {
             tag = "bulut-popup-row"
             text = value
             gravity = Gravity.CENTER_VERTICAL
-            minHeight = dp(context, profile.menuItemHeightDp.coerceAtLeast(72))
+            minHeight = dp(context, profile.menuItemHeightDp)
             textSize = 16f * profile.textScale
             setTextColor(BulutThemeColors.int(profile.text))
             setPadding(dp(context, 20), dp(context, 12), dp(context, 20), dp(context, 12))
