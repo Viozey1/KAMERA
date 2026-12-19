@@ -123,6 +123,15 @@ object BulutVisualSystem {
         return card
     }
 
+    fun styleCard(card: View) {
+        card.background = GradientDrawable().apply {
+            setColor(BulutTheme.COLOR_SURFACE)
+            cornerRadius = BulutTheme.RADIUS_18_DP
+            setStroke(BulutTheme.BORDER_WIDTH_THIN_DP.toInt().coerceAtLeast(1), BulutTheme.COLOR_OUTLINE)
+        }
+        card.elevation = BulutTheme.ELEVATION_CARD_DP
+    }
+
     fun stylePanel(context: android.content.Context, panel: LinearLayout) {
         panel.background = panelDrawable(context)
     }
@@ -394,16 +403,11 @@ grid_functions = r'''    private fun renderSavedCameras() {
             orientation = LinearLayout.VERTICAL
             gravity = android.view.Gravity.TOP
             setPadding(dp(12), dp(12), dp(12), dp(10))
-            background = GradientDrawable().apply {
-                setColor(Color.WHITE)
-                cornerRadius = 18f * density
-                setStroke(dp(1), Color.rgb(195, 218, 241))
-            }
-            elevation = 2f * density
             isClickable = true
             isFocusable = true
             setOnClickListener { openSavedCamera(profile) }
         }
+        BulutTheme.styleCard(card)
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = android.view.Gravity.CENTER_VERTICAL
