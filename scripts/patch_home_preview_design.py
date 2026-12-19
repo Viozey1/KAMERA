@@ -64,15 +64,14 @@ new = """        val density = resources.displayMetrics.density
             addView(TextView(this@MainActivity).apply { text="Kameralarını eklemek için sağ alttaki + düğmesine dokun."; textSize=14f; setTextColor(Color.rgb(210,233,255)); gravity=android.view.Gravity.CENTER; setPadding((18*density).toInt(),(8*density).toInt(),(18*density).toInt(),0) })
         }
         screen.addView(emptyHomeView, FrameLayout.LayoutParams(-1,-2,android.view.Gravity.CENTER))
-        val fab = TextView(this).apply {
-            text = "+"; textSize = 46f; gravity = android.view.Gravity.CENTER
-            setTextColor(Color.rgb(23,100,184))
-            background = GradientDrawable().apply { shape=GradientDrawable.OVAL; setColor(Color.rgb(245,250,255)) }
-            elevation = 10f * density
-            setOnClickListener { PopupMenu(this@MainActivity,this).apply {
-                menu.add("Kamera ekle"); setOnMenuItemClickListener { showAddCameraScreen(); true }; show()
-            } }
+        val fab = Button(this).apply {
+            text = "+"
+            textSize = 32f
+            isAllCaps = false
+            gravity = android.view.Gravity.CENTER
+            setOnClickListener { showBulutAddMenu(this) }
         }
+        BulutTheme.styleButton(fab)
         val size=(72*density).toInt()
         screen.addView(fab,FrameLayout.LayoutParams(size,size,android.view.Gravity.BOTTOM or android.view.Gravity.END).apply {
             val m=(22*density).toInt(); setMargins(m,m,(22*density).toInt(),(26*density).toInt())
