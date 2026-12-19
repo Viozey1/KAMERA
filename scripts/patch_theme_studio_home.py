@@ -33,23 +33,30 @@ card = card.replace(
     "        val density = resources.displayMetrics.density\n        val theme = BulutThemeStore.active(this)",
     1
 )
+# The design-token pass runs before this script, so target the generated token names.
 replacements = [
-    ("setColor(Color.WHITE)", "setColor(BulutThemeColors.int(theme.surface))"),
-    ("cornerRadius = 18f * density", "cornerRadius = theme.cardRadiusDp * density"),
-    ("setStroke(dp(1), Color.rgb(195, 218, 241))", "setStroke(dp(1), BulutThemeColors.int(theme.outline))"),
-    ("setColor(Color.rgb(231, 243, 255))", "setColor(BulutThemeColors.int(theme.surfaceAlt))"),
-    ("setTextColor(Color.rgb(22, 119, 223))", "setTextColor(BulutThemeColors.int(theme.accent))"),
-    ("setTextColor(Color.rgb(18, 54, 92))", "setTextColor(BulutThemeColors.int(theme.text))"),
-    ("setTextColor(Color.rgb(91, 116, 145))", "setTextColor(BulutThemeColors.int(theme.textSecondary))"),
-    ("setColor(Color.rgb(231, 243, 255))", "setColor(BulutThemeColors.int(theme.surfaceAlt))"),
+    ("setColor(BulutDesignTokens.COLOR_ON_SURFACE)", "setColor(BulutThemeColors.int(theme.surface))"),
+    ("cornerRadius = BulutDesignTokens.DP_18 * density", "cornerRadius = theme.cardRadiusDp * density"),
+    ("setStroke(dp(BulutDesignTokens.DP_1), BulutDesignTokens.COLOR_ON_SURFACE_VARIANT)",
+     "setStroke(dp(BulutDesignTokens.DP_1), BulutThemeColors.int(theme.outline))"),
+    ("setColor(BulutDesignTokens.COLOR_ON_SURFACE_VARIANT)", "setColor(BulutThemeColors.int(theme.surfaceAlt))"),
+    ("setTextColor(BulutDesignTokens.COLOR_PRIMARY)", "setTextColor(BulutThemeColors.int(theme.accent))"),
+    ("setTextColor(BulutDesignTokens.COLOR_ON_SURFACE)", "setTextColor(BulutThemeColors.int(theme.text))"),
+    ("setTextColor(BulutDesignTokens.COLOR_ON_SURFACE_VARIANT)", "setTextColor(BulutThemeColors.int(theme.textSecondary))"),
 ]
 for old, new in replacements:
     if old in card:
         card = card.replace(old, new, 1)
-card = card.replace("Color.rgb(28, 177, 119)", "BulutThemeColors.int(theme.success)", 1)
-card = card.replace("Color.rgb(20, 137, 92)", "BulutThemeColors.int(theme.success)", 1)
-card = card.replace("Color.rgb(103, 125, 150)", "BulutThemeColors.int(theme.textSecondary)", 1)
-card = card.replace("textSize = 14f", "textSize = 14f * theme.textScale", 1)
+card = card.replace(
+    "setColor(if (isConnected) BulutDesignTokens.COLOR_ONLINE else BulutDesignTokens.COLOR_PRIMARY)",
+    "setColor(if (isConnected) BulutThemeColors.int(theme.success) else BulutThemeColors.int(theme.textSecondary))", 1
+)
+card = card.replace(
+    "setTextColor(if (isConnected) BulutDesignTokens.COLOR_ONLINE else BulutDesignTokens.COLOR_PRIMARY)",
+    "setTextColor(if (isConnected) BulutThemeColors.int(theme.success) else BulutThemeColors.int(theme.textSecondary))", 1
+)
+card = card.replace("textSize = BulutDesignTokens.TEXT_SIZE_14_SP",
+                    "textSize = BulutDesignTokens.TEXT_SIZE_14_SP * theme.textScale", 1)
 s = s[:a] + card + s[b:]
 
 render_start = s.index("    private fun renderSavedCameras() {")
@@ -63,8 +70,8 @@ render = render.replace(
     1
 )
 render = render.replace(
-    "            if (pair.size == 1) row.addView(View(this), LinearLayout.LayoutParams(0, dp(154), 1f))",
-    "            repeat((columns - pair.size).coerceAtLeast(0)) { row.addView(View(this), LinearLayout.LayoutParams(0, dp(154), 1f)) }",
+    "            if (pair.size == 1) row.addView(View(this), LinearLayout.LayoutParams(0, dp(BulutDesignTokens.DP_154), 1f))",
+    "            repeat((columns - pair.size).coerceAtLeast(0)) { row.addView(View(this), LinearLayout.LayoutParams(0, dp(BulutDesignTokens.DP_154), 1f)) }",
     1
 )
 s = s[:render_start] + render + s[render_end:]
