@@ -270,66 +270,66 @@ jobs:
           PY
 
       - name: Add native Theme Studio editor to Settings
-        if: false # Theme Studio disabled; fixed reference glass is authoritative.
+        if: ${{ false }} # Theme Studio disabled; fixed reference glass is authoritative.
         run: python3 scripts/patch_theme_studio_ui.py
       - name: Add draft-only native component preview catalogue
-        if: false # Theme Studio disabled; fixed reference glass is authoritative.
+        if: ${{ false }} # Theme Studio disabled; fixed reference glass is authoritative.
         run: python3 scripts/patch_theme_studio_component_catalog.py
 
       - name: Add granular Theme Studio component controls and interaction previews
-        if: false # Theme Studio disabled; fixed reference glass is authoritative.
+        if: ${{ false }} # Theme Studio disabled; fixed reference glass is authoritative.
         run: python3 scripts/patch_theme_studio_advanced_controls.py
 
       - name: Apply approved Theme Studio profile to home camera screen
-        if: false # Theme Studio disabled; fixed reference glass is authoritative.
+        if: ${{ false }} # Theme Studio disabled; fixed reference glass is authoritative.
         run: python3 scripts/patch_theme_studio_home.py
 
       - name: Apply active Theme Studio profile to recording and encrypted backup screens
-        if: false # Theme Studio disabled; fixed reference glass is authoritative.
+        if: ${{ false }} # Theme Studio disabled; fixed reference glass is authoritative.
         run: python3 scripts/patch_theme_studio_library.py
 
       - name: Apply active Theme Studio profile to Settings and bottom navigation
-        if: false # Theme Studio disabled; fixed reference glass is authoritative.
+        if: ${{ false }} # Theme Studio disabled; fixed reference glass is authoritative.
         run: python3 scripts/patch_theme_studio_settings.py
 
       - name: Apply active Theme Studio profile to camera add and QR entry screens
-        if: false # Theme Studio disabled; fixed reference glass is authoritative.
+        if: ${{ false }} # Theme Studio disabled; fixed reference glass is authoritative.
         run: python3 scripts/patch_theme_studio_camera_entry.py
 
       - name: Apply active Theme Studio profile across every native screen
-        if: false # Theme Studio disabled; fixed reference glass is authoritative.
+        if: ${{ false }} # Theme Studio disabled; fixed reference glass is authoritative.
         run: python3 scripts/patch_theme_studio_all_screens.py
 
       - name: Apply Theme Studio profile to real camera action controls
-        if: false # Theme Studio disabled; fixed reference glass is authoritative.
+        if: ${{ false }} # Theme Studio disabled; fixed reference glass is authoritative.
         run: python3 scripts/patch_theme_studio_camera_controls.py
 
       - name: Add floating live Theme Studio and visual color palettes
-        if: false # Theme Studio disabled; fixed reference glass is authoritative.
+        if: ${{ false }} # Theme Studio disabled; fixed reference glass is authoritative.
         run: python3 scripts/patch_theme_studio_live_palette.py
 
       - name: Finish Theme Studio navigation and global design-token application
-        if: false # Theme Studio disabled; fixed reference glass is authoritative.
+        if: ${{ false }} # Theme Studio disabled; fixed reference glass is authoritative.
         run: python3 scripts/patch_theme_studio_finish.py
 
       - name: Fix Theme Studio sizing, persistent preview, expanded palette and camera-add menu
-        if: false # Theme Studio disabled; fixed reference glass is authoritative.
+        if: ${{ false }} # Theme Studio disabled; fixed reference glass is authoritative.
         run: python3 scripts/patch_theme_studio_bugfixes.py
 
       - name: Apply translucent glass styling to all native action buttons
-        if: false # Theme Studio disabled; fixed reference glass is authoritative.
+        if: ${{ false }} # Theme Studio disabled; fixed reference glass is authoritative.
         run: python3 scripts/patch_global_glass_buttons.py
 
       - name: Carry blue glass colors across all native screens
-        if: false # Theme Studio disabled; fixed reference glass is authoritative.
+        if: ${{ false }} # Theme Studio disabled; fixed reference glass is authoritative.
         run: python3 scripts/patch_global_blue_glass_palette.py
 
       - name: Add categorized Theme Studio icon catalogue
-        if: false # Theme Studio disabled; fixed reference glass is authoritative.
+        if: ${{ false }} # Theme Studio disabled; fixed reference glass is authoritative.
         run: python3 scripts/patch_theme_studio_icon_catalog.py
 
       - name: Validate Theme Studio catalogue and approval contract
-        if: false # Theme Studio runtime is intentionally disabled.
+        if: ${{ false }} # Theme Studio runtime is intentionally disabled.
         run: python3 scripts/validate_theme_studio.py
 
       - name: Audit Android UI literals and reusable components (read-only)
