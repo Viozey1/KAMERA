@@ -388,3 +388,14 @@ Kullanıcının talebi: çok geniş bir tasarım kütüphanesinden tema ve tekil
 - Commit: `60fc721b371421797c6d40dc86e20826cddfcee5`.
 - CI sonucu yeni commit için bekleniyor; APK başarısı ve fiziksel cihaz doğrulaması henüz yok.
 - Sonraki adım: yeni presetlerin Kotlin derlemesini doğrula; ardından kütüphane ailelerini yalnızca isim seçimi olmaktan çıkarıp gerçek bileşen varyantları ve kapsamlı önizlemelerle genişlet. Tema onayı verilmeden hiçbir preset mevcut uygulamanın varsayılan görünümüne uygulanmayacak.
+
+
+## 2026-12-19 — Tasarım Merkezi bileşen kütüphanesi ve ince ayar kontrolleri
+- Hazır tema aileleri 15 seçeneğe genişletildi: Glass Premium, Professional, Neon Blue, Minimal, Dark Control, Classic Blue, Material, Fluent, Neumorphism, Cyber, Midnight, Light Premium, Soft Gradient, Industrial, High Contrast.
+- Tema editörüne ayrı renk rolleri eklendi: arka plan, kart yüzeyi, ikincil yüzey, ana metin, ikincil metin ve kenarlık HEX düzenlemesi. Önceden var olan vurgu rengi paleti korunuyor.
+- Yazı ölçeği, buton köşe yarıçapı ve buton yüksekliği için kaydırıcı kontroller eklendi. Var olan buton yüzeyi/şekli, font ailesi/kalınlığı, kart, ikon, navigasyon, yoğunluk ve kamera ızgarası ayarları korundu.
+- Kotlin View fabrika çağrılarındaki Activity Context alıcıları açıkça `this@ThemeStudioActivity` olarak düzeltildi; iç içe LinearLayout receiver'ının Context sanılması önlendi.
+- Değişiklikler yalnızca `scripts/patch_theme_studio_ui.py` üzerinde. Kamera kaynak ZIP'i ve QR/P2P/DMSS/XMEye/RTSP/kayıt/oynatma motorlarına müdahale edilmedi.
+- İlgili commitler: `60fc721b371421797c6d40dc86e20826cddfcee5`, `d562780bbeb7a1bcbf27f635137eb8e669642e9a`, `b80ea44533507531d1f5543410729915d58d4385`.
+- Workflow run 50416378497, önceki temel commit `bf127cadd54f9576ce2845d1844fa08ae21448b7` için hâlâ Rust yerel kütüphane derleme adımındaydı; yeni commit için henüz push workflow run kaydı dönmedi. Dolayısıyla yeni editör değişikliklerinin Kotlin derlemesi ve APK sonucu doğrulanmış değildir.
+- Sonraki adım: güncel branch commit'ine ait CI doğrulamasını al; hata varsa yalnızca Theme Studio üretim betiğini düzelt. Ardından katalogdaki her bileşen seçeneği için gerçek Android önizlemesi ekle ve onaylanmış tema tüm ekranlara uygulanmadan önce ekran bazlı adaptasyonu başlat.
