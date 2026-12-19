@@ -182,6 +182,10 @@ for activity in declared_activities:
     if not source_path.exists():
         continue
     source_text = source_path.read_text(encoding="utf-8")
+    if activity == "ThemeStudioActivity" and "BulutThemeComponents.applySystemBars(this, profile)" in source_text:
+        # Theme Studio renders its editable draft directly through the shared component factories;
+        # applying the approved-profile tree traversal here would overwrite the draft preview.
+        continue
     if "BulutVisualSystem.apply(this)" not in source_text and "BulutVisualSystem.applyTo(this" not in source_text and "BulutVisualSystem.refresh(this)" not in source_text:
         raise SystemExit(f"New Activity bypasses the central theme gateway: {activity}.kt")
 generated_visual = Path("source/bulutkamera-work/app/src/main/java/com/bulut/kamera/BulutVisualSystem.kt").read_text(encoding="utf-8")
