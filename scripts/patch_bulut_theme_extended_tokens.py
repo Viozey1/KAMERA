@@ -32,10 +32,10 @@ TOKENS = {
 # Migrate generated Kotlin appearance properties that the earlier token pass
 # did not cover. The script runs last, after all screen generators.
 TEXT_PATTERNS = {
-    "alpha": re.compile(r"(?<![\\w.])alpha\\s*=\\s*(\\d+(?:\\.\\d+)?)f\\b"),
-    "letterSpacing": re.compile(r"(?<![\\w.])letterSpacing\\s*=\\s*(\\d+(?:\\.\\d+)?)f\\b"),
-    "lineSpacingExtra": re.compile(r"(?<![\\w.])lineSpacingExtra\\s*=\\s*(\\d+(?:\\.\\d+)?)f\\b"),
-    "lineSpacingMultiplier": re.compile(r"(?<![\\w.])lineSpacingMultiplier\\s*=\\s*(\\d+(?:\\.\\d+)?)f\\b"),
+    "alpha": re.compile(r"(?<![\w.])alpha\s*=\s*(\d+(?:\.\d+)?)f\b"),
+    "letterSpacing": re.compile(r"(?<![\w.])letterSpacing\s*=\s*(\d+(?:\.\d+)?)f\b"),
+    "lineSpacingExtra": re.compile(r"(?<![\w.])lineSpacingExtra\s*=\s*(\d+(?:\.\d+)?)f\b"),
+    "lineSpacingMultiplier": re.compile(r"(?<![\w.])lineSpacingMultiplier\s*=\s*(\d+(?:\.\d+)?)f\b"),
 }
 
 RESOURCES = {
@@ -109,11 +109,11 @@ if dynamic_tokens:
     source = THEME.read_text(encoding="utf-8")
     additions = []
     for (category, value), token in dynamic_tokens.items():
-        if not re.search(r"(?m)^\\s*const val\\s+" + re.escape(token) + r"\\s*=", source):
+        if not re.search(r"(?m)^\s*const val\s+" + re.escape(token) + r"\s*=", source):
             additions.append(f"    const val {token} = {value}f")
     if additions:
         end = source.rfind("}")
-        source = source[:end].rstrip() + "\\n" + "\\n".join(additions) + "\\n" + source[end:]
+        source = source[:end].rstrip() + "\n" + "\n".join(additions) + "\n" + source[end:]
         THEME.write_text(source, encoding="utf-8")
     for path, source_text in sources.items():
         for (category, value), token in dynamic_tokens.items():
