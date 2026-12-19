@@ -29,7 +29,7 @@ for marker in ui_contract:
 core_contract = [
     "object BulutThemeStore", "fun saveDraft(", "fun approveDraft(",
     "fun unlockForEditing(", "fun active(", "object BulutThemeComponents",
-    "fun button(", "fun menuItem(", "inputStyle", "menuStyle", "fun card(", "fun textField(", "fun icon(", "approved_locked", "ptzControlStyle", "backgroundGradientStart", "backgroundGradientEnd", "surfaceAlpha",
+    "fun button(", "fun menuItem(", "inputStyle", "menuStyle", "fun card(", "fun textField(", "fun icon(", "approved_locked", "ptzControlStyle", "backgroundGradientStart", "backgroundGradientEnd", "surfaceAlpha", "j.put(\"backgroundGradientStart\"", "j.put(\"backgroundGradientEnd\"", "j.put(\"surfaceAlpha\"", "optDouble(\"surfaceAlpha\"", "coerceIn(0f, 1f)", "if (it.isBlank()) \"\" else BulutThemeColors.normalise(it)",
 ]
 
 # Central component gateway: new UI must have a themed factory instead of owning its own visual tokens.
@@ -177,7 +177,7 @@ for activity in declared_activities:
     if "BulutVisualSystem.apply(this)" not in source_text and "BulutVisualSystem.applyTo(this" not in source_text and "BulutVisualSystem.refresh(this)" not in source_text:
         raise SystemExit(f"New Activity bypasses the central theme gateway: {activity}.kt")
 generated_visual = Path("source/bulutkamera-work/app/src/main/java/com/bulut/kamera/BulutVisualSystem.kt").read_text(encoding="utf-8")
-for marker in ["fun refresh(activity: Activity)", "styleTree(activity: Activity, view: View, theme: BulutThemeProfile)", "BulutThemeColors.int(theme.primary)"]:
+for marker in ["fun refresh(activity: Activity)", "styleTree(activity: Activity, view: View, theme: BulutThemeProfile)", "BulutThemeColors.int(theme.primary)", "backgroundGradientStart", "backgroundGradientEnd", "surfaceAlpha", "GradientDrawable.Orientation.TOP_BOTTOM", "bulut-main-nav-bar", "bulut-add-camera-fab", "statusText.contains(\"offline\""]:
     if marker not in generated_visual:
         raise SystemExit(f"Generated all-screen theme layer missing: {marker}")
 main_activity = Path("source/bulutkamera-work/app/src/main/java/com/bulut/kamera/MainActivity.kt").read_text(encoding="utf-8")
