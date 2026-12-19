@@ -39,7 +39,7 @@ for path in files:
     except (UnicodeDecodeError, OSError):
         continue
     rel = path.relative_to(ROOT).as_posix()
-    if rel in {"res/values/colors.xml", "res/values/dimens.xml", "res/values/styles.xml", "res/values/themes.xml"}:
+    if rel in {"res/values/bulut_theme.xml"}:
         continue
     for number, line in enumerate(lines, 1):
         for kind, pattern in patterns.items():
