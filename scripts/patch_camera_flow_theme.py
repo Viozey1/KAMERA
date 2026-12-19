@@ -89,7 +89,7 @@ unused = []
 for match in declared:
     token = match.group(1)
     if not re.search(r"\b" + re.escape(token) + r"\b", without_constants) and not re.search(
-        r"\bBulutTheme\\." + re.escape(token) + r"\b", other_kotlin
+        r"\bBulutTheme\." + re.escape(token) + r"\b", other_kotlin
     ):
         unused.append(token)
 if unused:
