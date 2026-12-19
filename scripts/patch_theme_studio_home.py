@@ -34,7 +34,6 @@ card = card.replace(
     1
 )
 # The design-token pass runs before this script, so target the generated token names.
-# The design-token pass runs before this script, so target the generated token names.
 card = card.replace("setColor(BulutDesignTokens.COLOR_ON_SURFACE)", "setColor(BulutThemeColors.int(theme.surface))", 1)
 card = card.replace("cornerRadius = BulutDesignTokens.DP_18 * density", "cornerRadius = theme.cardRadiusDp * density", 1)
 card = card.replace(
