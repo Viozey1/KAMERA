@@ -101,6 +101,19 @@ def main_segments(src):
     if header_start >= 0 and header_end > header_start:
         line_end = src.find("\n", header_end)
         spans.append((header_start, line_end if line_end >= 0 else len(src)))
+    # Settings is safe UI: include the generated backup card and version footer,
+    # but do not extend into the live monitor/detail playback composition.
+    backup_start = src.find("        val backupSetting = TextView(this).apply {")
+    backup_end = src.find("        settingsPanel.addView(backupSetting)", backup_start)
+    if backup_start >= 0 and backup_end > backup_start:
+        line_end = src.find("\\n", backup_end)
+        spans.append((backup_start, line_end if line_end >= 0 else len(src)))
+    version_anchor = 'text = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty(); textSize = 13f; setTextColor(Color.rgb(215,237,255))'
+    version_start = src.find(version_anchor)
+    if version_start >= 0:
+        line_start = src.rfind("\\n", 0, version_start) + 1
+        line_end = src.find("\\n", version_start)
+        spans.append((line_start, line_end if line_end >= 0 else len(src)))
     spans.sort()
     merged = []
     for a, b in spans:
