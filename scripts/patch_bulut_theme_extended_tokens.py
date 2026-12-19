@@ -101,6 +101,34 @@ for key, value in TYPED_TOKENS.items():
         source = source[:end].rstrip() + f"\n    val {key} = {value}\n" + source[end:]
 THEME.write_text(source, encoding="utf-8")
 
+# Enforce the one approved pill silhouette for every shared button renderer.
+theme_source = THEME.read_text(encoding="utf-8")
+def replace_renderer_radius(source_text, signature, old, new):
+    start = source_text.find(signature)
+    if start < 0:
+        raise SystemExit(f"BulutTheme pill migration: renderer missing: {signature}")
+    end = source_text.find("\n    }", start)
+    if end < 0:
+        raise SystemExit(f"BulutTheme pill migration: renderer block end missing: {signature}")
+    block = source_text[start:end]
+    if new in block:
+        return source_text
+    if old not in block:
+        raise SystemExit(f"BulutTheme pill migration: expected radius not found in {signature}")
+    block = block.replace(old, new, 1)
+    return source_text[:start] + block + source_text[end:]
+theme_source = replace_renderer_radius(
+    theme_source, "fun styleButton(button: Button)",
+    "cornerRadius = BulutTheme.RADIUS_14_DP",
+    "cornerRadius = BulutTheme.RADIUS_999_DP",
+)
+theme_source = replace_renderer_radius(
+    theme_source, "fun styleActionText(action: TextView)",
+    "if (!circle) cornerRadius = BulutTheme.RADIUS_14_DP",
+    "if (!circle) cornerRadius = BulutTheme.RADIUS_999_DP",
+)
+THEME.write_text(theme_source, encoding="utf-8")
+
 tree = ET.parse(VALUES)
 root = tree.getroot()
 for tag, entries in RESOURCES.items():

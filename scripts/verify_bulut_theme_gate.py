@@ -57,6 +57,26 @@ if dispatcher:
     if re.search(r"GradientDrawable\s*\(|setBackgroundColor\s*\(|setTextColor\s*\(|setStroke\s*\(", body):
         component_errors.append("styleTree: dispatcher contains direct appearance production instead of delegating to BulutTheme component renderers")
 
+# Every Button and button-like action must use the one full-pill geometry.
+button_renderer_start = theme_source.find("fun styleButton(button: Button)")
+button_renderer_end = theme_source.find("\n    }", button_renderer_start)
+button_renderer = theme_source[button_renderer_start:button_renderer_end] if button_renderer_start >= 0 and button_renderer_end > button_renderer_start else ""
+action_renderer_start = theme_source.find("fun styleActionText(action: TextView)")
+action_renderer_end = theme_source.find("\n    }", action_renderer_start)
+action_renderer = theme_source[action_renderer_start:action_renderer_end] if action_renderer_start >= 0 and action_renderer_end > action_renderer_start else ""
+if "cornerRadius = BulutTheme.RADIUS_999_DP" not in button_renderer:
+    component_errors.append("styleButton: all Android Buttons must use the shared full-pill radius RADIUS_999_DP")
+if "cornerRadius = BulutTheme.RADIUS_999_DP" not in action_renderer:
+    component_errors.append("styleActionText: clickable text actions must use the shared full-pill radius RADIUS_999_DP")
+central_theme_xml = CENTRAL_XML.read_text(encoding="utf-8")
+if '<dimen name="bulut_ref_item_radius">999dp</dimen>' not in central_theme_xml:
+    component_errors.append("BulutTheme XML: popup and AlertDialog button surfaces must use the full-pill radius 999dp")
+if component_errors:
+    print("BULUTTHEME PILL BUTTON GATE FAILED:")
+    for error in component_errors:
+        print(" - " + error)
+    raise SystemExit(1)
+
 # The canonical sheet composition must delegate clickable-row appearance to
 # the unique popup-item renderer instead of painting its own background.
 add_item_start = theme_source.find("fun addItem(")
