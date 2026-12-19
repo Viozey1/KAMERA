@@ -127,6 +127,14 @@ object BulutVisualSystem {
         button.compoundDrawablePadding = dp(activity, 8f).toInt()
     }
 
+    fun styleMenuItem(item: View) {
+        item.background = GradientDrawable().apply {
+            setColor(BulutTheme.COLOR_SURFACE_GLASS)
+            cornerRadius = BulutTheme.RADIUS_18_DP
+            setStroke(BulutTheme.BORDER_WIDTH_THIN_DP.toInt().coerceAtLeast(1), BulutTheme.COLOR_OUTLINE)
+        }
+    }
+
     fun styleIconTile(tile: View) {
         tile.background = GradientDrawable().apply {
             setColor(BulutTheme.COLOR_SURFACE_GLASS)
