@@ -74,4 +74,29 @@ for path in sources:
     text = path.read_text(encoding="utf-8")
     if re.search(r"\b0x[0-9a-fA-F]{8}\b|setTextColor\s*\(\s*-1\s*\)", text):
         raise SystemExit(f"{path.name}: raw ARGB/text-color literal remains")
-print(f"PTZ/recording visual migration complete: {len(sources)} UI files; {len(new_consts)} theme tokens added.")
+# Prune runtime tokens that no generated Kotlin screen or renderer consumes.
+# XML-only values remain in bulut_theme.xml and do not need duplicate Kotlin constants.
+theme = THEME.read_text(encoding="utf-8")
+declaration = re.compile(r"(?m)^    const val ([A-Z0-9_]+)\\s*=.*\\n")
+declared = list(declaration.finditer(theme))
+without_constants = declaration.sub("", theme)
+other_kotlin = "\\n".join(
+    p.read_text(encoding="utf-8")
+    for p in PKG.rglob("*.kt")
+    if p != THEME
+)
+unused = []
+for match in declared:
+    token = match.group(1)
+    if not re.search(r"\\b" + re.escape(token) + r"\\b", without_constants) and not re.search(
+        r"\\bBulutTheme\\." + re.escape(token) + r"\\b", other_kotlin
+    ):
+        unused.append(token)
+if unused:
+    unused_set = set(unused)
+    theme = declaration.sub(
+        lambda m: "" if m.group(1) in unused_set else m.group(0), theme
+    )
+    THEME.write_text(theme, encoding="utf-8")
+
+print(f"PTZ/recording visual migration complete: {len(sources)} UI files; {len(new_consts)} theme tokens added; {len(unused)} unused tokens pruned.")
