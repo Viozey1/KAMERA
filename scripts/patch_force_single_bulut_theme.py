@@ -18,7 +18,7 @@ SAFE_FILES = {
 }
 MAIN_SAFE_METHODS = {
     "handleQrCameraCode", "addRtspCameraFromQr", "buildCameraCard",
-    "showBulutAddMenu", "showAddCameraScreen", "showAddCameraIpScreen",
+    "showBulutAddMenu", "renderSavedCameras", "showAddCameraScreen", "showAddCameraIpScreen",
     "showAddCameraP2pScreen",
 }
 
