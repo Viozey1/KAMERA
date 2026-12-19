@@ -437,6 +437,30 @@ if old_menu in s:
 elif 'menuButton("Wi-Fi ağında kamera ara"' not in s:
     raise SystemExit("Add menu options were not found")
 
+# The earlier camera-preview patch used to restore a local Button-based menu.
+# Replace the complete method so all menu rows are composed by BulutTheme only.
+menu_start = s.find("    private fun showBulutAddMenu(")
+menu_end = s.find("    private fun showAddCameraScreen(", menu_start)
+if menu_start < 0 or menu_end <= menu_start:
+    raise SystemExit("Canonical add-menu replacement anchors are missing")
+canonical_menu = """    private fun showBulutAddMenu(anchor: View) {
+        val sheet = BulutTheme.newSheet(this, "Kamera ekle")
+        BulutTheme.addItem(this, sheet, "Wi-Fi ağında kamera ara", "Aynı yerel ağa bağlı ONVIF kameraları bul") {
+            discoverBtn.performClick()
+        }
+        BulutTheme.addItem(this, sheet, "IP ile ekle", "Yerel ağ veya RTSP bağlantısı") {
+            showAddCameraIpScreen()
+        }
+        BulutTheme.addItem(this, sheet, "P2P ile ekle", "Seri numarasıyla uzaktan bağlantı") {
+            showAddCameraP2pScreen()
+        }
+        BulutTheme.addCancel(this, sheet, "Vazgeç")
+        BulutTheme.show(this, sheet)
+    }
+
+"""
+s = s[:menu_start] + canonical_menu + s[menu_end:]
+
 old_ip_sig = "    private fun showAddCameraIpScreen() {"
 new_ip_sig = "    private fun showAddCameraIpScreen(initialHost: String = \"\") {"
 if old_ip_sig in s:
