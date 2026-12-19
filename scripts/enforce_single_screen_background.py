@@ -87,7 +87,7 @@ if main_activity.is_file():
     source = main_activity.read_text(encoding="utf-8")
     start = source.find("private fun showBulutAddMenu(")
     if start >= 0:
-        end = source.find("\\n    private fun ", start + 1)
+        end = source.find("\n    private fun ", start + 1)
         if end < 0:
             end = len(source)
         segment = source[start:end]
