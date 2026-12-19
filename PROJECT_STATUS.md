@@ -603,3 +603,12 @@ Kullanıcının talebi: çok geniş bir tasarım kütüphanesinden tema ve tekil
 - Run 635 (50426892355): korunan kaynak kontrolü geçti; APK aşaması devam ediyor.
 - Sonraki commit'ler canlı önizleme kapanış geri alma ve ana vurgu paleti değişikliklerini içerir; son APK sonucu ayrıca doğrulanmalıdır.
 - Gerçek Android cihazında dokunma/ekran davranışı ve + menüsü çökme testi henüz yapılmadı. CI başarısı fiziksel cihaz testi yerine geçmez.
+
+
+### 2026-12-19 — Tema Stüdyosu ikon kütüphanesi
+- Tema Stüdyosu'na kategorili ikon kütüphanesi eklendi: Gezinme, Kamera, İşlemler, Bağlantı ve Güvenlik.
+- Kullanıcı ikon ailesini (outline/filled/rounded/sharp/duotone) seçip ortak ikon bileşeninin gerçek önizlemelerini görebilir; ikon kutusu ve sembol boyutları profil ayarlarına bağlıdır.
+- Yeni yama: scripts/patch_theme_studio_icon_catalog.py; workflow statik doğrulamasından önce çalıştırılır ve validate_theme_studio.py ikon kataloğu işaretlerini kontrol eder.
+- Bu aşama ikon kataloğu ve ortak ikon görünümü önizlemesidir; tüm sabit metin/emoji ikonlarının otomatik vektör ikonlara dönüştürüldüğü anlamına gelmez. Ekran bazlı ikon değişimi ayrı entegrasyon işidir.
+- Runs 638/639/640 devam ediyor veya sırada; son APK sonucu henüz doğrulanmadı.
+- Tema Stüdyosu canlı önizleme, renk paleti ve + menü geçişi gerçek cihazda henüz test edilmedi.
