@@ -225,6 +225,7 @@ object BulutThemeComponents {
                 when (profile.buttonStyle) {
                     "outline" -> { setColor(BulutThemeColors.int(profile.background)); setStroke(dp(context, 1), BulutThemeColors.int(profile.primary)) }
                     "glass" -> { setColor(BulutThemeColors.int(profile.surface)); setStroke(dp(context, 1), BulutThemeColors.int(profile.outline)) }
+                    "gradient" -> setColors(intArrayOf(BulutThemeColors.int(profile.primary), BulutThemeColors.int(profile.accent)))
                     "soft" -> setColor(BulutThemeColors.int(profile.surfaceAlt))
                     else -> setColor(BulutThemeColors.int(profile.primary))
                 }
@@ -246,6 +247,7 @@ object BulutThemeComponents {
                     else -> setColor(BulutThemeColors.int(profile.surface))
                 }
             }
+            elevation = if (profile.cardStyle == "elevated") dp(context, 4).toFloat() else 0f
         }
 
     fun applySystemBars(activity: Activity, profile: BulutThemeProfile = BulutThemeStore.active(activity)) {
