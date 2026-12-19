@@ -470,7 +470,9 @@ object BulutThemeComponents {
             is Button -> styleDialogButton(view, context, profile, view.text.toString() != "Vazgeç")
             is TextView -> view.setTextColor(BulutThemeColors.int(if (view.tag == "bulut-popup-subtitle") profile.textSecondary else profile.text))
         }
-        if (view is ViewGroup) for (i in 0 until view.childCount) stylePopupTree(view.getChildAt(i), context, profile)
+        if (view is ViewGroup && view !is android.widget.ListView) {
+            for (i in 0 until view.childCount) stylePopupTree(view.getChildAt(i), context, profile)
+        }
     }
 
     fun refreshDialogs(activity: Activity) {
