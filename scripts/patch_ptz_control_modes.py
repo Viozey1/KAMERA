@@ -41,13 +41,27 @@ new = '''        val modeTitle=TextView(this).apply {
         root.addView(modeSpinner,LinearLayout.LayoutParams(-1,dp(50)))
         val controlHost=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL;gravity=Gravity.CENTER_HORIZONTAL }
         root.addView(controlHost,LinearLayout.LayoutParams(-1,-2))
-        var speed=0.55f
+        val ptzTheme = BulutThemeStore.active(this)
+        var speed = ptzTheme.ptzSpeedPercent / 100f
+        val controlSize = ptzTheme.ptzControlSizeDp
         var lastJoystickSend=0L
         fun commandButton(label:String,x:Float=0f,y:Float=0f,z:Float=0f,round:Boolean=false):Button =
             Button(this).apply {
                 text=label
                 contentDescription=label
-                minWidth=dp(64);minHeight=dp(48)
+                minWidth=dp(controlSize);minHeight=dp((controlSize * 0.75f).toInt())
+                val shape = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                    cornerRadius = dp(ptzTheme.ptzButtonRadiusDp).toFloat()
+                    setColor(when (ptzTheme.ptzPanelStyle) {
+                        "transparent" -> android.graphics.Color.TRANSPARENT
+                        "outlined" -> android.graphics.Color.TRANSPARENT
+                        "glass" -> 0x995A9BEE.toInt()
+                        else -> 0xff245fc5.toInt()
+                    })
+                    if (ptzTheme.ptzPanelStyle == "outlined") setStroke(dp(1), 0xff9ecbff.toInt())
+                }
+                background = shape
                 if(round) backgroundTintList=android.content.res.ColorStateList.valueOf(0xff245fc5.toInt())
                 setOnTouchListener { _,event ->
                     when(event.actionMasked) {
@@ -111,7 +125,7 @@ new = '''        val modeTitle=TextView(this).apply {
         }.apply {
             contentDescription="Analog PTZ joystick. Sürükleyerek yön ver, bırakınca durur."
             isFocusable=true
-            layoutParams=LinearLayout.LayoutParams(dp(size),dp(size)).apply { gravity=Gravity.CENTER;topMargin=dp(10) }
+            layoutParams=LinearLayout.LayoutParams(dp(maxOf(size, controlSize * 3)),dp(maxOf(size, controlSize * 3))).apply { gravity=Gravity.CENTER;topMargin=dp(10) }
         }
         fun directionGrid(target:LinearLayout,circular:Boolean=false,large:Boolean=false) {
             val labels=listOf("↖","↑","↗","←","■","→","↙","↓","↘")
