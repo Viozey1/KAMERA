@@ -80,7 +80,7 @@ def gate_check() -> list:
         RES / "values/bulut_reference_glass.xml", RES / "drawable/bulut_ref_panel_bg.xml",
         RES / "drawable/bulut_ref_dialog_bg.xml", RES / "drawable/bulut_ref_item_bg.xml",
         RES / "drawable/bulut_ref_popup_bg.xml", RES / "drawable/bulut_ref_snackbar_bg.xml",
-        KT / "BulutReferenceGlass.kt", KT / "BulutTheme.kt",
+        KT / "BulutTheme.kt",
     ]
     for path in must_exist:
         if not path.exists():
@@ -142,6 +142,9 @@ def main(argv) -> int:
         for e in errors:
             print(" - " + e)
         return 1
+    for legacy in ("BulutVisualSystem.kt", "BulutReferenceGlass.kt"):
+        if (KT / legacy).exists():
+            errors.append(f"duplicate theme source remains: {legacy}")
     if (KT / "BulutDesignTokens.kt").exists():
         errors.append("legacy BulutDesignTokens.kt must not exist; use BulutTheme.kt")
         print("Reference glass verification FAILED: " + "; ".join(errors))
