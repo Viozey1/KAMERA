@@ -32,10 +32,10 @@ TOKENS = {
 # Migrate generated Kotlin appearance properties that the earlier token pass
 # did not cover. The script runs last, after all screen generators.
 TEXT_PATTERNS = {
-    "alpha": re.compile(r"(?<![\w])alpha\s*=\s*(\d+(?:\.\d+)?)f\b"),
-    "letterSpacing": re.compile(r"(?<![\w])letterSpacing\s*=\s*(\d+(?:\.\d+)?)f\b"),
-    "lineSpacingExtra": re.compile(r"(?<![\w])lineSpacingExtra\s*=\s*(\d+(?:\.\d+)?)f\b"),
-    "lineSpacingMultiplier": re.compile(r"(?<![\w])lineSpacingMultiplier\s*=\s*(\d+(?:\.\d+)?)f\b"),
+    "alpha": re.compile(r"(?P<prefix>(?:\.|\b)alpha\s*=\s*)(?P<value>\d+(?:\.\d+)?)f\b"),
+    "letterSpacing": re.compile(r"(?P<prefix>\bletterSpacing\s*=\s*)(?P<value>\d+(?:\.\d+)?)f\b"),
+    "lineSpacingExtra": re.compile(r"(?P<prefix>\blineSpacingExtra\s*=\s*)(?P<value>\d+(?:\.\d+)?)f\b"),
+    "lineSpacingMultiplier": re.compile(r"(?P<prefix>\blineSpacingMultiplier\s*=\s*)(?P<value>\d+(?:\.\d+)?)f\b"),
 }
 
 RESOURCES = {
@@ -89,7 +89,7 @@ files = sorted(p for p in ROOT.rglob("*.kt") if p.is_file() and p != THEME)
 sources = {path: path.read_text(encoding="utf-8") for path in files}
 dynamic_tokens = {}
 for category, pattern in TEXT_PATTERNS.items():
-    values = sorted({match.group(1) for source_text in sources.values() for match in pattern.finditer(source_text)}, key=float)
+    values = sorted({match.group('value') for source_text in sources.values() for match in pattern.finditer(source_text)}, key=float)
     for value in values:
         token_value = value.replace(".", "_")
         if category == "alpha":
@@ -119,7 +119,7 @@ if dynamic_tokens:
         for (category, value), token in dynamic_tokens.items():
             pattern = TEXT_PATTERNS[category]
             source_text = pattern.sub(
-                lambda match, v=value, t=token: "BulutTheme." + t if match.group(1) == v else match.group(0),
+                lambda match, v=value, t=token: match.group("prefix") + "BulutTheme." + t if match.group("value") == v else match.group(0),
                 source_text,
             )
         path.write_text(source_text, encoding="utf-8")
