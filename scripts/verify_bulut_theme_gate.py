@@ -1,55 +1,106 @@
 #!/usr/bin/env python3
-"""Final build gate: reject Android appearance definitions outside BulutTheme."""
+"""Comprehensive final build gate: all Android appearance must resolve through BulutTheme.
+
+Scans every generated Kotlin/Java/XML source under app/src/main, including layouts,
+drawables, menus, navigation, values qualifiers, and night-mode resources. Camera
+transport, playback, and stream geometry are not rewritten here; this is a read-only gate.
+"""
 from pathlib import Path
 import re
 import subprocess
 import sys
 
 ANDROID = Path("source/bulutkamera-work/app/src/main")
-CENTRAL_XML = ANDROID / "res/values/bulut_theme.xml"
+RES = ANDROID / "res"
+CENTRAL_XML = RES / "values/bulut_theme.xml"
+THEME_KT = ANDROID / "java/com/bulut/kamera/BulutTheme.kt"
 
 if not ANDROID.is_dir():
     raise SystemExit(f"Android source directory missing: {ANDROID}")
 if not CENTRAL_XML.is_file():
     raise SystemExit(f"Central theme resource file missing: {CENTRAL_XML}")
+if not THEME_KT.is_file():
+    raise SystemExit(f"Canonical theme implementation missing: {THEME_KT}")
 
-# Keep the existing Kotlin/Java/XML literal audit as the first layer.
+# Existing semantic inventory covers Kotlin/Java literals and repeated UI controls.
 result = subprocess.run(
     [sys.executable, "scripts/audit_design_system.py", "--strict"],
     check=False,
 )
 if result.returncode:
-    raise SystemExit("BULUTTHEME GATE FAILED: raw appearance literals detected.")
+    raise SystemExit("BULUTTHEME GATE FAILED: source-level appearance literals detected.")
 
-# Resource-level checks: non-central XML may use theme references, but may not
-# declare a second palette/dimension/style source or embed literal appearance.
 violations = []
+scanned = 0
 hex_color = re.compile(r"#[0-9A-Fa-f]{3,8}(?![0-9A-Fa-f])")
-dimension = re.compile(r'(?<![A-Za-z0-9_])\d+(?:\.\d+)?\s*(?:dp|sp)(?![A-Za-z])')
-appearance_declaration = re.compile(
-    r"<\s*(?:color|dimen|style|item)\b|<\s*style\b", re.IGNORECASE
+dimension = re.compile(r"(?<![A-Za-z0-9_])\d+(?:\.\d+)?\s*(?:dp|sp)(?![A-Za-z])")
+# XML attributes that directly paint or size a view. Resource references (@color,
+# ?attr, @dimen, @drawable) are intentionally allowed.
+paint_attrs = re.compile(
+    r"""(?:android:)?(?:background|backgroundTint|foreground|foregroundTint|"""
+    r"""textColor|textColorHint|hintTextColor|tint|iconTint|strokeColor|"""
+    r"""rippleColor|buttonTint|progressTint|progressBackgroundTint|"""
+    r"""indeterminateTint|trackTint|thumbTint|src|drawableStart|drawableEnd)\s*=\s*["']"""
+    r"""\s*(?:#[0-9A-Fa-f]{3,8}|@android:color/(?:white|black|transparent)|"""
+    r"""(?:white|black|transparent))"""
 )
-for path in sorted((ANDROID / "res").rglob("*.xml")):
-    if path.resolve() == CENTRAL_XML.resolve():
+# Resource declarations that create independent visual tokens outside the canonical file.
+resource_decl = re.compile(
+    r"<\s*(?:color|dimen|style|style\s+parent|shape|selector|ripple|layer-list|"
+    r"gradient|solid|corners|stroke)\b|<\s*item\b",
+    re.IGNORECASE,
+)
+drawable_construct = re.compile(
+    r"<\s*(?:shape|selector|ripple|layer-list|gradient|solid|corners|stroke)\b",
+    re.IGNORECASE,
+)
+# Non-XML layout/style properties that can create literal geometry or paint.
+kotlin_visual = {
+    "literal_color": re.compile(
+        r"(?:Color\.(?:rgb|argb|parseColor|WHITE|BLACK|TRANSPARENT)|"
+        r"setBackgroundColor\s*\(|setTextColor\s*\(|setColor\s*\(|"
+        r"backgroundTintList\s*=|setTint\s*\(|setStroke\s*\([^,]+,\s*)"
+        r"(?:0x[0-9A-Fa-f]{6,8}|-1\b|Color\.(?:WHITE|BLACK|TRANSPARENT))"
+    ),
+    "literal_text_size": re.compile(r"(?:textSize\s*=|setTextSize\s*\()\s*\d+(?:\.\d+)?f?"),
+    "literal_corner": re.compile(r"cornerRadius\s*=\s*(?:\d+(?:\.\d+)?f|dp\(\s*\d+\s*\))"),
+    "literal_elevation": re.compile(r"(?:elevation|translationZ)\s*=\s*\d+(?:\.\d+)?f?"),
+}
+for path in sorted(p for p in ANDROID.rglob("*") if p.is_file() and p.suffix.lower() in {".xml", ".kt", ".java"}):
+    if path.resolve() in {CENTRAL_XML.resolve(), THEME_KT.resolve()}:
         continue
     try:
         source = path.read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError):
+        violations.append(f"{path.relative_to(ANDROID)}: unreadable source; audit cannot certify it")
         continue
+    scanned += 1
     rel = path.relative_to(ANDROID).as_posix()
+    is_xml = path.suffix.lower() == ".xml"
     for number, line in enumerate(source.splitlines(), 1):
-        if hex_color.search(line):
-            violations.append(f"{rel}:{number}: hard-coded hex color outside bulut_theme.xml")
-        if dimension.search(line):
-            violations.append(f"{rel}:{number}: hard-coded dp/sp dimension outside bulut_theme.xml")
-        if path.parent.name.startswith("values") and appearance_declaration.search(line):
-            if re.search(r"<\s*(?:color|dimen|style)\b", line, re.IGNORECASE):
-                violations.append(f"{rel}:{number}: appearance resource declaration outside bulut_theme.xml")
-
+        if is_xml:
+            if hex_color.search(line):
+                violations.append(f"{rel}:{number}: literal hex color outside bulut_theme.xml")
+            if dimension.search(line):
+                violations.append(f"{rel}:{number}: literal dp/sp dimension outside bulut_theme.xml")
+            if paint_attrs.search(line):
+                violations.append(f"{rel}:{number}: literal paint attribute outside BulutTheme")
+            if path.parent.name.startswith("values"):
+                if re.search(r"<\s*(?:color|dimen|style)\b", line, re.IGNORECASE):
+                    violations.append(f"{rel}:{number}: independent color/dimen/style resource outside bulut_theme.xml")
+                if drawable_construct.search(line):
+                    violations.append(f"{rel}:{number}: drawable appearance definition inside values resource")
+        else:
+            for kind, pattern in kotlin_visual.items():
+                if pattern.search(line):
+                    violations.append(f"{rel}:{number}: {kind} outside BulutTheme")
+# Check resource qualifier directories too: values-night, values-vNN, drawable-night, etc.
+# This explicit count makes the coverage visible in CI logs and the step summary.
+resource_files = sorted(p for p in RES.rglob("*.xml") if p.is_file())
+print(f"BulutTheme audit scanned {scanned} Kotlin/Java/XML files and {len(resource_files)} Android resource XML files.")
 if violations:
-    print("BULUTTHEME GATE FAILED: appearance bypasses the central theme:")
+    print("BULUTTHEME GATE FAILED: appearance bypasses the canonical theme:")
     for item in violations:
         print(" - " + item)
     raise SystemExit(1)
-
-print("BULUTTHEME GATE PASSED: no detected Android appearance definitions bypass BulutTheme.")
+print("BULUTTHEME GATE PASSED: no detected raw appearance definitions outside BulutTheme.")
