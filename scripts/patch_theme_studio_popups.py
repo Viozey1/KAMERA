@@ -178,7 +178,7 @@ def patch_custom_dialogs(source):
             source
         )
         background_reset = re.compile(
-            rf"(\\b{re.escape(name)}\\.window\\?\\.setBackgroundDrawableResource\\([^\\n]*\\))(?!\\s*;?\\s*BulutThemeComponents\\.styleDialog)"
+            rf"(\b{re.escape(name)}\.window\?\.setBackgroundDrawableResource\([^\n]*\))(?!\s*;?\s*BulutThemeComponents\.styleDialog)"
         )
         source = background_reset.sub(
             lambda m: m.group(1) + f"; BulutThemeComponents.styleDialog({name}, {context})",
