@@ -77,7 +77,7 @@ def freeze_check() -> list:
 def gate_check() -> list:
     errors = []
     must_exist = [
-        RES / "values/colors.xml", RES / "values/dimens.xml",
+        RES / "values/bulut_theme.xml",
         RES / "drawable/bulut_ref_panel_bg.xml",
         RES / "drawable/bulut_ref_dialog_bg.xml", RES / "drawable/bulut_ref_item_bg.xml",
         RES / "drawable/bulut_ref_popup_bg.xml", RES / "drawable/bulut_ref_snackbar_bg.xml",
@@ -88,10 +88,13 @@ def gate_check() -> list:
             errors.append(f"missing reference file: {path}")
     if errors:
         return errors
-    if (RES / "values/bulut_reference_glass.xml").exists():
-        errors.append("duplicate theme token file remains: values/bulut_reference_glass.xml; use colors.xml/dimens.xml")
-    colors = (RES / "values/colors.xml").read_text(encoding="utf-8")
-    dimens = (RES / "values/dimens.xml").read_text(encoding="utf-8")
+    for duplicate in ("colors.xml", "dimens.xml", "styles.xml", "themes.xml",
+                      "bulut_dialog.xml", "bulut_reference_glass.xml"):
+        if (RES / "values" / duplicate).exists():
+            errors.append(f"duplicate theme resource file remains: values/{duplicate}; use bulut_theme.xml")
+    theme_values = (RES / "values/bulut_theme.xml").read_text(encoding="utf-8")
+    colors = theme_values
+    dimens = theme_values
     for token in ("bulut_ref_gradient_start", "bulut_ref_gradient_mid", "bulut_ref_gradient_end",
                   "bulut_ref_item_fill", "bulut_ref_item_stroke", "bulut_ref_detail"):
         if f'name="{token}"' not in colors:
@@ -105,9 +108,11 @@ def gate_check() -> list:
         return errors
 
     wiring = {
-        RES / "values/bulut_dialog.xml": ["@drawable/bulut_ref_dialog_bg", "@drawable/bulut_ref_item_bg"],
-        RES / "values/themes.xml": ['name="android:alertDialogTheme">@style/BulutDialog'],
-        RES / "values/styles.xml": ["@drawable/bulut_ref_popup_bg", "@drawable/bulut_ref_snackbar_bg"],
+        RES / "values/bulut_theme.xml": [
+            "@drawable/bulut_ref_dialog_bg", "@drawable/bulut_ref_item_bg",
+            'name="android:alertDialogTheme">@style/BulutDialog',
+            "@drawable/bulut_ref_popup_bg", "@drawable/bulut_ref_snackbar_bg",
+        ],
     }
     for path, needles in wiring.items():
         text = path.read_text(encoding="utf-8")
