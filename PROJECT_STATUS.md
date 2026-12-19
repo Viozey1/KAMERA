@@ -350,3 +350,19 @@ Run 460 (50365844529) `checkDebugAarMetadata` aşamasında `com.github.alexeyvas
 - İlk pilot: ana ekranın yalnızca görsel bileşenleri. Kamera repository, click listener/işlemler, navigation, QR, P2P/DMSS, XMEye, RTSP, playback ve recording dosyaları koruma listesinde kalacak.
 - Her pilot değişikliği öncesi/sonrası kaynak karşılaştırması, korumalı dosya hash kontrolü, unit test ve APK assemble yapılacak. Gerçek cihaz kontrolü ayrı kabul adımıdır.
 - Bu kararın amacı: görünümü tek seferde zorla dönüştürmek yerine, çalışan uygulamanın davranışını koruyarak her ekranı aynı tasarım sistemine kontrollü biçimde taşımak.
+
+
+## 2026-12-19 — Onay kilitli Tasarım Stüdyosu altyapısı (ilk temel)
+
+Kullanıcının talebi: çok geniş bir tasarım kütüphanesinden tema ve tekil bileşenler (buton, yazı tipi, renk, kart, ikon, navigasyon, yoğunluk ve kamera ızgarası) seçebilmek; tüm uygulamaya uygulamak; son onaydan sonra temayı kilitlemek ve yeni ekranların da aynı standardı kullanmasını sağlamak.
+
+- `scripts/patch_theme_studio.py` eklendi. CI kaynak ZIP'ini çıkardıktan ve mevcut tasarım token'larını ürettikten sonra `BulutThemeStudio.kt` dosyasını gerçek Android kaynak ağacına yerleştirir.
+- `BulutThemeProfile`: renk rolleri, buton stili/şekli, yazı tipi/kalınlığı/ölçeği, kart stili/yarıçapı, ikon stili, navigasyon biçimi, ekran yoğunluğu, kamera ızgara sütunları ve hareket tercihini tek profil altında toplar.
+- `BulutThemeStore`: taslak kaydetme, taslağı onaylama, onaylı temayı kilitleme, açık kullanıcı eylemiyle kilidi kaldırma ve taslağı onaylı sürüme geri döndürme API'lerini SharedPreferences içinde kalıcı tutar. Tema ayarları kamera profillerinden ayrı tutulur.
+- `BulutThemeComponents`: yeni/migre edilen ekranların aynı profilden buton, kart, metin ve sistem çubuğu stili üretmesi için ortak native View fabrikaları sağlar.
+- `app/src/main/assets/bulut-theme-catalog.json`: geniş tema aileleri ve bileşen seçenekleri için katalog başlangıcı eklendi. Katalogdaki her tasarımın seçim ekranında gösterilmesi, gerçek Android önizlemesinin eklenmesi ve cihazda doğrulanması sonraki aşamadır.
+- `.github/workflows/build-apk.yml` içine `patch_theme_studio.py` adımı, mevcut `patch_design_system.py` sonrasına ve kaynak denetimi/APK derlemesi öncesine eklendi.
+- Mevcut ekranlar bu ilk altyapı aşamasında yeniden biçimlendirilmedi. `patch_visual_finish.py` ile genel `onContentChanged` görünüm müdahalesi değiştirilmedi; bu altyapı yeni bir tema motoru ve ortak bileşen API'si ekler, eski ekranları otomatik boyamaz.
+- QR, P2P/DMSS, XMEye FunSDK, RTSP, kayıt, oynatma, logo, gezinme ve mevcut ekran eylemlerine doğrudan değişiklik yapılmadı.
+- **Durum:** GitHub kaynak değişiklikleri kaydedildi; CI derlemesi ve üretilen APK henüz doğrulanmadan başarılı kabul edilmez. Gerçek cihaz testi ayrıca gerekir.
+- **Sonraki adım:** CI sonucunu kontrol et; ardından Tasarım Merkezi ekranını taslak/önizleme/onay/kilit akışına bağla. Sonra geniş katalogdaki tasarım ailelerini ve bileşen seçeneklerini çalışan Android önizlemeleriyle ekle. Son onay gelmeden varsayılan temayı değiştirme.
