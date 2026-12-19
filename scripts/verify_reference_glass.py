@@ -86,6 +86,8 @@ def gate_check() -> list:
     for path in must_exist:
         if not path.exists():
             errors.append(f"missing reference file: {path}")
+    if errors:
+        return errors
     if (RES / "values/bulut_reference_glass.xml").exists():
         errors.append("duplicate theme token file remains: values/bulut_reference_glass.xml; use colors.xml/dimens.xml")
     colors = (RES / "values/colors.xml").read_text(encoding="utf-8")
