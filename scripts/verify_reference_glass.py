@@ -61,7 +61,7 @@ def frozen_files():
                 "patch_screen_recording.py", "patch_ptz_control_modes.py",
                 "patch_p2p_diagnostics.py", "patch_generic_rtsp_diagnostics.py",
                 "patch_camera_snapshot.py", "patch_motion_detection.py",
-                "patch_onvif_ptz.py", "patch_onvif_presets.py",
+                "patch_onvif_ptz.py", "patch_onvif_ptz_theme.py", "patch_onvif_presets.py",
                 "patch_qr_gallery_picker.py", "patch_qr_auto_add.py",
                 "patch_qr_universal_formats.py", "patch_xmeye_funsdk_qr.py"]
     found = set()
@@ -118,7 +118,7 @@ def discover_safe_ui_paths():
     return sorted(paths)
 
 MAIN_SAFE_METHODS = {
-    "handleQrCameraCode", "addRtspCameraFromQr", "buildCameraCard",
+    "handleQrCameraCode", "addRtspCameraFromQr", "buildCameraCard", "showCameraCardOptions",
     "showBulutAddMenu", "renderSavedCameras", "showAddCameraScreen",
     "showAddCameraIpScreen", "showAddCameraP2pScreen",
     "buildCameraDetailOverlay", "setDetailFullscreen", "openChannelFullscreen",

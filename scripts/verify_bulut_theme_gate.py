@@ -157,6 +157,25 @@ if main_activity.is_file():
         if "background = GradientDrawable(" in menu_source:
             screen_root_violations.append("MainActivity.kt: + camera-add dialog still creates an independent panel gradient")
 
+
+# Saved-camera overflow menu must use the central BulutTheme sheet and item
+# renderers. Native PopupMenu is not an approved visual producer for this menu.
+if main_activity.is_file():
+    options_start = main_source.find("private fun showCameraCardOptions(profile: CameraProfile)")
+    options_end = main_source.find("\\n    private fun renderSavedCameras()", options_start)
+    options_source = main_source[options_start:options_end] if options_start >= 0 and options_end > options_start else ""
+    if not options_source:
+        screen_root_violations.append("MainActivity.kt: saved-camera overflow menu has no inspectable themed implementation")
+    else:
+        for marker in ("BulutTheme.newSheet(this, profile.name)", "BulutTheme.addItem(",
+                       "BulutTheme.addCancel(this, sheet)", "BulutTheme.show(this, sheet)"):
+            if marker not in options_source:
+                screen_root_violations.append("MainActivity.kt: saved-camera overflow menu bypasses " + marker)
+    if "setOnClickListener { showCameraCardOptions(profile) }" not in main_source:
+        screen_root_violations.append("MainActivity.kt: camera-card three-dot control is not connected to the themed menu")
+    if "PopupMenu(this@MainActivity, anchor)" in main_source:
+        screen_root_violations.append("MainActivity.kt: camera-card overflow still uses an unthemed native PopupMenu")
+
 if screen_root_violations:
     print("SINGLE SCREEN BACKGROUND GATE FAILED:")
     for item in screen_root_violations:
