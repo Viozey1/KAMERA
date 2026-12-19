@@ -34,6 +34,7 @@ if marker not in s:
     new = '''    fun apply(activity: Activity) {
         val theme = BulutThemeStore.active(activity)
         BulutThemeComponents.applySystemBars(activity, theme)
+        activity.findViewById<ViewGroup>(android.R.id.content)?.getChildAt(0)?.tag = "bulut-main-screen"
         val decor = activity.window.decorView
         if (attached[activity] != true) {
             attached[activity] = true
@@ -92,7 +93,7 @@ if marker not in s:
     end = s.index('\n    private fun containsVideoSurface', start)
     replacement = '''    private fun styleTree(activity: Activity, view: View, theme: BulutThemeProfile) {
         if (view.tag == "bulut-video-overlay" || (view !is TextView && (view.background as? GradientDrawable)?.shape == GradientDrawable.OVAL)) return
-        if (view.tag == "bulut-main-screen" || (view.parent as? View)?.id == android.R.id.content) {
+        if (view.tag == "bulut-main-screen") {
             view.background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                 intArrayOf(BulutThemeColors.int(theme.backgroundGradientStart.ifBlank { theme.background }),
                     BulutThemeColors.int(theme.backgroundGradientEnd.ifBlank { theme.background })))
