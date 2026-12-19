@@ -1,0 +1,189 @@
+#!/usr/bin/env python3
+"""Route UI appearance literals through BulutTheme without touching live-monitor code."""
+from pathlib import Path
+import re
+import xml.etree.ElementTree as ET
+
+PKG = Path("source/bulutkamera-work/app/src/main/java/com/bulut/kamera")
+THEME = PKG / "BulutTheme.kt"
+VALUES = Path("source/bulutkamera-work/app/src/main/res/values/bulut_theme.xml")
+if not THEME.exists() or not VALUES.exists():
+    raise SystemExit("BulutTheme.kt and res/values/bulut_theme.xml must exist before centralization")
+
+# These are presentation surfaces. Camera transport/protocol classes are deliberately excluded.
+SAFE_FILES = {
+    "BulutUiBehavior.kt", "BulutUiComponents.kt", "CameraBackupActivity.kt",
+    "RecordingLibraryActivity.kt", "OnvifPtzActivity.kt",
+    "BulutQrCaptureActivity.kt", "RtspDiagnosticsActivity.kt",
+}
+MAIN_SAFE_METHODS = {
+    "handleQrCameraCode", "addRtspCameraFromQr", "buildCameraCard",
+    "showBulutAddMenu", "showAddCameraScreen", "showAddCameraIpScreen",
+    "showAddCameraP2pScreen",
+}
+
+def block_end(src, opening):
+    depth = 0
+    quote = None
+    escaped = False
+    line_comment = False
+    block_comment = False
+    i = opening
+    while i < len(src):
+        c = src[i]
+        n = src[i + 1] if i + 1 < len(src) else ""
+        if line_comment:
+            if c == "\n": line_comment = False
+        elif block_comment:
+            if c == "*" and n == "/": block_comment = False; i += 1
+        elif quote:
+            if escaped: escaped = False
+            elif c == "\\": escaped = True
+            elif c == quote: quote = None
+        elif c == "/" and n == "/": line_comment = True; i += 1
+        elif c == "/" and n == "*": block_comment = True; i += 1
+        elif c in ('"', "'"): quote = c
+        elif c == "{": depth += 1
+        elif c == "}":
+            depth -= 1
+            if depth == 0: return i + 1
+        i += 1
+    raise SystemExit("Unbalanced Kotlin block while extracting safe MainActivity UI method")
+
+def main_segments(src):
+    spans = []
+    for name in MAIN_SAFE_METHODS:
+        pattern = re.compile(r"(?m)^    private fun " + re.escape(name) + r"\s*\(")
+        m = pattern.search(src)
+        if not m:
+            continue
+        opening = src.find("{", m.start())
+        if opening < 0:
+            continue
+        spans.append((m.start(), block_end(src, opening)))
+    spans.sort()
+    return spans
+
+def transform(src, color_tokens, text_tokens, radius_tokens, dp_tokens):
+    def color_replace(m):
+        kind, raw = m.group(1), m.group(2)
+        try: nums = [int(x.strip()) for x in raw.split(",")]
+        except ValueError: return m.group(0)
+        if kind == "rgb" and len(nums) == 3: rgba = (255, *nums)
+        elif kind == "argb" and len(nums) == 4: rgba = tuple(nums)
+        else: return m.group(0)
+        token = color_tokens.get(rgba)
+        return "BulutTheme." + token if token else m.group(0)
+    src = re.sub(r"(?:android\.graphics\.)?Color\.(rgb|argb)\(([^()]*)\)", color_replace, src)
+    src = re.sub(r"(?:android\.graphics\.)?Color\.WHITE\b", "BulutTheme.COLOR_ON_SURFACE", src)
+    src = re.sub(r"(?:android\.graphics\.)?Color\.BLACK\b", "BulutTheme.COLOR_BLACK", src)
+    src = re.sub(r"(?:android\.graphics\.)?Color\.TRANSPARENT\b", "BulutTheme.COLOR_TRANSPARENT", src)
+    src = re.sub(r"textSize\s*=\s*(\d+(?:\.\d+)?)f\b",
+                 lambda m: "textSize = BulutTheme." + text_tokens[m.group(1)], src)
+    src = re.sub(r"(cornerRadius\s*=\s*)(\d+(?:\.\d+)?)f\s*\*\s*density",
+                 lambda m: m.group(1) + "BulutTheme." + radius_tokens[m.group(2)] + " * density", src)
+    src = re.sub(r"(?<![\w.])(\d+)f?\s*\*\s*density\b",
+                 lambda m: "BulutTheme." + dp_tokens[m.group(1)] + " * density", src)
+    src = re.sub(r"\bdp\(\s*(\d+)\s*\)",
+                 lambda m: "dp(BulutTheme." + dp_tokens[m.group(1)] + ")", src)
+    return src
+
+# Read only the safe presentation portions of MainActivity; onCreate and every live/multiview
+# method remain byte-for-byte unchanged.
+targets = []
+for name in sorted(SAFE_FILES):
+    p = PKG / name
+    if p.exists(): targets.append((p, "whole"))
+main = PKG / "MainActivity.kt"
+if main.exists(): targets.append((main, "safe-methods"))
+
+color_rgba = set()
+text_sizes = set()
+radii = set()
+dp_values = set()
+for path, mode in targets:
+    src = path.read_text(encoding="utf-8")
+    chunks = [src] if mode == "whole" else [src[a:b] for a,b in main_segments(src)]
+    for chunk in chunks:
+        for m in re.finditer(r"(?:android\.graphics\.)?Color\.(rgb|argb)\(([^()]*)\)", chunk):
+            try: nums = [int(x.strip()) for x in m.group(2).split(",")]
+            except ValueError: continue
+            if m.group(1) == "rgb" and len(nums) == 3: color_rgba.add((255,*nums))
+            elif m.group(1) == "argb" and len(nums) == 4: color_rgba.add(tuple(nums))
+        text_sizes.update(m.group(1) for m in re.finditer(r"textSize\s*=\s*(\d+(?:\.\d+)?)f\b", chunk))
+        radii.update(m.group(1) for m in re.finditer(r"cornerRadius\s*=\s*(\d+(?:\.\d+)?)f\s*\*\s*density", chunk))
+        dp_values.update(m.group(1) for m in re.finditer(r"\bdp\(\s*(\d+)\s*\)", chunk))
+        dp_values.update(m.group(1) for m in re.finditer(r"(?<![\w.])(\d+)f?\s*\*\s*density\b", chunk))
+
+theme_src = THEME.read_text(encoding="utf-8")
+existing = set(re.findall(r"\bconst val\s+([A-Z0-9_]+)\s*=", theme_src))
+def ident_num(s): return s.replace(".", "_")
+color_tokens = {}
+new_consts = []
+for rgba in sorted(color_rgba):
+    a,r,g,b = rgba
+    token = "COLOR_CUSTOM_" + "".join(f"{v:02X}" for v in rgba)
+    color_tokens[rgba] = token
+    if token not in existing:
+        value = (a<<24)|(r<<16)|(g<<8)|b
+        if value >= 2**31: value -= 2**32
+        new_consts.append(f"    const val {token} = {value}")
+text_tokens = {}
+for size in sorted(text_sizes, key=float):
+    token = "TEXT_SIZE_" + ident_num(size) + "_SP"
+    text_tokens[size] = token
+    if token not in existing: new_consts.append(f"    const val {token} = {size}f")
+radius_tokens = {}
+for size in sorted(radii, key=float):
+    token = "RADIUS_" + ident_num(size) + "_DP"
+    radius_tokens[size] = token
+    if token not in existing: new_consts.append(f"    const val {token} = {size}f")
+dp_tokens = {}
+for size in sorted(dp_values, key=int):
+    token = "DP_" + size
+    dp_tokens[size] = token
+    if token not in existing: new_consts.append(f"    const val {token} = {size}")
+
+# Reuse the established semantic tokens for platform constants.
+color_tokens[(255,255,255,255)] = "COLOR_ON_SURFACE"
+color_tokens[(255,0,0,0)] = "COLOR_BLACK"
+color_tokens[(0,0,0,0)] = "COLOR_TRANSPARENT"
+if new_consts:
+    end = theme_src.rfind("}")
+    if end < 0: raise SystemExit("BulutTheme object closing brace not found")
+    theme_src = theme_src[:end] + "\n" + "\n".join(new_consts) + "\n" + theme_src[end:]
+    THEME.write_text(theme_src, encoding="utf-8")
+
+for path, mode in targets:
+    src = path.read_text(encoding="utf-8")
+    if mode == "whole":
+        updated = transform(src, color_tokens, text_tokens, radius_tokens, dp_tokens)
+    else:
+        spans = main_segments(src)
+        updated = src
+        for a,b in reversed(spans):
+            updated = updated[:a] + transform(updated[a:b], color_tokens, text_tokens, radius_tokens, dp_tokens) + updated[b:]
+    if updated != src: path.write_text(updated, encoding="utf-8")
+
+# XML resources remain in one values file; drawable geometry can reference these tokens.
+tree = ET.parse(VALUES)
+root = tree.getroot()
+known = {el.attrib.get("name") for el in root}
+for rgba, token in color_tokens.items():
+    if token in known: continue
+    a,r,g,b = rgba
+    ET.SubElement(root, "color", {"name": token.lower()}).text = f"#{a:02X}{r:02X}{g:02X}{b:02X}"
+ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
+ET.indent(tree, space="    ")
+tree.write(VALUES, encoding="utf-8", xml_declaration=True)
+
+# Hard gate: all migrated safe UI surfaces must stop defining raw color/text/radius values.
+errors = []
+for path, mode in targets:
+    src = path.read_text(encoding="utf-8")
+    chunks = [src] if mode == "whole" else [src[a:b] for a,b in main_segments(src)]
+    for chunk in chunks:
+        if re.search(r"(?:Color\.(?:rgb|argb|WHITE|BLACK|TRANSPARENT))\s*\(", chunk) or re.search(r"textSize\s*=\s*\d+(?:\.\d+)?f\b", chunk) or re.search(r"cornerRadius\s*=\s*\d+(?:\.\d+)?f\s*\*\s*density", chunk):
+            errors.append(path.name + ": uncentralized appearance literal remains")
+if errors: raise SystemExit("\n".join(errors))
+print(f"BulutTheme centralization complete: {len(targets)} UI sources checked, {len(new_consts)} new central tokens.")
