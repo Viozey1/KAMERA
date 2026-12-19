@@ -128,7 +128,7 @@ ptz_activity = ANDROID / "java/com/bulut/kamera/OnvifPtzActivity.kt"
 if ptz_activity.is_file():
     ptz_source = ptz_activity.read_text(encoding="utf-8")
     if not re.search(
-        r"setContentView\\s*\\(\\s*BulutTheme\\.applyTo\\s*\\(\\s*this\\s*,\\s*BulutTheme\\.withScreenBackground",
+        r"setContentView\s*\(\s*BulutTheme\.applyTo\s*\(\s*this\s*,\s*BulutTheme\.withScreenBackground",
         ptz_source,
     ):
         component_errors.append("OnvifPtzActivity: screen/control tree bypasses BulutTheme.applyTo + withScreenBackground")
