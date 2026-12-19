@@ -255,6 +255,9 @@ jobs:
       - name: Add draft-only native component preview catalogue
         run: python3 scripts/patch_theme_studio_component_catalog.py
 
+      - name: Add granular Theme Studio component controls and interaction previews
+        run: python3 scripts/patch_theme_studio_advanced_controls.py
+
       - name: Apply approved Theme Studio profile to home camera screen
         run: python3 scripts/patch_theme_studio_home.py
 
