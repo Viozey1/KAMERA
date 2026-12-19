@@ -452,3 +452,13 @@ Kullanıcının talebi: çok geniş bir tasarım kütüphanesinden tema ve tekil
 - En güncel run 583 (50417844819), son başlık ve ikon varyantı düzeltmelerini içeriyor; hâlâ kaynak patch aşamasında. Bu son snapshot için APK/cihaz testi henüz yok.
 - Korumalı kamera protokolleri, repository işlemleri, kart click listener'ları, QR/P2P/DMSS/XMEye/RTSP, kayıt ve oynatma davranışları değiştirilmedi.
 - Sonraki kabul kapısı: run 583'te statik doğrulama, Kotlin derleme, unit test ve assembleDebug; ardından cihazda ana ekran, 1/2/3/4 sütun ve her kart varyantı görsel/işlev testi. Başarılı olmadan diğer ekranlara toplu tema geçişi yapılmayacak.
+
+
+## 2026-12-19 — Kayıt arşivi ve şifreli yedek ekranları tema sistemine bağlandı
+- Run 585 (50417904179, commit 0eb14f2accc6b1cc567535a4035ad9f485b541c5) başarıyla tamamlandı: Theme Studio statik doğrulaması, P2P/Rust yerel derlemeleri, Gradle unit testleri, assembleDebug, APK yeniden adlandırma ve artifact yükleme adımları başarılı. APK artifact adı Bulut-Kamera-1.5-bk-585. Bu sonuç gerçek cihaz testi değildir.
+- Yeni scripts/patch_theme_studio_library.py, Kayıt Arşivi ve Kamera Yedeği ekranlarının arka plan, kart yüzeyi/kenarlık, başlık/metin renkleri, metin ölçeği, buton rengi ve sistem çubuklarını onaylı Theme Studio profilinden almasını sağlar.
+- Kayıt arşivinin MediaStore sorgusu, video oynatma/paylaşma/silme işlemleri; yedekleme ekranının JSON formatı, AES-GCM/PBKDF2 şifreleme ve içe/dışa aktarma akışları değiştirilmedi.
+- Workflow adımına ve statik doğrulayıcıya iki ekran için kontrol eklendi. Bu commit henüz derlenmedi; yeni CI sonucu bekleniyor.
+- Henüz tema entegrasyonu yapılmayan alanlar: Ayarlar paneli, kamera ekleme/QR formları, canlı görüntü kontrolleri, ONVIF/PTZ, RTSP tanılama ve diğer yardımcı ekranlar. Ana ekran + Kayıt Arşivi + Kamera Yedeği entegrasyonu kaynakta bulunuyor; cihaz doğrulaması bekliyor.
+- QR, P2P/DMSS, XMEye FunSDK, RTSP akış/oynatma motorları, kamera repository işlemleri ve logo kaynakları bu değişiklikte hedeflenmedi.
+- Sonraki adım: yeni CI run'da patch/validator/Kotlin/Gradle/assemble sonuçlarını doğrula; başarılıysa Ayarlar paneli ve kamera ekleme formlarına geç. Tasarım kullanıcı açıkça onaylayana kadar taslak kalır.

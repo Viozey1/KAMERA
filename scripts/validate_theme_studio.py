@@ -53,5 +53,16 @@ for marker in home_contract:
     if marker not in home:
         raise SystemExit(f"Theme Studio home integration contract missing: {marker}")
 
+library = Path("scripts/patch_theme_studio_library.py").read_text(encoding="utf-8")
+library_contract = [
+    "RecordingLibraryActivity.kt", "CameraBackupActivity.kt",
+    "BulutThemeStore.active(this)", "theme.cardRadiusDp", "theme.textScale",
+    "theme.danger", "BulutThemeComponents.applySystemBars",
+    "AES-GCM/PBKDF2", "MediaStore queries",
+]
+for marker in library_contract:
+    if marker not in library:
+        raise SystemExit(f"Theme Studio library-screen integration contract missing: {marker}")
+
 print(f"Theme Studio static checks passed: {len(families)} preset families, "
       f"{len(ui_contract)} editor sections, approval lock and shared component APIs.")
