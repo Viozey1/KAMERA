@@ -3,7 +3,7 @@
   "files": {
     "scripts/patch_design_system.py": "67bdc9dc3fda1a0284368721b8beaf413987787e",
     "scripts/patch_ui_polish.py": "6854e3358c8674879ac67fa53f8012c3717d25c2",
-    "scripts/patch_approved_light_ui.py": "35db4cacabc59d6b0276daca98aa55c378abd175",
+    "scripts/patch_approved_light_ui.py": "86202dd970db0730d7ca3456a95f833200cad002",
     "scripts/patch_force_single_bulut_theme.py": "08af1d6f49ff2e02304ad25676e2d4723b6a7b3b",
     "scripts/audit_design_system.py": "850b20aac63b8826637ee285c7490d1b2620d113",
     "scripts/patch_reference_glass_everywhere.py": "de13ca00b853155722b85a25c2ea229268369046",
