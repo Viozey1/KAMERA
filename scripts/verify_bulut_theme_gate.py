@@ -125,7 +125,7 @@ if "styleMenuItem(this)" not in add_item_source:
 # The menu renderer/composition must consume the manifest-backed tokens rather
 # than hard-code another appearance producer or silently fall back to old values.
 menu_renderer_start = theme_source.find("fun styleMenuItem(")
-menu_renderer_end = theme_source.find("\\n    }", menu_renderer_start)
+menu_renderer_end = theme_source.find("\n    }", menu_renderer_start)
 menu_renderer_source = theme_source[menu_renderer_start:menu_renderer_end] if menu_renderer_start >= 0 and menu_renderer_end > menu_renderer_start else ""
 for token in ("bulut_ref_item_fill", "bulut_ref_item_stroke", "bulut_ref_item_radius", "bulut_ref_stroke"):
     if token not in menu_renderer_source:
