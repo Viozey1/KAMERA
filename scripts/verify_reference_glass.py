@@ -113,6 +113,7 @@ MAIN_SAFE_METHODS = {
     "handleQrCameraCode", "addRtspCameraFromQr", "buildCameraCard",
     "showBulutAddMenu", "renderSavedCameras", "showAddCameraScreen",
     "showAddCameraIpScreen", "showAddCameraP2pScreen",
+    "buildCameraDetailOverlay", "setDetailFullscreen", "openChannelFullscreen",
 }
 
 def kotlin_block_end(source: str, opening: int) -> int:
@@ -151,8 +152,8 @@ def main_safe_chunks(source: str):
             opening = source.find("{", match.start())
             if opening >= 0:
                 spans.append((match.start(), kotlin_block_end(source, opening)))
-    # Initial camera form and preview dimensions are safe UI; exclude the
-    # later live-monitor, multiview and fullscreen camera presentation methods.
+    # Include the detail overlay and fullscreen chrome as appearance-only spans.
+    # Existing stream/player actions are preserved; only theme literals are gated.
     layout_start = source.find("        val pad = (16 * resources.displayMetrics.density).toInt()")
     layout_end = source.find("            .forEach { root.addView(it) }", layout_start)
     if layout_start >= 0 and layout_end > layout_start:
@@ -165,6 +166,10 @@ def main_safe_chunks(source: str):
     if header_start >= 0 and header_end > header_start:
         line_end = source.find("\n", header_end)
         spans.append((header_start, line_end if line_end >= 0 else len(source)))
+    live_start = source.find("    private val detailLivePoll = object : Runnable {")
+    live_end = source.find("    private var detailFullscreen", live_start)
+    if live_start >= 0 and live_end > live_start:
+        spans.append((live_start, live_end))
     # Settings is safe UI: include the generated backup card and version footer,
     # but do not extend into the live monitor/detail playback composition.
     backup_start = source.find("        val backupSetting = TextView(this).apply {")
@@ -317,9 +322,9 @@ def gate_check() -> list:
     if raw_appearance("\n".join(main_safe_chunks(main))):
         errors.append("MainActivity: safe home/add-camera UI contains raw appearance values outside BulutTheme")
 
-    # MainActivity intentionally mixes home/add-camera UI with protected live
-    # monitor, detail playback and split-view rendering. Only main_safe_chunks()
-    # above are in scope; never scan the whole activity for theme literals.
+    # MainActivity intentionally mixes UI with playback and camera transport.
+    # main_safe_chunks() includes presentation-only spans for detail/multiview chrome;
+    # video sizing modes, stream lifecycle and transport code remain outside the rewrite.
 
     return errors
 
