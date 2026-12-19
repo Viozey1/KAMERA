@@ -489,12 +489,17 @@ object BulutThemeComponents {
             window.setBackgroundDrawable(dialogSurface(context, profile))
             window.elevation = dp(context, 8).toFloat()
             val content = window.contentView ?: return
+            fun styleText(view: View) {
+                if (view is TextView) view.setTextColor(BulutThemeColors.int(profile.text))
+                if (view is ViewGroup) for (i in 0 until view.childCount) styleText(view.getChildAt(i))
+            }
             fun styleRows() {
                 if (content is ViewGroup) for (i in 0 until content.childCount) {
                     val row = content.getChildAt(i)
                     row.background = popupRowBackground(context, profile)
                     row.minimumHeight = dp(context, 76)
                     row.setPadding(dp(context, 12), dp(context, 8), dp(context, 12), dp(context, 8))
+                    styleText(row)
                 }
             }
             styleRows()
