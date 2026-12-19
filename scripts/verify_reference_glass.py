@@ -114,6 +114,7 @@ MAIN_SAFE_METHODS = {
     "showBulutAddMenu", "renderSavedCameras", "showAddCameraScreen",
     "showAddCameraIpScreen", "showAddCameraP2pScreen",
     "buildCameraDetailOverlay", "setDetailFullscreen", "openChannelFullscreen",
+    "startMultiCameraPlayback", "startDahuaChannelGrid",
 }
 
 def kotlin_block_end(source: str, opening: int) -> int:
@@ -152,8 +153,9 @@ def main_safe_chunks(source: str):
             opening = source.find("{", match.start())
             if opening >= 0:
                 spans.append((match.start(), kotlin_block_end(source, opening)))
-    # Include the detail overlay and fullscreen chrome as appearance-only spans.
-    # Existing stream/player actions are preserved; only theme literals are gated.
+    # Include detail/fullscreen chrome and the visual construction portions of multi-camera
+    # grids. Stream calls and PlayerView resize modes remain unchanged; only literal values
+    # for colors, text, radii and dimensions are replaced with equal-valued theme tokens.
     layout_start = source.find("        val pad = (16 * resources.displayMetrics.density).toInt()")
     layout_end = source.find("            .forEach { root.addView(it) }", layout_start)
     if layout_start >= 0 and layout_end > layout_start:
@@ -322,9 +324,9 @@ def gate_check() -> list:
     if raw_appearance("\n".join(main_safe_chunks(main))):
         errors.append("MainActivity: safe home/add-camera UI contains raw appearance values outside BulutTheme")
 
-    # MainActivity intentionally mixes UI with playback and camera transport.
-    # main_safe_chunks() includes presentation-only spans for detail/multiview chrome;
-    # video sizing modes, stream lifecycle and transport code remain outside the rewrite.
+    # MainActivity mixes UI with playback and camera transport. The scanned multi-view
+    # methods retain their existing stream calls and PlayerView sizing values; the gate
+    # ensures only the appearance/layout literals in those methods are centralized.
 
     return errors
 
