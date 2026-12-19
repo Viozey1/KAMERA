@@ -207,7 +207,7 @@ class ThemeStudioActivity : Activity() {
                 }
             }
             addSection("Giriş alanı ve menü tasarımı", "Form alanlarını ve açılır/gezinti menüsü yüzeylerini birbirinden bağımsız özelleştir.") {
-                optionRow(listOf("filled", "outlined", "soft", "minimal"), profile.inputStyle) {
+                optionRow(listOf("filled", "outlined", "soft", "minimal", "underline"), profile.inputStyle) {
                     profile = profile.copy(inputStyle = it); persistDraft(); render()
                 }
                 optionRow(listOf("list", "cards", "compact", "pill"), profile.menuStyle) {
