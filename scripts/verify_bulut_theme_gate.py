@@ -40,11 +40,11 @@ for component, definition in component_spec.get("components", {}).items():
     if not renderer:
         component_errors.append(f"{component}: no renderer declared")
         continue
-    declarations = re.findall(r"(?m)^\\s*(?:private\\s+|internal\\s+|public\\s+)?fun\\s+" + re.escape(renderer) + r"\\s*\\(", theme_source)
+    declarations = re.findall(r"(?m)^\s*(?:private\s+|internal\s+|public\s+)?fun\s+" + re.escape(renderer) + r"\s*\(", theme_source)
     if len(declarations) != 1:
         component_errors.append(f"{component}: expected exactly one BulutTheme.{renderer} declaration, found {len(declarations)}")
 # The tree walker is only a dispatcher. It must not paint components itself.
-dispatcher = re.search(r"private fun styleTree\\([^)]*\\)\\s*\\{", theme_source)
+dispatcher = re.search(r"private fun styleTree\([^)]*\)\s*\{", theme_source)
 if dispatcher:
     body_start = dispatcher.end()
     depth = 1
@@ -54,7 +54,7 @@ if dispatcher:
         elif theme_source[pos] == "}": depth -= 1
         pos += 1
     body = theme_source[body_start:pos-1]
-    if re.search(r"GradientDrawable\\s*\\(|setBackgroundColor\\s*\\(|setTextColor\\s*\\(|setStroke\\s*\\(", body):
+    if re.search(r"GradientDrawable\s*\(|setBackgroundColor\s*\(|setTextColor\s*\(|setStroke\s*\(", body):
         component_errors.append("styleTree: dispatcher contains direct appearance production instead of delegating to BulutTheme component renderers")
 if component_errors:
     print("BULUTTHEME COMPONENT OWNERSHIP FAILED:")
