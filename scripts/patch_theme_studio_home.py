@@ -61,17 +61,8 @@ card = card.replace(
 )
 card = card.replace(
     "background = GradientDrawable().apply {\n                setColor(BulutThemeColors.int(theme.surface))\n                cornerRadius = theme.cardRadiusDp * density\n                setStroke(dp(BulutDesignTokens.DP_1), BulutThemeColors.int(theme.outline))\n            }",
-    """tag = "no_theme_surface"
-            background = android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
-            backgroundTintList = null
-            foreground = null
-            elevation = 0f
-            translationZ = 0f
-            setStateListAnimator(null)
-            clipToOutline = false""", 1
+    "background = GradientDrawable().apply {\\n                setColor(BulutThemeColors.int(theme.surface))\\n                cornerRadius = theme.cardRadiusDp * density\\n                setStroke(dp(BulutDesignTokens.DP_1), BulutThemeColors.int(theme.outline))\\n            }", 1
 )
-if 'tag = "no_theme_surface"' not in card:
-    raise SystemExit("Theme Studio home pilot: camera card transparency anchor missing")
 card = card.replace("setColor(BulutDesignTokens.COLOR_ON_SURFACE_VARIANT)", "setColor(BulutThemeColors.int(theme.surfaceAlt))")
 card = card.replace("setStroke(dp(BulutDesignTokens.DP_1), BulutDesignTokens.COLOR_ON_SURFACE_VARIANT)",
                     "setStroke(dp(BulutDesignTokens.DP_1), BulutThemeColors.int(theme.outline))")
