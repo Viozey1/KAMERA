@@ -8,7 +8,7 @@ core = Path("scripts/patch_theme_studio.py").read_text(encoding="utf-8")
 home = Path("scripts/patch_theme_studio_home.py").read_text(encoding="utf-8")
 
 families = [
-    "Glass Premium", "Professional", "Neon Blue", "Minimal", "Dark Control",
+    "Bulut Cam Mavi", "Glass Premium", "Professional", "Neon Blue", "Minimal", "Dark Control",
     "Classic Blue", "Material", "Fluent", "Neumorphism", "Cyber", "Midnight",
     "Light Premium", "Soft Gradient", "Industrial", "High Contrast",
 ]
