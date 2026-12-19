@@ -6,7 +6,8 @@
     "scripts/patch_approved_light_ui.py": "89e75e80552a384e4a8f92d16206afa6f90d9291d748f4cfdbce6d3207957848",
     "scripts/patch_design_system.py": "bfe23f5abd9d70afaeb2b60dba41b5503ac51a12461e45e90941594ece27d1d3",
     "scripts/patch_reference_glass_everywhere.py": "6e6d2ce8d75b1614c59e954512ecc51dbe1728e804879eb69e9827361b1137da",
-    "scripts/verify_reference_glass.py": "a4103030817988128a5677d916ee7646f84127f31704124c1ea2ae9d2935b5ee",
-    "scripts/patch_separate_theme_layers.py": "614d91fb3d1f30bea28c3629b308a9f668992b988bef6bec522d17704d4ed728"
+    "scripts/verify_reference_glass.py": "0f50487059461fcf4746118a19823240d8f61e182324aae53683345692cc9abe",
+    "scripts/patch_separate_theme_layers.py": "614d91fb3d1f30bea28c3629b308a9f668992b988bef6bec522d17704d4ed728",
+    "scripts/patch_camera_flow_theme.py": "3402d3bb13f79708430fdbd04121a1ec368ae9f0e2ba19df8b5fe1fa24988723"
   }
 }
