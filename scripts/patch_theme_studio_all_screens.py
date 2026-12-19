@@ -178,11 +178,20 @@ if marker not in s:
                     view.stateListAnimator = null
                 }
                 is TextView -> {
-                    view.setTextColor(BulutThemeColors.int(theme.text))
-                    view.textSize = view.textSize / activity.resources.displayMetrics.scaledDensity * theme.textScale
-                    view.typeface = android.graphics.Typeface.create(theme.fontFamily,
-                        if (theme.fontWeight == "bold") android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
-                    if (view.isClickable && view.background != null) view.background = buttonShape()
+                    if (view.tag == "bulut-add-camera-fab") {
+                        view.setTextColor(BulutThemeColors.int(theme.primary))
+                        view.background = GradientDrawable().apply {
+                            shape = GradientDrawable.OVAL
+                            setColor(BulutThemeColors.int(theme.text))
+                            setStroke(px(1), BulutThemeColors.int(theme.outline))
+                        }
+                    } else {
+                        view.setTextColor(BulutThemeColors.int(theme.text))
+                        view.textSize = view.textSize / activity.resources.displayMetrics.scaledDensity * theme.textScale
+                        view.typeface = android.graphics.Typeface.create(theme.fontFamily,
+                            if (theme.fontWeight == "bold") android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+                        if (view.isClickable && view.background != null) view.background = buttonShape()
+                    }
                 }
                 else -> {
                     if (!containsVideoSurface(view) || view.tag == "bulut-main-screen") {
