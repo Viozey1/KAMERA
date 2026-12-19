@@ -282,6 +282,9 @@ jobs:
       - name: Finish Theme Studio navigation and global design-token application
         run: python3 scripts/patch_theme_studio_finish.py
 
+      - name: Fix Theme Studio sizing, persistent preview, expanded palette and camera-add menu
+        run: python3 scripts/patch_theme_studio_bugfixes.py
+
       - name: Add categorized Theme Studio icon catalogue
         run: python3 scripts/patch_theme_studio_icon_catalog.py
 
