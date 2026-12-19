@@ -263,6 +263,21 @@ object BulutReferenceGlass {
         }
     }
 
+    /** Applies the reference blue-glass gradient to a screen root only.
+     * Child cards, buttons and controls are deliberately left untouched.
+     */
+    fun withScreenBackground(context: Context, screen: View): View {
+        screen.background = GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            intArrayOf(
+                color(context, R.color.bulut_ref_gradient_start),
+                color(context, R.color.bulut_ref_gradient_mid),
+                color(context, R.color.bulut_ref_gradient_end)
+            )
+        )
+        return screen
+    }
+
     /** Applies the reference panel to an already built custom dialog body. */
     fun stylePanel(context: Context, panel: View) {
         panel.background = panelDrawable(context)
@@ -327,6 +342,27 @@ if MARK not in m:
             report.append("add-menu gradient already synchronised")
     m += "\n// " + MARK + "\n"
     main.write_text(m, encoding="utf-8")
+
+# Apply the same canonical gradient ONLY to top-level Activity content roots.
+# This intentionally does not visit child views, cards, buttons or their backgrounds.
+screen_updates = []
+for activity in sorted(KT.rglob("*Activity.kt")):
+    if activity.name == "BulutTheme.kt":
+        continue
+    source = activity.read_text(encoding="utf-8")
+    updated = re.sub(
+        r"setContentView\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)",
+        lambda match: (
+            "setContentView(BulutReferenceGlass.withScreenBackground(this, "
+            + match.group(1) + "))"
+        ),
+        source,
+    )
+    if updated != source:
+        activity.write_text(updated, encoding="utf-8")
+        screen_updates.append(str(activity.relative_to(KT)))
+print("Screen-root backgrounds synchronised; child cards and buttons were not changed: "
+      + str(len(screen_updates)) + " Activity files.")
 
 # Bookkeeping marker in the visual system so later patches can detect this pass.
 vs = KT / "BulutTheme.kt"
