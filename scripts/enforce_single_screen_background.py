@@ -126,28 +126,19 @@ if main_activity.is_file():
         main_activity.write_text(source, encoding="utf-8")
         print("Removed orphaned legacy add-camera chooser suffix.")
     elif "pScreen() else showAddCameraP2pScreen()" in source:
-        # The retired chooser can be malformed by earlier feature migrations.
-        # Remove that whole obsolete method, preserving the active IP/P2P forms.
-        orphan_at = source.find("pScreen() else showAddCameraP2pScreen()")
-        starts = [
-            source.rfind("\\n    private fun ", 0, orphan_at),
-            source.rfind("\\n    internal fun ", 0, orphan_at),
-            source.rfind("\\n    public fun ", 0, orphan_at),
-            source.rfind("\\n    fun ", 0, orphan_at),
-        ]
-        start_marker = max(starts)
-        chooser_start = start_marker + 1 if start_marker >= 0 else -1
-        ends = [
-            source.find("\\n    private fun showAddCameraIpScreen(", orphan_at),
-            source.find("\\n    fun showAddCameraIpScreen(", orphan_at),
-        ]
-        end_markers = [value for value in ends if value >= 0]
-        chooser_end = min(end_markers) + 1 if end_markers else -1
-        if chooser_start < 0 or chooser_end <= chooser_start:
-            raise SystemExit("Cannot safely isolate the orphaned legacy camera chooser")
-        source = source[:chooser_start] + source[chooser_end:]
-        main_activity.write_text(source, encoding="utf-8")
-        print("Removed the retired malformed camera chooser; active IP/P2P forms preserved.")
+        # First remove the known dangling chooser suffix with whitespace-tolerant
+        # matching. This leaves the active IP/P2P form implementations untouched.
+        dangling_pattern = (
+            r"pScreen\\(\\)\\s*else\\s*showAddCameraP2pScreen\\(\\)"
+            r"\\s*\\}\\s*\\.setNegativeButton\\(\\\"İptal\\\", null\\)"
+            r"\\s*\\.show\\(\\)\\s*\\}"
+        )
+        source, removed_flexible = re.subn(dangling_pattern, "", source, count=1)
+        if removed_flexible:
+            main_activity.write_text(source, encoding="utf-8")
+            print("Removed the orphaned legacy chooser suffix; active IP/P2P forms preserved.")
+        else:
+            raise SystemExit("Orphaned chooser fragment shape is unknown; refusing unsafe source deletion.")
     if "pScreen() else showAddCameraP2pScreen()" in source:
         raise SystemExit("Orphaned add-camera chooser suffix remains after cleanup")
 
