@@ -77,10 +77,10 @@ for path in sources:
 # Prune runtime tokens that no generated Kotlin screen or renderer consumes.
 # XML-only values remain in bulut_theme.xml and do not need duplicate Kotlin constants.
 theme = THEME.read_text(encoding="utf-8")
-declaration = re.compile(r"(?m)^    const val ([A-Z0-9_]+)\\s*=.*\\n")
+declaration = re.compile(r"(?m)^    const val ([A-Z0-9_]+)\s*=.*\n")
 declared = list(declaration.finditer(theme))
 without_constants = declaration.sub("", theme)
-other_kotlin = "\\n".join(
+other_kotlin = "\n".join(
     p.read_text(encoding="utf-8")
     for p in PKG.rglob("*.kt")
     if p != THEME
@@ -88,8 +88,8 @@ other_kotlin = "\\n".join(
 unused = []
 for match in declared:
     token = match.group(1)
-    if not re.search(r"\\b" + re.escape(token) + r"\\b", without_constants) and not re.search(
-        r"\\bBulutTheme\\." + re.escape(token) + r"\\b", other_kotlin
+    if not re.search(r"\b" + re.escape(token) + r"\b", without_constants) and not re.search(
+        r"\bBulutTheme\\." + re.escape(token) + r"\b", other_kotlin
     ):
         unused.append(token)
 if unused:
