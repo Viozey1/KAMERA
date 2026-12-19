@@ -422,7 +422,7 @@ object BulutThemeComponents {
         }
         if (popup is android.app.AlertDialog) {
             popup.getButton(android.app.AlertDialog.BUTTON_POSITIVE)?.let { styleDialogButton(it, context, profile, true) }
-            popup.getButton(android.app.AlertDialog.BUTTON_NEGATIVE)?.let { styleDialogButton(it, context, profile, false) }
+            popup.getButton(android.app.AlertDialog.BUTTON_NEGATIVE)?.let { styleDialogButton(it, context, profile, it.text.toString() != "Vazgeç") }
             popup.getButton(android.app.AlertDialog.BUTTON_NEUTRAL)?.let { styleDialogButton(it, context, profile, true) }
             popup.findViewById<TextView>(android.R.id.message)?.setTextColor(BulutThemeColors.int(profile.textSecondary))
             popup.findViewById<TextView>(context.resources.getIdentifier("alertTitle", "id", "android"))?.apply {
@@ -450,7 +450,7 @@ object BulutThemeComponents {
                 view.setHintTextColor(BulutThemeColors.int(profile.textSecondary))
                 view.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.argb(190, 214, 230, 250))
             }
-            is Button -> styleDialogButton(view, context, profile, true)
+            is Button -> styleDialogButton(view, context, profile, view.text.toString() != "Vazgeç")
             is TextView -> view.setTextColor(BulutThemeColors.int(profile.text))
         }
         if (view is ViewGroup) for (i in 0 until view.childCount) stylePopupTree(view.getChildAt(i), context, profile)
