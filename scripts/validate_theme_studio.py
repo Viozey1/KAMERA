@@ -79,7 +79,7 @@ for marker in settings_contract:
 main_activity = Path("source/bulutkamera-work/app/src/main/java/com/bulut/kamera/MainActivity.kt").read_text(encoding="utf-8")
 settings_behavior_contract = [
     "checkForAppUpdate()", "CameraBackupActivity::class.java",
-    "ThemeStudioActivity::class.java", "mainNavBar", "installThemeStudioShortcut",
+    "ThemeStudioActivity::class.java", "mainNavBar", "studioNav", "bulut-main-nav-bar",
 ]
 for marker in settings_behavior_contract:
     if marker not in main_activity:
@@ -196,6 +196,18 @@ live_patch = Path("scripts/patch_theme_studio_live_palette.py").read_text(encodi
 for marker in ["KEY_LIVE_PREVIEW", "THEME_STUDIO_FLOATING_WINDOW_V1", "Renk paleti", "BULUT_THEME_STUDIO_NAV_V1", "THEME_PREVIEW_CHANGED", "themePreviewReceiver"]:
     if marker not in live_patch:
         raise SystemExit(f"Live Theme Studio feature missing: {marker}")
+
+finish_patch = Path("scripts/patch_theme_studio_finish.py").read_text(encoding="utf-8")
+for marker in [
+    "BULUT_THEME_STUDIO_NAV_V2", "studioNav", "BULUT_THEME_LIVE_TOKEN_APPLICATION_V1",
+    "baseTextSizesSp", "buttonTextSizeSp", "buttonElevationDp", "cardPaddingDp",
+    "iconGlyphSizeSp", "inputRadiusDp", "menuRadiusDp", "menuItemHeightDp",
+    "BULUT_THEME_HEX_FIELD_V1", "BulutVisualSystem",
+]:
+    if marker not in finish_patch:
+        raise SystemExit(f"Theme Studio final integration contract missing: {marker}")
+if "python3 scripts/patch_theme_studio_finish.py" not in workflow_source:
+    raise SystemExit("Theme Studio final integration patch is not wired into the APK workflow")
 
 print(f"Theme Studio static checks passed: {len(families)} preset families, "
       f"{len(ui_contract)} editor sections, input/menu variants, approval lock and shared component APIs.")
