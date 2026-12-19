@@ -24,7 +24,7 @@ new_ip = '''        val save=Button(this).apply { text="Kaydet" }
         box.addView(cancel, LinearLayout.LayoutParams(-1, -2).apply { topMargin=(2 * resources.displayMetrics.density).toInt() })'''
 if old_ip in s:
     s = s.replace(old_ip, new_ip, 1)
-elif 'applyBulutButtonStyle(save)' not in s or 'applyBulutButtonStyle(cancel)' not in s:
+elif 'box.addView(save, LinearLayout.LayoutParams(-1, -2)' not in s:
     raise SystemExit("IP add form action buttons anchor missing")
 
 old_p2p = '''        val add=Button(this).apply { text="Bağlan ve ekle" }; box.addView(add)
@@ -35,7 +35,7 @@ new_p2p = '''        val add=Button(this).apply { text="Bağlan ve ekle" }
         box.addView(cancel, LinearLayout.LayoutParams(-1, -2).apply { topMargin=(2 * resources.displayMetrics.density).toInt() })'''
 if old_p2p in s:
     s = s.replace(old_p2p, new_p2p, 1)
-elif 'applyBulutButtonStyle(add)' not in s:
+elif 'box.addView(add, LinearLayout.LayoutParams(-1, -2)' not in s:
     raise SystemExit("P2P add form action buttons anchor missing")
 
 app.write_text(s, encoding="utf-8")
