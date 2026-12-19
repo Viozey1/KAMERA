@@ -98,7 +98,7 @@ for marker in camera_entry_contract:
 
 advanced_script = Path("scripts/patch_theme_studio_advanced_controls.py").read_text(encoding="utf-8")
 for marker in [
-    "BILEŞEN KONTROL", "buttonTextSizeSp", "buttonElevationDp",
+    "Bileşen kontrol merkezi", "buttonTextSizeSp", "buttonElevationDp",
     "cardPaddingDp", "iconSizeDp", "iconGlyphSizeSp",
     "inputRadiusDp", "menuRadiusDp", "menuItemHeightDp",
     "animationStyle", "animationDurationMs", "componentStateStyle",
