@@ -1,0 +1,253 @@
+#!/usr/bin/env python3
+"""Add the first native Theme Studio screen and expose it from Settings."""
+from pathlib import Path
+
+ROOT = Path("source/bulutkamera-work/app/src/main")
+JAVA = ROOT / "java/com/bulut/kamera"
+main = JAVA / "MainActivity.kt"
+manifest = ROOT / "AndroidManifest.xml"
+if not main.exists() or not manifest.exists():
+    raise SystemExit("Theme Studio UI: Android entry files not found")
+
+activity = r'''package com.bulut.kamera
+
+import android.app.Activity
+import android.graphics.drawable.GradientDrawable
+import android.os.Bundle
+import android.view.Gravity
+import android.view.View
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.SeekBar
+import android.widget.TextView
+
+/** First native editor surface. Preview is draft-only until the user explicitly approves it. */
+class ThemeStudioActivity : Activity() {
+    private lateinit var content: LinearLayout
+    private var profile = BulutThemeStore.draft(this)
+    private fun dim(id: Int): Int = resources.getDimensionPixelSize(id)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        profile = BulutThemeStore.draft(this)
+        render()
+    }
+
+    private fun render() {
+        profile = BulutThemeStore.draft(this)
+        val locked = BulutThemeStore.isLocked(this)
+        val scroll = ScrollView(this)
+        content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dim(R.dimen.space_16), dim(R.dimen.space_24), dim(R.dimen.space_16), dim(R.dimen.space_24))
+            setBackgroundColor(BulutThemeColors.int(profile.background))
+        }
+        scroll.addView(content)
+        setContentView(scroll)
+        content.addView(BulutThemeComponents.label(this, "Bulut Kamera Studio", 24f, true, profile))
+        content.addView(BulutThemeComponents.label(this,
+            if (locked) "Onaylı tema kilitli · Sürüm \${BulutThemeStore.revision(this)}"
+            else "Taslak düzenleme · Henüz uygulamaya sabitlenmedi",
+            13f, false, profile).apply { setPadding(0, dim(R.dimen.space_8), 0, dim(R.dimen.space_16)) })
+
+        if (locked) {
+            content.addView(BulutThemeComponents.card(this, profile).apply {
+                addView(BulutThemeComponents.label(this@ThemeStudioActivity,
+                    "Tema onaylandı ve kilitlendi. Düzenleme yapmak için önce kilidi açmalısın.", 14f, false, profile))
+                addView(action("Temanın kilidini aç", profile) {
+                    BulutThemeStore.unlockForEditing(this@ThemeStudioActivity)
+                    render()
+                })
+            }, matchWrap())
+        } else {
+            addSection("Hazır tasarım aileleri", "Bir başlangıç görünümü seç; sonra parçalarını kendin özelleştir.") {
+                optionRow(listOf("Glass Premium", "Professional", "Neon Blue", "Minimal", "Dark Control", "Classic Blue"), profile.name) { name ->
+                    profile = preset(name); persistDraft(); render()
+                }
+            }
+            addSection("Buton görünümü", "Butonun yüzeyini ve şeklini ayrı ayrı belirle.") {
+                optionRow(listOf("solid", "outline", "glass", "gradient", "soft"), profile.buttonStyle) {
+                    profile = profile.copy(buttonStyle = it); persistDraft(); render()
+                }
+                optionRow(listOf("rounded", "pill", "square"), profile.buttonShape) {
+                    profile = profile.copy(buttonShape = it); persistDraft(); render()
+                }
+            }
+            addSection("Yazı tipi", "Sistem fontları; özel font dosyaları sonraki katalog aşamasında eklenecek.") {
+                optionRow(listOf("sans-serif", "sans-serif-medium", "sans-serif-light", "serif", "monospace"), profile.fontFamily) {
+                    profile = profile.copy(fontFamily = it); persistDraft(); render()
+                }
+                optionRow(listOf("normal", "medium", "bold"), profile.fontWeight) {
+                    profile = profile.copy(fontWeight = it); persistDraft(); render()
+                }
+            }
+            addSection("Renk paleti", "Ana vurgu rengini seç veya HEX renk kodunu gir.") {
+                val swatches = listOf("#3D8BFF", "#00B8A9", "#8B5CF6", "#E87945", "#E34F79", "#D4A72C", "#FFFFFF")
+                val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+                swatches.forEach { color ->
+                    val swatch = View(this).apply {
+                        background = GradientDrawable().apply {
+                            shape = GradientDrawable.OVAL
+                            setColor(BulutThemeColors.int(color))
+                            setStroke(dim(R.dimen.dimen_2_dp), BulutThemeColors.int(profile.outline))
+                        }
+                        contentDescription = "Vurgu rengi $color"
+                        setOnClickListener {
+                            profile = profile.copy(primary = color, accent = color)
+                            persistDraft(); render()
+                        }
+                    }
+                    row.addView(swatch, LinearLayout.LayoutParams(dim(R.dimen.dimen_32_dp), dim(R.dimen.dimen_32_dp)).apply {
+                        marginEnd = dim(R.dimen.space_8)
+                    })
+                }
+                addView(row)
+                val colorInput = EditText(this).apply {
+                    setSingleLine(true); hint = "#RRGGBB"; setText(profile.primary)
+                    setTextColor(BulutThemeColors.int(profile.text))
+                    setHintTextColor(BulutThemeColors.int(profile.textSecondary))
+                }
+                addView(colorInput, matchWrap())
+                addView(action("Özel rengi uygula", profile) {
+                    runCatching {
+                        val c = BulutThemeColors.normalise(colorInput.text.toString())
+                        profile = profile.copy(primary = c, accent = c)
+                        persistDraft(); render()
+                    }.onFailure { colorInput.error = "Geçerli HEX renk kodu gir." }
+                })
+            }
+            addSection("Kart ve ikon stili", "Kartların yüzeyini ve ikon ailesini belirle.") {
+                optionRow(listOf("solid", "glass", "outlined", "soft", "elevated"), profile.cardStyle) {
+                    profile = profile.copy(cardStyle = it); persistDraft(); render()
+                }
+                optionRow(listOf("outline", "filled", "rounded", "sharp", "duotone"), profile.iconStyle) {
+                    profile = profile.copy(iconStyle = it); persistDraft(); render()
+                }
+                addView(BulutThemeComponents.label(this, "Kart köşesi: \${profile.cardRadiusDp} dp", 13f, false, profile))
+                addView(SeekBar(this).apply {
+                    max = 36; progress = profile.cardRadiusDp
+                    setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                        override fun onProgressChanged(seekBar: SeekBar?, value: Int, fromUser: Boolean) {
+                            if (fromUser) profile = profile.copy(cardRadiusDp = value)
+                        }
+                        override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+                        override fun onStopTrackingTouch(seekBar: SeekBar?) { persistDraft(); render() }
+                    })
+                })
+            }
+            addSection("Navigasyon ve kamera düzeni", "Gezinme biçimini ve çoklu kamera ızgarasını seç.") {
+                optionRow(listOf("bottom", "rail", "drawer", "tabs"), profile.navigationStyle) {
+                    profile = profile.copy(navigationStyle = it); persistDraft(); render()
+                }
+                optionRow(listOf("1", "2", "3", "4"), profile.cameraGridColumns.toString()) {
+                    profile = profile.copy(cameraGridColumns = it.toInt()); persistDraft(); render()
+                }
+                optionRow(listOf("compact", "comfortable", "spacious"), profile.screenDensity) {
+                    profile = profile.copy(screenDensity = it); persistDraft(); render()
+                }
+            }
+            addSection("Canlı örnek", "Bu önizleme taslağı gösterir; diğer ekranlara onaydan önce uygulanmaz.") {
+                addView(BulutThemeComponents.label(this, "Kamera bağlantısı · Çevrimiçi", 15f, true, profile))
+                addView(BulutThemeComponents.label(this, "Salon kamerası · 1920 × 1080", 13f, false, profile))
+                addView(BulutThemeComponents.button(this, "Kamerayı aç", {}, profile), matchWrap())
+            }
+            content.addView(action("Taslağı kaydet", profile) { persistDraft(); render() }, matchWrap())
+            content.addView(action("Bu tasarımı onayla ve kilitle", profile) {
+                persistDraft()
+                BulutThemeStore.approveDraft(this@ThemeStudioActivity)
+                render()
+            }, matchWrap())
+            content.addView(action("Taslağı onaylı temaya geri al", profile) {
+                BulutThemeStore.discardDraft(this@ThemeStudioActivity); render()
+            }, matchWrap())
+        }
+    }
+
+    private fun addSection(title: String, subtitle: String, body: LinearLayout.() -> Unit) {
+        val card = BulutThemeComponents.card(this, profile).apply {
+            addView(BulutThemeComponents.label(this@ThemeStudioActivity, title, 17f, true, profile))
+            addView(BulutThemeComponents.label(this@ThemeStudioActivity, subtitle, 12f, false, profile).apply {
+                setPadding(0, dim(R.dimen.space_4), 0, dim(R.dimen.space_12))
+            })
+            body()
+        }
+        content.addView(card, matchWrap().apply { bottomMargin = dim(R.dimen.space_12) })
+    }
+
+    private fun LinearLayout.optionRow(values: List<String>, selected: String, choose: (String) -> Unit) {
+        values.chunked(2).forEach { pair ->
+            val row = LinearLayout(this@ThemeStudioActivity).apply { orientation = LinearLayout.HORIZONTAL }
+            pair.forEach { value ->
+                val item = BulutThemeComponents.button(this@ThemeStudioActivity,
+                    if (value == selected) "✓ $value" else value, { choose(value) }, profile)
+                row.addView(item, LinearLayout.LayoutParams(0, -2, 1f).apply {
+                    marginEnd = dim(R.dimen.space_8); bottomMargin = dim(R.dimen.space_8)
+                })
+            }
+            addView(row, matchWrap())
+        }
+    }
+
+    private fun action(label: String, theme: BulutThemeProfile, click: () -> Unit): TextView =
+        BulutThemeComponents.button(this, label, click, theme).apply {
+            setPadding(dim(R.dimen.space_16), dim(R.dimen.space_12), dim(R.dimen.space_16), dim(R.dimen.space_12))
+        }
+
+    private fun persistDraft() {
+        if (!BulutThemeStore.isLocked(this)) BulutThemeStore.saveDraft(this, profile)
+    }
+
+    private fun matchWrap() = LinearLayout.LayoutParams(-1, -2)
+
+    private fun preset(name: String): BulutThemeProfile {
+        val base = BulutThemeProfile()
+        return when (name) {
+            "Glass Premium" -> base.copy(id = "glass-premium", name = name, surface = "#263B59", surfaceAlt = "#172B45", primary = "#56A8FF", accent = "#8AC8FF", cardStyle = "glass", buttonStyle = "glass")
+            "Professional" -> base.copy(id = "professional", name = name, background = "#111820", surface = "#263440", surfaceAlt = "#1B2934", primary = "#39B8D5", accent = "#80D9E8", cardStyle = "outlined", buttonStyle = "solid")
+            "Neon Blue" -> base.copy(id = "neon-blue", name = name, background = "#090D20", surface = "#171D3B", surfaceAlt = "#10162D", primary = "#627BFF", accent = "#8D9DFF", cardStyle = "glass", buttonStyle = "gradient")
+            "Minimal" -> base.copy(id = "minimal", name = name, background = "#17202A", surface = "#293744", surfaceAlt = "#202D39", primary = "#80B9E8", accent = "#A8D3F5", cardStyle = "soft", buttonStyle = "soft")
+            "Dark Control" -> base.copy(id = "dark-control", name = name, background = "#090B0E", surface = "#1C2228", surfaceAlt = "#141A20", primary = "#42A5F5", accent = "#80C8FF", cardStyle = "solid", buttonStyle = "outline")
+            else -> base.copy(id = "classic-blue", name = "Classic Blue")
+        }
+    }
+}
+'''
+(JAVA / "ThemeStudioActivity.kt").write_text(activity, encoding="utf-8")
+
+source = main.read_text(encoding="utf-8")
+anchor = "        settingsPanel.addView(backupSetting)\n"
+if 'text = "✦   Tasarım Merkezi"' not in source:
+    if anchor not in source:
+        raise SystemExit("Theme Studio UI: settings-panel insertion anchor not found")
+    entry = r'''        val themeStudioSetting = TextView(this).apply {
+            text = "✦   Tasarım Merkezi"
+            textSize = BulutDesignTokens.TEXT_SIZE_16_SP
+            setTextColor(BulutDesignTokens.COLOR_ON_SURFACE)
+            setPadding((BulutDesignTokens.DP_16*density).toInt(), (BulutDesignTokens.DP_17*density).toInt(), (BulutDesignTokens.DP_16*density).toInt(), (BulutDesignTokens.DP_17*density).toInt())
+            background = GradientDrawable().apply {
+                setColor(BulutDesignTokens.COLOR_PRIMARY)
+                cornerRadius = BulutDesignTokens.DP_18*density
+                setStroke((BulutDesignTokens.DP_1*density).toInt(), BulutDesignTokens.COLOR_PRIMARY)
+            }
+            setOnClickListener { startActivity(Intent(this@MainActivity, ThemeStudioActivity::class.java)) }
+        }
+        settingsPanel.addView(themeStudioSetting)
+'''
+    source = source.replace(anchor, anchor + entry, 1)
+    main.write_text(source, encoding="utf-8")
+
+manifest_source = manifest.read_text(encoding="utf-8")
+activity_anchor = '        <activity android:name=".BulutQrCaptureActivity"'
+if 'android:name=".ThemeStudioActivity"' not in manifest_source:
+    if activity_anchor not in manifest_source:
+        raise SystemExit("Theme Studio UI: manifest activity insertion anchor not found")
+    manifest_source = manifest_source.replace(
+        activity_anchor,
+        '        <activity android:name=".ThemeStudioActivity" android:exported="false" />\n' + activity_anchor,
+        1
+    )
+    manifest.write_text(manifest_source, encoding="utf-8")
+
+print("Added native Theme Studio editor, Settings entry, and private Activity registration.")
+print("Only Settings presentation/entry points and the new editor screen were changed.")
