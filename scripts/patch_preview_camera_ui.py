@@ -359,8 +359,9 @@ render = r'''    private fun renderSavedCameras() {
 
         detailInfo=LinearLayout(this).apply {
             orientation=LinearLayout.VERTICAL; setPadding(dp(15),dp(11),dp(15),dp(11))
-            background=GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(Color.argb(145,9,55,126),Color.argb(145,22,105,196),Color.argb(145,55,151,220))).apply { cornerRadius=22f*density; setStroke(dp(1),Color.argb(85,255,255,255)) }
         }
+        // Camera information panel uses the shared BulutTheme gradient panel renderer.
+        BulutTheme.stylePanel(this, detailInfo)
         detailInfo.addView(TextView(this).apply { text="Bağlantı bilgileri"; textSize=14f; setTextColor(Color.WHITE); setTypeface(null,android.graphics.Typeface.BOLD); setPadding(0,0,0,dp(6)) })
         fun infoRow(label:String,value:String):TextView {
             val row=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=android.view.Gravity.CENTER_VERTICAL }
