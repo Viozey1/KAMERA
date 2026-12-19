@@ -83,6 +83,13 @@ kotlin_visual = {
     "literal_image_scale": re.compile(r"scaleType\s*=\s*(?:ImageView\.ScaleType\.)"),
     "literal_text_metrics": re.compile(r"(?:lineSpacingExtra|lineSpacingMultiplier|letterSpacing)\s*=\s*\d"),
     "literal_blur": re.compile(r"(?:blurRadius|radius)\s*=\s*\d+|RenderEffect\.createBlurEffect\s*\("),
+
+    "literal_transform": re.compile(r"(?:rotationX|rotationY|rotation|scaleX|scaleY|translationX|translationY|translationZ)\s*=\s*-?\d+(?:\.\d+)?f?"),
+    "literal_icon_metrics": re.compile(r"(?:iconSize|drawablePadding|compoundDrawablePadding)\s*=\s*\d+|setImageTintList\s*\(\s*ColorStateList\.valueOf"),
+    "literal_interaction": re.compile(r"(?:RippleDrawable|StateListDrawable|AnimatedStateListDrawable)\s*\(|state_(?:pressed|selected|enabled|focused|checked)"),
+    "literal_font_metrics": re.compile(r"(?:fontWeight|includeFontPadding|letterSpacing|lineSpacingExtra|lineSpacingMultiplier)\s*=|setLineSpacing\s*\("),
+    "literal_tint": re.compile(r"(?:backgroundTintList|foregroundTintList|imageTintList)\s*=\s*ColorStateList\.valueOf|setTint\s*\(\s*(?:0x|Color\.)"),
+    "literal_system_flags": re.compile(r"window\.(?:statusBarColor|navigationBarColor)\s*=\s*(?:0x|Color\.)|SYSTEM_UI_FLAG_(?:LIGHT_STATUS_BAR|LIGHT_NAVIGATION_BAR)"),
 }
 for path in sorted(p for p in ANDROID.rglob("*") if p.is_file() and p.suffix.lower() in {".xml", ".kt", ".java"}):
     if path.resolve() in {CENTRAL_XML.resolve(), THEME_KT.resolve()}:
