@@ -17,8 +17,8 @@ PIPELINE = (
     "patch_reference_glass_everywhere.py",
     "consolidate_bulut_theme.py",
     "patch_force_single_bulut_theme.py",
-    "patch_onvif_ptz_theme.py",
     "patch_camera_flow_theme.py",
+    "patch_onvif_ptz_theme.py",
     "patch_bulut_theme_extended_tokens.py",
     "enforce_single_screen_background.py",
 )
