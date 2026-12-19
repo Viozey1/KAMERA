@@ -206,7 +206,7 @@ if marker not in s:
                     }
                 }
                 else -> {
-                    if (!containsVideoSurface(view) || view.tag == "bulut-main-screen") {
+                    if ((view !is android.view.TextureView && view !is android.view.SurfaceView) || view.tag == "bulut-main-screen") {
                         when (val bg = view.background) {
                             is GradientDrawable -> {
                                 val isMenuRow = view is LinearLayout && view.isClickable && view.childCount in 1..2 &&
