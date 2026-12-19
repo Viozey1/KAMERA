@@ -77,6 +77,81 @@ def freeze_check() -> list:
     return errors
 
 
+SAFE_UI_FILES = {
+    "BulutUiBehavior.kt", "BulutUiComponents.kt", "CameraBackupActivity.kt",
+    "RecordingLibraryActivity.kt", "OnvifPtzActivity.kt",
+    "BulutQrCaptureActivity.kt", "RtspDiagnosticsActivity.kt",
+    "XmeyeFunSdkConnection.kt",
+}
+MAIN_SAFE_METHODS = {
+    "handleQrCameraCode", "addRtspCameraFromQr", "buildCameraCard",
+    "showBulutAddMenu", "renderSavedCameras", "showAddCameraScreen",
+    "showAddCameraIpScreen", "showAddCameraP2pScreen",
+}
+
+def kotlin_block_end(source: str, opening: int) -> int:
+    depth = 0
+    quote = None
+    escaped = False
+    line_comment = False
+    block_comment = False
+    i = opening
+    while i < len(source):
+        ch = source[i]
+        nxt = source[i + 1] if i + 1 < len(source) else ""
+        if line_comment:
+            if ch == "\n": line_comment = False
+        elif block_comment:
+            if ch == "*" and nxt == "/": block_comment = False; i += 1
+        elif quote:
+            if escaped: escaped = False
+            elif ch == "\\": escaped = True
+            elif ch == quote: quote = None
+        elif ch == "/" and nxt == "/": line_comment = True; i += 1
+        elif ch == "/" and nxt == "*": block_comment = True; i += 1
+        elif ch in ('"', "'"): quote = ch
+        elif ch == "{": depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0: return i + 1
+        i += 1
+    raise SystemExit("Unbalanced Kotlin method while verifying safe theme surfaces")
+
+def main_safe_chunks(source: str):
+    spans = []
+    for name in MAIN_SAFE_METHODS:
+        match = re.search(r"(?m)^    private fun " + re.escape(name) + r"\s*\(", source)
+        if match:
+            opening = source.find("{", match.start())
+            if opening >= 0:
+                spans.append((match.start(), kotlin_block_end(source, opening)))
+    start = source.find("        window.statusBarColor =")
+    end = source.find("                buildCameraDetailOverlay(screen, root)", start)
+    if start >= 0 and end > start: spans.append((start, end))
+    header_start = source.find("        val cameraSectionHeader =")
+    header_end = source.find("        root.addView(cameraSectionHeader", header_start)
+    if header_start >= 0 and header_end > header_start:
+        line_end = source.find("\n", header_end)
+        spans.append((header_start, line_end if line_end >= 0 else len(source)))
+    spans.sort()
+    merged = []
+    for a, b in spans:
+        if merged and a < merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], b))
+        else: merged.append((a, b))
+    return [source[a:b] for a, b in merged]
+
+def raw_appearance(chunk: str) -> bool:
+    patterns = (
+        r"(?:android\.graphics\.)?Color\.(?:rgb|argb|parseColor|WHITE|BLACK|TRANSPARENT)\b",
+        r"textSize\s*=\s*\d+(?:\.\d+)?f\b",
+        r"cornerRadius\s*=\s*\d+(?:\.\d+)?f\b",
+        r"\bdp\(\s*\d+\s*\)",
+        r"\bpx\(\s*\d+(?:\.\d+)?f?\s*\)",
+        r"(?<![\w.])\d+f?\s*\*\s*(?:resources\.displayMetrics\.)?density\b",
+    )
+    return any(re.search(pattern, chunk) for pattern in patterns)
+
 def gate_check() -> list:
     errors = []
     must_exist = [
@@ -188,6 +263,16 @@ def gate_check() -> list:
             errors.append("XmeyeFunSdkConnection.kt: status view appearance bypasses BulutTheme")
     if re.search(r"\bBulut(?:VisualSystem|ReferenceGlass)\.", main):
         errors.append("MainActivity still calls a legacy theme object instead of BulutTheme")
+    # Full hard gate for every non-monitoring UI surface whose appearance is
+    # meant to be owned by BulutTheme. Live-monitor/detail methods and split-view
+    # grids are deliberately excluded from MainActivity scanning.
+    for filename in sorted(SAFE_UI_FILES):
+        target = KT / filename
+        if target.exists() and raw_appearance(target.read_text(encoding="utf-8")):
+            errors.append(f"{filename}: raw appearance values bypass BulutTheme")
+    if raw_appearance("\n".join(main_safe_chunks(main))):
+        errors.append("MainActivity: safe home/add-camera UI contains raw appearance values outside BulutTheme")
+
     return errors
 
 
