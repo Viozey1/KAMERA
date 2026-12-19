@@ -92,6 +92,23 @@ SAFE_UI_FILES = {
     "BulutQrCaptureActivity.kt", "RtspDiagnosticsActivity.kt",
     "XmeyeFunSdkConnection.kt",
 }
+PROTECTED_UI_NAME = re.compile(
+    r"(?:Live|Monitor|Viewer|Player|Stream|Playback|MultiView|SplitView|CameraPreview)",
+    re.IGNORECASE,
+)
+
+def discover_safe_ui_paths():
+    paths = {KT / name for name in SAFE_UI_FILES if (KT / name).is_file()}
+    for path in KT.rglob("*.kt"):
+        if path.name == "MainActivity.kt":
+            continue
+        if not path.name.endswith(("Activity.kt", "Fragment.kt")):
+            continue
+        if PROTECTED_UI_NAME.search(path.stem):
+            continue
+        paths.add(path)
+    return sorted(paths)
+
 MAIN_SAFE_METHODS = {
     "handleQrCameraCode", "addRtspCameraFromQr", "buildCameraCard",
     "showBulutAddMenu", "renderSavedCameras", "showAddCameraScreen",
@@ -281,10 +298,9 @@ def gate_check() -> list:
     # Full hard gate for every non-monitoring UI surface whose appearance is
     # meant to be owned by BulutTheme. Live-monitor/detail methods and split-view
     # grids are deliberately excluded from MainActivity scanning.
-    for filename in sorted(SAFE_UI_FILES):
-        target = KT / filename
-        if target.exists() and raw_appearance(target.read_text(encoding="utf-8")):
-            errors.append(f"{filename}: raw appearance values bypass BulutTheme")
+    for target in discover_safe_ui_paths():
+        if raw_appearance(target.read_text(encoding="utf-8")):
+            errors.append(f"{target.relative_to(KT)}: raw appearance values bypass BulutTheme")
     if raw_appearance("\n".join(main_safe_chunks(main))):
         errors.append("MainActivity: safe home/add-camera UI contains raw appearance values outside BulutTheme")
 
