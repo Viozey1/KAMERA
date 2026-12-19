@@ -6,6 +6,6 @@
     "scripts/patch_approved_light_ui.py": "89e75e80552a384e4a8f92d16206afa6f90d9291d748f4cfdbce6d3207957848",
     "scripts/patch_design_system.py": "7f01a1e8b8935e37b0c639db560495225a136e7b43f93025af98c6fb9645af32",
     "scripts/patch_reference_glass_everywhere.py": "c441613c601bd0ab60c57fd49d5746415cc99f8f37079eb2757779484fe4caae",
-    "scripts/verify_reference_glass.py": "8db9cb2d7fb2e2888e105aaecd0e6b58e8e83c274f707f258e7f167f61ba8fde"
+    "scripts/verify_reference_glass.py": "e50aa154d66cfff28a646cef5d0259d9bb84cb7b146ca21e823637fa1d505050"
   }
 }
