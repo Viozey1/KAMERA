@@ -85,7 +85,7 @@ anchor = '            addSection("Canlı örnek",'
 if anchor not in u:
     raise SystemExit("Advanced Theme Studio: live preview insertion anchor missing")
 section = '''            addSection("Bileşen kontrol merkezi", "Buton, kart, ikon, giriş alanı ve menüyü birbirinden bağımsız ince ayarla.") {
-                addView(BulutThemeComponents.label(this@ThemeStudioActivity, "Buton yazı boyutu · \${profile.buttonTextSizeSp} sp", 13f, false, profile))
+                addView(BulutThemeComponents.label(this@ThemeStudioActivity, "Buton yazı boyutu · ${profile.buttonTextSizeSp} sp", 13f, false, profile))
                 addView(SeekBar(this@ThemeStudioActivity).apply {
                     max = 14; progress = profile.buttonTextSizeSp - 10
                     setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -94,7 +94,7 @@ section = '''            addSection("Bileşen kontrol merkezi", "Buton, kart, ik
                         override fun onStopTrackingTouch(bar: SeekBar?) { persistDraft(); render() }
                     })
                 })
-                addView(BulutThemeComponents.label(this@ThemeStudioActivity, "Buton yükseltisi · \${profile.buttonElevationDp} dp", 13f, false, profile))
+                addView(BulutThemeComponents.label(this@ThemeStudioActivity, "Buton yükseltisi · ${profile.buttonElevationDp} dp", 13f, false, profile))
                 addView(SeekBar(this@ThemeStudioActivity).apply {
                     max = 12; progress = profile.buttonElevationDp
                     setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -103,7 +103,7 @@ section = '''            addSection("Bileşen kontrol merkezi", "Buton, kart, ik
                         override fun onStopTrackingTouch(bar: SeekBar?) { persistDraft(); render() }
                     })
                 })
-                addView(BulutThemeComponents.label(this@ThemeStudioActivity, "Kart iç boşluğu · \${profile.cardPaddingDp} dp", 13f, false, profile))
+                addView(BulutThemeComponents.label(this@ThemeStudioActivity, "Kart iç boşluğu · ${profile.cardPaddingDp} dp", 13f, false, profile))
                 addView(SeekBar(this@ThemeStudioActivity).apply {
                     max = 24; progress = profile.cardPaddingDp - 8
                     setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -112,7 +112,7 @@ section = '''            addSection("Bileşen kontrol merkezi", "Buton, kart, ik
                         override fun onStopTrackingTouch(bar: SeekBar?) { persistDraft(); render() }
                     })
                 })
-                addView(BulutThemeComponents.label(this@ThemeStudioActivity, "İkon kutusu · \${profile.iconSizeDp} dp", 13f, false, profile))
+                addView(BulutThemeComponents.label(this@ThemeStudioActivity, "İkon kutusu · ${profile.iconSizeDp} dp", 13f, false, profile))
                 addView(SeekBar(this@ThemeStudioActivity).apply {
                     max = 44; progress = profile.iconSizeDp - 28
                     setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -121,7 +121,7 @@ section = '''            addSection("Bileşen kontrol merkezi", "Buton, kart, ik
                         override fun onStopTrackingTouch(bar: SeekBar?) { persistDraft(); render() }
                     })
                 })
-                addView(BulutThemeComponents.label(this@ThemeStudioActivity, "İkon sembol boyutu · \${profile.iconGlyphSizeSp} sp", 13f, false, profile))
+                addView(BulutThemeComponents.label(this@ThemeStudioActivity, "İkon sembol boyutu · ${profile.iconGlyphSizeSp} sp", 13f, false, profile))
                 addView(SeekBar(this@ThemeStudioActivity).apply {
                     max = 24; progress = profile.iconGlyphSizeSp - 12
                     setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -130,7 +130,7 @@ section = '''            addSection("Bileşen kontrol merkezi", "Buton, kart, ik
                         override fun onStopTrackingTouch(bar: SeekBar?) { persistDraft(); render() }
                     })
                 })
-                addView(BulutThemeComponents.label(this@ThemeStudioActivity, "Giriş alanı köşesi · \${profile.inputRadiusDp} dp", 13f, false, profile))
+                addView(BulutThemeComponents.label(this@ThemeStudioActivity, "Giriş alanı köşesi · ${profile.inputRadiusDp} dp", 13f, false, profile))
                 addView(SeekBar(this@ThemeStudioActivity).apply {
                     max = 32; progress = profile.inputRadiusDp
                     setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -139,7 +139,7 @@ section = '''            addSection("Bileşen kontrol merkezi", "Buton, kart, ik
                         override fun onStopTrackingTouch(bar: SeekBar?) { persistDraft(); render() }
                     })
                 })
-                addView(BulutThemeComponents.label(this@ThemeStudioActivity, "Menü köşesi · \${profile.menuRadiusDp} dp", 13f, false, profile))
+                addView(BulutThemeComponents.label(this@ThemeStudioActivity, "Menü köşesi · ${profile.menuRadiusDp} dp", 13f, false, profile))
                 addView(SeekBar(this@ThemeStudioActivity).apply {
                     max = 32; progress = profile.menuRadiusDp
                     setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -148,7 +148,7 @@ section = '''            addSection("Bileşen kontrol merkezi", "Buton, kart, ik
                         override fun onStopTrackingTouch(bar: SeekBar?) { persistDraft(); render() }
                     })
                 })
-                addView(BulutThemeComponents.label(this@ThemeStudioActivity, "Menü satır yüksekliği · \${profile.menuItemHeightDp} dp", 13f, false, profile))
+                addView(BulutThemeComponents.label(this@ThemeStudioActivity, "Menü satır yüksekliği · ${profile.menuItemHeightDp} dp", 13f, false, profile))
                 addView(SeekBar(this@ThemeStudioActivity).apply {
                     max = 40; progress = profile.menuItemHeightDp - 32
                     setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -161,7 +161,7 @@ section = '''            addSection("Bileşen kontrol merkezi", "Buton, kart, ik
                 optionRow(listOf("none", "subtle", "spring", "fade"), profile.animationStyle) {
                     profile = profile.copy(animationStyle = it); persistDraft(); render()
                 }
-                addView(BulutThemeComponents.label(this@ThemeStudioActivity, "Animasyon süresi · \${profile.animationDurationMs} ms", 13f, false, profile))
+                addView(BulutThemeComponents.label(this@ThemeStudioActivity, "Animasyon süresi · ${profile.animationDurationMs} ms", 13f, false, profile))
                 addView(SeekBar(this@ThemeStudioActivity).apply {
                     max = 600; progress = profile.animationDurationMs
                     setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
