@@ -14,6 +14,7 @@ patterns = {
     "hex_colors": re.compile(r"#[0-9A-Fa-f]{3,8}\b"),
     "Color.rgb/argb/parseColor": re.compile(r"Color\.(?:rgb|argb|parseColor)\s*\([^\n)]*"),
     "hex_integer_colors": re.compile(r"(?:setColor|setTextColor|setBackgroundColor|backgroundTintList|paint\.color|\.color)\s*(?:=|\()\s*(?:ColorStateList\.valueOf\()?\s*0x[0-9A-Fa-f]{6,8}\b"),
+    "stroke_hex_colors": re.compile(r"setStroke\\s*\\([^,]+,\\s*0x[0-9A-Fa-f]{6,8}\\b"),
     "integer_text_colors": re.compile(r"setTextColor\s*\(\s*-1\s*\)"),
     "paint_text_size": re.compile(r"(?:paint\.)?textSize\s*=\s*\d+(?:\.\d+)?f?\b"),
     "text_size_calls": re.compile(r"setTextSize\s*\([^)]*\b\d+(?:\.\d+)?f?\b"),
