@@ -577,7 +577,7 @@ object BulutThemeComponents {
             tag = "bulut-popup-row"
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
-            minimumHeight = dp(context, profile.menuItemHeightDp)
+            minimumHeight = dp(context, 76)
             setPadding(dp(context, 20), dp(context, 10), dp(context, 20), dp(context, 10))
             background = popupRowBackground(context, profile)
             isClickable = true
