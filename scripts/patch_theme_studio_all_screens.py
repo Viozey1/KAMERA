@@ -93,13 +93,16 @@ if marker not in s:
     replacement = '''    private fun styleTree(activity: Activity, view: View, theme: BulutThemeProfile) {
         if (view.tag == "bulut-video-overlay" || (view !is TextView && (view.background as? GradientDrawable)?.shape == GradientDrawable.OVAL)) return
         if (view.tag == "no_theme_surface") {
-            if (styled[view] != true) {
-                styled[view] = true
+            val themeSignature = theme.hashCode()
+            if (styled[view] != themeSignature) {
+                styled[view] = themeSignature
                 view.background = ColorDrawable(Color.TRANSPARENT)
                 view.elevation = 0f
             }
-        } else if (styled[view] != true) {
-            styled[view] = true
+        } else {
+            val themeSignature = theme.hashCode()
+            if (styled[view] != themeSignature) {
+                styled[view] = themeSignature
             val density = activity.resources.displayMetrics.density
             fun px(value: Int) = (value * density).toInt().coerceAtLeast(1)
             fun buttonShape(): GradientDrawable = GradientDrawable().apply {
@@ -220,6 +223,7 @@ if marker not in s:
                         }
                     }
                 }
+            }
             }
         }
         if (view is ViewGroup) {

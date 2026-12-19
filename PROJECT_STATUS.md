@@ -721,3 +721,9 @@ Kullanıcının talebi: çok geniş bir tasarım kütüphanesinden tema ve tekil
 - `.github/workflows/build-apk.yml` içine yalnızca `ana-panel-seffaf` dalı CI tetikleyicisi olarak eklendi; yama adımlarının sırası korunmuştur.
 - QR, P2P/DMSS, XMEye, RTSP, ONVIF, kayıt/oynatma, diğer ekranlar ve Theme Studio tema verisi değiştirilmedi.
 - CI doğrulaması bu commit sonrasında çalıştırılacak; APK ve test sonucu doğrulanmadan başarılı sayılmayacak.
+
+
+## 2026-12-19 — Build 723 Kotlin cache-type correction
+- Build 723 failed in generated `BulutVisualSystem.kt`: a later theme-signature transformation changes the view cache from Boolean to Int, while the first transparent-surface exception still used Boolean values and its `else if` was split by that transformation.
+- Corrected the source patch generator to use `theme.hashCode()` consistently for the tagged surface and normal views, and explicitly scope the normal styling branch. This keeps the tagged surface transparent on every theme pass and leaves child styling intact.
+- No Kotlin source was edited directly; no camera or theme profile logic changed. A new CI build is required to verify the fix.
