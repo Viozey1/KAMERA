@@ -177,29 +177,22 @@ def patch_custom_dialogs(source):
     return source
 
 def patch_popup_menus(source):
-    cursor = 0
-    while True:
-        pos = source.find("PopupMenu(", cursor)
-        if pos < 0:
-            break
+    positions = [m.start() for m in re.finditer(r"PopupMenu\\(", source)]
+    for pos in reversed(positions):
         opening = source.find("(", pos)
         closing = matching_delimiter(source, opening)
         context = first_argument(source, opening, closing)
-        apply = re.search(r"\.apply\s*\{", source[closing + 1:])
+        apply = re.search(r"\\.apply\\s*\\{", source[closing + 1:])
         if not apply:
-            cursor = closing + 1
             continue
         brace = closing + 1 + apply.end() - 1
         end = matching_delimiter(source, brace, "{", "}")
         body = source[brace + 1:end]
-        show = re.search(r"\bshow\(\)", body)
-        if show and "stylePopupMenu" not in body:
-            absolute = brace + 1 + show.end()
+        show, token = top_level_terminal(body, 0, ("show()",))
+        if show is not None and "stylePopupMenu" not in body:
+            absolute = brace + 1 + show + len(token)
             addition = f"; BulutThemeComponents.stylePopupMenu(this, {context})"
             source = source[:absolute] + addition + source[absolute:]
-            cursor = absolute + len(addition)
-        else:
-            cursor = end + 1
     return source
 
 changed = []
