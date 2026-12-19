@@ -30,6 +30,10 @@ TEXT_PATTERNS = {
 }
 
 RESOURCES = THEME_SPEC["android_xml_resources"]
+# Shape and button-height dimensions are sourced from the same manifest section.
+for dimension in ("bulut_ref_item_radius", "bulut_ref_button_min_height", "bulut_ref_button_padding_h"):
+    if dimension in THEME_SPEC.get("base_dimensions", {}):
+        RESOURCES.setdefault("dimen", {})[dimension] = THEME_SPEC["base_dimensions"][dimension]
 
 source = THEME.read_text(encoding="utf-8")
 # Repair legacy generators that wrote literal backslash-n sequences before
