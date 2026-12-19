@@ -41,6 +41,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: EARLY GATE - verify every visual patch producer before source mutation
+        run: python3 scripts/verify_theme_preflight.py
+
       - name: Protect QR, P2P and XMEye implementation
         env:
           GITHUB_EVENT_BEFORE: ${{ github.event.before }}
