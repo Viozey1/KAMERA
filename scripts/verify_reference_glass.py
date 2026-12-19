@@ -81,7 +81,7 @@ def gate_check() -> list:
         RES / "drawable/bulut_ref_panel_bg.xml",
         RES / "drawable/bulut_ref_dialog_bg.xml", RES / "drawable/bulut_ref_item_bg.xml",
         RES / "drawable/bulut_ref_popup_bg.xml", RES / "drawable/bulut_ref_snackbar_bg.xml",
-        KT / "BulutTheme.kt",
+        KT / "BulutTheme.kt", KT / "BulutUiBehavior.kt",
     ]
     for path in must_exist:
         if not path.exists():
@@ -133,11 +133,16 @@ def gate_check() -> list:
                 errors.append(f"{rel}: AlertDialog.Builder with a style other than R.style.BulutDialog")
 
     main = (KT / "MainActivity.kt").read_text(encoding="utf-8")
-    if "BulutTheme.panelDrawable(" not in main:
-        errors.append("MainActivity: IP/P2P add sheets do not use BulutTheme.panelDrawable")
+    if "BulutTheme.stylePanel(" not in main:
+        errors.append("MainActivity: IP/P2P add sheets do not use BulutTheme.stylePanel")
     if re.search(r"intArrayOf\(BulutTheme\.COLOR_ON_SURFACE_VARIANT,\s*BulutTheme\.COLOR_ON_SURFACE_VARIANT", main):
         errors.append("MainActivity: a light solid popup panel is still present")
     theme_source = (KT / "BulutTheme.kt").read_text(encoding="utf-8")
+    behavior_source = (KT / "BulutUiBehavior.kt").read_text(encoding="utf-8")
+    if "fun setLoading(" not in behavior_source or "fun statusCard(" not in behavior_source:
+        errors.append("BulutUiBehavior.kt must retain connection loading/status behavior")
+    if "fun setLoading(" in theme_source or "fun statusCard(" in theme_source:
+        errors.append("connection loading/status behavior must stay outside BulutTheme")
     objects = re.findall(r"(?m)^object\s+(\w+)\s*\{", theme_source)
     if objects != ["BulutTheme"]:
         errors.append("BulutTheme.kt must contain exactly one top-level object: BulutTheme")
