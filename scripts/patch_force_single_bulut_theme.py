@@ -39,6 +39,9 @@ MAIN_SAFE_METHODS = {
     "handleQrCameraCode", "addRtspCameraFromQr", "buildCameraCard",
     "showBulutAddMenu", "renderSavedCameras", "showAddCameraScreen", "showAddCameraIpScreen",
     "showAddCameraP2pScreen",
+    # Appearance-only spans: detail viewer, its fullscreen state, and channel fullscreen chrome.
+    # These methods still own playback/layout actions; token replacement preserves numeric values.
+    "buildCameraDetailOverlay", "setDetailFullscreen", "openChannelFullscreen",
 }
 
 def block_end(src, opening):
@@ -80,10 +83,10 @@ def main_segments(src):
         if opening < 0:
             continue
         spans.append((m.start(), block_end(src, opening)))
-    # The main activity mixes the home/settings composition with the live monitor.
-    # Tokenize only the home/settings segment after the monitor header and stop before
-    # buildCameraDetailOverlay is invoked. PlayerView, channel grid and monitor controls
-    # are outside this range and remain untouched.
+    # MainActivity mixes home/settings, camera detail, live playback and multiview.
+    # Include only UI composition methods and the presentation chrome around existing players.
+    # The playback engine, PlayerView resize modes, stream/session code and channel-grid logic
+    # are not rewritten; only color, text, radius and literal layout tokens are substituted.
     # The initial camera form/preview layout is safe UI. Keep it separate
     # from the live-monitor and multiview methods below.
     layout_start = src.find("        val pad = (16 * resources.displayMetrics.density).toInt()")
@@ -94,6 +97,11 @@ def main_segments(src):
     end = src.find("                buildCameraDetailOverlay(screen, root)", start)
     if start >= 0 and end > start:
         spans.append((start, end))
+    # The detail live-status badge is a visual-only Runnable property outside a method.
+    live_start = src.find("    private val detailLivePoll = object : Runnable {")
+    live_end = src.find("    private var detailFullscreen", live_start)
+    if live_start >= 0 and live_end > live_start:
+        spans.append((live_start, live_end))
     # The home-screen section heading is outside the safe method span above.
     # Centralize its text colors, sizes and spacing without entering the live viewer.
     header_start = src.find("        val cameraSectionHeader =")
@@ -153,8 +161,8 @@ def transform(src, color_tokens, text_tokens, radius_tokens, dp_tokens):
                  lambda m: "dp(BulutTheme." + dp_tokens[m.group(1)] + ")", src)
     return src
 
-# Read only the safe presentation portions of MainActivity; onCreate and every live/multiview
-# method remain byte-for-byte unchanged.
+# Read only known UI-composition/presentation portions of MainActivity. Camera engine,
+# stream/session logic and PlayerView resize behavior are not modified.
 targets = [(path, "whole") for path in discover_safe_ui_paths()]
 main = PKG / "MainActivity.kt"
 if main.exists(): targets.append((main, "safe-methods"))
