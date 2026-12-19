@@ -66,10 +66,6 @@ object BulutVisualSystem {
         button.compoundDrawablePadding = dp(activity, 8f).toInt()
     }
 
-    fun styleMenuItem(item: View) {
-        item.background = itemDrawable(item.context)
-    }
-
     fun styleIconTile(tile: View) {
         tile.background = GradientDrawable().apply {
             setColor(BulutTheme.COLOR_SURFACE_GLASS)
