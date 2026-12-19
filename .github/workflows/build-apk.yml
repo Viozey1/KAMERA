@@ -237,6 +237,20 @@ jobs:
       - name: Centralize all generated screen appearance through the single BulutTheme pipeline
         run: python3 scripts/centralize_bulut_theme.py
 
+      - name: Capture final navigation and theme source for inspection
+        working-directory: source/bulutkamera-work
+        run: |
+          mkdir -p ../../inspect-navigation
+          cp app/src/main/java/com/bulut/kamera/MainActivity.kt ../../inspect-navigation/
+          cp app/src/main/java/com/bulut/kamera/BulutTheme.kt ../../inspect-navigation/
+          cp app/src/main/java/com/bulut/kamera/BulutUiBehavior.kt ../../inspect-navigation/ 2>/dev/null || true
+      - name: Upload final navigation source inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: bulut-kamera-navigation-source
+          path: inspect-navigation/
+          if-no-files-found: error
+
       - name: BLOCK APK if any Android appearance bypasses BulutTheme
         run: python3 scripts/verify_bulut_theme_gate.py
 
