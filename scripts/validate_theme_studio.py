@@ -18,7 +18,8 @@ for name in families:
 ui_contract = [
     "Buton görünümü", "Yazı tipi", "Renk paleti", "Diğer renk rolleri",
     "Yazı ve buton ölçüleri", "Kart ve ikon stili", "Navigasyon ve kamera düzeni",
-    "Canlı örnek", "BulutThemeComponents.textField", "BulutThemeComponents.icon",\n    "profile.navigationStyle", "Bu tasarımı onayla ve kilitle", "Temanın kilidini aç",
+    "Canlı örnek", "BulutThemeComponents.textField", "BulutThemeComponents.icon",
+    "profile.navigationStyle", "Bu tasarımı onayla ve kilitle", "Temanın kilidini aç",
 ]
 for marker in ui_contract:
     if marker not in ui:
