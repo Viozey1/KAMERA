@@ -35,6 +35,14 @@ source = THEME.read_text(encoding="utf-8")
 # Repair legacy generators that wrote literal backslash-n sequences before
 # Kotlin token declarations. Do not alter intentional escapes in other strings.
 source = source.replace(r"\n    const val ", "\n    const val ")
+# Older generators also appended a literal escaped newline to a token line
+# (for example: const val DP_240 = 240\\n). Repair only constant declarations
+# with non-string initializers so intentional Kotlin string escapes stay intact.
+source = re.sub(
+    r'(?m)^([ \\t]*const[ \\t]+val[ \\t]+[A-Za-z_][A-Za-z0-9_]*[ \\t]*=[^"\\r\\n]*)\\\\n(?=\\r?$)',
+    r'\\1',
+    source,
+)
 for key, value in TOKENS.items():
     declaration = re.compile(
         r"(?m)^[ \t]*(?:const[ \t]+)?val[ \t]+" + re.escape(key) + r"[ \t]*=.*(?:\n|$)"
