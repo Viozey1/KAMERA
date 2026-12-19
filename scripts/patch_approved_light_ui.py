@@ -131,7 +131,7 @@ object BulutVisualSystem {
         button.setTextColor(BulutTheme.COLOR_ON_SURFACE)
         button.background = GradientDrawable(
             GradientDrawable.Orientation.TOP_BOTTOM,
-            intArrayOf(BulutTheme.COLOR_PRIMARY, BulutTheme.COLOR_BACKGROUND_GRADIENT_END)
+            intArrayOf(BulutTheme.COLOR_PRIMARY, BulutTheme.COLOR_ACCENT)
         ).apply {
             cornerRadius = BulutTheme.RADIUS_14_DP
             setStroke(BulutTheme.BORDER_WIDTH_THIN_DP.toInt().coerceAtLeast(1), BulutTheme.COLOR_ACCENT)
