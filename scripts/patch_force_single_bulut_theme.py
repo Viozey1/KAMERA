@@ -94,8 +94,14 @@ def transform(src, color_tokens, text_tokens, radius_tokens, dp_tokens):
     src = re.sub(r"(?:android\.graphics\.)?Color\.TRANSPARENT\b", "BulutTheme.COLOR_TRANSPARENT", src)
     src = re.sub(r"textSize\s*=\s*(\d+(?:\.\d+)?)f\b",
                  lambda m: "textSize = BulutTheme." + text_tokens[m.group(1)], src)
+    src = re.sub(r"(cornerRadius\s*=\s*)(\d+(?:\.\d+)?)f\s*\*\s*resources\.displayMetrics\.density",
+                 lambda m: m.group(1) + "BulutTheme." + radius_tokens[m.group(2)] + " * resources.displayMetrics.density", src)
     src = re.sub(r"(cornerRadius\s*=\s*)(\d+(?:\.\d+)?)f\s*\*\s*density",
                  lambda m: m.group(1) + "BulutTheme." + radius_tokens[m.group(2)] + " * density", src)
+    src = re.sub(r"(cornerRadius\s*=\s*)(\d+(?:\.\d+)?)f\b",
+                 lambda m: m.group(1) + "BulutTheme." + radius_tokens[m.group(2)], src)
+    src = re.sub(r"(?<![\w.])(\d+)f?\s*\*\s*resources\.displayMetrics\.density\b",
+                 lambda m: "BulutTheme." + dp_tokens[m.group(1)] + " * resources.displayMetrics.density", src)
     src = re.sub(r"(?<![\w.])(\d+)f?\s*\*\s*density\b",
                  lambda m: "BulutTheme." + dp_tokens[m.group(1)] + " * density", src)
     src = re.sub(r"\bdp\(\s*(\d+)\s*\)",
@@ -125,9 +131,9 @@ for path, mode in targets:
             if m.group(1) == "rgb" and len(nums) == 3: color_rgba.add((255,*nums))
             elif m.group(1) == "argb" and len(nums) == 4: color_rgba.add(tuple(nums))
         text_sizes.update(m.group(1) for m in re.finditer(r"textSize\s*=\s*(\d+(?:\.\d+)?)f\b", chunk))
-        radii.update(m.group(1) for m in re.finditer(r"cornerRadius\s*=\s*(\d+(?:\.\d+)?)f\s*\*\s*density", chunk))
+        radii.update(m.group(1) for m in re.finditer(r"cornerRadius\s*=\s*(\d+(?:\.\d+)?)f\b", chunk))
         dp_values.update(m.group(1) for m in re.finditer(r"\bdp\(\s*(\d+)\s*\)", chunk))
-        dp_values.update(m.group(1) for m in re.finditer(r"(?<![\w.])(\d+)f?\s*\*\s*density\b", chunk))
+        dp_values.update(m.group(1) for m in re.finditer(r"(?<![\w.])(\d+)f?\s*\*\s*(?:resources\.displayMetrics\.)?density\b", chunk))
 
 theme_src = THEME.read_text(encoding="utf-8")
 existing = set(re.findall(r"\bconst val\s+([A-Z0-9_]+)\s*=", theme_src))
