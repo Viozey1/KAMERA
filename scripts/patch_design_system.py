@@ -97,7 +97,7 @@ for path in files:
     src = path.read_text(encoding="utf-8")
     for m in re.finditer(r"textSize\s*=\s*(\d+(?:\.\d+)?)f", src):
         text_sizes.add(m.group(1))
-for size in sorted(text_sizes, key=float):
+text_sizes.update({"12", "14", "17", "20"})\nfor size in sorted(text_sizes, key=float):
     ident = size.replace(".", "_")
     kotlin.append(f"    const val TEXT_SIZE_{ident}_SP = {size}f")
 # Radius tokens are dimension values in dp; density conversion remains at the original call site.
