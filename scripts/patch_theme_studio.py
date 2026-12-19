@@ -335,7 +335,7 @@ object BulutThemeComponents {
 
     private fun popupRowBackground(context: Context, profile: BulutThemeProfile): GradientDrawable =
         GradientDrawable().apply {
-            cornerRadius = dp(context, 28).toFloat()
+            cornerRadius = dp(context, profile.menuRadiusDp.coerceIn(24, 32)).toFloat()
             setColor(popupFill(profile))
             setStroke(dp(context, 1), popupOutline())
         }
@@ -346,7 +346,7 @@ object BulutThemeComponents {
             tag = "bulut-popup-row"
             text = value
             gravity = Gravity.CENTER_VERTICAL
-            minHeight = dp(context, 76)
+            minHeight = dp(context, profile.menuItemHeightDp)
             textSize = 16f * profile.textScale
             setTextColor(BulutThemeColors.int(profile.text))
             setPadding(dp(context, 20), dp(context, 12), dp(context, 20), dp(context, 12))
@@ -577,7 +577,7 @@ object BulutThemeComponents {
             tag = "bulut-popup-row"
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
-            minimumHeight = dp(context, 76)
+            minimumHeight = dp(context, profile.menuItemHeightDp)
             setPadding(dp(context, 20), dp(context, 10), dp(context, 20), dp(context, 10))
             background = popupRowBackground(context, profile)
             isClickable = true
