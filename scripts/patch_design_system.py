@@ -142,6 +142,24 @@ for path in files:
     if updated != src:
         path.write_text(updated, encoding="utf-8")
 
+# Merge the runtime renderer into the one canonical Kotlin theme source.
+# The renderer is generated earlier so its literals are normalized by this token pass.
+helper_path = JAVA / "BulutVisualSystem.kt"
+if helper_path.exists():
+    helper_source = helper_path.read_text(encoding="utf-8")
+    imports = [line for line in helper_source.splitlines() if line.startswith("import ")]
+    body = "\n".join(line for line in helper_source.splitlines()
+                     if line != "package com.bulut.kamera" and not line.startswith("import "))
+    theme_path = JAVA / "BulutTheme.kt"
+    theme_source = theme_path.read_text(encoding="utf-8")
+    package_line, remainder = theme_source.split("\n", 1)
+    existing_imports = [line for line in remainder.splitlines() if line.startswith("import ")]
+    declarations = "\n".join(line for line in remainder.splitlines() if not line.startswith("import "))
+    merged_imports = sorted(set(existing_imports + imports))
+    theme_source = package_line + "\n" + "\n".join(merged_imports) + "\n\n" + declarations.rstrip() + "\n\n" + body.strip() + "\n"
+    theme_path.write_text(theme_source, encoding="utf-8")
+    helper_path.unlink()
+
 # Central XML color resources mirror the exact same values for XML styles/drawables.
 color_xml = ["<?xml version=\"1.0\" encoding=\"utf-8\"?>", "<resources>"]
 for rgba, name in sorted(palette.items(), key=lambda x: x[1]):
