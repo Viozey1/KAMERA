@@ -711,3 +711,15 @@ Kullanıcının talebi: çok geniş bir tasarım kütüphanesinden tema ve tekil
 - Seçim sırasında pencere önce kapatılır, işlem anchor görünümünün kuyruğunda başlatılır; böylece üst üste pencere açma kaynaklı çakışma azaltılır.
 - QR/P2P/XMEye/RTSP/ONVIF kamera motorlarına müdahale edilmedi. Yalnızca menü sunumu ve menüden ekranlara yönlendirme düzenlendi.
 - CI doğrulaması bekleniyor; APK henüz doğrulanmadı.
+
+## 2026-12-19 — Tüm açılır pencereler için ortak gradyan ve hap satır stili
+- Yeni çalışma dalı: `ortak-popup-stili`; taban dalı `yeni-tasarim`. Ana dal ve `yeni-tasarim` değiştirilmedi.
+- İncelenen üretim noktaları: özel kamera işlemleri `Dialog` penceresi; IP/P2P kamera ekleme `Dialog` formları; kamera silme ve profil işlemleri `AlertDialog` pencereleri; Ayarlar yönetim/tercih/tanı diyalogları; QR ve XMEye sonuç pencereleri; yedekleme parolası ve kayıt silme onayları; ONVIF preset diyalogu; kamera/FAB/güncelleme `PopupMenu` menüleri.
+- Kod taramasında `BottomSheetDialog` veya uygulama tarafından doğrudan oluşturulan `PopupWindow` üretim noktası bulunmadı. Kamera işlemleri alt penceresi Android `Dialog` kullanıyor.
+- Kaynak dalında `backgroundGradientStart`, `backgroundGradientEnd` ve `surfaceAlpha` alanları mevcut değildi. Eski profil JSON'ları için varsayılan geri dönüşlerle bu üç görsel alan `BulutThemeProfile` içine eklendi; eski kayıtların okunması ve yeni alanların yazılması korunuyor.
+- `BulutThemeComponents.dialogSurface()`, `dialog()`, `popupItem()` ve `menuItem()` ortak gradyan yüzeyini ve yarı saydam hap satırlarını üretiyor. Kamera işlemleri menüsünün başlığı ve iki satırlı seçenekleri artık bu fabrikaları kullanıyor.
+- `scripts/patch_theme_studio_popups.py` son UI yama adımına eklendi: oluşturulan Kotlin UI kaynaklarındaki AlertDialog/özel Dialog/PopupMenu gösterimlerine merkezi stil uygulamasını bağlar; mevcut click listener, öğe sırası ve kapatma davranışını yeniden yazmaz.
+- `BulutVisualSystem` Activity yerleşim yenilemesinde açık diyalogları da yeniden stillendirir; her diyalog kendi DecorView global-layout dinleyicisiyle yeniden boyutlandığında görünümünü korur. Video SurfaceView/TextureView ve `bulut-video-overlay` hariç tutulur.
+- Tema Stüdyosu bileşen kataloğuna ortak gradyan popup ve iki satırlı hap seçenek örneği eklendi. `validate_theme_studio.py` ve `audit_design_system.py` merkezi popup fabrikası kapsamını kontrol edecek şekilde güncellendi.
+- Koruma kapsamı: ana ekran Monitör Merkezi paneli, kamera kartları, alt navigasyon, + düğmesinin davranışı, QR çözümleme, P2P/DMSS, XMEye, RTSP, ONVIF, kimlik doğrulama, kayıt ve oynatma mantığı değiştirilmedi.
+- Bu kayıt kaynak ve CI kapsamını açıklar; APK üretimi, derleme sonucu ve gerçek cihaz görsel testi tamamlanmadan başarı olarak işaretlenmemelidir.
