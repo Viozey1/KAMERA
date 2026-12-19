@@ -472,3 +472,12 @@ Kullanıcının talebi: çok geniş bir tasarım kütüphanesinden tema ve tekil
 - Tema entegrasyonu halen eksik: kamera ekleme formları, QR tarama/sonuç ekranları, canlı görüntü/oynatıcı kontrolleri, ONVIF/PTZ ve RTSP tanılama ekranları. Ana ekran, Kayıt Arşivi, Kamera Yedeği, Ayarlar ve alt gezinme tema sistemine bağlanmış kaynak yamalarına sahip; cihaz doğrulaması bekleniyor.
 - QR, P2P/DMSS, XMEye FunSDK, RTSP motorları, kayıt/oynatma davranışı ve logo kaynakları bu değişiklikte hedeflenmedi.
 - Tasarım, kullanıcı açıkça onaylayana kadar taslak kalır. Sonraki adım: Ayarlar entegrasyonunu CI ile derlemek; ardından kamera ekleme/QR ekranlarının yalnızca görsel katmanını tema sistemine bağlamak.
+
+
+## 2026-12-19 — Ayarlar tema denetimi düzeltmesi
+- Run 587 (50419390282), Ayarlar tema yaması başarıyla uygulandıktan sonra statik doğrulayıcıda durdu; Android Gradle/Kotlin derlemesine geçilmedi ve APK üretilmedi.
+- Hata, doğrulayıcının yama betiğinde bulunmayan `mainNavBar` ve `themeStudioSetting` metinlerini aramasından kaynaklandı. Gerçek alt gezinme değişkenleri `homeNav` ve `settingsNav`; Tasarım Merkezi girişinin oluşturulması ayrı UI yama adımında gerçekleşiyor.
+- `scripts/validate_theme_studio.py` sözleşmesi, Ayarlar yama betiğinin gerçekten ürettiği `homeNav` ve `settingsNav` işaretlerini kontrol edecek şekilde düzeltildi. Ayarlar tıklama eylemleri ve kamera bağlantı kodları değiştirilmedi.
+- Düzeltme commit'i: 60e341dde3c5ad24a042ebcb3fef6aab6c71f3ed. Yeni Actions run'ı bekleniyor; APK başarısı henüz doğrulanmadı.
+- QR tarama/çözümleme, P2P/DMSS, XMEye FunSDK, RTSP, kayıt/oynatma ve logo kaynaklarına dokunulmadı.
+- Sonraki adım: düzeltme run'ında statik doğrulama ve tam APK derlemesini doğrula; başarılıysa kamera ekleme ve QR ekranlarının yalnızca görsel katmanını tema profiline bağla.
