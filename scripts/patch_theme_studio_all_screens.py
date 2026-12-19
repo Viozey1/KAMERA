@@ -207,7 +207,9 @@ if marker not in s:
                                 }
                             }
                             is ColorDrawable -> {
-                                if (view.tag == "bulut-main-screen" || Color.luminance(bg.color) < 0.32f) {
+                                if (view.tag == "bulut-main-screen") {
+                                    view.background = BulutThemeComponents.screenBackground(activity, theme)
+                                } else if (Color.luminance(bg.color) < 0.32f) {
                                     view.setBackgroundColor(BulutThemeColors.int(theme.background))
                                 }
                             }
