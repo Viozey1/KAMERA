@@ -63,6 +63,8 @@ for path in files:
     except (UnicodeDecodeError, OSError):
         continue
     rel = path.relative_to(ROOT).as_posix()
+    if path.name == "BulutThemeStudio.kt":
+        continue  # This file implements the central factory; it is not a legacy popup caller.
     has_dialog = bool(re.search(r"\bAlertDialog\.Builder\s*\(|(?<![A-Za-z])(?:Dialog|ProgressDialog)\s*\(", source))
     has_popup_menu = bool(re.search(r"\bPopupMenu\s*\(", source))
     if has_dialog:
