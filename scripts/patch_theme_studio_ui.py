@@ -65,7 +65,7 @@ class ThemeStudioActivity : Activity() {
             }, matchWrap())
         } else {
             addSection("Hazır tasarım aileleri", "Bir başlangıç görünümü seç; sonra parçalarını kendin özelleştir.") {
-                optionRow(listOf("Glass Premium", "Professional", "Neon Blue", "Minimal", "Dark Control", "Classic Blue", "Material", "Fluent", "Neumorphism", "Cyber", "Midnight", "Light Premium", "Soft Gradient", "Industrial", "High Contrast"), profile.name) { name ->
+                optionRow(listOf("Bulut Cam Mavi", "Glass Premium", "Professional", "Neon Blue", "Minimal", "Dark Control", "Classic Blue", "Material", "Fluent", "Neumorphism", "Cyber", "Midnight", "Light Premium", "Soft Gradient", "Industrial", "High Contrast"), profile.name) { name ->
                     profile = preset(name); persistDraft(); render()
                 }
             }
@@ -359,6 +359,17 @@ class ThemeStudioActivity : Activity() {
     private fun preset(name: String): BulutThemeProfile {
         val base = BulutThemeProfile()
         return when (name) {
+            "Bulut Cam Mavi" -> base.copy(
+                id = "bulut-cam-mavi", name = name,
+                background = "#0B3D91", surface = "#2A7BD0", surfaceAlt = "#1E65B4",
+                backgroundGradientStart = "#0B3D91", backgroundGradientEnd = "#3FA2EE",
+                surfaceAlpha = 0.15f, primary = "#2272E6", accent = "#3FA2EE",
+                text = "#FFFFFF", textSecondary = "#D5E9FF", outline = "#5C9BE0",
+                cardStyle = "glass", cardRadiusDp = 22,
+                buttonStyle = "glass", buttonShape = "pill", buttonHeightDp = 56,
+                buttonRadiusDp = 28, menuRadiusDp = 28, menuItemHeightDp = 76,
+                cameraGridColumns = 2
+            )
             "Glass Premium" -> base.copy(id = "glass-premium", name = name, surface = "#263B59", surfaceAlt = "#172B45", primary = "#56A8FF", accent = "#8AC8FF", cardStyle = "glass", buttonStyle = "glass")
             "Professional" -> base.copy(id = "professional", name = name, background = "#111820", surface = "#263440", surfaceAlt = "#1B2934", primary = "#39B8D5", accent = "#80D9E8", cardStyle = "outlined", buttonStyle = "solid")
             "Neon Blue" -> base.copy(id = "neon-blue", name = name, background = "#090D20", surface = "#171D3B", surfaceAlt = "#10162D", primary = "#627BFF", accent = "#8D9DFF", cardStyle = "glass", buttonStyle = "gradient")
