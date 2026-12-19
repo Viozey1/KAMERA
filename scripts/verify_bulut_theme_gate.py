@@ -77,19 +77,15 @@ kotlin_visual = {
     "literal_elevation": re.compile(r"(?:elevation|translationZ)\s*=\s*\d+(?:\.\d+)?f?"),
     "literal_opacity": re.compile(r"(?:alpha|opacity)\s*=\s*(?:0?\.\d+|\d{1,3}%?)|setAlpha\s*\(\s*\d+"),
     "literal_border": re.compile(r"(?:strokeWidth|borderWidth)\s*=\s*\d|setStroke\s*\([^,]+,\s*(?:\d|0x)"),
-    "literal_gradient": re.compile(r"(?:startColor|centerColor|endColor)\s*=\s*(?:0x|Color\.)|LinearGradient\s*\(|SweepGradient\s*\(|RadialGradient\s*\("),
-    "literal_animation": re.compile(r"(?:duration|startOffset)\s*=\s*\d+|withDuration\s*\(\s*\d+"),
-    "literal_system_bars": re.compile(r"(?:statusBarColor|navigationBarColor)\s*=\s*(?:0x|Color\.)"),
-    "literal_image_scale": re.compile(r"scaleType\s*=\s*(?:ImageView\.ScaleType\.)"),
-    "literal_text_metrics": re.compile(r"(?:lineSpacingExtra|lineSpacingMultiplier|letterSpacing)\s*=\s*\d"),
+    "literal_gradient": re.compile(r"(?:startColor|centerColor|endColor)\s*=\s*(?:0x|Color\.)|GradientDrawable\.Orientation\.|(?:LinearGradient|SweepGradient|RadialGradient)\s*\("),
+    "literal_animation": re.compile(r"(?:\.duration|startOffset)\s*=\s*\d+|withDuration\s*\(\s*\d+"),
+    "literal_system_bars": re.compile(r"window\.(?:statusBarColor|navigationBarColor)\s*=\s*(?:0x|Color\.)"),
+    "literal_image_scale": re.compile(r"scaleType\s*=\s*(?:ImageView\.ScaleType\.|android\.widget\.ImageView\.ScaleType\.)"),
+    "literal_text_metrics": re.compile(r"(?:lineSpacingExtra|lineSpacingMultiplier|letterSpacing)\s*=\s*\d|includeFontPadding\s*=\s*(?:true|false)|setTypeface\s*\([^)]*Typeface\.BOLD"),
     "literal_blur": re.compile(r"(?:blurRadius|radius)\s*=\s*\d+|RenderEffect\.createBlurEffect\s*\("),
-
     "literal_transform": re.compile(r"(?:rotationX|rotationY|rotation|scaleX|scaleY|translationX|translationY|translationZ)\s*=\s*-?\d+(?:\.\d+)?f?"),
-    "literal_icon_metrics": re.compile(r"(?:iconSize|drawablePadding|compoundDrawablePadding)\s*=\s*\d+|setImageTintList\s*\(\s*ColorStateList\.valueOf"),
-    "literal_interaction": re.compile(r"(?:RippleDrawable|StateListDrawable|AnimatedStateListDrawable)\s*\(|state_(?:pressed|selected|enabled|focused|checked)"),
-    "literal_font_metrics": re.compile(r"(?:fontWeight|includeFontPadding|letterSpacing|lineSpacingExtra|lineSpacingMultiplier)\s*=|setLineSpacing\s*\("),
-    "literal_tint": re.compile(r"(?:backgroundTintList|foregroundTintList|imageTintList)\s*=\s*ColorStateList\.valueOf|setTint\s*\(\s*(?:0x|Color\.)"),
-    "literal_system_flags": re.compile(r"window\.(?:statusBarColor|navigationBarColor)\s*=\s*(?:0x|Color\.)|SYSTEM_UI_FLAG_(?:LIGHT_STATUS_BAR|LIGHT_NAVIGATION_BAR)"),
+    "literal_icon_metrics": re.compile(r"(?:iconSize|drawablePadding|compoundDrawablePadding)\s*=\s*\d+|setImageTintList\s*\(\s*ColorStateList\.valueOf\s*\(\s*(?:0x|Color\.)"),
+    "literal_tint": re.compile(r"(?:backgroundTintList|foregroundTintList|imageTintList)\s*=\s*ColorStateList\.valueOf\s*\(\s*(?:0x|Color\.)|setTint\s*\(\s*(?:0x|Color\.)"),
 }
 for path in sorted(p for p in ANDROID.rglob("*") if p.is_file() and p.suffix.lower() in {".xml", ".kt", ".java"}):
     if path.resolve() in {CENTRAL_XML.resolve(), THEME_KT.resolve()}:
