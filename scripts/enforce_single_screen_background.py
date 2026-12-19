@@ -107,6 +107,25 @@ if main_activity.is_file():
             print("Floating + camera-add menu panel routed through BulutTheme.")
         else:
             print("Floating + camera-add menu already uses BulutTheme.")
+        item_block = """            val item = LinearLayout(this).apply {
+                orientation = 1; setPadding(pad, pad / 2, pad, pad / 2)
+                background = GradientDrawable().apply {
+                    setColor(Color.argb(34,255,255,255)); cornerRadius = 18f * resources.displayMetrics.density
+                    setStroke((resources.displayMetrics.density).toInt().coerceAtLeast(1), Color.argb(90,255,255,255))
+                }
+                isClickable = true; isFocusable = true
+                setOnClickListener { d.dismiss(); action() }
+            }"""
+        item_replacement = """            val item = LinearLayout(this).apply {
+                orientation = 1; setPadding(pad, pad / 2, pad, pad / 2)
+                isClickable = true; isFocusable = true
+                setOnClickListener { d.dismiss(); action() }
+            }
+            BulutTheme.styleMenuItem(item)"""
+        if item_block in segment:
+            segment = segment.replace(item_block, item_replacement, 1)
+        elif "BulutTheme.styleMenuItem(item)" not in segment:
+            raise SystemExit("BulutTheme add-menu enforcement: menu item renderer anchor missing")
 
 print("Single screen background enforced through BulutTheme.")
 print(f"Activity roots normalised: {root_count}; XML layout roots: {layout_count}; detail overlay routes: {overlay_count}.")
