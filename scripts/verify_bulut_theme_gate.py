@@ -145,6 +145,15 @@ if screen_root_violations:
     raise SystemExit(1)
 print(f"SINGLE SCREEN BACKGROUND GATE PASSED: {len(activity_files)} Activity files checked; all screen roots use BulutTheme.")
 
+# Floating + action must use the canonical button renderer, with no local paint producer.
+home_preview_patch = ROOT / "scripts/patch_home_preview_design.py"
+if home_preview_patch.is_file():
+    home_preview_source = home_preview_patch.read_text(encoding="utf-8")
+    if "BulutTheme.styleButton(fab)" not in home_preview_source:
+        component_errors.append("Floating + button bypasses BulutTheme.styleButton")
+    if "background = GradientDrawable().apply { shape=GradientDrawable.OVAL" in home_preview_source:
+        component_errors.append("Floating + button still creates an independent background")
+
 # Camera detail information surface must use the canonical gradient panel renderer.
 preview_patch = ROOT / "scripts/patch_preview_camera_ui.py"
 if preview_patch.is_file():
