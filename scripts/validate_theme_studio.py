@@ -85,5 +85,16 @@ for marker in settings_behavior_contract:
     if marker not in main_activity:
         raise SystemExit(f"Settings behavior was not preserved in generated MainActivity: {marker}")
 
+camera_entry = Path("scripts/patch_theme_studio_camera_entry.py").read_text(encoding="utf-8")
+camera_entry_contract = [
+    "BULUT_THEME_CAMERA_ENTRY_V1", "applyBulutThemeToCameraForm",
+    "BulutThemeStore.active(this)", "profile.buttonStyle", "profile.textScale",
+    "BULUT_THEME_QR_CAPTURE_V1", "BulutThemeComponents.applySystemBars",
+    "BulutThemeColors.int(theme.primary)",
+]
+for marker in camera_entry_contract:
+    if marker not in camera_entry:
+        raise SystemExit(f"Theme Studio camera-entry integration contract missing: {marker}")
+
 print(f"Theme Studio static checks passed: {len(families)} preset families, "
       f"{len(ui_contract)} editor sections, approval lock and shared component APIs.")

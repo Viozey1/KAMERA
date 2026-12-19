@@ -489,3 +489,13 @@ Kullanıcının talebi: çok geniş bir tasarım kütüphanesinden tema ve tekil
 - Düzeltme commit'i: 8510a52a7940e3558f13f112d18077d4a047433a. Yeni Actions run'ı bekleniyor.
 - Bu değişiklik yalnızca statik doğrulama betiğinde; kamera ekranı/QR/P2P/DMSS/XMEye/RTSP/kayıt/oynatma kaynakları değişmedi.
 - Sonraki adım: doğrulayıcının ve APK derlemesinin başarılı olduğunu doğrula; ardından kamera ekleme ve QR arayüzlerini görsel katmanda tema profiline bağla.
+
+
+## 2026-12-19 — Kamera ekleme ve QR giriş ekranları tema entegrasyonu
+- 590 numaralı Actions derlemesi başarıyla tamamlandı: Gradle birim testleri, Rust yerel kitaplığı, APK derlemesi, APK yeniden adlandırma ve Release yayımlama adımları başarılı. APK: Bulut-Kamera-1.5-bk-590.
+- Yeni görsel yama, IP ve P2P kamera ekleme formlarını onaylı Theme Studio profilindeki arka plan/yüzey, metin, yazı ölçeği, giriş alanı, buton şekli ve renkleriyle eşleştiriyor.
+- QR tarayıcıdaki Geri, Flaş ve Galeriden Seç kontrolleri tema profiline bağlandı. XMEye QR bilgi formunun görünümü de tema profilini kullanıyor.
+- Yalnızca görsel katman hedeflendi. QR parser/decoder, galeri QR çözümleme, kamera kayıt işlemleri, P2P/DMSS, XMEye FunSDK, RTSP/ONVIF, kayıt/oynatma ve mevcut buton eylemleri değiştirilmedi.
+- Yeni yama önce 590 numaralı gerçek üretilmiş Android kaynak paketi üzerinde denendi; başarıyla uygulandı ve ikinci çalıştırmada idempotent olduğu doğrulandı. Kotlin/Gradle derlemesi yeni yama için henüz yapılmadı.
+- Tema hâlâ taslak/onay kapılıdır; PR #6 taslak olarak kalır ve birleştirilmez.
+- Sonraki adım: yeni Actions derlemesinde statik kontrol, birim testleri ve APK derlemesini doğrula; ardından canlı görüntü oynatıcı, ONVIF/PTZ ve RTSP tanılama ekranlarına aynı görsel katman yaklaşımıyla geç.
