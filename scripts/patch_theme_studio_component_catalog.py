@@ -77,7 +77,7 @@ if marker not in s:
             })
             val popupPreview = LinearLayout(this@ThemeStudioActivity).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding(dim(R.dimen.space_16), dim(R.dimen.space_16), dim(R.dimen.space_16), dim(R.dimen.space_16))
+                setPadding(dim(R.dimen.space_8), dim(R.dimen.space_8), dim(R.dimen.space_8), dim(R.dimen.space_8))
                 background = BulutThemeComponents.dialogSurface(this@ThemeStudioActivity, profile)
             }
             popupPreview.addView(BulutThemeComponents.label(this@ThemeStudioActivity, "Kamera işlemleri", 20f, true, profile))
