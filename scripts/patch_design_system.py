@@ -10,16 +10,19 @@ VALUES = ROOT / "res/values"
 if not JAVA.exists() or not VALUES.exists():
     raise SystemExit("Expected extracted Android source tree was not found")
 
-# Tokenize shared UI presentation code only. MainActivity's protected live-monitor/
-# multiview implementation and all camera engines/protocols remain outside this pass.
-# XMEye's connection class is included solely for its TextView/background appearance;
-# no FunSDK calls, callbacks, state, or lifecycle code are changed.
+# All UI patch scripts run before this final tokenization pass. Normalize every
+# generated screen's visual literals here; MainActivity camera/stream behavior is
+# untouched because only presentation constants and dimensions are rewritten.
+# Camera engines/protocol implementations are deliberately excluded.
 THEME_KOTLIN = {
     "BulutVisualSystem.kt",
     "BulutUiBehavior.kt",
+    "MainActivity.kt",
     "CameraBackupActivity.kt",
     "RecordingLibraryActivity.kt",
     "OnvifPtzActivity.kt",
+    "BulutQrCaptureActivity.kt",
+    "RtspDiagnosticsActivity.kt",
     "XmeyeFunSdkConnection.kt",
 }
 files = sorted(p for p in JAVA.rglob("*.kt") if p.name in THEME_KOTLIN)
