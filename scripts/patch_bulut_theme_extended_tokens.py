@@ -36,21 +36,21 @@ source = THEME.read_text(encoding="utf-8")
 # Kotlin token declarations. Do not alter intentional escapes in other strings.
 source = source.replace(r"\n    const val ", "\n    const val ")
 # Older generators also appended a literal escaped newline to a token line
-# (for example: const val DP_240 = 240\\n). Repair only constant declarations
+# (for example: const val DP_240 = 240\n). Repair only constant declarations
 # with non-string initializers so intentional Kotlin string escapes stay intact.
 source = re.sub(
-    r'(?m)^([ \\t]*const[ \\t]+val[ \\t]+[A-Za-z_][A-Za-z0-9_]*[ \\t]*=[^\\r\\n]*?)\\\\n(?=[ \\t]*$)',
-    r'\\1',
+    r'(?m)^([ \t]*const[ \t]+val[ \t]+[A-Za-z_][A-Za-z0-9_]*[ \t]*=[^\r\n]*?)\\n(?=[ \t]*$)',
+    r'\1',
     source,
 )
 # Fail closed if a generated declaration still contains a literal escaped newline.
 bad_escaped_lines = [
     number for number, line in enumerate(source.splitlines(), 1)
-    if re.match(r'[ \\t]*const[ \\t]+val[ \\t]+', line) and line.rstrip().endswith(r'\\n')
+    if re.match(r'[ \t]*const[ \t]+val[ \t]+', line) and line.rstrip().endswith(r'\n')
 ]
 if bad_escaped_lines:
     raise SystemExit(
-        "BulutTheme token generator left literal \\\\n at declaration lines: "
+        "BulutTheme token generator left literal \\n at declaration lines: "
         + ", ".join(map(str, bad_escaped_lines))
     )
 for key, value in TOKENS.items():
