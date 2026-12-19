@@ -45,8 +45,8 @@ if missing:
     raise SystemExit("Preset picker is missing: " + ", ".join(sorted(missing)))
 
 home_contract = [
-    'BulutThemeStore.active(this)', 'BulutThemeComponents.applySystemBars',
-    'cameraGridColumns.coerceIn', 'theme.cardRadiusDp', 'theme.cardStyle', 'theme.outline', 'theme.success', 'theme.surfaceAlt',
+    'BulutThemeStore.active(this)', 'BulutThemeComponents.applySystemBars', 'activeHomeTheme.primary', 'activeHomeTheme.text', 'activeHomeTheme.textSecondary',
+    'cameraGridColumns.coerceIn', 'theme.cardRadiusDp', 'theme.cardStyle', 'theme.iconStyle', 'theme.outline', 'theme.success', 'theme.surfaceAlt',
     'theme.textScale', 'buildCameraCard(profile: CameraProfile)',
 ]
 for marker in home_contract:
