@@ -185,6 +185,12 @@ for path, mode in targets:
             updated = updated[:a] + transform(updated[a:b], color_tokens, text_tokens, radius_tokens, dp_tokens) + updated[b:]
     if updated != src: path.write_text(updated, encoding="utf-8")
 
+# Vector icons use the same semantic foreground token instead of a second white literal.
+trash_icon = Path("source/bulutkamera-work/app/src/main/res/drawable/ic_bulut_trash.xml")
+if trash_icon.exists():
+    icon_src = trash_icon.read_text(encoding="utf-8").replace("#FFFFFFFF", "@color/color_on_surface")
+    trash_icon.write_text(icon_src, encoding="utf-8")
+
 # XML resources remain in one values file; drawable geometry can reference these tokens.
 tree = ET.parse(VALUES)
 root = tree.getroot()
