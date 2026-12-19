@@ -110,24 +110,36 @@ if main_activity.is_file():
             print("Floating + camera-add menu panel routed through BulutTheme.")
         else:
             print("Floating + camera-add menu already uses BulutTheme.")
-        item_start = segment.find("            val item = LinearLayout(this).apply {")
-        item_end = segment.find("\n            item.addView(TextView(this)", item_start)
-        if item_start >= 0 and item_end >= 0:
-            item_block = segment[item_start:item_end]
-            item_block, removed = re.subn(
-                r"\n\s*background\s*=\s*GradientDrawable\(\)\.apply\s*\{.*?\n\s*\}",
-                "",
-                item_block,
-                count=1,
-                flags=re.S,
-            )
-            if removed:
-                item_block = item_block.rstrip() + "\n            BulutTheme.styleMenuItem(item)"
-                segment = segment[:item_start] + item_block + segment[item_end:]
-            elif "BulutTheme.styleMenuItem(item)" not in item_block:
-                raise SystemExit("BulutTheme add-menu enforcement: menu item style block not recognised")
-        elif "BulutTheme.styleMenuItem(item)" not in segment:
-            raise SystemExit("BulutTheme add-menu enforcement: menu item renderer anchor missing")
+        # The current add-menu generator emits a real Button styled by BulutTheme.
+        # Keep a compatibility path for the former LinearLayout menu item, but do not
+        # allow a local background producer to survive either path.
+        if "val item = Button(this).apply {" in segment:
+            button_start = segment.find("            val item = Button(this).apply {")
+            button_end = segment.find("\n            }", button_start)
+            button_block = segment[button_start:button_end] if button_start >= 0 and button_end > button_start else ""
+            if "BulutTheme.styleButton(this)" not in button_block:
+                raise SystemExit("BulutTheme add-menu enforcement: Button does not use the canonical styleButton renderer")
+            if re.search(r"background\s*=|setBackground(?:Color)?\s*\(|GradientDrawable|elevation\s*=", button_block):
+                raise SystemExit("BulutTheme add-menu enforcement: Button contains an independent appearance producer")
+        else:
+            item_start = segment.find("            val item = LinearLayout(this).apply {")
+            item_end = segment.find("\n            item.addView(TextView(this)", item_start)
+            if item_start >= 0 and item_end >= 0:
+                item_block = segment[item_start:item_end]
+                item_block, removed = re.subn(
+                    r"\n\s*background\s*=\s*GradientDrawable\(\)\.apply\s*\{.*?\n\s*\}",
+                    "",
+                    item_block,
+                    count=1,
+                    flags=re.S,
+                )
+                if removed:
+                    item_block = item_block.rstrip() + "\n            BulutTheme.styleMenuItem(item)"
+                    segment = segment[:item_start] + item_block + segment[item_end:]
+                elif "BulutTheme.styleMenuItem(item)" not in item_block:
+                    raise SystemExit("BulutTheme add-menu enforcement: legacy menu item style block not recognised")
+            elif "BulutTheme.styleMenuItem(item)" not in segment:
+                raise SystemExit("BulutTheme add-menu enforcement: menu item renderer anchor missing")
         source = source[:start] + segment + source[end:]
         main_activity.write_text(source, encoding="utf-8")
 
