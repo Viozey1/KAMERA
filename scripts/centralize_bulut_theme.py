@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Run every appearance migration through one final BulutTheme pipeline.
+"""Finalize all generated Android appearance through the single BulutTheme source.
 
-All screen/feature generators must run before this script. Camera engines,
-live monitoring and multiview rendering are intentionally not rewritten here.
+Feature generators may assemble screens before this finalizer, but raw visual
+values must end up in BulutTheme.kt or res/values/bulut_theme.xml. Protected
+camera transport, playback behavior and PlayerView sizing logic are preserved.
 """
 from pathlib import Path
 import subprocess
