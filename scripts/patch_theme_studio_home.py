@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
 """Apply the approved Theme Studio profile to the home screen only; preserve camera actions."""
 from pathlib import Path
-import re
-
 p = Path("source/bulutkamera-work/app/src/main/java/com/bulut/kamera/MainActivity.kt")
 if not p.exists():
     raise SystemExit("Theme Studio home pilot: MainActivity.kt missing")
@@ -13,13 +11,7 @@ if s.count(screen_anchor) != 1:
     raise SystemExit("Theme Studio home pilot: unique tagged home screen not found")
 s = s.replace(screen_anchor, '        val activeHomeTheme = BulutThemeStore.active(this)\n' + screen_anchor, 1)
 
-start = s.index(screen_anchor)
-end = s.index("\n        }", start)
-block = s[start:end]
-block2, count = re.subn(r'\n\s*background = GradientDrawable\([\s\S]*', '\n            setBackgroundColor(BulutThemeColors.int(activeHomeTheme.background))', block, count=1)
-if count != 1:
-    raise SystemExit("Theme Studio home pilot: home canvas background anchor missing")
-s = s[:start] + block2 + s[end:]
+# Keep the original home-screen GradientDrawable intact; Theme Studio must not flatten it.
 
 if s.count("setContentView(screen)") != 1:
     raise SystemExit("Theme Studio home pilot: expected one home setContentView(screen)")
@@ -152,5 +144,5 @@ s = s.replace(home_surface_anchor, '''        // Keep this one outer home surfac
 ''', 1)
 
 p.write_text(s, encoding="utf-8")
-print("Applied approved Theme Studio background, system bars, saved-camera card roles, and camera-grid columns to MainActivity only.")
+print("Preserved the original home-screen gradient while applying approved Theme Studio roles, system bars, and camera-grid columns to MainActivity only.")
 print("Camera actions, repository operations, QR/P2P/DMSS/XMEye/RTSP, recording, and playback code were not edited.")
