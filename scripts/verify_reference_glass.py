@@ -48,7 +48,13 @@ def frozen_files():
                 "patch_preview_exact_parity.py", "patch_design_system.py", "patch_approved_light_ui.py",
                 "patch_ui_polish.py", "patch_force_single_bulut_theme.py", "audit_design_system.py",
                 "patch_reference_glass_everywhere.py", "verify_reference_glass.py",
-                "consolidate_bulut_theme.py", "patch_separate_theme_layers.py", "patch_camera_flow_theme.py"]
+                "consolidate_bulut_theme.py", "patch_separate_theme_layers.py", "patch_camera_flow_theme.py",
+                # UI generators whose output is normalized by patch_design_system.py.
+                "patch_camera_backup.py", "patch_channel_fullscreen.py", "patch_landscape_fullscreen.py",
+                "patch_user_corrections.py", "patch_dmss_profile_and_form_buttons.py",
+                "patch_camera_player_fill.py", "patch_camera_viewer_sizing.py", "patch_multibrand.py",
+                "patch_camera_detail_navigation.py", "patch_settings_version_label.py",
+                "patch_remote_ui.py", "patch_requested_features.py"]
     found = set()
     for pattern in patterns:
         found.update(p for p in SCRIPTS.glob(pattern) if p.is_file())
@@ -280,6 +286,11 @@ def gate_check() -> list:
             errors.append(f"{filename}: raw appearance values bypass BulutTheme")
     if raw_appearance("\n".join(main_safe_chunks(main))):
         errors.append("MainActivity: safe home/add-camera UI contains raw appearance values outside BulutTheme")
+
+    # MainActivity is fully tokenized by the final design-system pass. No
+    # raw visual literals may remain there, including detail/fullscreen overlays.
+    if raw_appearance(main):
+        errors.append("MainActivity.kt still contains raw appearance literals outside BulutTheme")
 
     return errors
 
