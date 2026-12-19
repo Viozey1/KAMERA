@@ -28,7 +28,7 @@ for token, value in ptz_dimension_tokens.items():
         insert_at = theme.rfind("}")
         if insert_at < 0:
             raise SystemExit("BulutTheme object closing brace not found")
-        theme = theme[:insert_at] + f"    const val {token} = {value}\\n" + theme[insert_at:]
+        theme = theme[:insert_at] + f"    const val {token} = {value}\n" + theme[insert_at:]
         existing.add(token)
 color_values = set()
 sources = {}
