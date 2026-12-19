@@ -108,10 +108,9 @@ if "BULUT_THEME_LIVE_TOKEN_APPLICATION_V1" not in v:
         raise SystemExit("Theme Studio finish: TextView scale anchor missing")
     v = v.replace(old_text, new_text, 1)
     # Apply icon family and dimensions to views created by BulutThemeComponents.icon().
-    icon_branch = '''                is TextView -> {
-                    view.setTextColor(BulutThemeColors.int(theme.text))'''
-    icon_replacement = '''                is TextView -> {
-                    if (view.tag == "bulut-theme-icon") {
+    icon_branch = '''                    } else {
+                        view.setTextColor(BulutThemeColors.int(theme.text))'''
+    icon_replacement = '''                    } else if (view.tag == "bulut-theme-icon") {
                         view.setTextColor(BulutThemeColors.int(theme.accent))
                         view.textSize = theme.iconGlyphSizeSp.toFloat()
                         view.minimumWidth = px(theme.iconSizeDp)
@@ -126,17 +125,15 @@ if "BULUT_THEME_LIVE_TOKEN_APPLICATION_V1" not in v:
                             }
                         }
                     } else {
-                    view.setTextColor(BulutThemeColors.int(theme.text))'''
+                        view.setTextColor(BulutThemeColors.int(theme.text))'''
     if icon_branch not in v:
         raise SystemExit("Theme Studio finish: TextView styling branch missing")
     v = v.replace(icon_branch, icon_replacement, 1)
     close_text_branch = '''                    if (view.isClickable && view.background != null) view.background = buttonShape()
-                }
-                else -> {'''
-    close_replacement = '''                    if (view.isClickable && view.background != null) view.background = buttonShape()
                     }
                 }
                 else -> {'''
+    close_replacement = close_text_branch
     if close_text_branch not in v:
         raise SystemExit("Theme Studio finish: TextView styling branch terminator missing")
     v = v.replace(close_text_branch, close_replacement, 1)
