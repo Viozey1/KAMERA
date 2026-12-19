@@ -3,10 +3,13 @@
 from pathlib import Path
 import re
 import xml.etree.ElementTree as ET
+import json
 
 PKG = Path("source/bulutkamera-work/app/src/main/java/com/bulut/kamera")
 THEME = PKG / "BulutTheme.kt"
 VALUES = Path("source/bulutkamera-work/app/src/main/res/values/bulut_theme.xml")
+MANIFEST = Path("scripts/bulut_theme_tokens.json")
+THEME_SPEC = json.loads(MANIFEST.read_text(encoding="utf-8"))
 if not THEME.exists() or not VALUES.exists():
     raise SystemExit("BulutTheme.kt and res/values/bulut_theme.xml must exist before centralization")
 
@@ -146,15 +149,9 @@ def transform(src, color_tokens, text_tokens, radius_tokens, dp_tokens):
     src = re.sub(r"(?:android\.graphics\.)?Color\.(rgb|argb)\(([^()]*)\)", color_replace, src)
     def parse_color_replace(m):
         raw = m.group(1)
-        digits = raw[1:]
-        if len(digits) in (3, 4):
-            digits = "".join(ch * 2 for ch in digits)
-        if len(digits) == 6:
-            digits = "FF" + digits
-        if len(digits) != 8:
-            return m.group(0)
-        token = "COLOR_CUSTOM_HEX_" + digits.upper()
-        return "BulutTheme." + token if token in hex_tokens.values() else m.group(0)
+        rgba = decode_hex(raw)
+        token = semantic_color(rgba) if rgba else None
+        return "BulutTheme." + token if token else m.group(0)
     src = re.sub(r'(?:android\.graphics\.)?Color\.parseColor\(\s*"(#[0-9A-Fa-f]{3,8})"\s*\)', parse_color_replace, src)
     src = re.sub(r"(?:android\.graphics\.)?Color\.WHITE\b", "BulutTheme.COLOR_ON_SURFACE", src)
     src = re.sub(r"(?:android\.graphics\.)?Color\.BLACK\b", "BulutTheme.COLOR_BLACK", src)
@@ -216,27 +213,49 @@ for path, mode in targets:
         dp_values.update(m.group(1) for m in re.finditer(r"(?<![\w.])(\d+)f?\s*\*\s*(?:resources\.displayMetrics\.)?density\b", chunk))
 
 theme_src = THEME.read_text(encoding="utf-8")
-existing = set(re.findall(r"\bconst val\s+([A-Z0-9_]+)\s*=", theme_src))
+existing = set(re.findall(r"\\bconst val\\s+([A-Z0-9_]+)\\s*=", theme_src))
 def ident_num(s): return s.replace(".", "_")
-color_tokens = {}
+
+# Colors outside the selected BulutTheme palette are mapped to an approved semantic
+# role. No new color token can be invented by an individual screen generator.
+palette = {
+    tuple(int(value[i:i + 2], 16) for i in range(1, 9, 2)): token.upper()
+    for token, value in THEME_SPEC["semantic_palette"].items()
+}
+def role_for(rgba):
+    a, r, g, b = rgba
+    if a == 0: return "COLOR_TRANSPARENT"
+    if r > 190 and g < 125 and b < 125: return "COLOR_ERROR"
+    if g > 135 and g > r * 1.18 and g > b * 0.92: return "COLOR_ONLINE"
+    if min(r, g, b) > 165: return "COLOR_ON_SURFACE_VARIANT"
+    if b > r * 1.18 and b > g * 1.08: return "COLOR_ACCENT" if g > 155 else "COLOR_PRIMARY"
+    if max(r, g, b) < 75: return "COLOR_BACKGROUND"
+    return "COLOR_SURFACE"
+
+def semantic_color(rgba):
+    return palette.get(rgba, role_for(rgba))
+
+def decode_hex(raw):
+    digits = raw.removeprefix("#").removeprefix("0x")
+    if len(digits) in (3, 4): digits = "".join(ch * 2 for ch in digits)
+    if len(digits) == 6: digits = "FF" + digits
+    if len(digits) != 8: return None
+    return tuple(int(digits[i:i + 2], 16) for i in range(0, 8, 2))
+
+color_tokens = {rgba: semantic_color(rgba) for rgba in color_rgba}
 hex_tokens = {}
-new_consts = []
-for raw in sorted(hex_colors):
-    token = "COLOR_CUSTOM_HEX_" + raw[2:].upper()
-    hex_tokens[raw] = token
-    if token not in existing:
-        value = int(raw, 16)
-        if value >= 2**31: value -= 2**32
-        new_consts.append(f"    const val {token} = {value}")
-for rgba in sorted(color_rgba):
-    a,r,g,b = rgba
-    token = "COLOR_CUSTOM_" + "".join(f"{v:02X}" for v in rgba)
-    color_tokens[rgba] = token
-    if token not in existing:
-        value = (a<<24)|(r<<16)|(g<<8)|b
-        if value >= 2**31: value -= 2**32
-        new_consts.append(f"    const val {token} = {value}")
+for raw in hex_colors:
+    rgba = decode_hex(raw)
+    if rgba is None:
+        continue
+    hex_tokens[raw] = semantic_color(rgba)
+
+color_tokens[(255,255,255,255)] = "COLOR_ON_SURFACE"
+color_tokens[(255,0,0,0)] = "COLOR_BLACK"
+color_tokens[(0,0,0,0)] = "COLOR_TRANSPARENT"
+
 text_tokens = {}
+new_consts = []
 for size in sorted(text_sizes, key=float):
     token = "TEXT_SIZE_" + ident_num(size) + "_SP"
     text_tokens[size] = token
@@ -251,15 +270,10 @@ for size in sorted(dp_values, key=int):
     token = "DP_" + size
     dp_tokens[size] = token
     if token not in existing: new_consts.append(f"    const val {token} = {size}")
-
-# Reuse the established semantic tokens for platform constants.
-color_tokens[(255,255,255,255)] = "COLOR_ON_SURFACE"
-color_tokens[(255,0,0,0)] = "COLOR_BLACK"
-color_tokens[(0,0,0,0)] = "COLOR_TRANSPARENT"
 if new_consts:
     end = theme_src.rfind("}")
     if end < 0: raise SystemExit("BulutTheme object closing brace not found")
-    theme_src = theme_src[:end] + "\n" + "\n".join(new_consts) + "\n" + theme_src[end:]
+    theme_src = theme_src[:end] + "\\n" + "\\n".join(new_consts) + "\\n" + theme_src[end:]
     THEME.write_text(theme_src, encoding="utf-8")
 
 for path, mode in targets:
