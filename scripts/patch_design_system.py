@@ -451,6 +451,7 @@ for resource_file in resource_files:
         combined.append(child)
     resource_file.unlink()
 combined_tree = ET.ElementTree(combined)
+ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
 ET.indent(combined_tree, space="    ")
 combined_tree.write(VALUES / "bulut_theme.xml", encoding="utf-8", xml_declaration=True)
 
