@@ -3,13 +3,17 @@
   "files": {
     "scripts/patch_design_system.py": "71642b2852e7b714485ce58baf89747d0199270c",
     "scripts/patch_ui_polish.py": "6854e3358c8674879ac67fa53f8012c3717d25c2",
-    "scripts/verify_reference_glass.py": "2c671bf2566a612c4ed0b9cca3cc764b50e1b8b9",
+    "scripts/verify_reference_glass.py": "331d9ffe9415b47462a63195af61177f6e0d4124",
     "scripts/patch_approved_light_ui.py": "50639c7c57b6fbab12f38471fc8790d95384bb1b",
     "scripts/patch_force_single_bulut_theme.py": "ab45a7d89c53bef1f268c8a00c2bdd778fd195af",
     "scripts/audit_design_system.py": "2109ebb073a4d6448685b1fe642b337fcea4716b",
     "scripts/patch_reference_glass_everywhere.py": "4e726e8e32cfa8f274ccb87c0d1d966b87ad5d2d",
     "scripts/consolidate_bulut_theme.py": "cf94a792e31cd30f5ce92cb50607060a5362dcc2",
     "scripts/patch_separate_theme_layers.py": "8a27231ef9ed8c64c2487367f52c0737271765fb",
-    "scripts/patch_camera_flow_theme.py": "8a530a4443d0d434f5471c9419ba6b327ac0f71f"
+    "scripts/patch_camera_flow_theme.py": "8a530a4443d0d434f5471c9419ba6b327ac0f71f",
+    "scripts/patch_modern_ui.py": "2037d042a166f341ef2a36bad7ad6f2bf52160bb",
+    "scripts/patch_home_preview_design.py": "554c7725e105f1fe7c82b7933ced1e48bcf31e73",
+    "scripts/patch_preview_camera_ui.py": "f7bf4f1f8aba9c21880766a9cc91f0f8f0055de2",
+    "scripts/patch_preview_exact_parity.py": "a2e2901dfe65d8c84ef397c30e22f7d463225c6e"
   }
 }
