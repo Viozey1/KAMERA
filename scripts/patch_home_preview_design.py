@@ -80,10 +80,30 @@ new = """        val density = resources.displayMetrics.density
             hostInput, portInput, rtspPathInput, channelSpinner, channelInput,
             userInput, passInput, subCheck).forEach { it.visibility = View.GONE }
         setContentView(screen)"""
+old_p2p = """        val screen = FrameLayout(this)
+        screen.addView(ScrollView(this).apply { addView(root) }, FrameLayout.LayoutParams(-1,-1))
+        val fab = TextView(this).apply {
+            text = "+"; textSize = 42f; gravity = android.view.Gravity.CENTER
+            setTextColor(Color.WHITE)
+            background = GradientDrawable().apply { shape=GradientDrawable.OVAL; setColor(Color.rgb(35,112,220)) }
+            elevation = 10f * resources.displayMetrics.density
+            setOnClickListener { showBulutAddMenu(this) }
+        }
+        val size=(72*resources.displayMetrics.density).toInt()
+        screen.addView(fab,FrameLayout.LayoutParams(size,size,android.view.Gravity.BOTTOM or android.view.Gravity.END).apply {
+            val m=(18*resources.displayMetrics.density).toInt(); setMargins(m,m,m,m)
+        })
+        // Manual add fields are now available only from the floating + menu.
+        listOf<View>(modeGroup, serialInput, relayCheck, cameraNameInput, brandSpinner,
+            hostInput, portInput, rtspPathInput, channelSpinner, channelInput,
+            userInput, passInput, subCheck).forEach { it.visibility = View.GONE }
+        setContentView(screen)"""
 if old in s:
     s = s.replace(old, new, 1)
+elif old_p2p in s:
+    s = s.replace(old_p2p, new, 1)
 elif "emptyHomeView = LinearLayout(this)" not in s:
-    raise SystemExit("Home screen insertion point missing or unexpected")
+    raise SystemExit("Home screen insertion point missing: neither the original nor P2P-generated screen block was found.")
 
 old_render = """        savedCamerasView.removeAllViews()
         val heading = TextView(this).apply {"""
