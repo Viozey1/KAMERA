@@ -272,10 +272,6 @@ styles = """<?xml version="1.0" encoding="utf-8"?>
         <item name="android:backgroundTint">@color/color_surface</item>
         <item name="android:textColor">@color/color_on_surface</item>
     </style>
-    <style name="Widget.Bulut.StatusPill">
-        <item name="android:background">@drawable/bulut_bubble</item>
-        <item name="android:textColor">@color/color_on_surface</item>
-    </style>
     <style name="Widget.Bulut.TextInput">
         <item name="android:textColor">@color/color_on_surface</item>
         <item name="android:textColorHint">@color/color_on_surface_variant</item>
@@ -296,19 +292,30 @@ styles = """<?xml version="1.0" encoding="utf-8"?>
         <item name="android:textColorHint">@color/color_on_surface_variant</item>
         <item name="android:fontFamily">sans</item>
     </style>
-    <style name="Widget.Bulut.Dialog">
-        <item name="android:windowBackground">@drawable/bulut_dialog_bg</item>
-        <item name="android:backgroundDimAmount">0.6</item>
-        <item name="android:windowSoftInputMode">adjustResize</item>
-        <item name="android:textColorPrimary">@color/color_on_surface</item>
-        <item name="android:textColorSecondary">@color/color_on_surface_variant</item>
-    </style>
     <style name="Widget.Bulut.Menu" parent="Widget.AppCompat.PopupMenu">
         <item name="android:popupBackground">@color/color_surface</item>
     </style>
     <style name="Widget.Bulut.Snackbar" parent="Widget.MaterialComponents.Snackbar">
         <item name="android:background">@color/color_surface</item>
         <item name="android:textColor">@color/color_on_surface</item>
+    </style>
+    <style name="BulutDialog" parent="android:Theme.Material.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/bulut_ref_dialog_bg</item>
+        <item name="android:backgroundDimAmount">0.6</item>
+        <item name="android:windowSoftInputMode">adjustResize</item>
+        <item name="android:textColorPrimary">@color/color_on_surface</item>
+        <item name="android:textColorSecondary">@color/bulut_ref_detail</item>
+        <item name="android:colorAccent">@color/color_accent</item>
+        <item name="android:buttonBarButtonStyle">@style/BulutDialogButton</item>
+    </style>
+    <style name="BulutDialogButton" parent="android:Widget.Material.Button.Borderless">
+        <item name="android:background">@drawable/bulut_ref_item_bg</item>
+        <item name="android:textColor">@color/color_on_surface</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:layout_marginStart">@dimen/space_8</item>
+        <item name="android:minHeight">@dimen/bulut_ref_button_min_height</item>
+        <item name="android:paddingStart">@dimen/bulut_ref_button_padding_h</item>
+        <item name="android:paddingEnd">@dimen/bulut_ref_button_padding_h</item>
     </style>
 </resources>
 """
@@ -333,99 +340,8 @@ themes = """<?xml version="1.0" encoding="utf-8"?>
 """
 (VALUES / "themes.xml").write_text(themes, encoding="utf-8")
 
-# Move existing dialog color literals and dimensions to shared resources, preserving values.
-dialog = VALUES / "bulut_dialog.xml"
-if dialog.exists():
-    src = dialog.read_text(encoding="utf-8")
-    for rgba, name in names.items():
-        hex6 = f"#{rgba[1]:02X}{rgba[2]:02X}{rgba[3]:02X}"
-        hex8 = f"#{rgba[0]:02X}{rgba[1]:02X}{rgba[2]:02X}{rgba[3]:02X}"
-        src = src.replace(hex6, f"@color/{name}").replace(hex8, f"@color/{name}")
-    src = src.replace("8dp</item>", "@dimen/space_8</item>")
-    dialog.write_text(src, encoding="utf-8")
-
-# Existing drawable geometry now points to the shared dimensions, with identical dp values.
-for drawable in (ROOT / "res/drawable/bulut_dialog_bg.xml", ROOT / "res/drawable/bulut_bubble.xml"):
-    if not drawable.exists():
-        continue
-    src = drawable.read_text(encoding="utf-8")
-    for size in sorted(set(int(float(x)) for x in radius_values)):
-        src = src.replace(f'radius="{size}dp"', f'radius="@dimen/radius_{str(size).replace(".", "_")}_dp"')
-    src = src.replace('width="24dp"', 'width="@dimen/icon_24"').replace('height="24dp"', 'height="@dimen/icon_24"')
-    src = src.replace('width="24dp"', 'width="@dimen/icon_24"').replace('height="24dp"', 'height="@dimen/icon_24"')
-    drawable.write_text(src, encoding="utf-8")
-
-# The shared dialog surface is intentionally opaque and has no gradient.
-dialog_bg = ROOT / "res/drawable/bulut_dialog_bg.xml"
-dialog_bg.write_text("""<inset xmlns:android="http://schemas.android.com/apk/res/android" android:inset="16dp">
-    <shape android:shape="rectangle">
-        <solid android:color="@color/color_surface" />
-        <stroke android:width="1dp" android:color="@color/color_outline" />
-        <corners android:radius="24dp" />
-    </shape>
-</inset>
-""", encoding="utf-8")
-
-# Ensure required shape/spacing values exist even when legacy source did not use them.
-dimens_path = VALUES / "dimens.xml"
-dimens_text = dimens_path.read_text(encoding="utf-8")
-for name, value in [("radius_12_dp", "12dp"), ("radius_16_dp", "16dp"), ("radius_24_dp", "24dp"), ("space_24", "24dp"), ("button_height", "48dp"), ("text_size_12_sp", "12sp"), ("text_size_14_sp", "14sp"), ("text_size_16_sp", "16sp"), ("text_size_24_sp", "24sp")]:
-    if f'name="{name}"' not in dimens_text:
-        dimens_text = dimens_text.replace("</resources>", f'    <dimen name="{name}">{value}</dimen>\n</resources>')
-dimens_path.write_text(dimens_text, encoding="utf-8")
-
-# Bind the AlertDialog theme created by the UI layer to semantic palette resources.
-dialog_theme = VALUES / "bulut_dialog.xml"
-if dialog_theme.exists():
-    src = dialog_theme.read_text(encoding="utf-8")
-    src = src.replace("#FFFFFF", "@color/color_on_surface")
-    src = src.replace("#D7EDFF", "@color/color_on_surface_variant")
-    src = src.replace("#9DD8FF", "@color/color_accent")
-    dialog_theme.write_text(src, encoding="utf-8")
-
-# Convert XML drawable/layout color literals to semantic roles as well.
-def rgba_from_hex(raw):
-    value = raw[1:]
-    if len(value) == 3:
-        value = "FF" + "".join(ch * 2 for ch in value)
-    elif len(value) == 4:
-        value = "".join(ch * 2 for ch in value)
-    elif len(value) == 6:
-        value = "FF" + value
-    elif len(value) != 8:
-        return None
-    return tuple(int(value[i:i+2], 16) for i in (0, 2, 4, 6))
-
-# Only theme-owned XML is migrated. Layouts, camera viewer resources and feature XML are untouched.
-theme_xml_files = [VALUES / "bulut_dialog.xml",
-                   ROOT / "res/drawable/bulut_dialog_bg.xml",
-                   ROOT / "res/drawable/bulut_bubble.xml"]
-for xml_path in theme_xml_files:
-    if not xml_path.exists():
-        continue
-    src = xml_path.read_text(encoding="utf-8")
-    def replace_xml_color(match):
-        rgba = rgba_from_hex(match.group(0))
-        if rgba is None:
-            return match.group(0)
-        return "@color/" + names.get(rgba, role_for(rgba))
-    updated = re.sub(r"#[0-9A-Fa-f]{3,8}\b", replace_xml_color, src)
-    updated = re.sub(r"(\d+(?:\.\d+)?)dp\b", lambda m: "@dimen/dimen_" + m.group(1).replace(".", "_") + "_dp", updated)
-    updated = re.sub(r"(\d+(?:\.\d+)?)sp\b", lambda m: "@dimen/text_size_" + m.group(1).replace(".", "_") + "_sp", updated)
-    if updated != src:
-        xml_path.write_text(updated, encoding="utf-8")
-
-# Keep dialog typography and action buttons on the shared semantic roles.
-dialog_style = VALUES / "bulut_dialog.xml"
-if dialog_style.exists():
-    src = dialog_style.read_text(encoding="utf-8")
-    src = src.replace('<item name="android:textColorPrimary">@color/color_primary</item>', '<item name="android:textColorPrimary">@color/color_on_surface</item>')
-    src = src.replace('<item name="android:textColorSecondary">@color/color_primary</item>', '<item name="android:textColorSecondary">@color/color_on_surface_variant</item>')
-    src = src.replace('<item name="android:colorAccent">@color/color_primary</item>', '<item name="android:colorAccent">@color/color_accent</item>')
-    src = src.replace('<item name="android:windowBackground">@drawable/bulut_dialog_bg</item>', '<item name="android:windowBackground">@drawable/bulut_dialog_bg</item>\n        <item name="android:backgroundDimAmount">0.6</item>\n        <item name="android:windowSoftInputMode">adjustResize</item>')
-    src = src.replace('<item name="android:background">@drawable/bulut_bubble</item>', '<item name="android:background">@android:color/transparent</item>')
-    src = src.replace('<item name="android:textColor">@color/color_primary</item>', '<item name="android:textColor">@color/color_on_surface_variant</item>')
-    dialog_style.write_text(src, encoding="utf-8")
+# Dialog resources are emitted directly by this canonical theme generator.
+# Legacy split dialog files and duplicate drawables are removed below.
 
 manifest = ROOT / "AndroidManifest.xml"
 if manifest.exists():
@@ -440,7 +356,6 @@ resource_files = [
     VALUES / "dimens.xml",
     VALUES / "styles.xml",
     VALUES / "themes.xml",
-    VALUES / "bulut_dialog.xml",
 ]
 combined = ET.Element("resources")
 for resource_file in resource_files:
@@ -454,6 +369,16 @@ combined_tree = ET.ElementTree(combined)
 ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
 ET.indent(combined_tree, space="    ")
 combined_tree.write(VALUES / "bulut_theme.xml", encoding="utf-8", xml_declaration=True)
+
+# Remove obsolete split resources; the canonical XML and reference drawables own appearance.
+for obsolete in (
+    VALUES / "colors.xml", VALUES / "dimens.xml", VALUES / "styles.xml",
+    VALUES / "themes.xml", VALUES / "bulut_dialog.xml",
+    ROOT / "res/drawable/bulut_dialog_bg.xml",
+    ROOT / "res/drawable/bulut_bubble.xml",
+):
+    if obsolete.exists():
+        obsolete.unlink()
 
 print(f"Design tokens applied: {len(names)} colors, {len(text_sizes)} text sizes, {len(radius_values)} radii.")
 print("Generated one canonical bulut_theme.xml values file and BulutTheme.kt runtime owner.")
