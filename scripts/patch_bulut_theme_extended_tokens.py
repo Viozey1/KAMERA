@@ -32,16 +32,39 @@ TEXT_PATTERNS = {
 RESOURCES = THEME_SPEC["android_xml_resources"]
 
 source = THEME.read_text(encoding="utf-8")
-declared = set(re.findall(r"(?m)^\s*const val\s+([A-Z0-9_]+)\s*=", source))
+# Repair legacy generators that wrote literal backslash-n sequences before
+# Kotlin token declarations. Do not alter intentional escapes in other strings.
+source = source.replace(r"\n    const val ", "\n    const val ")
 for key, value in TOKENS.items():
-    declaration = re.compile(r"(?m)^(\s*const val\s+" + re.escape(key) + r"\s*=\s*).*$")
-    if declaration.search(source):
-        source = declaration.sub(lambda match, v=value: match.group(1) + v, source)
+    declaration = re.compile(
+        r"(?m)^[ \t]*(?:const[ \t]+)?val[ \t]+" + re.escape(key) + r"[ \t]*=.*(?:\n|$)"
+    )
+    matches = list(declaration.finditer(source))
+    canonical = f"    const val {key} = {value}\n"
+    if matches:
+        # Replace the first declaration, then remove any duplicate declarations.
+        first = matches[0]
+        source = source[:first.start()] + canonical + source[first.end():]
+        seen = False
+        def keep_one(match):
+            nonlocal_placeholder = None
+            global_placeholder = None
+            return match.group(0)
+        occurrences = list(declaration.finditer(source))
+        if len(occurrences) > 1:
+            rebuilt = []
+            cursor = 0
+            for index, match in enumerate(occurrences):
+                rebuilt.append(source[cursor:match.start()])
+                rebuilt.append(canonical if index == 0 else "")
+                cursor = match.end()
+            rebuilt.append(source[cursor:])
+            source = "".join(rebuilt)
     else:
         end = source.rfind("}")
         if end < 0:
             raise SystemExit("BulutTheme object closing brace not found")
-        source = source[:end].rstrip() + f"\n    const val {key} = {value}\n" + source[end:]
+        source = source[:end].rstrip() + "\n" + canonical + source[end:]
 THEME.write_text(source, encoding="utf-8")
 
 # Typed choices are synchronized from the same manifest as well.
