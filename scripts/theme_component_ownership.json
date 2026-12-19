@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "rule": "Each component appearance is rendered by exactly one named method on BulutTheme. Feature generators may create components and behavior, but may not define appearance.",
+  "canonical_owner": "BulutTheme",
+  "components": {
+    "button": {
+      "renderer": "styleButton",
+      "properties": [
+        "shape",
+        "fill",
+        "text_color",
+        "border",
+        "elevation"
+      ]
+    },
+    "card": {
+      "renderer": "styleCard",
+      "properties": [
+        "shape",
+        "fill",
+        "border",
+        "elevation"
+      ]
+    },
+    "popup_panel": {
+      "renderer": "stylePanel",
+      "properties": [
+        "shape",
+        "fill",
+        "border",
+        "padding_surface"
+      ]
+    },
+    "input": {
+      "renderer": "styleInput",
+      "properties": [
+        "shape",
+        "fill",
+        "text_color",
+        "hint_color",
+        "border"
+      ]
+    },
+    "toggle": {
+      "renderer": "styleToggle",
+      "properties": [
+        "text_color",
+        "control_tint"
+      ]
+    },
+    "text": {
+      "renderer": "styleText",
+      "properties": [
+        "text_color"
+      ]
+    },
+    "action_text": {
+      "renderer": "styleActionText",
+      "properties": [
+        "shape",
+        "fill",
+        "text_color",
+        "border"
+      ]
+    },
+    "screen_background": {
+      "renderer": "withScreenBackground",
+      "properties": [
+        "background_gradient"
+      ]
+    }
+  }
+}
