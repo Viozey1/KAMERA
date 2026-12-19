@@ -19,6 +19,17 @@ if not THEME.exists() or not VALUES.exists():
 
 theme = THEME.read_text(encoding="utf-8")
 existing = set(re.findall(r"\bconst val\s+([A-Z0-9_]+)\s*=", theme))
+
+# PTZ presentation dimensions are named values rather than inline dp() calls.
+# Keep their exact values while routing ownership through BulutTheme.
+ptz_dimension_tokens = {"DP_60": 60, "RADIUS_14_DP": 14, "DP_220": 220}
+for token, value in ptz_dimension_tokens.items():
+    if token not in existing:
+        insert_at = theme.rfind("}")
+        if insert_at < 0:
+            raise SystemExit("BulutTheme object closing brace not found")
+        theme = theme[:insert_at] + f"    const val {token} = {value}\\n" + theme[insert_at:]
+        existing.add(token)
 color_values = set()
 sources = {}
 for name in TARGETS:
@@ -55,6 +66,10 @@ for path, src in sources.items():
     src = re.sub(r"\b0x([0-9a-fA-F]{8})\b", replace_argb, src)
     src = re.sub(r"(setTextColor\s*\()\s*-1\s*(\))",
                  r"\1BulutTheme.COLOR_WHITE\2", src)
+    if path.name == "OnvifPtzActivity.kt":
+        src = src.replace("val controlSize = 60", "val controlSize = BulutTheme.DP_60")
+        src = src.replace("val controlRadius = 14", "val controlRadius = BulutTheme.RADIUS_14_DP")
+        src = src.replace("fun joystick(size:Int=220)", "fun joystick(size:Int=BulutTheme.DP_220)")
     path.write_text(src, encoding="utf-8")
 
 tree = ET.parse(VALUES)
