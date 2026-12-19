@@ -350,8 +350,8 @@ m = m.replace(select_anchor, '''            homeNav.tag = if (home) "bulut-nav-a
 ''' + select_anchor, 1)
 
 for dark, light in [
-    ('intArrayOf(Color.rgb(9,55,126), Color.rgb(22,105,196), Color.rgb(55,151,220))', 'intArrayOf(Color.rgb(239,246,253), Color.rgb(230,241,252), Color.rgb(220,235,250))'),
-    ('intArrayOf(Color.rgb(9,55,126),Color.rgb(22,105,196),Color.rgb(55,151,220))', 'intArrayOf(Color.rgb(239,246,253),Color.rgb(230,241,252),Color.rgb(220,235,250))'),
+    ('intArrayOf(Color.rgb(9,55,126), Color.rgb(22,105,196), Color.rgb(55,151,220))', 'intArrayOf(Color.rgb(11,62,145), Color.rgb(18,101,197), Color.rgb(67,165,238))'),
+    ('intArrayOf(Color.rgb(9,55,126),Color.rgb(22,105,196),Color.rgb(55,151,220))', 'intArrayOf(Color.rgb(11,62,145),Color.rgb(18,101,197),Color.rgb(67,165,238))'),
     ('Color.argb(34,255,255,255)', 'Color.rgb(247,251,255)'),
     ('Color.argb(90,255,255,255)', 'Color.rgb(190,215,240)'),
     ('Color.rgb(215,237,255)', 'Color.rgb(91,116,145)'),
