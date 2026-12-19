@@ -294,12 +294,8 @@ if popup_helper.exists():
 main = KT / "MainActivity.kt"
 m = main.read_text(encoding="utf-8")
 if MARK not in m:
-    # Scope this visual replacement to the two add-camera forms only. Do not scan or
-    # rewrite MainActivity's camera viewer, channel grid, playback or multi-view methods.
-    panel_pattern = re.compile(
-        r"background\\s*=\\s*GradientDrawable\\(GradientDrawable\\.Orientation\\.TL_BR,\\s*"
-        r"intArrayOf\\([^)]*\\)\\)\\.apply\\s*\\{\\s*cornerRadius\\s*=\\s*[^}]+\\}"
-    )
+    # Apply the shared glass background only to the two camera-add form containers.
+    # Camera viewer, channel grid, playback and multi-view methods are never inspected.
     replaced = 0
     for method, next_method in (
         ("private fun showAddCameraIpScreen(", "private fun showAddCameraP2pScreen("),
@@ -309,13 +305,16 @@ if MARK not in m:
             raise SystemExit("Reference glass: IP/P2P form method boundary missing")
         start = m.index(method)
         end = m.index(next_method, start)
-        segment, count = panel_pattern.subn(
-            "background = BulutReferenceGlass.panelDrawable(this@MainActivity)",
-            m[start:end], count=1
+        segment = m[start:end]
+        anchor = "d.setContentView("
+        if anchor not in segment:
+            raise SystemExit("Reference glass: add-camera form content anchor missing in " + method)
+        segment = segment.replace(
+            anchor,
+            "BulutReferenceGlass.stylePanel(this@MainActivity, box)\\n        " + anchor,
+            1
         )
-        if count != 1:
-            raise SystemExit("Reference glass: add-camera form panel anchor missing in " + method)
-        replaced += count
+        replaced += 1
         m = m[:start] + segment + m[end:]
     report.append(f"IP/P2P add screens now use the reference panel ({replaced} panels)")
 
