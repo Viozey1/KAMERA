@@ -96,6 +96,11 @@ for marker in camera_entry_contract:
     if marker not in camera_entry:
         raise SystemExit(f"Theme Studio camera-entry integration contract missing: {marker}")
 
+catalog_script = Path("scripts/patch_theme_studio_component_catalog.py").read_text(encoding="utf-8")
+for marker in ["BULUT_THEME_COMPONENT_CATALOG_V1", "addComponentCatalog()", "Buton durumları", "Metin hiyerarşisi", "Form ve seçim kontrolleri", "Yükleme ve durum", "Kamera kontrol araç çubuğu", "Bilgi / onay penceresi örneği"]:
+    if marker not in catalog_script:
+        raise SystemExit(f"Theme Studio component catalogue contract missing: {marker}")
+
 all_screens_script = Path("scripts/patch_theme_studio_all_screens.py").read_text(encoding="utf-8")
 all_screen_contract = [
     "BULUT_THEME_ALL_SCREENS_V1", "BulutThemeStore.active(activity)",

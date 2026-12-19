@@ -522,3 +522,10 @@ Kullanıcının talebi: çok geniş bir tasarım kütüphanesinden tema ve tekil
 - QR çözümleme, P2P/DMSS, XMEye FunSDK, RTSP/ONVIF ağ/iletişim mantığı, kamera kayıt/oynatma işlemleri ve mevcut tıklama eylemleri değiştirilmedi.
 - CI doğrulaması bu yeni bütün-ekran geçişi eklendikten sonra yapılacak; fiziksel cihaz testi henüz yapılmış sayılmaz.
 - Tema hâlâ taslaktır; kullanıcı açıkça onaylamadan kilitlenmez.
+
+
+## 2026-12-19 — Tema bileşen kataloğu genişletmesi
+- Tema Studio canlı önizlemesine taslak profille çalışan yerel Android bileşen örnekleri ekleniyor: normal/devre dışı buton, metin hiyerarşisi, giriş alanı, checkbox/switch, ilerleme çubuğu, bağlantı durumları, kamera kontrol araç çubuğu, kamera kartı ve bilgi/onay yüzeyi.
+- Bu katalog yalnızca Tema Studio içinde önizlemedir; gerçek ekranların davranışlarını, kamera tıklamalarını veya bağlantı motorlarını değiştirmez.
+- CI 598 doğrulandı: QR/P2P/XMEye koruma denetimi, tema doğrulaması, birim testleri, DMSS Go derlemesi, Rust yerel kütüphanesi ve APK assemble/imzalama/yükleme adımları başarılı. APK artifact: Bulut-Kamera-1.5-bk-598.
+- Yeni bileşen kataloğu bu commit ile eklendi; yeni CI derlemesi henüz çalıştırılmadı. Fiziksel Android cihaz testi yapılmış sayılmaz.
