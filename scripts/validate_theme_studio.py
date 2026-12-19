@@ -19,7 +19,7 @@ for name in families:
 ui_contract = [
     "Buton görünümü", "Yazı tipi", "Renk paleti", "Diğer renk rolleri",
     "Yazı ve buton ölçüleri", "Kart ve ikon stili", "Navigasyon ve kamera düzeni",
-    "Canlı örnek", "Giriş alanı ve menü tasarımı", "PTZ yön kontrolü", "ptzControlStyle", "BulutThemeComponents.menuItem(this@ThemeStudioActivity", "BulutThemeComponents.textField", "BulutThemeComponents.icon",
+    "Canlı örnek", "Giriş alanı ve menü tasarımı", "PTZ yön kontrolü", "ptzControlStyle", "ptzControlSizeDp", "ptzButtonRadiusDp", "ptzSpeedPercent", "ptzPanelStyle", "BulutThemeComponents.menuItem(this@ThemeStudioActivity", "BulutThemeComponents.textField", "BulutThemeComponents.icon",
     "profile.navigationStyle", "Bu tasarımı onayla ve kilitle", "Temanın kilidini aç",
 ]
 for marker in ui_contract:
@@ -154,7 +154,7 @@ for marker in [
     "BULUT_ONVIF_PTZ_CONTROL_MODES_V1",
     "8 yönlü tuş takımı", "Analog joystick", "Dairesel yön kontrolü",
     "Dokunmatik yön paneli", "Profesyonel konsol",
-    "BulutThemeStore.active(this).ptzControlStyle", "ACTION_UP", "ACTION_CANCEL", "move(true)", "speedBar",
+    "BulutThemeStore.active(this).ptzControlStyle", "ptzTheme.ptzSpeedPercent", "ptzTheme.ptzControlSizeDp", "ptzTheme.ptzButtonRadiusDp", "ptzTheme.ptzPanelStyle", "ACTION_UP", "ACTION_CANCEL", "move(true)", "speedBar",
 ]:
     if marker not in ptz_patch:
         raise SystemExit(f"ONVIF PTZ control-mode patch contract missing: {marker}")
