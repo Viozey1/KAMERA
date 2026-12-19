@@ -248,6 +248,9 @@ jobs:
       - name: Install approval-gated Theme Studio foundation
         run: python3 scripts/patch_theme_studio.py
 
+      - name: Add native Theme Studio editor to Settings
+        run: python3 scripts/patch_theme_studio_ui.py
+
       - name: Audit Android UI literals and reusable components (read-only)
         run: python3 scripts/audit_design_system.py
 
