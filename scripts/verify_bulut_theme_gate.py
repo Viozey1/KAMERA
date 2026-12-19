@@ -64,13 +64,13 @@ button_renderer = theme_source[button_renderer_start:button_renderer_end] if but
 action_renderer_start = theme_source.find("fun styleActionText(action: TextView)")
 action_renderer_end = theme_source.find("\n    }", action_renderer_start)
 action_renderer = theme_source[action_renderer_start:action_renderer_end] if action_renderer_start >= 0 and action_renderer_end > action_renderer_start else ""
-if "cornerRadius = BulutTheme.RADIUS_999_DP" not in button_renderer:
-    component_errors.append("styleButton: all Android Buttons must use the shared full-pill radius RADIUS_999_DP")
+if "cornerRadius = BulutTheme.RADIUS_25_DP" not in button_renderer:
+    component_errors.append("styleButton: all Android Buttons must use the shared shared 25dp corner radius RADIUS_25_DP")
 if "cornerRadius = BulutTheme.RADIUS_999_DP" not in action_renderer:
     component_errors.append("styleActionText: clickable text actions must use the shared full-pill radius RADIUS_999_DP")
 central_theme_xml = CENTRAL_XML.read_text(encoding="utf-8")
-if '<dimen name="bulut_ref_item_radius">999dp</dimen>' not in central_theme_xml:
-    component_errors.append("BulutTheme XML: popup and AlertDialog button surfaces must use the full-pill radius 999dp")
+if '<dimen name="bulut_ref_item_radius">25dp</dimen>' not in central_theme_xml:
+    component_errors.append("BulutTheme XML: popup and AlertDialog button surfaces must use the shared 25dp corner radius")
 if component_errors:
     print("BULUTTHEME PILL BUTTON GATE FAILED:")
     for error in component_errors:
