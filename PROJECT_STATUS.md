@@ -677,3 +677,12 @@ Kullanıcının talebi: çok geniş bir tasarım kütüphanesinden tema ve tekil
 - İlk ekran görüntüsü kamera detay ekranı; ikinci ekran görüntüsü kamera ekleme formu olarak ayrı ekran referanslarıdır. Bunlar ana ekranla karıştırılmayacak.
 - Bundan sonraki görsel değişiklikler üçüncü görseldeki ana ekran düzeni üzerine, kullanıcının adım adım talepleriyle yapılacak. Bulut Kamera'nın mavi görünümü ve mevcut kamera bağlantı/işlevleri korunacak.
 - Bu kayıt bir tasarım referansı kararıdır; bu konuşmada Android kaynak kodunda görünüm değişikliği veya APK derlemesi yapılmadı.
+
+
+## Ana ekran referansına göre tüm butonların görsel eşlemesi (2026-12-19)
+- Kullanıcının son ana ekran görselindeki yarı saydam beyaz dolgulu, ince beyaz konturlu, yuvarlatılmış buton görünümü tüm Android Activity görünüm ağaçlarındaki gerçek Button kontrollerine uygulandı.
+- Ortak `BulutVisualSystem` içindeki buton stili güncellendi; yazılar beyaz, köşeler 20dp, minimum yükseklik en az 48dp ve yatay iç boşluk 18dp.
+- Ana ekrandaki özel buton stil yardımcı kodu zaten aynı cam/beyaz kontur yaklaşımını kullanıyor.
+- Yeni derleme adımı `scripts/patch_global_glass_buttons.py` workflow'a eklendi.
+- Sadece görsel özellikler değişti; click listener'lar, menü yönlendirmeleri, PTZ hareketleri, kamera protokolleri ve bağlantı motorları değiştirilmedi.
+- Kod commitleri: `5c8c73d` (patch script), `f54d5b2` (workflow). CI sonucu henüz doğrulanmadı; APK hazır olduğu iddia edilmemelidir.
