@@ -79,7 +79,8 @@
     "bulut_ref_item_fill": "#22FFFFFF",
     "bulut_ref_item_stroke": "#5AFFFFFF",
     "color_black": "#FF000000",
-    "color_transparent": "#00000000"
+    "color_transparent": "#00000000",
+    "color_control_glass": "#995A9BEE"
   },
   "base_typography_sp": [
     "9",
