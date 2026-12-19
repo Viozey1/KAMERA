@@ -111,39 +111,21 @@ if "BULUT_ADD_MENU_STABILITY_V1" not in m:
     if start < 0 or end < 0:
         raise SystemExit("Theme Studio bugfix: floating add-menu method boundaries missing")
     stable_menu = """    private fun showBulutAddMenu(anchor: View) {
-        // Restore the original Bulut blue-glass bottom sheet. Dismiss first, then
-        // dispatch the selected action on the anchor to avoid overlapping dialogs.
-        val d = Dialog(this)
+        val theme = BulutThemeStore.active(this)
         val density = resources.displayMetrics.density
         val pad = (20 * density).toInt()
+        val d = Dialog(this)
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(pad, pad, pad, pad)
-            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(9,55,126), Color.rgb(22,105,196), Color.rgb(55,151,220))
-            ).apply { cornerRadius = 28f * density }
+            background = BulutThemeComponents.dialogSurface(this@MainActivity, theme)
         }
-        panel.addView(TextView(this).apply {
-            text = "Kamera işlemleri"; textSize = 20f; setTextColor(Color.WHITE)
-            setPadding(4, 0, 4, pad / 2)
-        })
+        panel.addView(BulutThemeComponents.label(this, "Kamera işlemleri", 20f, true, theme))
         fun menuButton(label: String, detail: String, action: () -> Unit) {
-            val item = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(pad, pad / 2, pad, pad / 2)
-                background = GradientDrawable().apply {
-                    setColor(Color.argb(34,255,255,255)); cornerRadius = 18f * density
-                    setStroke(density.toInt().coerceAtLeast(1), Color.argb(90,255,255,255))
-                }
-                isClickable = true; isFocusable = true
-                setOnClickListener {
-                    d.dismiss()
-                    anchor.post { if (!isFinishing && !isDestroyed) action() }
-                }
-            }
-            item.addView(TextView(this).apply { text=label; textSize=17f; setTextColor(Color.WHITE) })
-            item.addView(TextView(this).apply { text=detail; textSize=12f; setTextColor(Color.rgb(215,237,255)) })
-            panel.addView(item, LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=pad/2 })
+            panel.addView(BulutThemeComponents.popupItem(this, label, detail, {
+                d.dismiss()
+                anchor.post { if (!isFinishing && !isDestroyed) action() }
+            }, theme), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = (11 * density).toInt() })
         }
         menuButton("ONVIF PTZ kontrolü", "Destekleyen kameraları yön ve zoom ile yönet") {
             startActivity(android.content.Intent(this, OnvifPtzActivity::class.java))
@@ -155,21 +137,20 @@ if "BULUT_ADD_MENU_STABILITY_V1" not in m:
         menuButton("P2P ile ekle", "Seri numarasıyla uzaktan kamera bağlantısı") { showAddCameraP2pScreen() }
         menuButton("IP ile ekle", "Yerel ağ veya RTSP adresiyle kamera ekle") { showAddCameraIpScreen() }
         panel.addView(TextView(this).apply {
-            text="Vazgeç"; textSize=14f; gravity=android.view.Gravity.CENTER
-            setTextColor(Color.WHITE); setPadding(0,pad/3,0,0)
+            text = "Vazgeç"; textSize = 14f; gravity = android.view.Gravity.CENTER
+            setTextColor(Color.WHITE); setPadding(0, pad / 3, 0, 0)
             setOnClickListener { d.dismiss() }
         })
         d.setContentView(panel)
         d.window?.setBackgroundDrawableResource(android.R.color.transparent)
         d.show()
-        d.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        BulutThemeComponents.styleDialog(d, this, theme)
         d.window?.setLayout((resources.displayMetrics.widthPixels * 0.86f).toInt(), -2)
         d.window?.setGravity(android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL)
-        d.window?.attributes = d.window?.attributes?.apply { y=(18*density).toInt() }
+        d.window?.attributes = d.window?.attributes?.apply { y = (18 * density).toInt() }
     }
 
-"""
-    m = m[:start] + stable_menu + m[end:]
+"""    m = m[:start] + stable_menu + m[end:]
     m += "\n// BULUT_ADD_MENU_STABILITY_V1\n"
     main.write_text(m, encoding="utf-8")
 
