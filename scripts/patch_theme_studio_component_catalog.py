@@ -72,6 +72,22 @@ if marker not in s:
             cameraCard.addView(BulutThemeComponents.label(this@ThemeStudioActivity, "Bağlantı stabil · 1080p", 12f, false, profile))
             cameraCard.addView(BulutThemeComponents.button(this@ThemeStudioActivity, "Canlı görüntüyü aç", {}, profile), matchWrap())
             addView(cameraCard, matchWrap())
+            addView(BulutThemeComponents.label(this@ThemeStudioActivity, "Açılır pencere ve hap satırları", 14f, true, profile).apply {
+                setPadding(0, dim(R.dimen.space_8), 0, dim(R.dimen.space_4))
+            })
+            val popupPreview = LinearLayout(this@ThemeStudioActivity).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dim(R.dimen.space_16), dim(R.dimen.space_16), dim(R.dimen.space_16), dim(R.dimen.space_16))
+                background = BulutThemeComponents.dialogSurface(this@ThemeStudioActivity, profile)
+            }
+            popupPreview.addView(BulutThemeComponents.label(this@ThemeStudioActivity, "Kamera işlemleri", 20f, true, profile))
+            popupPreview.addView(BulutThemeComponents.popupItem(this@ThemeStudioActivity,
+                "QR Kod ile Ekle", "Cihaz üzerindeki QR kodu tara", {}, profile),
+                LinearLayout.LayoutParams(-1, -2).apply { topMargin = dim(R.dimen.space_8) })
+            popupPreview.addView(BulutThemeComponents.popupItem(this@ThemeStudioActivity,
+                "RTSP bağlantı testi", "Kamera bağlantısını ve akış yanıtını denetle", {}, profile),
+                LinearLayout.LayoutParams(-1, -2).apply { topMargin = dim(R.dimen.space_8) })
+            addView(popupPreview, matchWrap())
             val notice = BulutThemeComponents.card(this@ThemeStudioActivity, profile)
             notice.addView(BulutThemeComponents.label(this@ThemeStudioActivity, "Bilgi / onay penceresi örneği", 14f, true, profile))
             notice.addView(BulutThemeComponents.label(this@ThemeStudioActivity, "Bu alan, diyalog yüzeyinin ve açıklama metninin taslak görünümünü temsil eder.", 12f, false, profile))
