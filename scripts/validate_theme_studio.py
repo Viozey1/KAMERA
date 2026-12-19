@@ -161,7 +161,7 @@ for activity in screen_activities:
 
 # Every declared in-app Activity must enter the shared visual system. This makes adding
 # a new screen without theme integration a CI failure rather than a review-time surprise.
-activity_pattern = re.compile(r'<activity\\b[^>]*\\bandroid:name="(?:[^"]*\\.)?([A-Za-z0-9_]+)"')
+activity_pattern = re.compile(r'<activity\b[^>]*\bandroid:name="(?:[^"]*\.)?([A-Za-z0-9_]+)"')
 # Exercise the exact expression against an Android-manifest-shaped declaration before
 # applying it to the generated manifest. This catches accidental double escaping.
 if activity_pattern.findall('<activity android:name=".ManifestProbeActivity" />') != ["ManifestProbeActivity"]:
