@@ -101,8 +101,8 @@ data class BulutThemeProfile(
             return BulutThemeProfile(
                 id = str("id", d.id), name = str("name", d.name),
                 background = BulutThemeColors.normalise(str("background", d.background)),
-                backgroundGradientStart = BulutThemeColors.normalise(str("backgroundGradientStart", d.backgroundGradientStart)),
-                backgroundGradientEnd = BulutThemeColors.normalise(str("backgroundGradientEnd", d.backgroundGradientEnd)),
+                backgroundGradientStart = j.optString("backgroundGradientStart", d.backgroundGradientStart).trim().let { if (it.isBlank()) "" else BulutThemeColors.normalise(it) },
+                backgroundGradientEnd = j.optString("backgroundGradientEnd", d.backgroundGradientEnd).trim().let { if (it.isBlank()) "" else BulutThemeColors.normalise(it) },
                 surfaceAlpha = j.optDouble("surfaceAlpha", d.surfaceAlpha.toDouble()).toFloat().coerceIn(0f, 1f),
                 surface = BulutThemeColors.normalise(str("surface", d.surface)),
                 surfaceAlt = BulutThemeColors.normalise(str("surfaceAlt", d.surfaceAlt)),
@@ -151,7 +151,9 @@ data class BulutThemeProfile(
         require(ptzPanelStyle in setOf("surface", "transparent", "outlined", "glass"))
         require(ptzControlSizeDp in 48..96 && ptzButtonRadiusDp in 0..40 && ptzSpeedPercent in 10..100)
         require(fontWeight in setOf("normal", "medium", "bold"))
-        listOf(background, backgroundGradientStart, backgroundGradientEnd, surface, surfaceAlt, primary, accent, text, textSecondary, outline, success, danger)
+        listOf(background, surface, surfaceAlt, primary, accent, text, textSecondary, outline, success, danger)
+            .forEach { BulutThemeColors.normalise(it) }
+        listOf(backgroundGradientStart, backgroundGradientEnd).filter { it.isNotBlank() }
             .forEach { BulutThemeColors.normalise(it) }
         return copy(surfaceAlpha = surfaceAlpha.coerceIn(0f, 1f))
     }
@@ -397,7 +399,7 @@ object BulutThemeComponents {
                 val color = BulutThemeColors.int(profile.text)
                 popup.window?.setBackgroundDrawable(GradientDrawable().apply {
                     cornerRadius = dp(context, profile.cardRadiusDp).toFloat()
-                    setColors(intArrayOf(BulutThemeColors.int(profile.backgroundGradientStart), BulutThemeColors.int(profile.backgroundGradientEnd)), GradientDrawable.Orientation.TOP_BOTTOM)
+                    setColors(intArrayOf(BulutThemeColors.int(profile.backgroundGradientStart.ifBlank { profile.background }), BulutThemeColors.int(profile.backgroundGradientEnd.ifBlank { profile.background })), GradientDrawable.Orientation.TOP_BOTTOM)
                     setStroke(dp(context, 1), BulutThemeColors.int(profile.outline))
                 })
                 popup.getButton(android.app.AlertDialog.BUTTON_POSITIVE)?.setTextColor(BulutThemeColors.int(profile.accent))
