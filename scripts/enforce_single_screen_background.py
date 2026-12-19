@@ -144,9 +144,11 @@ if main_activity.is_file():
             raise SystemExit("Orphaned chooser fragment shape is unknown; refusing unsafe source deletion.")
     # The canonical sheet replaced this old chooser completely. Its earlier
     # feature patch can leave a truncated AlertDialog method behind; it is unused.
-    legacy_start = source.find("    private fun showAddCameraScreen(")
-    legacy_end = source.find("\\n    private fun showAddCameraIpScreen(", legacy_start)
-    if legacy_start >= 0:
+    legacy_token = source.find("private fun showAddCameraScreen(")
+    if legacy_token >= 0:
+        legacy_start = source.rfind("\\n", 0, legacy_token) + 1
+        end_token = source.find("private fun showAddCameraIpScreen(", legacy_token)
+        legacy_end = source.rfind("\\n", 0, end_token) + 1 if end_token >= 0 else -1
         if legacy_end <= legacy_start:
             raise SystemExit("Cannot safely remove the retired add-camera chooser method")
         source = source[:legacy_start] + source[legacy_end:]
