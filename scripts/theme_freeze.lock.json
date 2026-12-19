@@ -3,10 +3,10 @@
   "files": {
     "scripts/patch_design_system.py": "871c0d934c21587114a609dca19158a9ec73ea49",
     "scripts/patch_ui_polish.py": "6854e3358c8674879ac67fa53f8012c3717d25c2",
-    "scripts/verify_reference_glass.py": "2b2607112351c2be4bc29fd992b31f308ff0b83c",
+    "scripts/verify_reference_glass.py": "e766859f38cecd03b60edf185080bfd3fb4c9561",
     "scripts/patch_approved_light_ui.py": "50639c7c57b6fbab12f38471fc8790d95384bb1b",
-    "scripts/patch_force_single_bulut_theme.py": "ee99e7577a84d190288a0f7162a0d259d42dfc87",
-    "scripts/audit_design_system.py": "109046c5d73a6156fbc3336feae5b9e8548df96b",
+    "scripts/patch_force_single_bulut_theme.py": "e91ef84e44cac949fd11215fd641ea806b158bfc",
+    "scripts/audit_design_system.py": "d15656806f47d1f3e0b3437a38db68fc5d9bd268",
     "scripts/patch_reference_glass_everywhere.py": "4e726e8e32cfa8f274ccb87c0d1d966b87ad5d2d",
     "scripts/consolidate_bulut_theme.py": "cf94a792e31cd30f5ce92cb50607060a5362dcc2",
     "scripts/patch_separate_theme_layers.py": "8a27231ef9ed8c64c2487367f52c0737271765fb",
