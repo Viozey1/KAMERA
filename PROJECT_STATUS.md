@@ -409,3 +409,12 @@ Kullanıcının talebi: çok geniş bir tasarım kütüphanesinden tema ve tekil
 - Önceki Run 557 (`50416667040`) kontrolünde P2P kaynak incelemesi başarılı, Android build işi NDK kurulum aşamasında çalışıyordu; henüz Kotlin/Gradle/assemble sonucu yoktu.
 - Yeni workflow tetiklenmesi ve APK sonucu bekleniyor. Statik sözleşme denetimi, gerçek Android derlemesinin veya cihaz testinin yerine geçmez.
 - Sonraki adım: yeni run'da statik kontrol ve Android derlemesini doğrula; ardından her bileşen kategorisi için seçilebilir/önizlenebilir örnekleri artır ve merkezi temayı mevcut ekranlara aşamalı bağla.
+
+## 2026-12-19 — Theme Studio CI doğrulama hatası ve düzeltme
+- Run 561 (50416830933), Theme Studio üretim adımlarını başarıyla geçti; ancak statik doğrulayıcı 15 preset ailesinden yalnızca **Classic Blue** için açık bir `when` eşlemesi bulamadığı için durdu. Bu nedenle Android SDK/Gradle, Kotlin testleri ve APK assemble adımlarına geçilmedi; bu run'da APK üretilmedi.
+- Sorun gerçek bir Kotlin derleme hatası veya kamera motoru hatası değildi; doğrulama sözleşmesi, Classic Blue'ın `else` varsayılanına düşmesini kabul etmiyordu.
+- `scripts/patch_theme_studio_ui.py` içine Classic Blue için açık renk/yüzey/buton/kart eşlemesi eklendi. Böylece katalogdaki 15 seçeneğin her biri kendi profil eşlemesine sahip.
+- Düzeltme commit'i: `a5afc5e5bbbfc4568f0d08b674c6636fde56be09`.
+- Düzeltme commit'ine ait yeni Actions run kaydı kontrol anında henüz görünmüyordu. Bu nedenle statik kontrolün yeniden geçtiği, Gradle derlemesi veya APK üretildiği henüz doğrulanmış değildir.
+- QR, P2P/DMSS, XMEye FunSDK, RTSP, kayıt/oynatma ve mevcut kamera ekranı davranış kodlarına dokunulmadı.
+- Sonraki adım: düzeltme commit'inin PR Actions run'ını doğrula; statik kontrolden sonra Kotlin derlemesini çalıştır. Derleme geçerse gerçek Android önizlemesini buton/kart/metin/ikon/navigasyon/giriş alanları için genişlet; daha sonra pilot ekran entegrasyonuna geç.
