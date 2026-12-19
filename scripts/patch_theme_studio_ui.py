@@ -84,9 +84,9 @@ class ThemeStudioActivity : Activity() {
             }
             addSection("Renk paleti", "Ana vurgu rengini seç veya HEX renk kodunu gir.") {
                 val swatches = listOf("#3D8BFF", "#00B8A9", "#8B5CF6", "#E87945", "#E34F79", "#D4A72C", "#FFFFFF")
-                val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+                val row = LinearLayout(this@ThemeStudioActivity).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
                 swatches.forEach { color ->
-                    val swatch = View(this).apply {
+                    val swatch = View(this@ThemeStudioActivity).apply {
                         background = GradientDrawable().apply {
                             shape = GradientDrawable.OVAL
                             setColor(BulutThemeColors.int(color))
@@ -103,7 +103,7 @@ class ThemeStudioActivity : Activity() {
                     })
                 }
                 addView(row)
-                val colorInput = EditText(this).apply {
+                val colorInput = EditText(this@ThemeStudioActivity).apply {
                     setSingleLine(true); hint = "#RRGGBB"; setText(profile.primary)
                     setTextColor(BulutThemeColors.int(profile.text))
                     setHintTextColor(BulutThemeColors.int(profile.textSecondary))
@@ -125,7 +125,7 @@ class ThemeStudioActivity : Activity() {
                     profile = profile.copy(iconStyle = it); persistDraft(); render()
                 }
                 addView(BulutThemeComponents.label(this, "Kart köşesi: \${profile.cardRadiusDp} dp", 13f, false, profile))
-                addView(SeekBar(this).apply {
+                addView(SeekBar(this@ThemeStudioActivity).apply {
                     max = 36; progress = profile.cardRadiusDp
                     setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                         override fun onProgressChanged(seekBar: SeekBar?, value: Int, fromUser: Boolean) {
