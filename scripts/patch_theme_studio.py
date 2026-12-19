@@ -354,6 +354,82 @@ object BulutThemeComponents {
             minimumHeight = dp(context, 44)
         }
 
+    /** Standard dialog surface: every popup inherits the active profile. */
+    fun dialog(context: Context, title: CharSequence, message: CharSequence,
+               positiveText: String, onPositive: () -> Unit,
+               negativeText: String? = null, onNegative: (() -> Unit)? = null,
+               profile: BulutThemeProfile = BulutThemeStore.active(context)): android.app.AlertDialog {
+        val builder = android.app.AlertDialog.Builder(context)
+            .setTitle(title)
+            .setMessage(message)
+            .setPositiveButton(positiveText) { _, _ -> onPositive() }
+        if (negativeText != null) builder.setNegativeButton(negativeText) { _, _ -> onNegative?.invoke() }
+        return builder.create().also { popup ->
+            popup.setOnShowListener {
+                val color = BulutThemeColors.int(profile.text)
+                popup.window?.setBackgroundDrawable(GradientDrawable().apply {
+                    cornerRadius = dp(context, profile.cardRadiusDp).toFloat()
+                    setColor(BulutThemeColors.int(profile.surface))
+                    setStroke(dp(context, 1), BulutThemeColors.int(profile.outline))
+                })
+                popup.getButton(android.app.AlertDialog.BUTTON_POSITIVE)?.setTextColor(BulutThemeColors.int(profile.accent))
+                popup.getButton(android.app.AlertDialog.BUTTON_NEGATIVE)?.setTextColor(color)
+                popup.findViewById<TextView>(android.R.id.message)?.setTextColor(color)
+                popup.findViewById<TextView>(context.resources.getIdentifier("alertTitle", "id", "android"))?.setTextColor(color)
+            }
+        }
+    }
+
+    /** Small status labels (online/offline/warning) share semantic theme roles. */
+    fun statusBadge(context: Context, value: CharSequence, role: String = "accent",
+                    profile: BulutThemeProfile = BulutThemeStore.active(context)): TextView =
+        TextView(context).apply {
+            text = value
+            gravity = Gravity.CENTER
+            textSize = 12f * profile.textScale
+            setTextColor(BulutThemeColors.int(profile.text))
+            val fill = when (role) {
+                "success" -> profile.success
+                "danger" -> profile.danger
+                "surface" -> profile.surfaceAlt
+                else -> profile.primary
+            }
+            setPadding(dp(context, 10), dp(context, 5), dp(context, 10), dp(context, 5))
+            background = GradientDrawable().apply {
+                cornerRadius = dp(context, 20).toFloat()
+                setColor(BulutThemeColors.int(fill))
+            }
+        }
+
+    /** Camera toolbar/action glyphs are themed independently from stream surfaces. */
+    fun cameraControl(context: Context, glyph: String, onClick: () -> Unit,
+                      profile: BulutThemeProfile = BulutThemeStore.active(context)): TextView =
+        TextView(context).apply {
+            text = glyph
+            gravity = Gravity.CENTER
+            isClickable = true
+            isFocusable = true
+            minimumWidth = dp(context, 48)
+            minimumHeight = dp(context, 48)
+            textSize = profile.iconGlyphSizeSp
+            setTextColor(BulutThemeColors.int(profile.accent))
+            background = GradientDrawable().apply {
+                cornerRadius = dp(context, profile.buttonRadiusDp).toFloat()
+                setColor(BulutThemeColors.int(profile.surface))
+                setStroke(dp(context, 1), BulutThemeColors.int(profile.outline))
+            }
+            setOnClickListener { onClick() }
+        }
+
+    /** Popup/menu rows use the same shape, typography and color roles as the theme editor. */
+    fun popupItem(context: Context, value: CharSequence, onClick: () -> Unit,
+                  profile: BulutThemeProfile = BulutThemeStore.active(context)): TextView =
+        menuItem(context, value.toString(), false, profile).apply {
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { onClick() }
+        }
+
     fun applySystemBars(activity: Activity, profile: BulutThemeProfile = BulutThemeStore.active(activity)) {
         activity.window.statusBarColor = BulutThemeColors.int(profile.background)
         activity.window.navigationBarColor = BulutThemeColors.int(profile.background)
