@@ -36,12 +36,10 @@ theme_path = Path("source/bulutkamera-work/app/src/main/java/com/bulut/kamera/Bu
 if not theme_path.is_file():
     raise SystemExit("Camera-card popup theme wiring: BulutTheme.kt not found")
 theme_source = theme_path.read_text(encoding="utf-8")
-old_item_paint = "            background = itemDrawable(context)\n            isClickable = true"
-new_item_paint = "            styleMenuItem(this)\n            isClickable = true"
-if old_item_paint in theme_source:
-    theme_source = theme_source.replace(old_item_paint, new_item_paint, 1)
-elif new_item_paint not in theme_source:
-    raise SystemExit("Camera-card popup theme wiring: canonical addItem renderer anchor not found")
+# consolidate_bulut_theme.py renames the helper and its callsite together.
+# The canonical addItem implementation must already delegate to that renderer.
+if "background = styleMenuItem(context)" not in theme_source:
+    raise SystemExit("Camera-card popup theme wiring: addItem does not delegate to BulutTheme.styleMenuItem(context)")
 theme_path.write_text(theme_source, encoding="utf-8")
 
 # Saved-camera overflow menu: use the same central glass sheet and item renderers.
