@@ -159,14 +159,14 @@ if home_preview_patch.is_file():
         fab_source = generated_home[fab_start:fab_end] if fab_start >= 0 and fab_end > fab_start else ""
         if "val fab = Button(this)" not in fab_source or "BulutTheme.styleButton(fab)" not in fab_source:
             component_errors.append("Generated floating + button does not use BulutTheme.styleButton(Button)")
-        if re.search(r"background\\s*=|setBackground(?:Color)?\\s*\\(|GradientDrawable|elevation\\s*=", fab_source):
+        if re.search(r"background\s*=|setBackground(?:Color)?\s*\(|GradientDrawable|elevation\s*=", fab_source):
             component_errors.append("Generated floating + button contains an independent appearance producer")
 
 # Settings action rows must be real Buttons styled individually by the canonical renderer.
 settings_patch = Path("scripts/patch_settings_expanded.py")
 if settings_patch.is_file():
     settings_source = settings_patch.read_text(encoding="utf-8")
-    action_match = re.search(r"(?ms)^    def settingsAction.*?^    def openAppearanceSettings", settings_source)
+    action_match = re.search(r"(?ms)private fun settingsAction\(.*?^    }", settings_source)
     action_source = action_match.group(0) if action_match else ""
     if "val item = Button(this)" not in action_source or "BulutTheme.styleButton(item)" not in action_source:
         component_errors.append("Settings action rows do not use the canonical BulutTheme button renderer")
