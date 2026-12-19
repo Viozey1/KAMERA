@@ -325,6 +325,13 @@ object BulutThemeComponents {
 
     private fun popupOutline(): Int = Color.argb(77, 255, 255, 255)
 
+    /** Full-screen background uses the same profile gradient as dialogs, without rounded corners. */
+    fun screenBackground(context: Context, profile: BulutThemeProfile = BulutThemeStore.active(context)): GradientDrawable =
+        GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(
+            BulutThemeColors.int(profile.backgroundGradientStart),
+            BulutThemeColors.int(profile.backgroundGradientEnd)
+        ))
+
     fun dialogSurface(context: Context, profile: BulutThemeProfile = BulutThemeStore.active(context)): GradientDrawable =
         GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(
             BulutThemeColors.int(profile.backgroundGradientStart),
