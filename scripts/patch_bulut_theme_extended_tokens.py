@@ -33,34 +33,40 @@ RESOURCES = THEME_SPEC["android_xml_resources"]
 
 source = THEME.read_text(encoding="utf-8")
 declared = set(re.findall(r"(?m)^\s*const val\s+([A-Z0-9_]+)\s*=", source))
-missing = [(key, value) for key, value in TOKENS.items() if key not in declared]
-if missing:
-    end = source.rfind("}")
-    if end < 0:
-        raise SystemExit("BulutTheme object closing brace not found")
-    addition = "\n".join(f"    const val {key} = {value}" for key, value in missing)
-    source = source[:end].rstrip() + "\n" + addition + "\n" + source[end:]
-    THEME.write_text(source, encoding="utf-8")
+for key, value in TOKENS.items():
+    declaration = re.compile(r"(?m)^(\s*const val\s+" + re.escape(key) + r"\s*=\s*).*$")
+    if declaration.search(source):
+        source = declaration.sub(lambda match, v=value: match.group(1) + v, source)
+    else:
+        end = source.rfind("}")
+        if end < 0:
+            raise SystemExit("BulutTheme object closing brace not found")
+        source = source[:end].rstrip() + f"\n    const val {key} = {value}\n" + source[end:]
+THEME.write_text(source, encoding="utf-8")
 
-# Ensure typed theme choices exist exactly once.
+# Typed choices are synchronized from the same manifest as well.
 source = THEME.read_text(encoding="utf-8")
-typed_declared = set(re.findall(r"(?m)^\s*val\s+([A-Z0-9_]+)\s*=", source))
-typed_additions = [
-    f"    val {key} = {value}"
-    for key, value in TYPED_TOKENS.items()
-    if key not in typed_declared
-]
-if typed_additions:
-    end = source.rfind("}")
-    source = source[:end].rstrip() + "\n" + "\n".join(typed_additions) + "\n" + source[end:]
-    THEME.write_text(source, encoding="utf-8")
+for key, value in TYPED_TOKENS.items():
+    declaration = re.compile(r"(?m)^(\s*val\s+" + re.escape(key) + r"\s*=\s*).*$")
+    if declaration.search(source):
+        source = declaration.sub(lambda match, v=value: match.group(1) + v, source)
+    else:
+        end = source.rfind("}")
+        if end < 0:
+            raise SystemExit("BulutTheme object closing brace not found")
+        source = source[:end].rstrip() + f"\n    val {key} = {value}\n" + source[end:]
+THEME.write_text(source, encoding="utf-8")
 
 tree = ET.parse(VALUES)
 root = tree.getroot()
-existing = {(node.tag, node.attrib.get("name")) for node in root}
 for tag, entries in RESOURCES.items():
     for name, value in entries.items():
-        if (tag, name) not in existing:
+        matches = [node for node in root if node.tag == tag and node.attrib.get("name") == name]
+        if len(matches) > 1:
+            raise SystemExit(f"Duplicate BulutTheme XML resource: {tag}/{name}")
+        if matches:
+            matches[0].text = value
+        else:
             ET.SubElement(root, tag, {"name": name}).text = value
 ET.indent(tree, space="    ")
 tree.write(VALUES, encoding="utf-8", xml_declaration=True)
