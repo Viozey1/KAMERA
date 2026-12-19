@@ -314,6 +314,7 @@ jobs:
         run: python3 scripts/patch_theme_studio_icon_catalog.py
 
       - name: Validate Theme Studio catalogue and approval contract
+        if: false # Theme Studio runtime is intentionally disabled.
         run: python3 scripts/validate_theme_studio.py
 
       - name: Audit Android UI literals and reusable components (read-only)
