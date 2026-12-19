@@ -48,6 +48,7 @@ data class BulutThemeProfile(
     val outline: String = "#4D4DA3",
     val success: String = "#34D96B",
     val danger: String = "#FF3B3B",
+    val buttonOpacity: Float = 1.0f,
     val buttonStyle: String = "rounded",
     val buttonShape: String = "rounded",
     val fontFamily: String = "sans-serif",
@@ -80,6 +81,7 @@ data class BulutThemeProfile(
         j.put("primary", primary); j.put("accent", accent)
         j.put("text", text); j.put("textSecondary", textSecondary); j.put("outline", outline)
         j.put("success", success); j.put("danger", danger)
+        j.put("buttonOpacity", buttonOpacity.toDouble())
         j.put("buttonStyle", buttonStyle); j.put("buttonShape", buttonShape)
         j.put("fontFamily", fontFamily); j.put("fontWeight", fontWeight); j.put("textScale", textScale.toDouble())
         j.put("cardStyle", cardStyle); j.put("cardRadiusDp", cardRadiusDp)
@@ -116,6 +118,7 @@ data class BulutThemeProfile(
                 outline = BulutThemeColors.normalise(str("outline", d.outline)),
                 success = BulutThemeColors.normalise(str("success", d.success)),
                 danger = BulutThemeColors.normalise(str("danger", d.danger)),
+                buttonOpacity = j.optDouble("buttonOpacity", d.buttonOpacity.toDouble()).toFloat().coerceIn(0.10f, 1.0f),
                 buttonStyle = str("buttonStyle", d.buttonStyle),
                 buttonShape = str("buttonShape", d.buttonShape),
                 fontFamily = str("fontFamily", d.fontFamily),
@@ -272,6 +275,7 @@ object BulutThemeComponents {
                     else -> setColor(BulutThemeColors.int(profile.primary))
                 }
             }
+            shape.alpha = (profile.buttonOpacity * 255f).toInt().coerceIn(25, 255)
             background = shape
             setOnClickListener { onClick() }
         }
