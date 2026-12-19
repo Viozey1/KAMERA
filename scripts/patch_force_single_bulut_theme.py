@@ -155,7 +155,7 @@ def transform(src, color_tokens, text_tokens, radius_tokens, dp_tokens):
             return m.group(0)
         token = "COLOR_CUSTOM_HEX_" + digits.upper()
         return "BulutTheme." + token if token in hex_tokens.values() else m.group(0)
-    src = re.sub(r'(?:android\\.graphics\\.)?Color\\.parseColor\\(\\s*"((?:#[0-9A-Fa-f]{3,8}))"\\s*\\)', parse_color_replace, src)
+    src = re.sub(r'(?:android\.graphics\.)?Color\.parseColor\(\s*"(#[0-9A-Fa-f]{3,8})"\s*\)', parse_color_replace, src)
     src = re.sub(r"(?:android\.graphics\.)?Color\.WHITE\b", "BulutTheme.COLOR_ON_SURFACE", src)
     src = re.sub(r"(?:android\.graphics\.)?Color\.BLACK\b", "BulutTheme.COLOR_BLACK", src)
     src = re.sub(r"(?:android\.graphics\.)?Color\.TRANSPARENT\b", "BulutTheme.COLOR_TRANSPARENT", src)
