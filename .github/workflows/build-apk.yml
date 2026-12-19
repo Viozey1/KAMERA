@@ -257,6 +257,9 @@ jobs:
       - name: Apply active Theme Studio profile to recording and encrypted backup screens
         run: python3 scripts/patch_theme_studio_library.py
 
+      - name: Apply active Theme Studio profile to Settings and bottom navigation
+        run: python3 scripts/patch_theme_studio_settings.py
+
       - name: Validate Theme Studio catalogue and approval contract
         run: python3 scripts/validate_theme_studio.py
 

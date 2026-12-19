@@ -462,3 +462,13 @@ Kullanıcının talebi: çok geniş bir tasarım kütüphanesinden tema ve tekil
 - Henüz tema entegrasyonu yapılmayan alanlar: Ayarlar paneli, kamera ekleme/QR formları, canlı görüntü kontrolleri, ONVIF/PTZ, RTSP tanılama ve diğer yardımcı ekranlar. Ana ekran + Kayıt Arşivi + Kamera Yedeği entegrasyonu kaynakta bulunuyor; cihaz doğrulaması bekliyor.
 - QR, P2P/DMSS, XMEye FunSDK, RTSP akış/oynatma motorları, kamera repository işlemleri ve logo kaynakları bu değişiklikte hedeflenmedi.
 - Sonraki adım: yeni CI run'da patch/validator/Kotlin/Gradle/assemble sonuçlarını doğrula; başarılıysa Ayarlar paneli ve kamera ekleme formlarına geç. Tasarım kullanıcı açıkça onaylayana kadar taslak kalır.
+
+
+## 2026-12-19 — Ayarlar paneli ve alt gezinme tema sistemine bağlandı
+- Run 586 (50418879851, commit f6d054810d0c898d6df9afab2b7bf50bf11e60fb) başarıyla tamamlandı: P2P kaynak kontrolü, DMSS arm64 yerel derlemesi, Rust yerel derlemesi, Theme Studio patch/validator, Gradle unit testleri, assembleDebug ve APK artifact yüklemesi başarılı. Fiziksel cihaz testi değildir.
+- Yeni scripts/patch_theme_studio_settings.py, Ayarlar paneli arka planını, başlık/açıklama metinlerini, güncelleme/yedek/Tasarım Merkezi kartlarını, alt gezinme çubuğunu ve aktif sekme durumunu etkin onaylı tema profiline bağlar.
+- Ayarlar içindeki güncelleme kontrolü, kamera yedeği ve Tasarım Merkezi açma click handler'ları korunmuştur; alt sekme seçimi ve kamera detayından çıkış davranışı değiştirilmemiştir.
+- Workflow ve statik doğrulayıcıya Ayarlar/alt gezinme sözleşmesi eklendi. Bu yeni commit 586'nın başarılı kaynak durumundan sonra oluşturuldu; henüz derlenmedi.
+- Tema entegrasyonu halen eksik: kamera ekleme formları, QR tarama/sonuç ekranları, canlı görüntü/oynatıcı kontrolleri, ONVIF/PTZ ve RTSP tanılama ekranları. Ana ekran, Kayıt Arşivi, Kamera Yedeği, Ayarlar ve alt gezinme tema sistemine bağlanmış kaynak yamalarına sahip; cihaz doğrulaması bekleniyor.
+- QR, P2P/DMSS, XMEye FunSDK, RTSP motorları, kayıt/oynatma davranışı ve logo kaynakları bu değişiklikte hedeflenmedi.
+- Tasarım, kullanıcı açıkça onaylayana kadar taslak kalır. Sonraki adım: Ayarlar entegrasyonunu CI ile derlemek; ardından kamera ekleme/QR ekranlarının yalnızca görsel katmanını tema sistemine bağlamak.

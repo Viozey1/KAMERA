@@ -64,5 +64,16 @@ for marker in library_contract:
     if marker not in library:
         raise SystemExit(f"Theme Studio library-screen integration contract missing: {marker}")
 
+settings = Path("scripts/patch_theme_studio_settings.py").read_text(encoding="utf-8")
+settings_contract = [
+    "activeSettingsTheme", "settingsPanel", "mainNavBar", "themeStudioSetting",
+    "activeSettingsTheme.background", "activeSettingsTheme.primary",
+    "activeSettingsTheme.textScale", "activeSettingsTheme.surfaceAlt",
+    "checkForAppUpdate()", "CameraBackupActivity::class.java", "ThemeStudioActivity::class.java",
+]
+for marker in settings_contract:
+    if marker not in settings:
+        raise SystemExit(f"Theme Studio Settings integration contract missing: {marker}")
+
 print(f"Theme Studio static checks passed: {len(families)} preset families, "
       f"{len(ui_contract)} editor sections, approval lock and shared component APIs.")
