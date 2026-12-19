@@ -61,8 +61,22 @@ def main_segments(src):
         if opening < 0:
             continue
         spans.append((m.start(), block_end(src, opening)))
+    # The main activity mixes the home/settings composition with the live monitor.
+    # Tokenize only the home/settings segment after the monitor header and stop before
+    # buildCameraDetailOverlay is invoked. PlayerView, channel grid and monitor controls
+    # are outside this range and remain untouched.
+    start = src.find("        window.statusBarColor =")
+    end = src.find("                buildCameraDetailOverlay(screen, root)", start)
+    if start >= 0 and end > start:
+        spans.append((start, end))
     spans.sort()
-    return spans
+    merged = []
+    for a, b in spans:
+        if merged and a < merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], b))
+        else:
+            merged.append((a, b))
+    return merged
 
 def transform(src, color_tokens, text_tokens, radius_tokens, dp_tokens):
     def color_replace(m):
