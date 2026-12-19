@@ -369,6 +369,14 @@ jobs:
         with:
           gradle-version: '8.7'
 
+      - name: Diagnose generated BulutTheme Kotlin source
+        working-directory: source/bulutkamera-work
+        run: |
+          echo '=== BulutTheme.kt lines 255-300 ==='
+          nl -ba app/src/main/java/com/bulut/kamera/BulutTheme.kt | sed -n '255,300p'
+          echo '=== Duplicate DP_60 declarations ==='
+          grep -nE 'DP_60|object BulutTheme|^}' app/src/main/java/com/bulut/kamera/BulutTheme.kt || true
+
       - name: Run unit tests
         working-directory: source/bulutkamera-work
         run: gradle testDebugUnitTest
