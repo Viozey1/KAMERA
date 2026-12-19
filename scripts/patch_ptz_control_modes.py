@@ -63,7 +63,7 @@ new = '''        val modeTitle=TextView(this).apply {
             target.addView(Button(this).apply { text="DUR";setOnClickListener { move(true) } },
                 LinearLayout.LayoutParams(dp(130),dp(48)).apply { topMargin=dp(5) })
         }
-        fun joystick(size:Int=220):View = object:View(this) {
+        fun joystick(size:Int=220):android.view.View = object:android.view.View(this) {
             private val paint=android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
             private var nx=0f
             private var ny=0f
@@ -174,7 +174,7 @@ new = '''        val modeTitle=TextView(this).apply {
         }
         modeSpinner.onItemSelectedListener=object:android.widget.AdapterView.OnItemSelectedListener {
             override fun onNothingSelected(parent:android.widget.AdapterView<*>?) {}
-            override fun onItemSelected(parent:android.widget.AdapterView<*>?,view:View?,position:Int,id:Long) {
+            override fun onItemSelected(parent:android.widget.AdapterView<*>?,view:android.view.View?,position:Int,id:Long) {
                 prefs.edit().putInt("mode",position).apply()
                 renderMode(position)
             }
