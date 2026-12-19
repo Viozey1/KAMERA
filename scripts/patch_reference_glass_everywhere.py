@@ -311,7 +311,7 @@ if MARK not in m:
             raise SystemExit("Reference glass: add-camera form content anchor missing in " + method)
         segment = segment.replace(
             anchor,
-            "BulutReferenceGlass.stylePanel(this@MainActivity, box)\\n        " + anchor,
+            "BulutReferenceGlass.stylePanel(this@MainActivity, box)\n        " + anchor,
             1
         )
         replaced += 1
