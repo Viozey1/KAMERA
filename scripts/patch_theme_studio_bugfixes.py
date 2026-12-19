@@ -72,7 +72,7 @@ if "BULUT_THEME_UI_BUGFIXES_V1" not in u:
     if palette_start < 0 or palette_end < 0:
         raise SystemExit("Theme Studio bugfix: fixed color palette block missing")
     generated_palette = """                val colors = mutableListOf<String>().apply {
-                    listOf(0, 24, 48, 72, 96, 120, 144, 168, 192, 216, 240, 264, 288, 312, 336).forEach { hue ->
+                    (0..345 step 15).forEach { hue ->
                         listOf(100, 75, 50).forEach { saturation ->
                             listOf(100, 85, 65).forEach { value ->
                                 val color = android.graphics.Color.HSVToColor(
