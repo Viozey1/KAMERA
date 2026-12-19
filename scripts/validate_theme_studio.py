@@ -66,7 +66,7 @@ for marker in library_contract:
 
 settings = Path("scripts/patch_theme_studio_settings.py").read_text(encoding="utf-8")
 settings_contract = [
-    "activeSettingsTheme", "settingsPanel", "mainNavBar", "themeStudioSetting",
+    "activeSettingsTheme", "settingsPanel", "homeNav", "settingsNav",
     "activeSettingsTheme.background", "activeSettingsTheme.primary",
     "activeSettingsTheme.textScale", "activeSettingsTheme.surfaceAlt",
     "checkForAppUpdate()", "CameraBackupActivity::class.java", "ThemeStudioActivity::class.java",
