@@ -265,7 +265,9 @@ old = '''        screen.addView(settingsPanel, FrameLayout.LayoutParams(-1,-1).a
             leftMargin=(18*density).toInt(); rightMargin=(18*density).toInt()
             topMargin=(78*density).toInt(); bottomMargin=(102*density).toInt()
         })'''
-new = '''        val settingsScroll = ScrollView(this).apply {
+new = '''        // The settings container is a shared BulutTheme panel; each action inside is a shared button.
+        BulutTheme.stylePanel(this, settingsPanel)
+        val settingsScroll = ScrollView(this).apply {
             visibility = View.GONE
             isFillViewport = false
             clipToPadding = false
