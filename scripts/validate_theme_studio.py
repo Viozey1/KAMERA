@@ -31,6 +31,16 @@ core_contract = [
     "fun unlockForEditing(", "fun active(", "object BulutThemeComponents",
     "fun button(", "fun menuItem(", "inputStyle", "menuStyle", "fun card(", "fun textField(", "fun icon(", "approved_locked", "ptzControlStyle",
 ]
+
+# Central component gateway: new UI must have a themed factory instead of owning its own visual tokens.
+component_gateway_contract = [
+    "fun dialog(", "fun statusBadge(", "fun cameraControl(", "fun popupItem(",
+    "BulutThemeColors.int(profile.surface)", "BulutThemeStore.active(context)",
+]
+for marker in component_gateway_contract:
+    if marker not in core:
+        raise SystemExit(f"Central theme component gateway missing: {marker}")
+
 for marker in core_contract:
     if marker not in core:
         raise SystemExit(f"Theme Studio persistence/component contract missing: {marker}")
@@ -148,6 +158,17 @@ screen_activities = [
 for activity in screen_activities:
     if f'android:name=".{activity}"' not in manifest:
         raise SystemExit(f"Theme Studio screen missing from manifest: {activity}")
+
+# Every declared in-app Activity must enter the shared visual system. This makes adding
+# a new screen without theme integration a CI failure rather than a review-time surprise.
+declared_activities = re.findall(r'<activity\\b[^>]*android:name="\\.([A-Za-z0-9_]+)"', manifest)
+for activity in declared_activities:
+    source_path = Path("source/bulutkamera-work/app/src/main/java/com/bulut/kamera") / f"{activity}.kt"
+    if not source_path.exists():
+        continue
+    source_text = source_path.read_text(encoding="utf-8")
+    if "BulutVisualSystem.apply(this)" not in source_text and "BulutVisualSystem.applyTo(this" not in source_text and "BulutVisualSystem.refresh(this)" not in source_text:
+        raise SystemExit(f"New Activity bypasses the central theme gateway: {activity}.kt")
 generated_visual = Path("source/bulutkamera-work/app/src/main/java/com/bulut/kamera/BulutVisualSystem.kt").read_text(encoding="utf-8")
 for marker in ["fun refresh(activity: Activity)", "styleTree(activity: Activity, view: View, theme: BulutThemeProfile)", "BulutThemeColors.int(theme.primary)"]:
     if marker not in generated_visual:
