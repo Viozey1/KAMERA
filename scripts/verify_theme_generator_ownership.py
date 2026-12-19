@@ -86,6 +86,21 @@ GENERATORS = (
     "patch_qr_auto_add.py",
     "patch_qr_universal_formats.py",
     "patch_xmeye_funsdk_qr.py",
+    "patch_camera_brand_support.py",
+    "patch_dahua_auth.py",
+    "patch_direct_rtsp_recording.py",
+    "patch_dmss_bridge.py",
+    "patch_dmss_info.py",
+    "patch_generic_rtsp_udp_fallback.py",
+    "patch_ota_permission_flow.py",
+    "patch_ota_updates.py",
+    "patch_p2p_finish.py",
+    "patch_p2p_rtsp_recovery.py",
+    "patch_p2p_speed.py",
+    "patch_p2p_texture_view.py",
+    "patch_qr_resource_compat.py",
+    "patch_settings_expanded.py",
+    "patch_v380_engine.py",
     "patch_bulut_theme_extended_tokens.py",
 )
 
@@ -153,7 +168,8 @@ def active_pipeline():
 
 pipeline = active_pipeline()
 discovered_patchers = tuple(sorted(path.name for path in ROOT.glob("patch_*.py")))
-generators = tuple(dict.fromkeys((*GENERATORS, *discovered_patchers, *pipeline)))
+generators = tuple(dict.fromkeys((*GENERATORS, *pipeline)))
+unregistered_patchers = sorted(set(discovered_patchers) - set(GENERATORS))
 violations = []
 
 if not THEME_KT.is_file():
@@ -165,14 +181,22 @@ if not MANIFEST.is_file():
 else:
     try:
         spec = json.loads(MANIFEST.read_text(encoding="utf-8"))
-        required = {"schema_version", "kotlin_tokens", "typed_kotlin_tokens", "android_xml_resources"}
+        required = {"schema_version", "kotlin_tokens", "typed_kotlin_tokens", "android_xml_resources", "semantic_palette", "approved_metrics", "metric_token_aliases", "base_typography_sp", "base_shape_dp", "base_spacing_dp", "base_dimensions", "android_xml_templates"}
         missing = required - set(spec)
         if missing:
             violations.append(f"{MANIFEST}: missing manifest sections: {sorted(missing)}")
         if spec.get("schema_version") != 1:
             violations.append(f"{MANIFEST}: unsupported schema_version")
-        if not isinstance(spec.get("kotlin_tokens"), dict) or not isinstance(spec.get("typed_kotlin_tokens"), dict) or not isinstance(spec.get("android_xml_resources"), dict):
-            violations.append(f"{MANIFEST}: token sections must be JSON objects")
+        object_sections = ("kotlin_tokens", "typed_kotlin_tokens", "android_xml_resources", "semantic_palette", "approved_metrics", "metric_token_aliases", "base_dimensions", "android_xml_templates")
+        if any(not isinstance(spec.get(section), dict) for section in object_sections):
+            violations.append(f"{MANIFEST}: token, palette, metric and XML template sections must be JSON objects")
+        palette = spec.get("semantic_palette", {})
+        if not palette or any(not re.fullmatch(r"#[0-9A-Fa-f]{8}", value) for value in palette.values()):
+            violations.append(f"{MANIFEST}: semantic_palette must contain #AARRGGBB values")
+        for family in ("typography_sp", "shape_dp", "spacing_dp"):
+            values = spec.get("approved_metrics", {}).get(family)
+            if not isinstance(values, list) or not values or len(values) != len(set(values)):
+                violations.append(f"{MANIFEST}: approved_metrics.{family} must be a non-empty unique list")
     except (OSError, json.JSONDecodeError) as exc:
         violations.append(f"{MANIFEST}: invalid JSON manifest: {exc}")
 
@@ -198,11 +222,14 @@ if not pipeline or pipeline[-1] != "patch_bulut_theme_extended_tokens.py":
         "BulutTheme extended token writer must be the final centralizer stage"
     )
 violations.extend(missing_generators)
+if unregistered_patchers:
+    violations.append("unregistered patch generators: " + ", ".join(unregistered_patchers))
 
 print("Canonical visual owners:")
 for category, owner in OWNERS.items():
     print(f"  {category}: {owner}")
 print(f"Registered UI generators audited: {len(generators)}")
+print(f"Discovered patch scripts: {len(discovered_patchers)}; unregistered: {len(unregistered_patchers)}")
 if violations:
     print(f"THEME OWNERSHIP FAILED: {len(violations)} violation(s); APK build is blocked.")
     for item in violations:
