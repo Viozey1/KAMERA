@@ -48,6 +48,8 @@ data class BulutThemeProfile(
     val buttonRadiusDp: Int = 12,
     val buttonHeightDp: Int = 48,
     val iconStyle: String = "outline",
+    val inputStyle: String = "outlined",
+    val menuStyle: String = "list",
     val navigationStyle: String = "bottom",
     val screenDensity: String = "comfortable",
     val cameraGridColumns: Int = 2,
@@ -65,7 +67,8 @@ data class BulutThemeProfile(
         j.put("fontFamily", fontFamily); j.put("fontWeight", fontWeight); j.put("textScale", textScale.toDouble())
         j.put("cardStyle", cardStyle); j.put("cardRadiusDp", cardRadiusDp)
         j.put("buttonRadiusDp", buttonRadiusDp); j.put("buttonHeightDp", buttonHeightDp)
-        j.put("iconStyle", iconStyle); j.put("navigationStyle", navigationStyle)
+        j.put("iconStyle", iconStyle); j.put("inputStyle", inputStyle); j.put("menuStyle", menuStyle)
+        j.put("navigationStyle", navigationStyle)
         j.put("screenDensity", screenDensity); j.put("cameraGridColumns", cameraGridColumns)
         j.put("motionEnabled", motionEnabled)
         return j.toString()
@@ -98,6 +101,8 @@ data class BulutThemeProfile(
                 buttonRadiusDp = j.optInt("buttonRadiusDp", d.buttonRadiusDp).coerceIn(0, 36),
                 buttonHeightDp = j.optInt("buttonHeightDp", d.buttonHeightDp).coerceIn(36, 72),
                 iconStyle = str("iconStyle", d.iconStyle),
+                inputStyle = str("inputStyle", d.inputStyle),
+                menuStyle = str("menuStyle", d.menuStyle),
                 navigationStyle = str("navigationStyle", d.navigationStyle),
                 screenDensity = str("screenDensity", d.screenDensity),
                 cameraGridColumns = j.optInt("cameraGridColumns", d.cameraGridColumns).coerceIn(1, 4),
@@ -111,6 +116,8 @@ data class BulutThemeProfile(
         require(buttonShape in setOf("rounded", "pill", "square"))
         require(cardStyle in setOf("solid", "glass", "outlined", "soft", "elevated"))
         require(iconStyle in setOf("outline", "filled", "rounded", "sharp", "duotone"))
+        require(inputStyle in setOf("filled", "outlined", "soft", "minimal"))
+        require(menuStyle in setOf("list", "cards", "compact", "pill"))
         require(navigationStyle in setOf("bottom", "rail", "drawer", "tabs"))
         require(screenDensity in setOf("compact", "comfortable", "spacious"))
         require(fontWeight in setOf("normal", "medium", "bold"))
@@ -261,8 +268,51 @@ object BulutThemeComponents {
             setPadding(dp(context, 12), dp(context, 10), dp(context, 12), dp(context, 10))
             background = GradientDrawable().apply {
                 cornerRadius = dp(context, profile.buttonRadiusDp.coerceAtMost(18)).toFloat()
-                setColor(BulutThemeColors.int(profile.surfaceAlt))
-                setStroke(dp(context, 1), BulutThemeColors.int(profile.outline))
+                when (profile.inputStyle) {
+                    "filled" -> setColor(BulutThemeColors.int(profile.surfaceAlt))
+                    "soft" -> {
+                        setColor(BulutThemeColors.int(profile.surface))
+                        setStroke(dp(context, 1), BulutThemeColors.int(profile.surfaceAlt))
+                    }
+                    "minimal" -> {
+                        setColor(BulutThemeColors.int(profile.background))
+                        setStroke(dp(context, 1), BulutThemeColors.int(profile.background))
+                    }
+                    else -> {
+                        setColor(BulutThemeColors.int(profile.surface))
+                        setStroke(dp(context, 1), BulutThemeColors.int(profile.outline))
+                    }
+                }
+            }
+        }
+
+    fun menuItem(context: Context, value: String, selected: Boolean = false,
+                 profile: BulutThemeProfile = BulutThemeStore.active(context)): TextView =
+        TextView(context).apply {
+            text = value
+            gravity = Gravity.CENTER_VERTICAL
+            textSize = 13f * profile.textScale
+            setTextColor(BulutThemeColors.int(if (selected) profile.accent else profile.text))
+            setPadding(dp(context, 14), dp(context, 11), dp(context, 14), dp(context, 11))
+            background = GradientDrawable().apply {
+                cornerRadius = dp(context, when (profile.menuStyle) {
+                    "pill" -> 28
+                    "compact" -> 6
+                    "cards" -> 14
+                    else -> 9
+                }).toFloat()
+                when (profile.menuStyle) {
+                    "cards" -> {
+                        setColor(BulutThemeColors.int(profile.surface))
+                        setStroke(dp(context, 1), BulutThemeColors.int(profile.outline))
+                    }
+                    "pill" -> setColor(BulutThemeColors.int(if (selected) profile.surface else profile.surfaceAlt))
+                    "compact" -> setColor(BulutThemeColors.int(if (selected) profile.surfaceAlt else profile.background))
+                    else -> {
+                        setColor(BulutThemeColors.int(profile.surfaceAlt))
+                        if (selected) setStroke(dp(context, 1), BulutThemeColors.int(profile.primary))
+                    }
+                }
             }
         }
 
@@ -307,6 +357,8 @@ catalog = r'''{
   ],
   "componentFamilies": {
     "buttons": ["solid", "outline", "glass", "gradient", "soft"],
+    "inputs": ["filled", "outlined", "soft", "minimal"],
+    "menus": ["list", "cards", "compact", "pill"],
     "buttonShapes": ["rounded", "pill", "square"],
     "cards": ["solid", "glass", "outlined", "soft", "elevated"],
     "fonts": ["sans-serif", "sans-serif-medium", "sans-serif-light", "serif", "monospace"],
