@@ -57,7 +57,12 @@ def frozen_files():
                 "patch_camera_detail_navigation.py", "patch_settings_version_label.py",
                 "patch_remote_ui.py", "patch_requested_features.py",
                 "patch_auto_channels.py", "patch_p2p_profiles.py",
-                "patch_screen_recording.py", "patch_ptz_control_modes.py"]
+                "patch_screen_recording.py", "patch_ptz_control_modes.py",
+                "patch_p2p_diagnostics.py", "patch_generic_rtsp_diagnostics.py",
+                "patch_camera_snapshot.py", "patch_motion_detection.py",
+                "patch_onvif_ptz.py", "patch_onvif_presets.py",
+                "patch_qr_gallery_picker.py", "patch_qr_auto_add.py",
+                "patch_qr_universal_formats.py", "patch_xmeye_funsdk_qr.py"]
     found = set()
     for pattern in patterns:
         found.update(p for p in SCRIPTS.glob(pattern) if p.is_file())
