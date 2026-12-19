@@ -29,35 +29,16 @@ for old,new in repls.items():
 # Existing saved profiles are left intact: the user's approved choices must not be overwritten.
 studio.write_text(s,encoding="utf-8")
 
+# Keep the runtime renderer fully profile-driven. The all-screen patch already calls
+# BulutThemeComponents.applySystemBars(activity, theme) and styles roots from that
+# active profile; do not replace it with fixed colors here.
 v = visual.read_text(encoding="utf-8")
-marker="BULUT_GLOBAL_BLUE_GLASS_PALETTE_V1"
+marker = "BULUT_GLOBAL_BLUE_GLASS_PALETTE_V1"
 if marker not in v:
-    old='''        activity.window.statusBarColor = BulutThemeColors.int(profile.background)
-        activity.window.navigationBarColor = BulutThemeColors.int(profile.background)'''
-    new='''        activity.window.statusBarColor = android.graphics.Color.rgb(15, 61, 126)
-        activity.window.navigationBarColor = android.graphics.Color.rgb(10, 42, 78)'''
-    if old not in v:
-        raise SystemExit("Global color palette: system-bar color anchor missing")
-    v=v.replace(old,new,1)
-    # Main canvas and other native screen roots use a consistent top-to-bottom blue gradient.
-    old2='''                                if (view.tag == "bulut-main-screen" || Color.luminance(bg.color) < 0.32f) {
-                                    view.setBackgroundColor(BulutThemeColors.int(theme.background))
-                                }'''
-    new2='''                                if (view.tag == "bulut-main-screen" || Color.luminance(bg.color) < 0.32f) {
-                                    view.background = GradientDrawable(
-                                        GradientDrawable.Orientation.TOP_BOTTOM,
-                                        intArrayOf(
-                                            android.graphics.Color.rgb(17, 76, 151),
-                                            android.graphics.Color.rgb(28, 105, 185),
-                                            android.graphics.Color.rgb(39, 132, 211)
-                                        )
-                                    )
-                                }'''
-    if old2 not in v:
-        raise SystemExit("Global color palette: screen canvas anchor missing")
-    v=v.replace(old2,new2,1)
-    v += "\n// "+marker+"\n"
-    visual.write_text(v,encoding="utf-8")
+    if "BulutThemeComponents.applySystemBars(activity, theme)" not in v:
+        raise SystemExit("Global color palette: active-profile system-bar integration missing")
+    v += "\\n// " + marker + "\\n"
+    visual.write_text(v, encoding="utf-8")
 
 print("Applied screenshot-inspired blue gradient canvas, translucent blue glass surfaces, light-blue accents and white typography defaults across native screens.")
 print("Existing user-approved saved theme profiles are preserved; camera preview surfaces and camera actions are untouched.")
