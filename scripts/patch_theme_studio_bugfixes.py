@@ -144,7 +144,7 @@ if "BULUT_ADD_MENU_STABILITY_V1" not in m:
         d.setContentView(panel)
         d.window?.setBackgroundDrawableResource(android.R.color.transparent)
         d.show()
-        BulutThemeComponents.styleDialog(d, this, theme)
+        BulutThemeComponents.dialog(d, this, theme)
         d.window?.setLayout((resources.displayMetrics.widthPixels * 0.86f).toInt(), -2)
         d.window?.setGravity(android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL)
         d.window?.attributes = d.window?.attributes?.apply { y = (18 * density).toInt() }
