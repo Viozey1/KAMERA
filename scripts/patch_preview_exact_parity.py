@@ -144,7 +144,8 @@ new_fullscreen = """        val body = detailOverlay.getChildAt(0) as? LinearLay
             detailInfo.visibility=View.GONE; statusView.visibility=View.GONE; connectBtn.visibility=View.GONE
             body?.setPadding(0,0,0,0)
             detailViewer.layoutParams=LinearLayout.LayoutParams(-1,-1)
-            detailOverlay.setBackgroundColor(Color.rgb(3,26,61)); detailExpandButton.text="×"
+            detailOverlay.setBackground(GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(Color.rgb(11,62,145),Color.rgb(18,101,197),Color.rgb(67,165,238))))
+            detailExpandButton.text="×"
         }"""
 if old_fullscreen not in s:
     raise SystemExit("Fullscreen preview layout block not found")
