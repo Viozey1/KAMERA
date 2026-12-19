@@ -18,7 +18,7 @@ if not THEME.exists() or not VALUES.exists():
     raise SystemExit("BulutTheme.kt and bulut_theme.xml must exist before PTZ/recording migration")
 
 theme = THEME.read_text(encoding="utf-8")
-existing = set(re.findall(r"\\bconst val\\s+([A-Z0-9_]+)\\s*=", theme))
+existing = set(re.findall(r"\bconst val\s+([A-Z0-9_]+)\s*=", theme))
 color_values = set()
 sources = {}
 for name in TARGETS:
@@ -27,7 +27,7 @@ for name in TARGETS:
         continue
     src = path.read_text(encoding="utf-8")
     sources[path] = src
-    for m in re.finditer(r"\\b0x([0-9a-fA-F]{8})\\b", src):
+    for m in re.finditer(r"\b0x([0-9a-fA-F]{8})\b", src):
         color_values.add(int(m.group(1), 16))
 
 tokens = {}
@@ -45,16 +45,16 @@ if new_consts:
     end = theme.rfind("}")
     if end < 0:
         raise SystemExit("BulutTheme object closing brace not found")
-    theme = theme[:end] + "\\n" + "\\n".join(new_consts) + "\\n" + theme[end:]
+    theme = theme[:end] + "\n" + "\n".join(new_consts) + "\n" + theme[end:]
     THEME.write_text(theme, encoding="utf-8")
 
 for path, src in sources.items():
     def replace_argb(match):
         value = int(match.group(1), 16)
         return "BulutTheme." + tokens[value]
-    src = re.sub(r"\\b0x([0-9a-fA-F]{8})\\b", replace_argb, src)
-    src = re.sub(r"(setTextColor\\s*\\()\\s*-1\\s*(\\))",
-                 r"\\1BulutTheme.COLOR_WHITE\\2", src)
+    src = re.sub(r"\b0x([0-9a-fA-F]{8})\b", replace_argb, src)
+    src = re.sub(r"(setTextColor\s*\()\s*-1\s*(\))",
+                 r"\1BulutTheme.COLOR_WHITE\2", src)
     path.write_text(src, encoding="utf-8")
 
 tree = ET.parse(VALUES)
@@ -72,6 +72,6 @@ tree.write(VALUES, encoding="utf-8", xml_declaration=True)
 # Hard gate for the two migrated UI surfaces.
 for path in sources:
     text = path.read_text(encoding="utf-8")
-    if re.search(r"\\b0x[0-9a-fA-F]{8}\\b|setTextColor\\s*\\(\\s*-1\\s*\\)", text):
+    if re.search(r"\b0x[0-9a-fA-F]{8}\b|setTextColor\s*\(\s*-1\s*\)", text):
         raise SystemExit(f"{path.name}: raw ARGB/text-color literal remains")
 print(f"PTZ/recording visual migration complete: {len(sources)} UI files; {len(new_consts)} theme tokens added.")
