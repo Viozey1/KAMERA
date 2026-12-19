@@ -558,5 +558,7 @@ Kullanıcının talebi: çok geniş bir tasarım kütüphanesinden tema ve tekil
 - Tasarım Merkezi'ne PTZ kontrol düzeni bölümü eklendi: 8 yönlü tuş takımı, analog joystick, dairesel kontrol, geniş dokunmatik panel ve profesyonel konsol.
 - PTZ ekranı ilk açılışta onaylanmış tema profilindeki kontrol düzenini seçer. Kullanıcı PTZ ekranında ayrıca yöntem değiştirebilir; bu seçim önceki yerel tercihle saklanmaya devam eder.
 - Bu bağlantı ONVIF hareket/stop komutlarını, WS-Security, profil keşfi ve preset akışını değiştirmez. QR, P2P/DMSS, XMEye FunSDK, RTSP, kayıt/oynatma ve logo dosyaları hedeflenmedi.
-- Bu yeni Tema Stüdyosu entegrasyonu kaynak yamalarına eklendi; yeni Actions derlemesi henüz bekleniyor. Gerçek kamera/cihaz testi yapılmadı; PR #6 taslak ve birleştirilmedi.
+- Yeni Tema Stüdyosu entegrasyonu CI run 610 (50423953171) ile doğrulandı: PTZ tema profili alanı, Tasarım Merkezi bölümü, statik sözleşme doğrulaması, birim testleri, APK assemble, yeniden adlandırma ve Release yayımlama adımları başarılı. APK: Bulut-Kamera-1.5-bk-610.
 - Sonraki adım: yeni CI çalışmasında statik doğrulama, Kotlin derlemesi ve APK üretimini kontrol et; ardından joystick ve yön kontrollerini gerçek ONVIF kamera üzerinde doğrula.
+
+- Run 610 APK SHA-256: `6a0b8e6c096b3e492bc55206f06b244e30eb2f2ef8e65f03511f4ba653cd709d`. Bu sonuç CI derlemesidir; fiziksel cihaz ve gerçek ONVIF kamera doğrulaması değildir.
