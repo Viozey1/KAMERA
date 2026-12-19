@@ -37,8 +37,7 @@ KT = ROOT / "java/com/bulut/kamera"
 RES = ROOT / "res"
 
 for required in (KT / "MainActivity.kt", KT / "BulutTheme.kt",
-                 RES / "values/themes.xml", RES / "values/styles.xml",
-                 RES / "values/bulut_dialog.xml"):
+                 RES / "values/bulut_theme.xml"):
     if not required.exists():
         raise SystemExit("Reference glass: generated source missing: " + str(required))
 
@@ -93,9 +92,9 @@ for name in ("bulut_ref_popup_bg", "bulut_ref_snackbar_bg"):
 # ---------------------------------------------------------------------------
 # 2. Existing dialog / menu / snackbar styles read the reference drawables
 # ---------------------------------------------------------------------------
-dialog_xml = RES / "values/bulut_dialog.xml"
+dialog_xml = RES / "values/bulut_theme.xml"
 d = dialog_xml.read_text(encoding="utf-8")
-if MARK not in d:
+if "@drawable/bulut_ref_dialog_bg" not in d:
     d, n1 = re.subn(r"@drawable/bulut_dialog_bg", "@drawable/bulut_ref_dialog_bg", d)
     d, n2 = re.subn(r'(<item name="android:textColorPrimary">)[^<]*(</item>)', r"\1@color/color_on_surface\2", d)
     d, n3 = re.subn(r'(<item name="android:textColorSecondary">)[^<]*(</item>)', r"\1@color/bulut_ref_detail\2", d)
@@ -115,9 +114,9 @@ if MARK not in d:
     dialog_xml.write_text(d, encoding="utf-8")
     report.append("restyled BulutDialog + BulutDialogButton")
 
-styles_xml = RES / "values/styles.xml"
+styles_xml = RES / "values/bulut_theme.xml"
 s = styles_xml.read_text(encoding="utf-8")
-if MARK not in s:
+if "@drawable/bulut_ref_popup_bg" not in s or "@drawable/bulut_ref_snackbar_bg" not in s:
     s, m1 = re.subn(r'(<style name="Widget\.Bulut\.Menu"[^>]*>.*?<item name="android:popupBackground">)[^<]*(</item>)',
                     r"\1@drawable/bulut_ref_popup_bg\2", s, flags=re.S)
     s, m2 = re.subn(r'(<style name="Widget\.Bulut\.Snackbar"[^>]*>.*?<item name="android:background">)[^<]*(</item>)',
@@ -128,9 +127,9 @@ if MARK not in s:
     styles_xml.write_text(s, encoding="utf-8")
     report.append("restyled Widget.Bulut.Menu + Widget.Bulut.Snackbar")
 
-themes_xml = RES / "values/themes.xml"
+themes_xml = RES / "values/bulut_theme.xml"
 t = themes_xml.read_text(encoding="utf-8")
-if MARK not in t:
+if 'name="android:alertDialogTheme"' not in t:
     # Every AlertDialog.Builder(context) without an explicit style now inherits BulutDialog.
     t, k = re.subn(r'(<style name="Theme\.BulutKamera"[^>]*>)(.*?)(</style>)',
                    lambda m: m.group(1) + m.group(2) +
@@ -160,7 +159,7 @@ import androidx.core.content.ContextCompat
 /**
  * BULUT_REFERENCE_GLASS_V1
  * Reference blue-glass popup look ("Kamera ekle" sheet). Colours and sizes come from
- * res/values/colors.xml and res/values/dimens.xml; do not copy literal values into screens.
+ * res/values/bulut_theme.xml; do not copy literal values into screens.
  * New popups must be built with newSheet / addItem / addCancel / show.
  */
 object BulutReferenceGlass {
