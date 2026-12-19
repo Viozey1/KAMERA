@@ -22,6 +22,47 @@ if not CENTRAL_XML.is_file():
 if not THEME_KT.is_file():
     raise SystemExit(f"Canonical theme implementation missing: {THEME_KT}")
 
+# Component-level exclusive ownership: every component family has one BulutTheme renderer.
+import json
+COMPONENT_MANIFEST = Path("scripts/theme_component_ownership.json")
+if not COMPONENT_MANIFEST.is_file():
+    raise SystemExit("BULUTTHEME COMPONENT GATE FAILED: component ownership manifest missing.")
+try:
+    component_spec = json.loads(COMPONENT_MANIFEST.read_text(encoding="utf-8"))
+except (OSError, json.JSONDecodeError) as exc:
+    raise SystemExit(f"BULUTTHEME COMPONENT GATE FAILED: invalid ownership manifest: {exc}")
+if component_spec.get("schema_version") != 1 or component_spec.get("canonical_owner") != "BulutTheme":
+    raise SystemExit("BULUTTHEME COMPONENT GATE FAILED: unsupported ownership manifest.")
+theme_source = THEME_KT.read_text(encoding="utf-8")
+component_errors = []
+for component, definition in component_spec.get("components", {}).items():
+    renderer = definition.get("renderer", "")
+    if not renderer:
+        component_errors.append(f"{component}: no renderer declared")
+        continue
+    declarations = re.findall(r"(?m)^\\s*(?:private\\s+|internal\\s+|public\\s+)?fun\\s+" + re.escape(renderer) + r"\\s*\\(", theme_source)
+    if len(declarations) != 1:
+        component_errors.append(f"{component}: expected exactly one BulutTheme.{renderer} declaration, found {len(declarations)}")
+# The tree walker is only a dispatcher. It must not paint components itself.
+dispatcher = re.search(r"private fun styleTree\\([^)]*\\)\\s*\\{", theme_source)
+if dispatcher:
+    body_start = dispatcher.end()
+    depth = 1
+    pos = body_start
+    while pos < len(theme_source) and depth:
+        if theme_source[pos] == "{": depth += 1
+        elif theme_source[pos] == "}": depth -= 1
+        pos += 1
+    body = theme_source[body_start:pos-1]
+    if re.search(r"GradientDrawable\\s*\\(|setBackgroundColor\\s*\\(|setTextColor\\s*\\(|setStroke\\s*\\(", body):
+        component_errors.append("styleTree: dispatcher contains direct appearance production instead of delegating to BulutTheme component renderers")
+if component_errors:
+    print("BULUTTHEME COMPONENT OWNERSHIP FAILED:")
+    for error in component_errors:
+        print(" - " + error)
+    raise SystemExit(1)
+print(f"BULUTTHEME COMPONENT OWNERSHIP PASSED: {len(component_spec.get('components', {}))} component families have one declared renderer.")
+
 ownership = subprocess.run(
     [sys.executable, "scripts/verify_theme_generator_ownership.py"],
     check=False,
