@@ -1,9 +1,9 @@
 {
   "note": "Theme files are frozen. Re-record only on purpose.",
   "files": {
-    "scripts/patch_design_system.py": "71642b2852e7b714485ce58baf89747d0199270c",
+    "scripts/patch_design_system.py": "e5b6957e807e9feaf2aa8e4a128f72db41116561",
     "scripts/patch_ui_polish.py": "6854e3358c8674879ac67fa53f8012c3717d25c2",
-    "scripts/verify_reference_glass.py": "c02e970d73012a0f1c8f53d14144422e98744714",
+    "scripts/verify_reference_glass.py": "77f429c6a46cc50b73e8b093680660c39ad65529",
     "scripts/patch_approved_light_ui.py": "50639c7c57b6fbab12f38471fc8790d95384bb1b",
     "scripts/patch_force_single_bulut_theme.py": "bf1aeec7135879247a832882d6d7551f8e95c56a",
     "scripts/audit_design_system.py": "2109ebb073a4d6448685b1fe642b337fcea4716b",
@@ -14,6 +14,18 @@
     "scripts/patch_modern_ui.py": "2037d042a166f341ef2a36bad7ad6f2bf52160bb",
     "scripts/patch_home_preview_design.py": "554c7725e105f1fe7c82b7933ced1e48bcf31e73",
     "scripts/patch_preview_camera_ui.py": "f7bf4f1f8aba9c21880766a9cc91f0f8f0055de2",
-    "scripts/patch_preview_exact_parity.py": "a2e2901dfe65d8c84ef397c30e22f7d463225c6e"
+    "scripts/patch_preview_exact_parity.py": "a2e2901dfe65d8c84ef397c30e22f7d463225c6e",
+    "scripts/patch_camera_backup.py": "22941791047f6c39c6a4aa17516806d60f533435",
+    "scripts/patch_channel_fullscreen.py": "222636ca6e5baf045264f5ee702a78643f43be4b",
+    "scripts/patch_landscape_fullscreen.py": "bdfb64ab325ca6f3e6fa8f953f4a122bfdc84b49",
+    "scripts/patch_user_corrections.py": "debca5d552a22d85a50bfceaae75dda1cb509ecf",
+    "scripts/patch_dmss_profile_and_form_buttons.py": "7fe6dc0de92f85ad14e31ad23be8ad1312a5330d",
+    "scripts/patch_camera_player_fill.py": "1f3518dafc200706a6210a956a43ddb6c30b3f90",
+    "scripts/patch_camera_viewer_sizing.py": "2788ebed5c2cd1dfef532f16d032d55c3d6bfe58",
+    "scripts/patch_multibrand.py": "d3743dc5917ce0df8404e0697185ce88219012b8",
+    "scripts/patch_camera_detail_navigation.py": "8c21fde443d1950c08817ded40ead04c7d51a896",
+    "scripts/patch_settings_version_label.py": "f1d9cd22078a80f3e2210dde761a1e6afc93f9c4",
+    "scripts/patch_remote_ui.py": "2f515829c1a2d4ab7cc4e90badce564ecd02ea58",
+    "scripts/patch_requested_features.py": "d7870d13d80e817a6e6c89e44f1a1de0d58fef99"
   }
 }
