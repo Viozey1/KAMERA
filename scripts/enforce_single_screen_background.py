@@ -78,6 +78,36 @@ for path in sorted(ROOT.rglob("*Activity.kt")):
         path.write_text(source, encoding="utf-8")
         updated_files.append(str(path.relative_to(ROOT)))
 
+
+# The floating + camera-add sheet is a dialog, not an Activity root.
+# Its outer panel must use the same canonical BulutTheme glass panel as other
+# approved dialogs; preserve all menu rows, actions, dimensions and placement.
+main_activity = ROOT.parent / "source/bulutkamera-work/app/src/main/java/com/bulut/kamera/MainActivity.kt"
+if main_activity.is_file():
+    source = main_activity.read_text(encoding="utf-8")
+    start = source.find("private fun showBulutAddMenu(")
+    if start >= 0:
+        end = source.find("\\n    private fun ", start + 1)
+        if end < 0:
+            end = len(source)
+        segment = source[start:end]
+        panel_start = segment.find("        val panel = LinearLayout(this).apply {")
+        panel_end = segment.find("\\n        panel.addView(TextView(this)", panel_start)
+        if panel_start < 0 or panel_end < 0:
+            raise SystemExit("BulutTheme add-menu enforcement: panel block anchor missing")
+        replacement = """        val panel = LinearLayout(this).apply {
+            orientation = 1
+            setPadding(pad, pad, pad, pad)
+        }
+        BulutTheme.stylePanel(this, panel)"""
+        if "BulutTheme.stylePanel(this, panel)" not in segment:
+            segment = segment[:panel_start] + replacement + segment[panel_end:]
+            source = source[:start] + segment + source[end:]
+            main_activity.write_text(source, encoding="utf-8")
+            print("Floating + camera-add menu panel routed through BulutTheme.")
+        else:
+            print("Floating + camera-add menu already uses BulutTheme.")
+
 print("Single screen background enforced through BulutTheme.")
 print(f"Activity roots normalised: {root_count}; XML layout roots: {layout_count}; detail overlay routes: {overlay_count}.")
 print("Cards, buttons, inputs and video surfaces were not traversed or restyled.")
