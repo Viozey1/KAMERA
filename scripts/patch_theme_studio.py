@@ -16,6 +16,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import org.json.JSONObject
@@ -248,6 +249,41 @@ object BulutThemeComponents {
                 }
             }
             elevation = if (profile.cardStyle == "elevated") dp(context, 4).toFloat() else 0f
+        }
+
+    fun textField(context: Context, hint: String, profile: BulutThemeProfile = BulutThemeStore.active(context)): EditText =
+        EditText(context).apply {
+            this.hint = hint
+            setSingleLine(true)
+            textSize = 14f * profile.textScale
+            setTextColor(BulutThemeColors.int(profile.text))
+            setHintTextColor(BulutThemeColors.int(profile.textSecondary))
+            setPadding(dp(context, 12), dp(context, 10), dp(context, 12), dp(context, 10))
+            background = GradientDrawable().apply {
+                cornerRadius = dp(context, profile.buttonRadiusDp.coerceAtMost(18)).toFloat()
+                setColor(BulutThemeColors.int(profile.surfaceAlt))
+                setStroke(dp(context, 1), BulutThemeColors.int(profile.outline))
+            }
+        }
+
+    fun icon(context: Context, glyph: String, profile: BulutThemeProfile = BulutThemeStore.active(context)): TextView =
+        TextView(context).apply {
+            text = glyph
+            gravity = Gravity.CENTER
+            textSize = 22f
+            setTextColor(BulutThemeColors.int(profile.accent))
+            val iconShape = GradientDrawable().apply {
+                when (profile.iconStyle) {
+                    "filled" -> { setColor(BulutThemeColors.int(profile.primary)); setStroke(dp(context, 1), BulutThemeColors.int(profile.primary)) }
+                    "duotone" -> { setColor(BulutThemeColors.int(profile.surfaceAlt)); setStroke(dp(context, 2), BulutThemeColors.int(profile.accent)) }
+                    "rounded" -> { setColor(BulutThemeColors.int(profile.surfaceAlt)); setStroke(dp(context, 1), BulutThemeColors.int(profile.outline)); cornerRadius = dp(context, 12).toFloat() }
+                    "sharp" -> { setColor(BulutThemeColors.int(profile.surfaceAlt)); setStroke(dp(context, 1), BulutThemeColors.int(profile.outline)); cornerRadius = 0f }
+                    else -> { setColor(BulutThemeColors.int(profile.background)); setStroke(dp(context, 1), BulutThemeColors.int(profile.primary)); cornerRadius = dp(context, 8).toFloat() }
+                }
+            }
+            background = iconShape
+            minimumWidth = dp(context, 44)
+            minimumHeight = dp(context, 44)
         }
 
     fun applySystemBars(activity: Activity, profile: BulutThemeProfile = BulutThemeStore.active(activity)) {
