@@ -18,7 +18,8 @@
     "ANIMATION_SLOW_MS": "320L",
     "GLASS_BLUR_RADIUS_DP": "18f",
     "TEXT_LINE_SPACING_EXTRA_SP": "2f",
-    "TEXT_LETTER_SPACING_BODY": "0.01f"
+    "TEXT_LETTER_SPACING_BODY": "0.01f",
+    "TEXT_LINE_SPACING_MULTIPLIER_NORMAL": "1f"
   },
   "typed_kotlin_tokens": {
     "GRADIENT_ORIENTATION_DIAGONAL": "android.graphics.drawable.GradientDrawable.Orientation.TL_BR",
@@ -123,5 +124,22 @@
   "android_xml_templates": {
     "styles.xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<resources>\n    <style name=\"Widget.Bulut.TextInput.Filled\" parent=\"Widget.MaterialComponents.TextInputLayout.FilledBox\">\n        <item name=\"boxBackgroundColor\">@color/color_surface</item>\n        <item name=\"boxStrokeColor\">@color/color_accent</item>\n        <item name=\"boxCornerRadiusTopStart\">@dimen/radius_12_dp</item>\n        <item name=\"boxCornerRadiusTopEnd\">@dimen/radius_12_dp</item>\n        <item name=\"boxCornerRadiusBottomStart\">@dimen/radius_12_dp</item>\n        <item name=\"boxCornerRadiusBottomEnd\">@dimen/radius_12_dp</item>\n        <item name=\"hintTextColor\">@color/color_on_surface_variant</item>\n        <item name=\"passwordToggleEnabled\">true</item>\n        <item name=\"passwordToggleTint\">@color/color_accent</item>\n    </style>\n    <style name=\"Widget.Bulut.Menu\" parent=\"Widget.AppCompat.PopupMenu\">\n        <item name=\"android:popupBackground\">@color/color_surface</item>\n    </style>\n    <style name=\"Widget.Bulut.Snackbar\" parent=\"Widget.MaterialComponents.Snackbar\">\n        <item name=\"android:background\">@color/color_surface</item>\n        <item name=\"android:textColor\">@color/color_on_surface</item>\n    </style>\n    <style name=\"BulutDialog\" parent=\"android:Theme.Material.Dialog.Alert\">\n        <item name=\"android:windowBackground\">@drawable/bulut_ref_dialog_bg</item>\n        <item name=\"android:backgroundDimAmount\">0.6</item>\n        <item name=\"android:windowSoftInputMode\">adjustResize</item>\n        <item name=\"android:textColorPrimary\">@color/color_on_surface</item>\n        <item name=\"android:textColorSecondary\">@color/bulut_ref_detail</item>\n        <item name=\"android:colorAccent\">@color/color_accent</item>\n        <item name=\"android:buttonBarButtonStyle\">@style/BulutDialogButton</item>\n    </style>\n    <style name=\"BulutDialogButton\" parent=\"android:Widget.Material.Button.Borderless\">\n        <item name=\"android:background\">@drawable/bulut_ref_item_bg</item>\n        <item name=\"android:textColor\">@color/color_on_surface</item>\n        <item name=\"android:textAllCaps\">false</item>\n        <item name=\"android:layout_marginStart\">@dimen/space_8</item>\n        <item name=\"android:minHeight\">@dimen/bulut_ref_button_min_height</item>\n        <item name=\"android:paddingStart\">@dimen/bulut_ref_button_padding_h</item>\n        <item name=\"android:paddingEnd\">@dimen/bulut_ref_button_padding_h</item>\n    </style>\n</resources>\n",
     "themes.xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<resources>\n    <!-- Poppins is not bundled in this project; sans selects the Android Roboto fallback. -->\n    <style name=\"Theme.BulutKamera\" parent=\"Theme.Material3.Dark.NoActionBar\">\n        <item name=\"android:fontFamily\">sans</item>\n        <item name=\"android:colorAccent\">@color/color_accent</item>\n        <item name=\"colorPrimary\">@color/color_primary</item>\n        <item name=\"colorSecondary\">@color/color_accent</item>\n        <item name=\"textInputStyle\">@style/Widget.Bulut.TextInput.Filled</item>\n        <item name=\"popupMenuStyle\">@style/Widget.Bulut.Menu</item>\n        <item name=\"snackbarStyle\">@style/Widget.Bulut.Snackbar</item>\n        <item name=\"android:statusBarColor\">@color/color_background</item>\n        <item name=\"android:navigationBarColor\">@color/color_background</item>\n        <item name=\"android:windowLightStatusBar\">false</item>\n        <item name=\"android:alertDialogTheme\">@style/BulutDialog</item>\n    </style>\n</resources>\n"
+  },
+  "metric_token_aliases": {
+    "alpha": {
+      "0.12": "ALPHA_PRESSED",
+      "0.16": "ALPHA_OVERLAY",
+      "0.22": "ALPHA_GLASS_HIGHLIGHT",
+      "0.38": "ALPHA_DISABLED"
+    },
+    "letterSpacing": {
+      "0.01": "TEXT_LETTER_SPACING_BODY"
+    },
+    "lineSpacingExtra": {
+      "2": "TEXT_LINE_SPACING_EXTRA_SP"
+    },
+    "lineSpacingMultiplier": {
+      "1": "TEXT_LINE_SPACING_MULTIPLIER_NORMAL"
+    }
   }
 }
