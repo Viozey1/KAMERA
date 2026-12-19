@@ -481,3 +481,11 @@ Kullanıcının talebi: çok geniş bir tasarım kütüphanesinden tema ve tekil
 - Düzeltme commit'i: 60e341dde3c5ad24a042ebcb3fef6aab6c71f3ed. Yeni Actions run'ı bekleniyor; APK başarısı henüz doğrulanmadı.
 - QR tarama/çözümleme, P2P/DMSS, XMEye FunSDK, RTSP, kayıt/oynatma ve logo kaynaklarına dokunulmadı.
 - Sonraki adım: düzeltme run'ında statik doğrulama ve tam APK derlemesini doğrula; başarılıysa kamera ekleme ve QR ekranlarının yalnızca görsel katmanını tema profiline bağla.
+
+
+## 2026-12-19 — Theme Studio doğrulayıcı kapsamı iyileştirildi
+- Run 588 (50419658823), ilk sözleşme düzeltmesinden sonra bu kez `checkForAppUpdate()` metnini tema yama betiğinde aradığı için durdu; APK oluşturma adımlarına geçilmedi.
+- Doğrulayıcı artık tema yama betiğinde yalnızca kendi sorumluluğundaki tema bağlarını arıyor. Güncelleme kontrolü, Kamera Yedeği/Tasarım Merkezi açılışları, ana gezinme ve Ayarlar girişinin korunmasını ise üretilen `MainActivity.kt` içinde ayrı kontrol ediyor.
+- Düzeltme commit'i: 8510a52a7940e3558f13f112d18077d4a047433a. Yeni Actions run'ı bekleniyor.
+- Bu değişiklik yalnızca statik doğrulama betiğinde; kamera ekranı/QR/P2P/DMSS/XMEye/RTSP/kayıt/oynatma kaynakları değişmedi.
+- Sonraki adım: doğrulayıcının ve APK derlemesinin başarılı olduğunu doğrula; ardından kamera ekleme ve QR arayüzlerini görsel katmanda tema profiline bağla.
