@@ -35,22 +35,29 @@ source = THEME.read_text(encoding="utf-8")
 # Repair legacy generators that wrote literal backslash-n sequences before
 # Kotlin token declarations. Do not alter intentional escapes in other strings.
 source = source.replace(r"\n    const val ", "\n    const val ")
-# Older generators also appended a literal escaped newline to a token line
-# (for example: const val DP_240 = 240\n). Repair only constant declarations
-# with non-string initializers so intentional Kotlin string escapes stay intact.
-source = re.sub(
-    r'(?m)^([ \t]*const[ \t]+val[ \t]+[A-Za-z_][A-Za-z0-9_]*[ \t]*=[^\r\n]*?)\\n(?=[ \t]*$)',
-    r'\1',
-    source,
-)
-# Fail closed if a generated declaration still contains a literal escaped newline.
+# Older generators appended the two literal characters "\n" to some
+# constant declarations. Repair declarations line-by-line; avoid regex
+# character-class escaping ambiguities and preserve real line endings.
+repaired_lines = []
+for line in source.splitlines(keepends=True):
+    if re.match(r'^[ \t]*const[ \t]+val[ \t]+', line):
+        ending = "\r\n" if line.endswith("\r\n") else "\n" if line.endswith("\n") else ""
+        body = line[:-len(ending)] if ending else line
+        if body.endswith("\\n"):
+            body = body[:-2]
+        line = body + ending
+    repaired_lines.append(line)
+source = "".join(repaired_lines)
+
+# Fail closed if any canonical constant still contains a literal escaped newline.
 bad_escaped_lines = [
     number for number, line in enumerate(source.splitlines(), 1)
-    if re.match(r'[ \t]*const[ \t]+val[ \t]+', line) and line.rstrip().endswith(r'\n')
+    if re.match(r'^[ \t]*const[ \t]+val[ \t]+', line)
+    and line.rstrip("\r\n").endswith("\\n")
 ]
 if bad_escaped_lines:
     raise SystemExit(
-        "BulutTheme token generator left literal \\n at declaration lines: "
+        "BulutTheme token generator left literal backslash-n in constant declarations: "
         + ", ".join(map(str, bad_escaped_lines))
     )
 for key, value in TOKENS.items():
