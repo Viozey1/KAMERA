@@ -8,7 +8,7 @@ core = Path("scripts/patch_theme_studio.py").read_text(encoding="utf-8")
 home = Path("scripts/patch_theme_studio_home.py").read_text(encoding="utf-8")
 
 families = [
-    "Glass Premium", "Professional", "Neon Blue", "Minimal", "Dark Control",
+    "Glass Premium", "Bulut Mavi Cam", "Professional", "Neon Blue", "Minimal", "Dark Control",
     "Classic Blue", "Material", "Fluent", "Neumorphism", "Cyber", "Midnight",
     "Light Premium", "Soft Gradient", "Industrial", "High Contrast",
 ]
@@ -18,13 +18,15 @@ for name in families:
 
 ui_contract = [
     "Buton görünümü", "Yazı tipi", "Renk paleti", "Diğer renk rolleri",
-    "Yazı ve buton ölçüleri", "Kart ve ikon stili", "Navigasyon ve kamera düzeni",
+    "Yazı ve buton ölçüleri", "İkon stili", "Navigasyon ve kamera düzeni",
     "Canlı örnek", "Giriş alanı ve menü tasarımı", "PTZ yön kontrolü", "ptzControlStyle", "ptzControlSizeDp", "ptzButtonRadiusDp", "ptzSpeedPercent", "ptzPanelStyle", "BulutThemeComponents.menuItem(this@ThemeStudioActivity", "BulutThemeComponents.textField", "BulutThemeComponents.icon",
     "profile.navigationStyle", "Bu tasarımı onayla ve kilitle", "Temanın kilidini aç",
 ]
 for marker in ui_contract:
     if marker not in ui:
         raise SystemExit(f"Theme Studio UI control missing: {marker}")
+if "Kart ve ikon stili" in ui or 'profile.cardStyle)' in ui:
+    raise SystemExit("Camera card background styling must not be exposed in Theme Studio")
 
 core_contract = [
     "object BulutThemeStore", "fun saveDraft(", "fun approveDraft(",
@@ -176,8 +178,8 @@ for marker in ["fun refresh(activity: Activity)", "styleTree(activity: Activity,
 main_activity = Path("source/bulutkamera-work/app/src/main/java/com/bulut/kamera/MainActivity.kt").read_text(encoding="utf-8")
 if "BulutVisualSystem.refresh(this)" not in main_activity:
     raise SystemExit("MainActivity does not refresh the approved theme after returning from Theme Studio")
-if 'root.tag = "no_theme_surface"' not in main_activity:
-    raise SystemExit("MainActivity camera-section outer panel is not marked as a transparent theme-surface exception")
+if 'root.tag = "no_theme_surface"' not in main_activity or 'tag = "no_theme_surface"' not in main_activity:
+    raise SystemExit("MainActivity camera section and camera cards must be transparent theme-surface exceptions")
 if 'view.tag == "no_theme_surface"' not in generated_visual or 'ColorDrawable(Color.TRANSPARENT)' not in generated_visual:
     raise SystemExit("Global visual system does not preserve the transparent camera-section outer panel")
 

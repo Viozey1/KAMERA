@@ -65,7 +65,7 @@ class ThemeStudioActivity : Activity() {
             }, matchWrap())
         } else {
             addSection("Hazır tasarım aileleri", "Bir başlangıç görünümü seç; sonra parçalarını kendin özelleştir.") {
-                optionRow(listOf("Glass Premium", "Professional", "Neon Blue", "Minimal", "Dark Control", "Classic Blue", "Material", "Fluent", "Neumorphism", "Cyber", "Midnight", "Light Premium", "Soft Gradient", "Industrial", "High Contrast"), profile.name) { name ->
+                optionRow(listOf("Glass Premium", "Bulut Mavi Cam", "Professional", "Neon Blue", "Minimal", "Dark Control", "Classic Blue", "Material", "Fluent", "Neumorphism", "Cyber", "Midnight", "Light Premium", "Soft Gradient", "Industrial", "High Contrast"), profile.name) { name ->
                     profile = preset(name); persistDraft(); render()
                 }
             }
@@ -163,24 +163,10 @@ class ThemeStudioActivity : Activity() {
                     })
                 })
             }
-            addSection("Kart ve ikon stili", "Kartların yüzeyini ve ikon ailesini belirle.") {
-                optionRow(listOf("solid", "glass", "outlined", "soft", "elevated"), profile.cardStyle) {
-                    profile = profile.copy(cardStyle = it); persistDraft(); render()
-                }
+            addSection("İkon stili", "Kamera ve arayüz ikonlarının görünümünü seç.") {
                 optionRow(listOf("outline", "filled", "rounded", "sharp", "duotone"), profile.iconStyle) {
                     profile = profile.copy(iconStyle = it); persistDraft(); render()
                 }
-                addView(BulutThemeComponents.label(this@ThemeStudioActivity, "Kart köşesi: ${profile.cardRadiusDp} dp", 13f, false, profile))
-                addView(SeekBar(this@ThemeStudioActivity).apply {
-                    max = 36; progress = profile.cardRadiusDp
-                    setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                        override fun onProgressChanged(seekBar: SeekBar?, value: Int, fromUser: Boolean) {
-                            if (fromUser) profile = profile.copy(cardRadiusDp = value)
-                        }
-                        override fun onStartTrackingTouch(seekBar: SeekBar?) {}
-                        override fun onStopTrackingTouch(seekBar: SeekBar?) { persistDraft(); render() }
-                    })
-                })
             }
             addSection("Navigasyon ve kamera düzeni", "Gezinme biçimini ve çoklu kamera ızgarasını seç.") {
                 optionRow(listOf("bottom", "rail", "drawer", "tabs"), profile.navigationStyle) {
@@ -360,6 +346,7 @@ class ThemeStudioActivity : Activity() {
         val base = BulutThemeProfile()
         return when (name) {
             "Glass Premium" -> base.copy(id = "glass-premium", name = name, surface = "#263B59", surfaceAlt = "#172B45", primary = "#56A8FF", accent = "#8AC8FF", cardStyle = "glass", buttonStyle = "glass")
+            "Bulut Mavi Cam" -> base.copy(id = "bulut-mavi-cam", name = name, background = "#0B2266", surface = "#183B70", surfaceAlt = "#102B55", primary = "#4EA3FF", accent = "#9AD7FF", text = "#FFFFFF", textSecondary = "#C7E5FF", outline = "#4E9DDA", buttonStyle = "glass", buttonShape = "rounded", iconStyle = "duotone")
             "Professional" -> base.copy(id = "professional", name = name, background = "#111820", surface = "#263440", surfaceAlt = "#1B2934", primary = "#39B8D5", accent = "#80D9E8", cardStyle = "outlined", buttonStyle = "solid")
             "Neon Blue" -> base.copy(id = "neon-blue", name = name, background = "#090D20", surface = "#171D3B", surfaceAlt = "#10162D", primary = "#627BFF", accent = "#8D9DFF", cardStyle = "glass", buttonStyle = "gradient")
             "Minimal" -> base.copy(id = "minimal", name = name, background = "#17202A", surface = "#293744", surfaceAlt = "#202D39", primary = "#80B9E8", accent = "#A8D3F5", cardStyle = "soft", buttonStyle = "soft")
