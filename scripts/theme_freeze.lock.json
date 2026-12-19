@@ -6,7 +6,7 @@
     "scripts/verify_reference_glass.py": "09087e3c32dcb29d6fee1903a87bde3605299eab",
     "scripts/patch_approved_light_ui.py": "50639c7c57b6fbab12f38471fc8790d95384bb1b",
     "scripts/patch_force_single_bulut_theme.py": "9498248374922b85a6fca4cec11efcc5480bb348",
-    "scripts/audit_design_system.py": "2109ebb073a4d6448685b1fe642b337fcea4716b",
+    "scripts/audit_design_system.py": "30c6a530c8646250aec9e38fa15b801f66f01265",
     "scripts/patch_reference_glass_everywhere.py": "4e726e8e32cfa8f274ccb87c0d1d966b87ad5d2d",
     "scripts/consolidate_bulut_theme.py": "cf94a792e31cd30f5ce92cb50607060a5362dcc2",
     "scripts/patch_separate_theme_layers.py": "8a27231ef9ed8c64c2487367f52c0737271765fb",
@@ -27,6 +27,6 @@
     "scripts/patch_settings_version_label.py": "f1d9cd22078a80f3e2210dde761a1e6afc93f9c4",
     "scripts/patch_remote_ui.py": "2f515829c1a2d4ab7cc4e90badce564ecd02ea58",
     "scripts/patch_requested_features.py": "d7870d13d80e817a6e6c89e44f1a1de0d58fef99",
-    "scripts/centralize_bulut_theme.py": "529288c670a90603e68fd6c94b3dbef918fda0d8"
+    "scripts/centralize_bulut_theme.py": "9842c8bc19ef3eaa07ae76c94474b14121d35232"
   }
 }
