@@ -129,8 +129,16 @@ if main_activity.is_file():
         # The retired chooser can be malformed by earlier feature migrations.
         # Remove that whole obsolete method, preserving the active IP/P2P forms.
         orphan_at = source.find("pScreen() else showAddCameraP2pScreen()")
-        chooser_start = source.rfind("    private fun ", 0, orphan_at)
-        chooser_end = source.find("\\n    private fun showAddCameraIpScreen", orphan_at)
+        prior_methods = list(re.finditer(
+            r"(?m)^[ \\t]{4}(?:(?:private|internal|public)\\s+)?fun\\s+\\w+\\s*\\(",
+            source[:orphan_at],
+        ))
+        chooser_start = prior_methods[-1].start() if prior_methods else -1
+        next_method = re.search(
+            r"(?m)^[ \\t]{4}(?:(?:private|internal|public)\\s+)?fun\\s+showAddCameraIpScreen\\s*\\(",
+            source[orphan_at:],
+        )
+        chooser_end = orphan_at + next_method.start() if next_method else -1
         if chooser_start < 0 or chooser_end <= chooser_start:
             raise SystemExit("Cannot safely isolate the orphaned legacy camera chooser")
         source = source[:chooser_start] + source[chooser_end:]
