@@ -112,7 +112,7 @@ def main():
     source = source[:start] + "object BulutTheme {" + merged_body + "\n}" + source[end:]
 
     # Enforce the single approved 25dp corner radius; legacy 12dp token references are invalid.
-    source = re.sub(r"\\bRADIUS_12_DP\\b", "RADIUS_25_DP", source)
+    source = re.sub(r"\bRADIUS_12_DP\b", "RADIUS_25_DP", source)
 
     # All call sites must use the canonical object, never legacy helper names.
     source = re.sub(r"\bBulutVisualSystem\.", "BulutTheme.", source)
