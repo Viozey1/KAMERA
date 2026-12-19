@@ -250,8 +250,7 @@ jobs:
       - name: Apply the fixed reference glass look to every popup surface
         run: python3 scripts/patch_reference_glass_everywhere.py
 
-      - name: Install approval-gated Theme Studio foundation
-        if: false # Theme Studio disabled; fixed reference glass is authoritative.
+      - name: Install Theme Studio data foundation for existing PTZ compatibility only
         run: python3 scripts/patch_theme_studio.py
 
       - name: Add native Theme Studio editor to Settings
