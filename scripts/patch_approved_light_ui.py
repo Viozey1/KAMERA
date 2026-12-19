@@ -59,69 +59,6 @@ object BulutVisualSystem {
         }
     }
 
-    fun statusCard(activity: Activity, messageView: TextView): View {
-        val density = activity.resources.displayMetrics.density
-        fun px(value: Float) = (value * density).toInt()
-        val card = LinearLayout(activity).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = android.view.Gravity.CENTER_VERTICAL
-            setPadding(px(12f), px(10f), px(12f), px(10f))
-            background = GradientDrawable().apply {
-                setColor(Color.argb(217, 26, 63, 158))
-                cornerRadius = px(12f).toFloat()
-                setStroke(px(1f).coerceAtLeast(1), Color.argb(77, 77, 163, 255))
-            }
-        }
-        val icon = TextView(activity).apply {
-            text = "ⓘ"
-            textSize = 18f
-            setTextColor(Color.rgb(108, 184, 255))
-        }
-        messageView.apply {
-            textSize = 12f
-            setTextColor(Color.rgb(184, 204, 245))
-            maxLines = 2
-            ellipsize = android.text.TextUtils.TruncateAt.END
-        }
-        val detail = TextView(activity).apply {
-            text = "Detay"
-            textSize = 12f
-            setTextColor(Color.rgb(108, 184, 255))
-            setPadding(px(10f), px(4f), 0, px(4f))
-            visibility = View.GONE
-            isClickable = true
-            isFocusable = true
-        }
-        card.addView(icon, LinearLayout.LayoutParams(px(24f), -2))
-        card.addView(messageView, LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = px(8f) })
-        card.addView(detail)
-        var expanded = false
-        detail.setOnClickListener {
-            expanded = !expanded
-            messageView.maxLines = if (expanded) Int.MAX_VALUE else 2
-            detail.text = if (expanded) "Daha az" else "Detay"
-        }
-        fun refresh() {
-            val value = messageView.text?.toString().orEmpty()
-            card.visibility = if (value.isBlank()) View.GONE else View.VISIBLE
-            val error = value.contains("hata", true) || value.contains("başarısız", true) || value.contains("failed", true)
-            (card.background as? GradientDrawable)?.setStroke(
-                px(1f).coerceAtLeast(1),
-                if (error) Color.rgb(255, 59, 59) else Color.argb(77, 77, 163, 255)
-            )
-            messageView.post {
-                detail.visibility = if (value.length > 84 || messageView.lineCount > 2) View.VISIBLE else View.GONE
-            }
-        }
-        messageView.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = refresh()
-            override fun afterTextChanged(s: Editable?) = Unit
-        })
-        refresh()
-        return card
-    }
-
     fun applyLoadingIndicator(button: Button, drawable: android.graphics.drawable.Drawable, activity: Activity) {
         drawable.setTint(BulutTheme.COLOR_ON_SURFACE)
         val size = dp(activity, 16f).toInt()
@@ -526,7 +463,7 @@ m = m[:start_index] + start_body + m[stop_index:]
 m = m.replace('connectBtn.text = "Baglan"', 'BulutUiBehavior.setLoading(connectBtn, false, "Baglan")')
 m = m.replace('connectBtn.text = "Bağlan"', 'BulutUiBehavior.setLoading(connectBtn, false, "Bağlan")')
 
-m = m.replace("dvripTestBtn, connectBtn, statusView, playerView)", "dvripTestBtn, connectBtn, BulutTheme.statusCard(this, statusView), playerView)", 1)
+# Status messages remain available to connection logic, but no home status card is created.
 # Keep the app mark and title fully visible on narrow and scaled displays.
 m = m.replace(
     'labels.addView(TextView(this@MainActivity).apply { text="Bulut Kamera"; textSize = BulutTheme.TEXT_SIZE_21_SP; setTextColor(BulutTheme.COLOR_ON_SURFACE_VARIANT); setTypeface(null, android.graphics.Typeface.BOLD) })',
