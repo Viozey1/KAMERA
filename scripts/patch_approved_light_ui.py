@@ -285,7 +285,7 @@ object BulutVisualSystem {
     }
 }
 '''
-# Keep connection-button and status-card behavior outside the theme owner.
+# Keep connection state behavior outside the theme owner; statusCard stays canonical.
 behavior_start = helper.index("    fun setLoading(")
 status_renderer_start = helper.index("    fun statusCard(", behavior_start)
 behavior_methods = helper[behavior_start:status_renderer_start]
