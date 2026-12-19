@@ -69,11 +69,21 @@ settings_contract = [
     "activeSettingsTheme", "settingsPanel", "homeNav", "settingsNav",
     "activeSettingsTheme.background", "activeSettingsTheme.primary",
     "activeSettingsTheme.textScale", "activeSettingsTheme.surfaceAlt",
-    "checkForAppUpdate()", "CameraBackupActivity::class.java", "ThemeStudioActivity::class.java",
 ]
 for marker in settings_contract:
     if marker not in settings:
         raise SystemExit(f"Theme Studio Settings integration contract missing: {marker}")
+
+# Verify existing Settings actions and navigation in the generated Android source,
+# rather than incorrectly expecting unrelated handler names in the visual patch script.
+main_activity = Path("source/bulutkamera-work/app/src/main/java/com/bulut/kamera/MainActivity.kt").read_text(encoding="utf-8")
+settings_behavior_contract = [
+    "checkForAppUpdate()", "CameraBackupActivity::class.java",
+    "ThemeStudioActivity::class.java", "mainNavBar", "themeStudioSetting",
+]
+for marker in settings_behavior_contract:
+    if marker not in main_activity:
+        raise SystemExit(f"Settings behavior was not preserved in generated MainActivity: {marker}")
 
 print(f"Theme Studio static checks passed: {len(families)} preset families, "
       f"{len(ui_contract)} editor sections, approval lock and shared component APIs.")
