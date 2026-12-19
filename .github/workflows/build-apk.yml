@@ -279,6 +279,9 @@ jobs:
       - name: Add floating live Theme Studio and visual color palettes
         run: python3 scripts/patch_theme_studio_live_palette.py
 
+      - name: Add categorized Theme Studio icon catalogue
+        run: python3 scripts/patch_theme_studio_icon_catalog.py
+
       - name: Validate Theme Studio catalogue and approval contract
         run: python3 scripts/validate_theme_studio.py
 
