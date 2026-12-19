@@ -25,7 +25,9 @@ for relative, expected in sorted(frozen.items()):
     if not path.is_file():
         errors.append(f"{relative}: registered producer file is missing")
         continue
-    actual = hashlib.sha1(path.read_bytes()).hexdigest()
+    data = path.read_bytes()
+    # theme_freeze.lock.json stores Git blob SHA-1 values, not raw-file SHA-1.
+    actual = hashlib.sha1(b"blob " + str(len(data)).encode("ascii") + b"\\0" + data).hexdigest()
     if actual != expected:
         errors.append(f"{relative}: producer changed (expected {expected}, got {actual})")
 
