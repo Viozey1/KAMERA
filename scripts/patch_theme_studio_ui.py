@@ -47,7 +47,7 @@ class ThemeStudioActivity : Activity() {
         setContentView(scroll)
         content.addView(BulutThemeComponents.label(this, "Bulut Kamera Studio", 24f, true, profile))
         content.addView(BulutThemeComponents.label(this,
-            if (locked) "Onaylı tema kilitli · Sürüm \${BulutThemeStore.revision(this)}"
+            if (locked) "Onaylı tema kilitli · Sürüm ${BulutThemeStore.revision(this)}"
             else "Taslak düzenleme · Henüz uygulamaya sabitlenmedi",
             13f, false, profile).apply { setPadding(0, dim(R.dimen.space_8), 0, dim(R.dimen.space_16)) })
 
@@ -124,7 +124,7 @@ class ThemeStudioActivity : Activity() {
                 optionRow(listOf("outline", "filled", "rounded", "sharp", "duotone"), profile.iconStyle) {
                     profile = profile.copy(iconStyle = it); persistDraft(); render()
                 }
-                addView(BulutThemeComponents.label(this, "Kart köşesi: \${profile.cardRadiusDp} dp", 13f, false, profile))
+                addView(BulutThemeComponents.label(this, "Kart köşesi: ${profile.cardRadiusDp} dp", 13f, false, profile))
                 addView(SeekBar(this@ThemeStudioActivity).apply {
                     max = 36; progress = profile.cardRadiusDp
                     setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
