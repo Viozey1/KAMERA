@@ -46,7 +46,7 @@ if missing:
 
 home_contract = [
     'BulutThemeStore.active(this)', 'BulutThemeComponents.applySystemBars',
-    'cameraGridColumns.coerceIn', 'theme.cardRadiusDp', 'theme.surfaceAlt',
+    'cameraGridColumns.coerceIn', 'theme.cardRadiusDp', 'theme.cardStyle', 'theme.outline', 'theme.success', 'theme.surfaceAlt',
     'theme.textScale', 'buildCameraCard(profile: CameraProfile)',
 ]
 for marker in home_contract:
