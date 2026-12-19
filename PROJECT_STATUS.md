@@ -3,13 +3,13 @@
 Bu dosya, yeni konuşmalarda geliştirme bağlamını kaybetmemek için tutulur. Her anlamlı geliştirme sonunda güncellenmelidir.
 
 ## Ürün hedefi
-## Zorunlu merkezi tema mimarisi (yeni çalışma)
+## Zorunlu merkezi tema mimarisi
 
-- Tek görsel kaynak: `BulutThemeStudio.kt` içindeki `BulutThemeProfile`, `BulutThemeColors`, `BulutThemeStore` ve `BulutThemeComponents`. Yeni UI, renk/font/şekil değerlerini ekran içinde tanımlamak yerine bu katmandan almalı.
-- Ortak fabrika kapsamı: buton, metin, kart, giriş alanı, menü öğesi, ikon; yeni eklenen dialog/popup, durum rozeti ve kamera aksiyon kontrolleri de aynı profile bağlandı.
-- Ekran giriş kapısı: uygulama Activity'leri `BulutVisualSystem` üzerinden aktif temayı uygulamalı. Tema doğrulayıcısı manifestteki Activity'leri tarar; ortak görsel sisteme bağlanmayan yeni ekran CI kontrolünü geçemez.
-- Görsel sistem kamera akış yüzeylerini ve QR/P2P/XMEye/RTSP/ONVIF işlevlerini değiştirmek için kullanılmaz. Tema yalnızca sunum katmanını yönetir.
-- Sınır: mevcut eski ekranların her özel çizilmiş görünümü henüz tamamen ortak fabrikalara taşınmış değildir. Bu ekranlar aşamalı taşınacak; yeni ekranlar için zorunlu giriş denetimi devrededir.
+- Tek görünüm sahibi `BulutTheme.kt` dosyasıdır. Renk, yazı tipi, boyut, şekil, kenarlık, gölge, arka plan ve bileşen çizimi bu kaynaktan üretilir.
+- Buton, metin, kart, giriş alanı, menü öğesi, ikon, panel ve ekran zemini için her bileşen ailesinin tek bir BulutTheme üreticisi bulunur.
+- Tema Studio/Tema Merkezi kaldırılmıştır; kullanıcı profili, taslak tema editörü ve ikinci bir tema üretim katmanı uygulamada bulunmamalıdır.
+- Derleme kapısı, BulutTheme dışındaki görsel üreticileri ve eski yardımcı sınıfları reddeder.
+- Kamera bağlantı, QR, P2P/DMSS, XMEye, RTSP, ONVIF ve oynatma davranışı tema katmanından ayrı tutulur.
 
 Bulut Kamera'yı mümkün olduğunca kapsamlı, güvenilir ve profesyonel bir Android kamera yönetim uygulamasına dönüştürmek. Benzer kamera uygulamalarının ve açık kaynak GitHub projelerinin özellikleri düzenli incelenir; uygun özellikler kendi mimarimize uyarlanır.
 
