@@ -629,3 +629,5 @@ Kullanıcının talebi: çok geniş bir tasarım kütüphanesinden tema ve tekil
 - Kullanıcı taslağına isim vererek birden fazla özel tema profili kaydedebilir; kayıtlı profilleri yükleyebilir ve silebilir.
 - Koleksiyon SharedPreferences içinde JSON olarak saklanır; taslak ve onaylı profil kayıtlarından ayrıdır. Böylece deneme profilleri onaylı görünümün üzerine yazılmaz.
 - scripts/patch_theme_studio_finish.py bu işlevleri üretilen Kotlin tema deposuna ve Tema Stüdyosu ekranına ekler; scripts/validate_theme_studio.py sözleşmeyi doğrular.
+
+- Etkileşim animasyonu ayarı da gerçek buton ve tıklanabilir metinlere bağlandı: none/subtle/spring/fade profilleri ve süre değeri yerel dokunma durum animatörlerini yönetir; mevcut tıklama dinleyicileri değiştirilmez.
