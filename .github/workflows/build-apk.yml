@@ -3,7 +3,7 @@ name: Build Bulut Kamera APK # requested UI correction validation
 on:
   workflow_dispatch:
   push:
-    branches: [main, camera-add-ip-or-p2p, ui-full-app-refresh, yeni-tasarim, ana-panel-seffaf, reference-glass-everywhere, remove-theme-studio]
+    branches: [main, camera-add-ip-or-p2p, ui-full-app-refresh, yeni-tasarim, ana-panel-seffaf, reference-glass-everywhere, remove-theme-studio, single-theme-source]
 
 permissions:
   contents: write
