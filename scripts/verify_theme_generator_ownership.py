@@ -80,7 +80,7 @@ RULES = {
     "color": re.compile(
         r"Color\.(?:rgb|argb|parseColor)\s*\(|"
         r"#[0-9A-Fa-f]{6,8}(?![0-9A-Fa-f])|"
-        r"setBackgroundColor\s*\(|setTextColor\s*\("
+        r"(?:setBackgroundColor|setTextColor)\s*\(\s*(?:-?\d|Color\.)"
     ),
     "typography": re.compile(
         r"textSize\s*=\s*\d|setTextSize\s*\([^,]+,\s*\d|"
