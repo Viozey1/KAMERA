@@ -46,8 +46,8 @@ for path in sorted(ROOT.rglob("*Activity.kt")):
         layout = match.group(1)
         layout_count += 1
         return (
-            "run { val bulutScreenRoot = layoutInflater.inflate(" + layout
-            + ", null); setContentView(BulutTheme.withScreenBackground(this, bulutScreenRoot)) }"
+            "setContentView(BulutTheme.withScreenBackground(this, layoutInflater.inflate("
+            + layout + ", null)))"
         )
 
     source = re.sub(r"setContentView\(\s*(R\.layout\.[A-Za-z_][A-Za-z0-9_]*)\s*\)", wrap_layout, source)
