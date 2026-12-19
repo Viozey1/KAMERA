@@ -366,3 +366,15 @@ Kullanıcının talebi: çok geniş bir tasarım kütüphanesinden tema ve tekil
 - QR, P2P/DMSS, XMEye FunSDK, RTSP, kayıt, oynatma, logo, gezinme ve mevcut ekran eylemlerine doğrudan değişiklik yapılmadı.
 - **Durum:** GitHub kaynak değişiklikleri kaydedildi; CI derlemesi ve üretilen APK henüz doğrulanmadan başarılı kabul edilmez. Gerçek cihaz testi ayrıca gerekir.
 - **Sonraki adım:** CI sonucunu kontrol et; ardından Tasarım Merkezi ekranını taslak/önizleme/onay/kilit akışına bağla. Sonra geniş katalogdaki tasarım ailelerini ve bileşen seçeneklerini çalışan Android önizlemeleriyle ekle. Son onay gelmeden varsayılan temayı değiştirme.
+
+
+## 2026-12-19 — Tasarım Merkezi ilk yerel editör ekranı
+
+- `scripts/patch_theme_studio_ui.py` eklendi ve APK workflow'una tema altyapısı adımının hemen arkasından bağlandı.
+- Ayarlar paneline **Tasarım Merkezi** girişi ekleniyor; özel `ThemeStudioActivity` manifest'e kaydediliyor.
+- İlk editör sürümünde hazır başlangıç stilleri, buton yüzeyi/şekli, sistem yazı tipi/kalınlığı, vurgu rengi/HEX girişi, kart stili/köşe yarıçapı, ikon ailesi, navigasyon biçimi, ekran yoğunluğu ve kamera ızgarası seçenekleri bulunuyor.
+- Taslak değişiklikleri kalıcı kaydediliyor; kullanıcı açıkça onaylayınca onaylı profil kilitleniyor. Kilidi açma ayrı bir kullanıcı eylemi. Onaylanmamış taslak mevcut uygulama ekranlarına zorla uygulanmıyor.
+- Önizleme, yeni ortak bileşen fabrikalarını kullanıyor. Mevcut eski ekranların tümüne otomatik tema uygulaması henüz tamamlanmadı; bunun için ekranların ortak bileşen/token sistemine kontrollü taşınması gerekiyor.
+- Tema Merkezi yalnızca Ayarlar girişini ve yeni ekranı ekler. QR/P2P/DMSS, XMEye FunSDK, RTSP, kayıt/oynatma motorlarına müdahale edilmez.
+- İlk CI run'larında patch adımları başarılı geçti; son editör düzeltmelerinden sonra güncel tam Kotlin derlemesi/assemble sonucu bekleniyor. APK ve fiziksel cihaz testi henüz onaylanmış değil.
+- Sonraki adım: en güncel workflow run'ında Tema Merkezi Kotlin derlemesini doğrula; hata varsa yalnızca editör/tema dosyalarını düzelt. Ardından editörün tüm bileşen kategorileri için genişletilmiş önizleme kataloğunu geliştir ve mevcut ekranları sırayla tema motoruna bağla.
