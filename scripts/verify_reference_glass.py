@@ -178,6 +178,14 @@ def gate_check() -> list:
         target = KT / protected
         if target.exists() and re.search(r"\\b0x[0-9a-fA-F]{8}\\b|setTextColor\\s*\\(\\s*-1\\s*\\)", target.read_text(encoding="utf-8")):
             errors.append(f"{protected}: appearance literals bypass BulutTheme")
+
+    # XMEye SDK connection behavior stays in its own class, but its native status
+    # TextView must use the same visual token owner as every other safe UI surface.
+    xmeye = KT / "XmeyeFunSdkConnection.kt"
+    if xmeye.exists():
+        xmeye_source = xmeye.read_text(encoding="utf-8")
+        if re.search(r"Color\\.(?:rgb|argb|WHITE|BLACK|TRANSPARENT)\\b|textSize\\s*=\\s*\\d+(?:\\.\\d+)?f", xmeye_source):
+            errors.append("XmeyeFunSdkConnection.kt: status view appearance bypasses BulutTheme")
     if re.search(r"\bBulut(?:VisualSystem|ReferenceGlass)\.", main):
         errors.append("MainActivity still calls a legacy theme object instead of BulutTheme")
     return errors
