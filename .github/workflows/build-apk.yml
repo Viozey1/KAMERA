@@ -276,6 +276,9 @@ jobs:
       - name: Apply Theme Studio profile to real camera action controls
         run: python3 scripts/patch_theme_studio_camera_controls.py
 
+      - name: Add floating live Theme Studio and visual color palettes
+        run: python3 scripts/patch_theme_studio_live_palette.py
+
       - name: Validate Theme Studio catalogue and approval contract
         run: python3 scripts/validate_theme_studio.py
 
