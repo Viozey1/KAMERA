@@ -291,6 +291,9 @@ jobs:
       - name: Carry blue glass colors across all native screens
         run: python3 scripts/patch_global_blue_glass_palette.py
 
+      - name: Apply shared gradient and pill styling to every popup and dialog
+        run: python3 scripts/patch_theme_studio_popups.py
+
       - name: Add categorized Theme Studio icon catalogue
         run: python3 scripts/patch_theme_studio_icon_catalog.py
 
