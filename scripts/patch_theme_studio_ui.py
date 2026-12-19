@@ -190,10 +190,40 @@ class ThemeStudioActivity : Activity() {
                     profile = profile.copy(screenDensity = it); persistDraft(); render()
                 }
             }
-            addSection("Canlı örnek", "Bu önizleme taslağı gösterir; diğer ekranlara onaydan önce uygulanmaz.") {
-                addView(BulutThemeComponents.label(this@ThemeStudioActivity, "Kamera bağlantısı · Çevrimiçi", 15f, true, profile))
-                addView(BulutThemeComponents.label(this@ThemeStudioActivity, "Salon kamerası · 1920 × 1080", 13f, false, profile))
-                addView(BulutThemeComponents.button(this@ThemeStudioActivity, "Kamerayı aç", {}, profile), matchWrap())
+            addSection("Canlı örnek", "Bu alan, seçili taslakla gerçek Android View bileşenlerini gösterir; henüz diğer ekranlara uygulanmaz.") {
+                val sampleCard = BulutThemeComponents.card(this@ThemeStudioActivity, profile)
+                val heading = LinearLayout(this@ThemeStudioActivity).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                }
+                heading.addView(BulutThemeComponents.icon(this@ThemeStudioActivity, "◉", profile),
+                    LinearLayout.LayoutParams(dim(R.dimen.dimen_44_dp), dim(R.dimen.dimen_44_dp)).apply { marginEnd = dim(R.dimen.space_12) })
+                val titleStack = LinearLayout(this@ThemeStudioActivity).apply { orientation = LinearLayout.VERTICAL }
+                titleStack.addView(BulutThemeComponents.label(this@ThemeStudioActivity, "Salon kamerası", 15f, true, profile))
+                titleStack.addView(BulutThemeComponents.label(this@ThemeStudioActivity, "Çevrimiçi · 1920 × 1080", 12f, false, profile))
+                heading.addView(titleStack, LinearWrap())
+                sampleCard.addView(heading)
+                sampleCard.addView(BulutThemeComponents.textField(this@ThemeStudioActivity, "Kamera adı veya IP adresi", profile), matchWrap())
+                sampleCard.addView(BulutThemeComponents.button(this@ThemeStudioActivity, "Kamerayı aç", {}, profile), matchWrap())
+                content.addView(sampleCard, matchWrap())
+
+                val navPreview = LinearLayout(this@ThemeStudioActivity).apply {
+                    orientation = if (profile.navigationStyle == "rail" || profile.navigationStyle == "drawer") LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+                    setPadding(dim(R.dimen.space_8), dim(R.dimen.space_8), dim(R.dimen.space_8), dim(R.dimen.space_8))
+                    background = GradientDrawable().apply {
+                        setColor(BulutThemeColors.int(profile.surfaceAlt))
+                        cornerRadius = dim(R.dimen.space_12).toFloat()
+                    }
+                }
+                listOf("⌂  Ana sayfa", "▣  Kameralar", "⚙  Ayarlar").forEachIndexed { index, label ->
+                    val item = BulutThemeComponents.label(this@ThemeStudioActivity, label, 12f, index == 0, profile)
+                    item.gravity = Gravity.CENTER
+                    item.setPadding(dim(R.dimen.space_8), dim(R.dimen.space_8), dim(R.dimen.space_8), dim(R.dimen.space_8))
+                    navPreview.addView(item, if (navPreview.orientation == LinearLayout.HORIZONTAL)
+                        LinearLayout.LayoutParams(0, -2, 1f) else matchWrap())
+                }
+                addView(BulutThemeComponents.label(this@ThemeStudioActivity, "Gezinme önizlemesi · ${profile.navigationStyle}", 12f, false, profile))
+                addView(navPreview, matchWrap())
             }
             content.addView(action("Taslağı kaydet", profile) { persistDraft(); render() }, matchWrap())
             content.addView(action("Bu tasarımı onayla ve kilitle", profile) {
@@ -262,7 +292,7 @@ class ThemeStudioActivity : Activity() {
         if (!BulutThemeStore.isLocked(this)) BulutThemeStore.saveDraft(this, profile)
     }
 
-    private fun matchWrap() = LinearLayout.LayoutParams(-1, -2)
+    private fun matchWrap() = LinearLayout.LayoutParams(-1, -2)\n    private fun LinearWrap() = LinearLayout.LayoutParams(-2, -2)
 
     private fun preset(name: String): BulutThemeProfile {
         val base = BulutThemeProfile()
