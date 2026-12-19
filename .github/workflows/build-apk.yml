@@ -225,14 +225,6 @@ jobs:
         run: |
           python3 -m pip install --break-system-packages Pillow
           python3 scripts/install_approved_icon.py
-      - name: Apply final Bulut Kamera midnight-blue redesign
-        run: python3 scripts/patch_modern_ui.py
-
-      # Final UI patch follows the actual source builder; engine files are not targeted.
-      # Validate the final Material3 light-mode and system-bar icon pass.
-      - name: Apply approved app-wide light-blue design and equal camera grid
-        run: python3 scripts/patch_approved_light_ui.py
-
       - name: Inventory full generated Android UI before token migration (read-only)
         run: AUDIT_OUTPUT_DIR=inspect/design-system-audit-baseline python3 scripts/audit_design_system.py
 
