@@ -434,8 +434,9 @@ new_menu = """        menuButton("Wi-Fi ağında kamera ara", "Aynı yerel ağa 
         menuButton("P2P ile ekle", "Seri numarasıyla uzaktan bağlantı") { showAddCameraP2pScreen() }"""
 if old_menu in s:
     s = s.replace(old_menu, new_menu, 1)
-elif 'menuButton("Wi-Fi ağında kamera ara"' not in s:
-    raise SystemExit("Add menu options were not found")
+elif ('menuButton("Wi-Fi ağında kamera ara"' not in s
+      and 'BulutTheme.addItem(this, sheet, "IP ile ekle"' not in s):
+    raise SystemExit("Add menu options were not found in either supported source form")
 
 # The earlier camera-preview patch used to restore a local Button-based menu.
 # Replace the complete method so all menu rows are composed by BulutTheme only.
