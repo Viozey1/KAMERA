@@ -659,3 +659,14 @@ Kullanıcının talebi: çok geniş bir tasarım kütüphanesinden tema ve tekil
 - Release: https://github.com/Viozey1/KAMERA/releases/tag/build-665
 - SHA-256: dd8c6a674f854b38f6db439e61b30998ac14756b0086e795e619520e316b5cb4
 - Fiziksel cihaz testi hâlâ yapılmadı; özellikle dört gezinme düzeni, farklı ekran boyutları, drawer aç/kapa ve gerçek kamera detay kontrolleri cihazda doğrulanmalı.
+
+
+## 2026-12-19 — Tema Stüdyosu kullanıcı geri bildirimi düzeltmeleri
+- Kullanıcı geri bildirimi: yüzen Tema Stüdyosu penceresi fazla büyük olduğu için ana ekran görünmüyor; taslak önizlemesi başka sekmeye geçince kayboluyor; ana ekrandaki + kamera menüsü çöküyor; renk paleti yetersiz.
+- scripts/patch_theme_studio_bugfixes.py eklendi ve APK workflow'una bağlandı.
+- Tema penceresi %78 genişlik / %68 yükseklik ve daha hafif arka plan karartmasıyla küçültülüyor; ana uygulama bağlamının görünür kalması hedefleniyor.
+- Taslak canlı önizlemesi editör Activity kapanınca otomatik kapatılmıyor. Kullanıcı için açık bir “Canlı önizlemeyi kapat” eylemi eklendi; taslağı onaylı temaya geri alma da önizlemeyi kapatıyor.
+- Sabit 36 renkli palet, HSV üzerinden üretilen 216 renk + gri tonlarından oluşan kaydırılabilir paletle değiştiriliyor; HEX girişi korunuyor.
+- + menüsündeki üst üste özel Dialog açma akışı tek platform AlertDialog'a dönüştürülüyor; IP/P2P formu menü kapandıktan sonra ve Activity hâlâ geçerliyse açılıyor.
+- QR, P2P/DMSS, XMEye FunSDK, RTSP, ONVIF, kayıt ve oynatma motorlarına müdahale edilmedi.
+- Bu kayıt kaynak değişikliklerini açıklar; CI sonucu ve gerçek Android cihaz testi henüz doğrulanmadı.
