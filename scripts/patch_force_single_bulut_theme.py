@@ -144,6 +144,18 @@ def transform(src, color_tokens, text_tokens, radius_tokens, dp_tokens):
         token = color_tokens.get(rgba)
         return "BulutTheme." + token if token else m.group(0)
     src = re.sub(r"(?:android\.graphics\.)?Color\.(rgb|argb)\(([^()]*)\)", color_replace, src)
+    def parse_color_replace(m):
+        raw = m.group(1)
+        digits = raw[1:]
+        if len(digits) in (3, 4):
+            digits = "".join(ch * 2 for ch in digits)
+        if len(digits) == 6:
+            digits = "FF" + digits
+        if len(digits) != 8:
+            return m.group(0)
+        token = "COLOR_CUSTOM_HEX_" + digits.upper()
+        return "BulutTheme." + token if token in hex_tokens.values() else m.group(0)
+    src = re.sub(r'(?:android\\.graphics\\.)?Color\\.parseColor\\(\\s*"((?:#[0-9A-Fa-f]{3,8}))"\\s*\\)', parse_color_replace, src)
     src = re.sub(r"(?:android\.graphics\.)?Color\.WHITE\b", "BulutTheme.COLOR_ON_SURFACE", src)
     src = re.sub(r"(?:android\.graphics\.)?Color\.BLACK\b", "BulutTheme.COLOR_BLACK", src)
     src = re.sub(r"(?:android\.graphics\.)?Color\.TRANSPARENT\b", "BulutTheme.COLOR_TRANSPARENT", src)
@@ -192,6 +204,11 @@ for path, mode in targets:
             elif m.group(1) == "argb" and len(nums) == 4: color_rgba.add(tuple(nums))
         hex_colors.update(m.group(1) for m in re.finditer(r"(?:setColor|setTextColor|setBackgroundColor|backgroundTintList|paint\.color|\.color)\s*(?:=|\()\s*(?:ColorStateList\.valueOf\()?((?:0x)[0-9A-Fa-f]{6,8})", chunk))
         hex_colors.update(m.group(1) for m in re.finditer(r"setStroke\([^,]+,\s*(0x[0-9A-Fa-f]{6,8})", chunk))
+        for m in re.finditer(r'(?:android\.graphics\.)?Color\.parseColor\(\s*"(#[0-9A-Fa-f]{3,8})"\s*\)', chunk):
+            digits = m.group(1)[1:]
+            if len(digits) in (3, 4): digits = "".join(ch * 2 for ch in digits)
+            if len(digits) == 6: digits = "FF" + digits
+            if len(digits) == 8: hex_colors.add("0x" + digits.upper())
         text_sizes.update(m.group(1) for m in re.finditer(r"textSize\s*=\s*(\d+(?:\.\d+)?)f\b", chunk))
         text_sizes.update(m.group(1) for m in re.finditer(r"setTextSize\([^)]*?\b(\d+(?:\.\d+)?)f\b", chunk))
         radii.update(m.group(1) for m in re.finditer(r"cornerRadius\s*=\s*(\d+(?:\.\d+)?)f\b", chunk))
