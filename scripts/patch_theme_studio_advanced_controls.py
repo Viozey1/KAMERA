@@ -38,7 +38,7 @@ repls = [
                 iconSizeDp = j.optInt("iconSizeDp", d.iconSizeDp).coerceIn(28, 72),
                 iconGlyphSizeSp = j.optInt("iconGlyphSizeSp", d.iconGlyphSizeSp).coerceIn(12, 36),
                 inputRadiusDp = j.optInt("inputRadiusDp", d.inputRadiusDp).coerceIn(0, 32),
-                menuRadiusDp = j.optInt("menuRadiusDp", d.menuRadiusDp).coerceIn(0, 32),
+                menuRadiusDp = j.optInt("menuRadiusDp", d.menuRadiusDp).coerceIn(24, 32),
                 menuItemHeightDp = j.optInt("menuItemHeightDp", d.menuItemHeightDp).coerceIn(72, 80),
                 animationStyle = str("animationStyle", d.animationStyle),
                 animationDurationMs = j.optInt("animationDurationMs", d.animationDurationMs).coerceIn(0, 600),
@@ -49,7 +49,7 @@ repls = [
         require(componentStateStyle in setOf("minimal", "standard", "high-contrast"))
         require(buttonTextSizeSp in 10..24 && buttonElevationDp in 0..12)
         require(cardPaddingDp in 8..32 && iconSizeDp in 28..72 && iconGlyphSizeSp in 12..36)
-        require(inputRadiusDp in 0..32 && menuRadiusDp in 0..32 && menuItemHeightDp in 72..80)
+        require(inputRadiusDp in 0..32 && menuRadiusDp in 24..32 && menuItemHeightDp in 72..80)
         require(animationDurationMs in 0..600)
 '''),
 ('            textSize = 14f * profile.textScale\n            typeface = if (profile.fontWeight == "medium")', '            textSize = profile.buttonTextSizeSp.toFloat() * profile.textScale\n            typeface = if (profile.fontWeight == "medium")'),
@@ -141,9 +141,9 @@ section = '''            addSection("Bileşen kontrol merkezi", "Buton, kart, ik
                 })
                 addView(BulutThemeComponents.label(this@ThemeStudioActivity, "Menü köşesi · ${profile.menuRadiusDp} dp", 13f, false, profile))
                 addView(SeekBar(this@ThemeStudioActivity).apply {
-                    max = 32; progress = profile.menuRadiusDp
+                    max = 8; progress = profile.menuRadiusDp - 24
                     setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                        override fun onProgressChanged(bar: SeekBar?, value: Int, fromUser: Boolean) { if (fromUser) profile = profile.copy(menuRadiusDp = value) }
+                        override fun onProgressChanged(bar: SeekBar?, value: Int, fromUser: Boolean) { if (fromUser) profile = profile.copy(menuRadiusDp = value + 24) }
                         override fun onStartTrackingTouch(bar: SeekBar?) {}
                         override fun onStopTrackingTouch(bar: SeekBar?) { persistDraft(); render() }
                     })
