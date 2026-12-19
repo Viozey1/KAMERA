@@ -178,7 +178,9 @@ if marker not in s:
                     view.stateListAnimator = null
                 }
                 is TextView -> {
-                    if (view.tag == "bulut-add-camera-fab") {
+                    val isAddCameraFab = view.tag == "bulut-add-camera-fab" ||
+                        (view.text.toString().trim() == "+" && (view.background as? GradientDrawable)?.shape == GradientDrawable.OVAL)
+                    if (isAddCameraFab) {
                         view.setTextColor(BulutThemeColors.int(theme.primary))
                         view.background = GradientDrawable().apply {
                             shape = GradientDrawable.OVAL
