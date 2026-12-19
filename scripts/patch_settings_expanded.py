@@ -33,26 +33,22 @@ if "BULUT_SETTINGS_BACKUP_V1" not in s:
 
     private fun settingsAction(parent: LinearLayout, title: String, subtitle: String, action: () -> Unit) {
         val density = resources.displayMetrics.density
-        val item = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
+        val item = Button(this).apply {
+            isAllCaps = false
+            gravity = android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL
+            textAlignment = View.TEXT_ALIGNMENT_VIEW_START
             setPadding((16*density).toInt(), (14*density).toInt(), (16*density).toInt(), (14*density).toInt())
-            background = GradientDrawable().apply {
-                setColor(Color.argb(38,255,255,255))
-                cornerRadius = 16f*density
-                setStroke((1*density).toInt().coerceAtLeast(1), Color.argb(75,255,255,255))
+            text = android.text.SpannableString("$title\n$subtitle").apply {
+                setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, title.length,
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                setSpan(android.text.style.RelativeSizeSpan(0.75f), title.length + 1, length,
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                setSpan(android.text.style.ForegroundColorSpan(Color.rgb(215,237,255)), title.length + 1, length,
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
-            isClickable = true
-            isFocusable = true
             setOnClickListener { action() }
         }
-        item.addView(TextView(this).apply {
-            text = title; textSize = 16f; setTextColor(Color.WHITE)
-            setTypeface(null, android.graphics.Typeface.BOLD)
-        })
-        item.addView(TextView(this).apply {
-            text = subtitle; textSize = 12f; setTextColor(Color.rgb(215,237,255))
-            setPadding(0,(4*density).toInt(),0,0)
-        })
+        BulutTheme.styleButton(item)
         val lp = LinearLayout.LayoutParams(-1,-2)
         lp.bottomMargin = (9*density).toInt()
         parent.addView(item, lp)
@@ -276,8 +272,6 @@ new = '''        val settingsScroll = ScrollView(this).apply {
             setPadding(0,0,0,(12*density).toInt())
             addView(settingsPanel)
         }
-        // The Settings action group uses the canonical BulutTheme button renderer.
-        BulutTheme.styleButton(settingsPanel)
         screen.addView(settingsScroll, FrameLayout.LayoutParams(-1,-1).apply {
             leftMargin=(18*density).toInt(); rightMargin=(18*density).toInt()
             topMargin=(78*density).toInt(); bottomMargin=(102*density).toInt()
