@@ -26,7 +26,7 @@ def matching_delimiter(text, opening, left="(", right=")"):
         if quote:
             if escaped:
                 escaped = False
-            elif ch == "\\\\":
+            elif ch == "\\":
                 escaped = True
             elif ch == quote:
                 quote = None
@@ -52,7 +52,7 @@ def top_level_terminal(text, start, terminals):
             ch = text[i]
             if escaped:
                 escaped = False
-            elif ch == "\\\\":
+            elif ch == "\\":
                 escaped = True
             elif ch == quote:
                 quote = None
@@ -93,7 +93,7 @@ def first_argument(text, opening, closing):
         if quote:
             if escaped:
                 escaped = False
-            elif ch == "\\\\":
+            elif ch == "\\":
                 escaped = True
             elif ch == quote:
                 quote = None
@@ -119,7 +119,7 @@ def first_argument(text, opening, closing):
 def patch_alert_builders(source):
     # Work from the innermost/rightmost Builder outward so nested confirmation dialogs
     # inside a setItems callback are not skipped when the outer chain is transformed.
-    positions = [m.start() for m in re.finditer(r"AlertDialog\\.Builder\\(", source)]
+    positions = [m.start() for m in re.finditer(r"AlertDialog\.Builder\(", source)]
     for pos in reversed(positions):
         opening = source.find("(", pos)
         closing = matching_delimiter(source, opening)
