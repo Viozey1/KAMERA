@@ -12,12 +12,11 @@ if "private lateinit var emptyHomeView: View" not in s:
 old = """        val screen = FrameLayout(this)
         screen.addView(ScrollView(this).apply { addView(root) }, FrameLayout.LayoutParams(-1,-1))
         val fab = TextView(this).apply {
-            text = "+"; textSize = 42f; gravity = android.view.Gravity.CENTER
-            setTextColor(Color.WHITE)
-            background = GradientDrawable().apply { shape=GradientDrawable.OVAL; setColor(Color.rgb(35,112,220)) }
-            elevation = 10f * resources.displayMetrics.density
+            text = "+"
+            gravity = android.view.Gravity.CENTER
             setOnClickListener { showBulutAddMenu(this) }
         }
+        BulutTheme.styleButton(fab)
         val size=(72*resources.displayMetrics.density).toInt()
         screen.addView(fab,FrameLayout.LayoutParams(size,size,android.view.Gravity.BOTTOM or android.view.Gravity.END).apply {
             val m=(18*resources.displayMetrics.density).toInt(); setMargins(m,m,m,m)
