@@ -41,14 +41,14 @@ violations = []
 scanned = 0
 hex_color = re.compile(r"#[0-9A-Fa-f]{3,8}(?![0-9A-Fa-f])")
 dimension = re.compile(r"(?<![A-Za-z0-9_])\d+(?:\.\d+)?\s*(?:dp|sp)(?![A-Za-z])")
-xml_visual_value = re.compile(r"""(?:android:)?(?:alpha|strokeWidth|angle|duration|startOffset|blurRadius|lineSpacingExtra|lineSpacingMultiplier|letterSpacing|scaleType|statusBarColor|navigationBarColor)\s*=\s*["'](?!@)[^"']+["']""")
+xml_visual_value = re.compile(r"""(?:android:)?(?:alpha|strokeWidth|angle|duration|startOffset|blurRadius|lineSpacingExtra|lineSpacingMultiplier|letterSpacing|scaleType|statusBarColor|navigationBarColor|elevation|translationZ|rotationX|rotationY|rotation|scaleX|scaleY|translationX|translationY|repeatCount|fontWeight|includeFontPadding|gradientRadius|centerX|centerY|iconSize|drawablePadding)\s*=\s*["'](?!@)[^"']+["']""")
 
 
 # XML attributes that directly paint or size a view. Resource references (@color,
 # ?attr, @dimen, @drawable) are intentionally allowed.
 paint_attrs = re.compile(
     r"""(?:android:)?(?:background|backgroundTint|foreground|foregroundTint|"""
-    r"""textColor|textColorHint|hintTextColor|tint|iconTint|strokeColor|"""
+    r"""textColor|textColorHint|hintTextColor|tint|iconTint|imageTint|foregroundTint|strokeColor|"""
     r"""rippleColor|buttonTint|progressTint|progressBackgroundTint|"""
     r"""indeterminateTint|trackTint|thumbTint|src|drawableStart|drawableEnd|alpha|strokeWidth|scaleType|drawablePadding)\s*=\s*["']"""
     r"""\s*(?:#[0-9A-Fa-f]{3,8}|@android:color/(?:white|black|transparent)|"""
