@@ -89,7 +89,7 @@ if "BULUT_THEME_UI_BUGFIXES_V1" not in u:
     u = u[:palette_start] + generated_palette + u[palette_end:]
     u = u.replace("colors.chunked(6).forEach { group ->", "colors.chunked(8).forEach { group ->", 1)
     u = u.replace("LinearLayout.LayoutParams(0,44,1f)", "LinearLayout.LayoutParams(0,40,1f)", 1)
-    old_set_view = '.setView(grid).setNegativeButton("Kapat",null).show()'
+    old_set_view = 'android.app.AlertDialog.Builder(this@ThemeStudioActivity).setTitle("$label · Renk paleti").setView(grid).setNegativeButton("Kapat",null).show()'
     new_set_view = """val paletteDialog = android.app.AlertDialog.Builder(this@ThemeStudioActivity)
                     .setTitle("$label · Renk paleti")
                     .setView(ScrollView(this@ThemeStudioActivity).apply { addView(grid); isFillViewport = true })
