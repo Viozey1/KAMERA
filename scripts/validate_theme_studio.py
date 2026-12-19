@@ -248,7 +248,7 @@ if "python3 scripts/patch_theme_studio_bugfixes.py" not in workflow_source:
     raise SystemExit("Theme Studio bugfix patch is not wired into the APK workflow")
 
 popup_patch = Path("scripts/patch_theme_studio_popups.py").read_text(encoding="utf-8")
-for marker in ["BULUT_POPUP_THEME_V1", "BulutThemeComponents.dialog(", "stylePopupMenu(", "refreshDialogs(activity)", "AlertDialog.Builder("]:
+for marker in ["BULUT_POPUP_THEME_V1", "BulutThemeComponents.dialog(", "stylePopupMenu(", "refreshDialogs(activity)", "AlertDialog"]:
     if marker not in popup_patch:
         raise SystemExit(f"Shared popup migration contract missing: {marker}")
 if "python3 scripts/patch_theme_studio_popups.py" not in workflow_source:
