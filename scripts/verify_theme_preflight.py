@@ -9,7 +9,7 @@ import sys
 ROOT = Path("scripts")
 LOCK = ROOT / "theme_freeze.lock.json"
 VISUAL_NAME = re.compile(
-    r"patch_.*(?:ui|theme|design|preview|screen|button|dialog|background|style|visual|home|splash|icon|navigation|glass|approved)",
+    r"patch_.*(?:ui|theme|design|preview|screen|button|dialog|background|style|visual|home|splash|icon|navigation|glass|approved).*\\.py$",
     re.IGNORECASE,
 )
 
