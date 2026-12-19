@@ -192,6 +192,16 @@ if marker not in s:
                         view.textSize = view.textSize / activity.resources.displayMetrics.scaledDensity * theme.textScale
                         view.typeface = android.graphics.Typeface.create(theme.fontFamily,
                             if (theme.fontWeight == "bold") android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+                        val statusText = view.text?.toString().orEmpty()
+                        if (statusText.contains("çevrimdışı", ignoreCase = true) || statusText.contains("offline", ignoreCase = true)) {
+                            val dot = GradientDrawable().apply {
+                                shape = GradientDrawable.OVAL
+                                setColor(BulutThemeColors.int(theme.danger))
+                                setSize(px(7), px(7))
+                            }
+                            view.setCompoundDrawables(dot, null, null, null)
+                            view.compoundDrawablePadding = px(6)
+                        }
                         if (view.isClickable && view.background != null) view.background = buttonShape()
                     }
                 }
