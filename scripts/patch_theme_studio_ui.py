@@ -25,7 +25,7 @@ import android.widget.TextView
 /** First native editor surface. Preview is draft-only until the user explicitly approves it. */
 class ThemeStudioActivity : Activity() {
     private lateinit var content: LinearLayout
-    private var profile = BulutThemeStore.draft(this)
+    private lateinit var profile: BulutThemeProfile
     private fun dim(id: Int): Int = resources.getDimensionPixelSize(id)
 
     override fun onCreate(savedInstanceState: Bundle?) {
