@@ -44,7 +44,7 @@ BUILDER = re.compile(r"AlertDialog\.Builder\(([^()]*(?:\([^()]*\))?[^()]*)\)")
 
 
 def frozen_files():
-    patterns = ["patch_design_system.py", "patch_approved_light_ui.py", "patch_ui_polish.py",
+    patterns = ["patch_design_system.py", "patch_approved_light_ui.py", "patch_ui_polish.py", "patch_force_single_bulut_theme.py",
                 "audit_design_system.py", "patch_reference_glass_everywhere.py",
                 "verify_reference_glass.py", "consolidate_bulut_theme.py", "patch_separate_theme_layers.py", "patch_camera_flow_theme.py"]
     found = set()
@@ -146,6 +146,12 @@ def gate_check() -> list:
     main = (KT / "MainActivity.kt").read_text(encoding="utf-8")
     if "BulutTheme.stylePanel(" not in main:
         errors.append("MainActivity: IP/P2P add sheets do not use BulutTheme.stylePanel")
+    header_start = main.find("        val cameraSectionHeader =")
+    header_end = main.find("        root.addView(cameraSectionHeader", header_start)
+    if header_start >= 0 and header_end > header_start:
+        header = main[header_start:header_end]
+        if re.search(r"Color\\.(?:rgb|argb)\\(|textSize\\s*=\\s*\\d+(?:\\.\\d+)?f|\\bdp\\(\\s*\\d+\\s*\\)", header):
+            errors.append("MainActivity: home section header still owns raw theme values")
     if re.search(r"intArrayOf\(BulutTheme\.COLOR_ON_SURFACE_VARIANT,\s*BulutTheme\.COLOR_ON_SURFACE_VARIANT", main):
         errors.append("MainActivity: a light solid popup panel is still present")
     theme_source = (KT / "BulutTheme.kt").read_text(encoding="utf-8")
