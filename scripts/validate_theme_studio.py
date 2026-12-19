@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+"""Static contract checks for the approval-gated Bulut Kamera Theme Studio."""
+from pathlib import Path
+import re
+
+ui = Path("scripts/patch_theme_studio_ui.py").read_text(encoding="utf-8")
+core = Path("scripts/patch_theme_studio.py").read_text(encoding="utf-8")
+
+families = [
+    "Glass Premium", "Professional", "Neon Blue", "Minimal", "Dark Control",
+    "Classic Blue", "Material", "Fluent", "Neumorphism", "Cyber", "Midnight",
+    "Light Premium", "Soft Gradient", "Industrial", "High Contrast",
+]
+for name in families:
+    if f'"{name}"' not in ui or f'"{name}" ->' not in ui:
+        raise SystemExit(f"Theme Studio preset is listed without a profile mapping: {name}")
+
+ui_contract = [
+    "Buton görünümü", "Yazı tipi", "Renk paleti", "Diğer renk rolleri",
+    "Yazı ve buton ölçüleri", "Kart ve ikon stili", "Navigasyon ve kamera düzeni",
+    "Canlı örnek", "Bu tasarımı onayla ve kilitle", "Temanın kilidini aç",
+]
+for marker in ui_contract:
+    if marker not in ui:
+        raise SystemExit(f"Theme Studio UI control missing: {marker}")
+
+core_contract = [
+    "object BulutThemeStore", "fun saveDraft(", "fun approveDraft(",
+    "fun unlockForEditing(", "fun active(", "object BulutThemeComponents",
+    "fun button(", "fun card(", "approved_locked",
+]
+for marker in core_contract:
+    if marker not in core:
+        raise SystemExit(f"Theme Studio persistence/component contract missing: {marker}")
+
+# Ensure the visible preset picker and profile factory stay in sync.
+picker = re.search(r'optionRow\(listOf\((.*?)\), profile.name\)', ui, re.S)
+if not picker:
+    raise SystemExit("Theme Studio preset picker not found")
+listed = set(re.findall(r'"([^"]+)"', picker.group(1)))
+missing = set(families) - listed
+if missing:
+    raise SystemExit("Preset picker is missing: " + ", ".join(sorted(missing)))
+
+print(f"Theme Studio static checks passed: {len(families)} preset families, "
+      f"{len(ui_contract)} editor sections, approval lock and shared component APIs.")
