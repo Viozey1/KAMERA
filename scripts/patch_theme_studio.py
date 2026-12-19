@@ -389,8 +389,15 @@ object BulutThemeComponents {
             .setPositiveButton(positiveText) { _, _ -> onPositive() }
         if (negativeText != null) builder.setNegativeButton(negativeText) { _, _ -> onNegative?.invoke() }
         return builder.create().also { popup ->
-            popup.setOnShowListener { styleDialog(popup, context, profile) }
+            popup.setOnShowListener { dialog(popup, context, profile) }
         }
+    }
+
+    /** Shared dialog factory overload for existing dialogs with custom content and callbacks. */
+    fun dialog(popup: Dialog, context: Context,
+               profile: BulutThemeProfile = BulutThemeStore.active(context)): Dialog {
+        styleDialog(popup, context, profile)
+        return popup
     }
 
     /** Styles an already-shown Dialog without replacing its existing OnShow/OnDismiss callbacks. */
@@ -459,7 +466,7 @@ object BulutThemeComponents {
     fun refreshDialogs(activity: Activity) {
         val current = BulutThemeStore.active(activity)
         dialogOwners.entries.toList().forEach { (dialog, owner) ->
-            if (owner === activity && dialog.isShowing) styleDialogNow(dialog, activity, current)
+            if (owner === activity && dialog.isShowing) dialog(dialog, activity, current)
         }
     }
 
@@ -496,9 +503,11 @@ object BulutThemeComponents {
             fun styleRows() {
                 if (content is ViewGroup) for (i in 0 until content.childCount) {
                     val row = content.getChildAt(i)
-                    row.background = popupRowBackground(context, profile)
-                    row.minimumHeight = dp(context, 76)
-                    row.setPadding(dp(context, 12), dp(context, 8), dp(context, 12), dp(context, 8))
+                    val rowStyle = menuItem(context, "", false, profile)
+                    row.background = rowStyle.background?.constantState?.newDrawable()?.mutate()
+                        ?: popupRowBackground(context, profile)
+                    row.minimumHeight = rowStyle.minimumHeight
+                    row.setPadding(rowStyle.paddingLeft, rowStyle.paddingTop, rowStyle.paddingRight, rowStyle.paddingBottom)
                     styleText(row)
                 }
             }
