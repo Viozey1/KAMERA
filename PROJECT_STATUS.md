@@ -429,3 +429,14 @@ Kullanıcının talebi: çok geniş bir tasarım kütüphanesinden tema ve tekil
 - Son kontrol anında bu commit için GitHub Actions run kaydı henüz görünmüyordu. Python statik kontrolünün, Kotlin derlemesinin, APK assemble'ın ve cihaz testinin sonucu bekleniyor.
 - Kamera kaynak ZIP'i, QR/P2P/DMSS, XMEye FunSDK, RTSP, kayıt/oynatma motorları ve logo değiştirilmedi.
 - Sonraki adım: en güncel Actions çalışmasını doğrula; hata çıkarsa yalnızca Theme Studio yama/önizleme betiklerini düzelt. Build geçtikten sonra pilot ana ekranı merkezi bileşenlere taşıma planına başla.
+
+## 2026-12-19 — Onaylı tema ile ana ekran pilot entegrasyonu
+- `scripts/patch_theme_studio_home.py` eklendi. Bu adım, Tasarım Merkezi üretiminden sonra ve doğrulayıcıdan önce çalışır; yalnızca `MainActivity` ana ekranını hedefler.
+- Ana ekran zemini ve sistem çubukları onaylı `BulutThemeStore.active()` profilinden beslenir.
+- Kayıtlı kamera kartları; kart yüzeyi, kenarlık, ikon yüzeyi/vurgu rengi, başlık/metin rengi, kart köşe yarıçapı ve metin ölçeğini onaylı temadan alır.
+- Ana ekrandaki kamera ızgarası sütun sayısı `cameraGridColumns` tercihine bağlandı (1–4). Eksik hücreler satır düzenini korumak için boş alanla tamamlanır.
+- Kamera kartlarının tıklama, kamera açma, favori, silme ve veri deposu işlemleri değiştirilmedi. QR/P2P/DMSS/XMEye/RTSP, kayıt ve oynatma kodlarına dokunulmadı.
+- Workflow'a yeni home pilot adımı eklendi; statik doğrulayıcı bu entegrasyonun tema API'lerini kullandığını kontrol edecek şekilde genişletildi.
+- İlgili commitler: `bb392143db83a2b8e607bf63f90a382039088699` (ana ekran tema pilot yaması), `b452b26c0e6773b2fbbbbac667387848e3d845fc` (workflow adımı), `f234bd17c5068e477d39ae36c3f0b93a2e747b98` ve `51c0981f9823cfa73cebba3f1d33609f10523913` (doğrulayıcı sözleşmesi).
+- Güncel workflow run 576 (50417417522), commit `51c0981f9823cfa73cebba3f1d33609f10523913`, çalışıyor. Statik doğrulama, Kotlin derlemesi, unit test ve APK assemble sonuçları henüz alınmadı.
+- Bu, ana ekran için ilk kontrollü pilot entegrasyondur; Ayarlar, kamera detay/izleme, QR formları ve diğer ekranlar henüz onaylı tema motoruna taşınmadı. Ekranlar arası geniş geçiş, bu pilotun derleme ve cihaz testi doğrulandıktan sonra yapılacak.
