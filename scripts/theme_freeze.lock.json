@@ -6,7 +6,7 @@
     "scripts/verify_reference_glass.py": "e168dcaf9df682dc7fbe0ae6e690b9f51df471bc",
     "scripts/patch_approved_light_ui.py": "50639c7c57b6fbab12f38471fc8790d95384bb1b",
     "scripts/patch_force_single_bulut_theme.py": "18f9fad85b6fdb511d012e29dbca4d68f1863190",
-    "scripts/audit_design_system.py": "896f2040a71eb5e363810ebd0b40f9d734900427",
+    "scripts/audit_design_system.py": "850b20aac63b8826637ee285c7490d1b2620d113",
     "scripts/patch_reference_glass_everywhere.py": "b1acd5665a6f46f9261c78613ed0a14f846593ce",
     "scripts/consolidate_bulut_theme.py": "cf94a792e31cd30f5ce92cb50607060a5362dcc2",
     "scripts/patch_separate_theme_layers.py": "8a27231ef9ed8c64c2487367f52c0737271765fb",
@@ -42,8 +42,8 @@
     "scripts/patch_qr_auto_add.py": "32e88f1bcaf41e44be6288c14db752f075a8f81d",
     "scripts/patch_qr_universal_formats.py": "13c1fc0b4cc049212d1d3b6fe48228183c8c6a60",
     "scripts/patch_xmeye_funsdk_qr.py": "c0559dc4c8544f5282bf49442de8c4bceea32c89",
-    "scripts/patch_bulut_theme_extended_tokens.py": "44fffa4b707d0d93cf1784ff04926f21e588d9a3",
+    "scripts/patch_bulut_theme_extended_tokens.py": "632e0ca58186bb29baf6b1da82aef3f78c1a0eb8",
     "scripts/verify_theme_generator_ownership.py": "1896ec9db9967e1e28d626ce11cab619bac9ff6c",
-    "scripts/verify_bulut_theme_gate.py": "8926bc69d549e092bf07d693244ef2a0a24dabc8"
+    "scripts/verify_bulut_theme_gate.py": "92b41f9b3eac24b5ffe8dffb5e8e291723f48bc1"
   }
 }
