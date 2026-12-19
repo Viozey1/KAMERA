@@ -197,7 +197,7 @@ class ThemeStudioActivity : Activity() {
                     gravity = Gravity.CENTER_VERTICAL
                 }
                 heading.addView(BulutThemeComponents.icon(this@ThemeStudioActivity, "◉", profile),
-                    LinearLayout.LayoutParams((dim(R.dimen.space_16) + dim(R.dimen.space_8) + dim(R.dimen.space_4)), dim(R.dimen.dimen_44_dp)).apply { marginEnd = dim(R.dimen.space_12) })
+                    LinearLayout.LayoutParams((dim(R.dimen.space_16) + dim(R.dimen.space_8) + dim(R.dimen.space_4)), (dim(R.dimen.space_16) + dim(R.dimen.space_8) + dim(R.dimen.space_4))).apply { marginEnd = dim(R.dimen.space_12) })
                 val titleStack = LinearLayout(this@ThemeStudioActivity).apply { orientation = LinearLayout.VERTICAL }
                 titleStack.addView(BulutThemeComponents.label(this@ThemeStudioActivity, "Salon kamerası", 15f, true, profile))
                 titleStack.addView(BulutThemeComponents.label(this@ThemeStudioActivity, "Çevrimiçi · 1920 × 1080", 12f, false, profile))
@@ -292,7 +292,7 @@ class ThemeStudioActivity : Activity() {
         if (!BulutThemeStore.isLocked(this)) BulutThemeStore.saveDraft(this, profile)
     }
 
-    private fun matchWrap() = LinearLayout.LayoutParams(-1, -2)\n    private fun LinearWrap() = LinearLayout.LayoutParams(-2, -2)
+    private fun matchWrap() = LinearLayout.LayoutParams(-1, -2)
 
     private fun preset(name: String): BulutThemeProfile {
         val base = BulutThemeProfile()
