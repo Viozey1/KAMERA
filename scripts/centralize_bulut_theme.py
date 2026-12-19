@@ -20,7 +20,6 @@ PIPELINE = (
     "patch_camera_flow_theme.py",
     "patch_onvif_ptz_theme.py",
     "patch_bulut_theme_extended_tokens.py",
-    "enforce_single_screen_background.py",
 )
 
 def main() -> None:
@@ -60,6 +59,14 @@ def main() -> None:
     main_source = main_source[:menu_start] + canonical_menu + main_source[menu_end:]
     main_activity.write_text(main_source, encoding="utf-8")
     print("Final add-menu composition now uses BulutTheme.addItem exclusively.", flush=True)
+
+    # Apply the final full-screen background pass after canonicalizing the menu,
+    # so it never has to interpret or rewrite a legacy local menu renderer.
+    background_gate = ROOT / "enforce_single_screen_background.py"
+    if not background_gate.is_file():
+        raise SystemExit(f"BulutTheme pipeline is incomplete: missing {background_gate}")
+    print("\\n=== BulutTheme finalizer: enforce_single_screen_background.py ===", flush=True)
+    subprocess.run([sys.executable, str(background_gate)], check=True, cwd=Path.cwd())
 
     # Last-resort normalization after EVERY appearance generator has run.
     # Build escape markers from character codes to avoid Python/regex escaping bugs.
