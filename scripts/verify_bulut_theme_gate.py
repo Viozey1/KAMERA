@@ -47,7 +47,7 @@ paint_attrs = re.compile(
     r"""(?:android:)?(?:background|backgroundTint|foreground|foregroundTint|"""
     r"""textColor|textColorHint|hintTextColor|tint|iconTint|strokeColor|"""
     r"""rippleColor|buttonTint|progressTint|progressBackgroundTint|"""
-    r"""indeterminateTint|trackTint|thumbTint|src|drawableStart|drawableEnd)\s*=\s*["']"""
+    r"""indeterminateTint|trackTint|thumbTint|src|drawableStart|drawableEnd|alpha|strokeWidth|scaleType|drawablePadding)\s*=\s*["']"""
     r"""\s*(?:#[0-9A-Fa-f]{3,8}|@android:color/(?:white|black|transparent)|"""
     r"""(?:white|black|transparent))"""
 )
