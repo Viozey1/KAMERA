@@ -46,7 +46,7 @@
     "scripts/enforce_single_screen_background.py": "106674feb11a8f96f224aea8d4ccbbd129952cbb",
     "scripts/bulut_theme_tokens.json": "6c732d8102b2f4f04d769652e9bea57dea34292f",
     "scripts/patch_onvif_ptz_theme.py": "8e6f74a950171ef600c6d9bd974225c7f11845fc",
-    "scripts/verify_theme_preflight.py": "ed8cdad7361e0a55a2bd600d5d4e9e06ce2c2ad1"
+    "scripts/verify_theme_preflight.py": "dc65d469b2b46fd078d18141b77a93546cbe220e"
   },
   "scripts/patch_onvif_ptz_theme.py": "8e6f74a950171ef600c6d9bd974225c7f11845fc"
 }
