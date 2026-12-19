@@ -119,7 +119,7 @@ def discover_safe_ui_paths():
 
 MAIN_SAFE_METHODS = {
     "handleQrCameraCode", "addRtspCameraFromQr", "buildCameraCard", "showCameraCardOptions",
-    "showBulutAddMenu", "renderSavedCameras", "showAddCameraScreen",
+    "showBulutAddMenu", "renderSavedCameras",
     "showAddCameraIpScreen", "showAddCameraP2pScreen",
     "buildCameraDetailOverlay", "setDetailFullscreen", "openChannelFullscreen",
     "startMultiCameraPlayback", "startDahuaChannelGrid",
@@ -289,7 +289,7 @@ def gate_check() -> list:
     if "BulutTheme.stylePanel(" not in main:
         errors.append("MainActivity: IP/P2P add sheets do not use BulutTheme.stylePanel")
     add_menu_start = main.find("private fun showBulutAddMenu(")
-    add_menu_end = main.find("private fun showAddCameraScreen(", add_menu_start)
+    add_menu_end = main.find("private fun showAddCameraIpScreen(", add_menu_start)
     if add_menu_start < 0 or add_menu_end <= add_menu_start:
         errors.append("MainActivity: canonical add-menu composition is missing")
     else:
