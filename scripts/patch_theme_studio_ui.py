@@ -45,14 +45,14 @@ class ThemeStudioActivity : Activity() {
         }
         scroll.addView(content)
         setContentView(scroll)
-        content.addView(BulutThemeComponents.label(this, "Bulut Kamera Studio", 24f, true, profile))
-        content.addView(BulutThemeComponents.label(this,
+        content.addView(BulutThemeComponents.label(this@ThemeStudioActivity, "Bulut Kamera Studio", 24f, true, profile))
+        content.addView(BulutThemeComponents.label(this@ThemeStudioActivity,
             if (locked) "Onaylı tema kilitli · Sürüm ${BulutThemeStore.revision(this)}"
             else "Taslak düzenleme · Henüz uygulamaya sabitlenmedi",
             13f, false, profile).apply { setPadding(0, dim(R.dimen.space_8), 0, dim(R.dimen.space_16)) })
 
         if (locked) {
-            content.addView(BulutThemeComponents.card(this, profile).apply {
+            content.addView(BulutThemeComponents.card(this@ThemeStudioActivity, profile).apply {
                 addView(BulutThemeComponents.label(this@ThemeStudioActivity,
                     "Tema onaylandı ve kilitlendi. Düzenleme yapmak için önce kilidi açmalısın.", 14f, false, profile))
                 addView(action("Temanın kilidini aç", profile) {
@@ -126,7 +126,7 @@ class ThemeStudioActivity : Activity() {
                 addView(colorRoleEditor("Kenarlık", profile.outline) { value -> profile = profile.copy(outline = value) })
             }
             addSection("Yazı ve buton ölçüleri", "Yazı ölçeğini, buton yüksekliğini ve köşe yuvarlaklığını ince ayarla.") {
-                addView(BulutThemeComponents.label(this, "Yazı ölçeği: ${(profile.textScale * 100).toInt()}%", 13f, false, profile))
+                addView(BulutThemeComponents.label(this@ThemeStudioActivity, "Yazı ölçeği: ${(profile.textScale * 100).toInt()}%", 13f, false, profile))
                 addView(SeekBar(this@ThemeStudioActivity).apply {
                     max = 150; progress = (profile.textScale * 100).toInt()
                     setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -137,7 +137,7 @@ class ThemeStudioActivity : Activity() {
                         override fun onStopTrackingTouch(seekBar: SeekBar?) { persistDraft(); render() }
                     })
                 })
-                addView(BulutThemeComponents.label(this, "Buton köşesi: ${profile.buttonRadiusDp} dp", 13f, false, profile))
+                addView(BulutThemeComponents.label(this@ThemeStudioActivity, "Buton köşesi: ${profile.buttonRadiusDp} dp", 13f, false, profile))
                 addView(SeekBar(this@ThemeStudioActivity).apply {
                     max = 36; progress = profile.buttonRadiusDp
                     setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -148,7 +148,7 @@ class ThemeStudioActivity : Activity() {
                         override fun onStopTrackingTouch(seekBar: SeekBar?) { persistDraft(); render() }
                     })
                 })
-                addView(BulutThemeComponents.label(this, "Buton yüksekliği: ${profile.buttonHeightDp} dp", 13f, false, profile))
+                addView(BulutThemeComponents.label(this@ThemeStudioActivity, "Buton yüksekliği: ${profile.buttonHeightDp} dp", 13f, false, profile))
                 addView(SeekBar(this@ThemeStudioActivity).apply {
                     max = 72; progress = profile.buttonHeightDp
                     setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -167,7 +167,7 @@ class ThemeStudioActivity : Activity() {
                 optionRow(listOf("outline", "filled", "rounded", "sharp", "duotone"), profile.iconStyle) {
                     profile = profile.copy(iconStyle = it); persistDraft(); render()
                 }
-                addView(BulutThemeComponents.label(this, "Kart köşesi: ${profile.cardRadiusDp} dp", 13f, false, profile))
+                addView(BulutThemeComponents.label(this@ThemeStudioActivity, "Kart köşesi: ${profile.cardRadiusDp} dp", 13f, false, profile))
                 addView(SeekBar(this@ThemeStudioActivity).apply {
                     max = 36; progress = profile.cardRadiusDp
                     setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -191,9 +191,9 @@ class ThemeStudioActivity : Activity() {
                 }
             }
             addSection("Canlı örnek", "Bu önizleme taslağı gösterir; diğer ekranlara onaydan önce uygulanmaz.") {
-                addView(BulutThemeComponents.label(this, "Kamera bağlantısı · Çevrimiçi", 15f, true, profile))
-                addView(BulutThemeComponents.label(this, "Salon kamerası · 1920 × 1080", 13f, false, profile))
-                addView(BulutThemeComponents.button(this, "Kamerayı aç", {}, profile), matchWrap())
+                addView(BulutThemeComponents.label(this@ThemeStudioActivity, "Kamera bağlantısı · Çevrimiçi", 15f, true, profile))
+                addView(BulutThemeComponents.label(this@ThemeStudioActivity, "Salon kamerası · 1920 × 1080", 13f, false, profile))
+                addView(BulutThemeComponents.button(this@ThemeStudioActivity, "Kamerayı aç", {}, profile), matchWrap())
             }
             content.addView(action("Taslağı kaydet", profile) { persistDraft(); render() }, matchWrap())
             content.addView(action("Bu tasarımı onayla ve kilitle", profile) {
@@ -208,7 +208,7 @@ class ThemeStudioActivity : Activity() {
     }
 
     private fun addSection(title: String, subtitle: String, body: LinearLayout.() -> Unit) {
-        val card = BulutThemeComponents.card(this, profile).apply {
+        val card = BulutThemeComponents.card(this@ThemeStudioActivity, profile).apply {
             addView(BulutThemeComponents.label(this@ThemeStudioActivity, title, 17f, true, profile))
             addView(BulutThemeComponents.label(this@ThemeStudioActivity, subtitle, 12f, false, profile).apply {
                 setPadding(0, dim(R.dimen.space_4), 0, dim(R.dimen.space_12))
@@ -233,7 +233,7 @@ class ThemeStudioActivity : Activity() {
     }
 
     private fun action(label: String, theme: BulutThemeProfile, click: () -> Unit): TextView =
-        BulutThemeComponents.button(this, label, click, theme).apply {
+        BulutThemeComponents.button(this@ThemeStudioActivity, label, click, theme).apply {
             setPadding(dim(R.dimen.space_16), dim(R.dimen.space_12), dim(R.dimen.space_16), dim(R.dimen.space_12))
         }
 
