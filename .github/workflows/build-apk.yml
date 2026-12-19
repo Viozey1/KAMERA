@@ -285,6 +285,9 @@ jobs:
       - name: Fix Theme Studio sizing, persistent preview, expanded palette and camera-add menu
         run: python3 scripts/patch_theme_studio_bugfixes.py
 
+      - name: Apply translucent glass styling to all native action buttons
+        run: python3 scripts/patch_global_glass_buttons.py
+
       - name: Add categorized Theme Studio icon catalogue
         run: python3 scripts/patch_theme_studio_icon_catalog.py
 
