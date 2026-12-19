@@ -10,6 +10,8 @@ import sys
 
 ROOT = Path(__file__).resolve().parent
 PIPELINE = (
+    "patch_modern_ui.py",
+    "patch_approved_light_ui.py",
     "patch_design_system.py",
     "patch_reference_glass_everywhere.py",
     "consolidate_bulut_theme.py",
