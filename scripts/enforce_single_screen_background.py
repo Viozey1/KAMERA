@@ -146,18 +146,18 @@ if main_activity.is_file():
     # feature patch can leave a truncated AlertDialog method behind; it is unused.
     legacy_token = source.find("private fun showAddCameraScreen(")
     if legacy_token >= 0:
-        legacy_start = source.rfind("\\n", 0, legacy_token) + 1
+        legacy_start = source.rfind("\n", 0, legacy_token) + 1
         first_ip = source.find("showAddCameraIpScreen(", legacy_token)
         if first_ip < 0:
             legacy_end = -1
         else:
-            first_line = source.rfind("\\n", 0, first_ip) + 1
+            first_line = source.rfind("\n", 0, first_ip) + 1
             first_is_declaration = "fun " in source[first_line:first_ip]
             if first_is_declaration:
                 ip_declaration = first_ip
             else:
                 ip_declaration = source.find("showAddCameraIpScreen(", first_ip + 1)
-            legacy_end = source.rfind("\\n", 0, ip_declaration) + 1 if ip_declaration >= 0 else -1
+            legacy_end = source.rfind("\n", 0, ip_declaration) + 1 if ip_declaration >= 0 else -1
         if legacy_end <= legacy_start:
             raise SystemExit("Cannot safely remove the retired add-camera chooser method")
         source = source[:legacy_start] + source[legacy_end:]
