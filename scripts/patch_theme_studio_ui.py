@@ -204,6 +204,36 @@ class ThemeStudioActivity : Activity() {
                 }
                 val ptzLabels = mapOf("dpad" to "8 yönlü tuş takımı", "joystick" to "Analog joystick", "radial" to "Dairesel yön kontrolü", "touch" to "Geniş dokunmatik panel", "pro" to "Profesyonel konsol")
                 addView(BulutThemeComponents.label(this@ThemeStudioActivity, "Seçili: ${ptzLabels[profile.ptzControlStyle] ?: profile.ptzControlStyle}", 12f, false, profile))
+                addView(BulutThemeComponents.label(this@ThemeStudioActivity, "Kontrol boyutu · ${profile.ptzControlSizeDp} dp", 13f, false, profile))
+                addView(SeekBar(this@ThemeStudioActivity).apply {
+                    max = 48; progress = profile.ptzControlSizeDp - 48
+                    setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                        override fun onProgressChanged(bar: SeekBar?, value: Int, fromUser: Boolean) { if (fromUser) profile = profile.copy(ptzControlSizeDp = value + 48) }
+                        override fun onStartTrackingTouch(bar: SeekBar?) {}
+                        override fun onStopTrackingTouch(bar: SeekBar?) { persistDraft(); render() }
+                    })
+                })
+                addView(BulutThemeComponents.label(this@ThemeStudioActivity, "Tuş köşe yuvarlaklığı · ${profile.ptzButtonRadiusDp} dp", 13f, false, profile))
+                addView(SeekBar(this@ThemeStudioActivity).apply {
+                    max = 40; progress = profile.ptzButtonRadiusDp
+                    setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                        override fun onProgressChanged(bar: SeekBar?, value: Int, fromUser: Boolean) { if (fromUser) profile = profile.copy(ptzButtonRadiusDp = value) }
+                        override fun onStartTrackingTouch(bar: SeekBar?) {}
+                        override fun onStopTrackingTouch(bar: SeekBar?) { persistDraft(); render() }
+                    })
+                })
+                addView(BulutThemeComponents.label(this@ThemeStudioActivity, "Varsayılan hareket hızı · %${profile.ptzSpeedPercent}", 13f, false, profile))
+                addView(SeekBar(this@ThemeStudioActivity).apply {
+                    max = 90; progress = profile.ptzSpeedPercent - 10
+                    setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                        override fun onProgressChanged(bar: SeekBar?, value: Int, fromUser: Boolean) { if (fromUser) profile = profile.copy(ptzSpeedPercent = value + 10) }
+                        override fun onStartTrackingTouch(bar: SeekBar?) {}
+                        override fun onStopTrackingTouch(bar: SeekBar?) { persistDraft(); render() }
+                    })
+                })
+                optionRow(listOf("surface", "transparent", "outlined", "glass"), profile.ptzPanelStyle) {
+                    profile = profile.copy(ptzPanelStyle = it); persistDraft(); render()
+                }
             }
             addSection("Canlı örnek", "Bu alan, seçili taslakla gerçek Android View bileşenlerini gösterir; henüz diğer ekranlara uygulanmaz.") {
                 val sampleCard = BulutThemeComponents.card(this@ThemeStudioActivity, profile)
