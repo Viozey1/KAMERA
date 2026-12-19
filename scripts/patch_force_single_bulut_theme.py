@@ -15,6 +15,7 @@ SAFE_FILES = {
     "BulutUiBehavior.kt", "BulutUiComponents.kt", "CameraBackupActivity.kt",
     "RecordingLibraryActivity.kt", "OnvifPtzActivity.kt",
     "BulutQrCaptureActivity.kt", "RtspDiagnosticsActivity.kt",
+    "XmeyeFunSdkConnection.kt",
 }
 MAIN_SAFE_METHODS = {
     "handleQrCameraCode", "addRtspCameraFromQr", "buildCameraCard",
