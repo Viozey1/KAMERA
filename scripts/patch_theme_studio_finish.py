@@ -185,4 +185,93 @@ if "BULUT_THEME_HEX_FIELD_V1" not in u:
     u += "\n// BULUT_THEME_HEX_FIELD_V1\n"
     ui.write_text(u, encoding="utf-8")
 
+
+# Persist multiple user-named custom profiles, independently from the active approved theme.
+core_text = studio.read_text(encoding="utf-8")
+if "BULUT_THEME_NAMED_PROFILES_V1" not in core_text:
+    core_text = core_text.replace("import org.json.JSONObject", "import org.json.JSONObject\nimport org.json.JSONArray", 1)
+    store_anchor = '''    fun hasApprovedTheme(context: Context): Boolean = approved(context) != null
+}'''
+    store_replacement = '''    private const val KEY_SAVED_PROFILES = "saved_named_profiles"
+    fun savedProfiles(context: Context): List<BulutThemeProfile> {
+        val raw = prefs(context).getString(KEY_SAVED_PROFILES, "[]") ?: "[]"
+        val array = runCatching { JSONArray(raw) }.getOrNull() ?: return emptyList()
+        return (0 until array.length()).mapNotNull { index ->
+            runCatching { BulutThemeProfile.fromJson(array.getJSONObject(index).toString()) }.getOrNull()
+        }
+    }
+    fun saveNamedProfile(context: Context, name: String, profile: BulutThemeProfile) {
+        val clean = name.trim().take(40)
+        require(clean.isNotBlank()) { "Tema adı boş olamaz." }
+        val profiles = savedProfiles(context).filterNot { it.name.equals(clean, true) }.toMutableList()
+        profiles.add(profile.copy(id = "custom-\${System.currentTimeMillis()}", name = clean).validated())
+        val array = JSONArray()
+        profiles.forEach { array.put(JSONObject(it.toJson())) }
+        prefs(context).edit().putString(KEY_SAVED_PROFILES, array.toString()).apply()
+    }
+    fun deleteNamedProfile(context: Context, name: String) {
+        val array = JSONArray()
+        savedProfiles(context).filterNot { it.name.equals(name, true) }.forEach { array.put(JSONObject(it.toJson())) }
+        prefs(context).edit().putString(KEY_SAVED_PROFILES, array.toString()).apply()
+    }
+    fun hasApprovedTheme(context: Context): Boolean = approved(context) != null
+}
+// BULUT_THEME_NAMED_PROFILES_V1'''
+    if store_anchor not in core_text:
+        raise SystemExit("Theme Studio finish: profile-store insertion anchor missing")
+    core_text = core_text.replace(store_anchor, store_replacement, 1)
+    studio.write_text(core_text, encoding="utf-8")
+
+u = ui.read_text(encoding="utf-8")
+if "BULUT_THEME_NAMED_PROFILES_V1" not in u:
+    section_anchor = '''            addSection("Hazır tasarım aileleri",'''
+    section = '''            addSection("Kişisel tema koleksiyonu", "Kendi tasarımını isim vererek sakla; daha sonra yükle veya sil. Hazır temalar ve kişisel profiller birbirinden bağımsızdır.") {
+                addView(action("Mevcut taslağı koleksiyona kaydet", profile) {
+                    val nameInput = EditText(this@ThemeStudioActivity).apply {
+                        hint = "Tema adı"; setSingleLine()
+                        setTextColor(BulutThemeColors.int(profile.text))
+                    }
+                    android.app.AlertDialog.Builder(this@ThemeStudioActivity)
+                        .setTitle("Kişisel temayı kaydet")
+                        .setView(nameInput)
+                        .setNegativeButton("Vazgeç", null)
+                        .setPositiveButton("Kaydet") { _, _ ->
+                            runCatching {
+                                BulutThemeStore.saveNamedProfile(this@ThemeStudioActivity, nameInput.text.toString(), profile)
+                                render()
+                            }.onFailure { nameInput.error = it.message ?: "Tema kaydedilemedi." }
+                        }.show()
+                }, matchWrap())
+                val saved = BulutThemeStore.savedProfiles(this@ThemeStudioActivity)
+                if (saved.isEmpty()) {
+                    addView(BulutThemeComponents.label(this@ThemeStudioActivity, "Henüz kişisel tema kaydedilmedi.", 12f, false, profile))
+                } else {
+                    saved.forEach { savedProfile ->
+                        val row = LinearLayout(this@ThemeStudioActivity).apply {
+                            orientation = LinearLayout.VERTICAL
+                            setPadding(0, dim(R.dimen.space_8), 0, dim(R.dimen.space_8))
+                        }
+                        row.addView(BulutThemeComponents.label(this@ThemeStudioActivity, savedProfile.name, 14f, true, profile))
+                        val actions = LinearLayout(this@ThemeStudioActivity).apply { orientation = LinearLayout.HORIZONTAL }
+                        actions.addView(action("Yükle", profile) {
+                            profile = savedProfile
+                            persistDraft()
+                            render()
+                        }, LinearLayout.LayoutParams(0, -2, 1f))
+                        actions.addView(action("Sil", profile) {
+                            BulutThemeStore.deleteNamedProfile(this@ThemeStudioActivity, savedProfile.name)
+                            render()
+                        }, LinearLayout.LayoutParams(0, -2, 1f))
+                        row.addView(actions, matchWrap())
+                        addView(row, matchWrap())
+                    }
+                }
+            }
+'''
+    if section_anchor not in u:
+        raise SystemExit("Theme Studio finish: custom-profile UI insertion anchor missing")
+    u = u.replace(section_anchor, section + section_anchor, 1)
+    u += "\n// BULUT_THEME_NAMED_PROFILES_V1\n"
+    ui.write_text(u, encoding="utf-8")
+
 print("Theme Studio finish patch applied: true third navigation tab, editable HEX + visual palette, live global token application.")
