@@ -65,65 +65,15 @@ if old in s: s=s.replace(old,new,1)
 elif 'if(profile.isP2p)' not in s: raise SystemExit("saved profile click anchor missing")
 anchor='    private fun saveCameraProfile() {'
 methods=r'''    private fun showBulutAddMenu(anchor: View) {
-        val d = Dialog(this)
-        val pad = (20 * resources.displayMetrics.density).toInt()
-        val panel = LinearLayout(this).apply {
-            orientation = 1
-            setPadding(pad, pad, pad, pad)
-            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(11,62,145), Color.rgb(18,101,197), Color.rgb(67,165,238))
-            ).apply { cornerRadius = 28f * resources.displayMetrics.density }
+        val sheet = BulutTheme.newSheet(this, "Kamera ekle")
+        BulutTheme.addItem(this, sheet, "IP ile ekle", "Yerel ağ veya RTSP bağlantısı") {
+            showAddCameraIpScreen()
         }
-        panel.addView(TextView(this).apply {
-            text = "Kamera ekle"; textSize = 20f; setTextColor(Color.WHITE)
-            setPadding(4, 0, 4, pad / 2)
-        })
-        fun menuButton(label: String, detail: String, action: () -> Unit) {
-            // Menu option is a standard BulutTheme button; this function only supplies content and behavior.
-            val item = Button(this).apply {
-                val content = android.text.SpannableString("$label\n$detail")
-                val detailStart = label.length + 1
-                content.setSpan(
-                    android.text.style.RelativeSizeSpan(0.72f),
-                    detailStart, content.length,
-                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                )
-                content.setSpan(
-                    android.text.style.ForegroundColorSpan(
-                        androidx.core.content.ContextCompat.getColor(this@MainActivity, R.color.bulut_ref_detail)
-                    ),
-                    detailStart, content.length,
-                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                )
-                text = content
-                isAllCaps = false
-                gravity = android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL
-                textAlignment = View.TEXT_ALIGNMENT_VIEW_START
-                isClickable = true
-                isFocusable = true
-                setOnClickListener {
-                    d.dismiss()
-                    action()
-                }
-                BulutTheme.styleButton(this)
-            }
-            val lp = LinearLayout.LayoutParams(-1, -2)
-            lp.bottomMargin = pad / 2
-            panel.addView(item, lp)
+        BulutTheme.addItem(this, sheet, "P2P ile ekle", "Seri numarasıyla uzaktan bağlantı") {
+            showAddCameraP2pScreen()
         }
-        menuButton("IP ile ekle", "Yerel ağ veya RTSP bağlantısı") { showAddCameraIpScreen() }
-        menuButton("P2P ile ekle", "Seri numarasıyla uzaktan bağlantı") { showAddCameraP2pScreen() }
-        panel.addView(TextView(this).apply {
-            text="Vazgeç"; textSize=14f; gravity=android.view.Gravity.CENTER
-            setTextColor(Color.WHITE); setPadding(0,pad/3,0,0); setOnClickListener { d.dismiss() }
-        })
-        d.setContentView(panel)
-        d.window?.setBackgroundDrawableResource(android.R.color.transparent)
-        d.show()
-        d.window?.setBackgroundDrawableResource(android.R.color.transparent)
-        d.window?.setLayout((resources.displayMetrics.widthPixels * 0.86f).toInt(), -2)
-        d.window?.setGravity(android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL)
-        d.window?.attributes = d.window?.attributes?.apply { y=(18*resources.displayMetrics.density).toInt() }
+        BulutTheme.addCancel(this, sheet, "Vazgeç")
+        BulutTheme.show(this, sheet)
     }
 
     private fun showAddCameraScreen() {
