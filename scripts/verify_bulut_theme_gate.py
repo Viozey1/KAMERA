@@ -40,7 +40,7 @@ if result.returncode:
 violations = []
 scanned = 0
 hex_color = re.compile(r"#[0-9A-Fa-f]{3,8}(?![0-9A-Fa-f])")
-dimension = re.compile(r"(?<![A-Za-z0-9_])\d+(?:\.\d+)?\s*(?:dp|sp)(?![A-Za-z])")
+dimension = re.compile(r"(?<![A-Za-z0-9_])\d+(?:\.\d+)?\s*(?:dp|sp)(?![A-Za-z])")\nxml_visual_value = re.compile(r"""(?:android:)?(?:alpha|strokeWidth|angle|duration|startOffset|blurRadius|lineSpacingExtra|lineSpacingMultiplier|letterSpacing|scaleType|statusBarColor|navigationBarColor)\\s*=\\s*["\\x27](?!@)[^"\\x27]+["\\x27]""")
 # XML attributes that directly paint or size a view. Resource references (@color,
 # ?attr, @dimen, @drawable) are intentionally allowed.
 paint_attrs = re.compile(
@@ -100,6 +100,8 @@ for path in sorted(p for p in ANDROID.rglob("*") if p.is_file() and p.suffix.low
                 violations.append(f"{rel}:{number}: literal dp/sp dimension outside bulut_theme.xml")
             if xml_visual_value.search(line):
                 violations.append(f"{rel}:{number}: literal opacity/border/gradient/animation/system-bar/image/text visual value outside BulutTheme")
+            if xml_visual_value.search(line):
+                violations.append(f"{rel}:{number}: literal extended visual value outside BulutTheme")
             if paint_attrs.search(line):
                 violations.append(f"{rel}:{number}: literal paint attribute outside BulutTheme")
             if path.parent.name.startswith("values"):
