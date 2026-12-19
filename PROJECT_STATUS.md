@@ -539,3 +539,14 @@ Kullanıcının talebi: çok geniş bir tasarım kütüphanesinden tema ve tekil
 - Bu yama yalnızca gerçek kontrol çubuğunun görsel katmanını değiştirir. Fotoğraf yakalama, ses aç/kapat, hareket algılama, ekran kaydı, kayıt arşivi, kalite/akış değiştirme, canlı görüntü ve P2P/DMSS/XMEye/RTSP motorlarına dokunmaz.
 - Bileşen kataloğundaki kamera araç çubuğu örneğinden farklı olarak bu adım gerçek kamera detay ekranındaki kontrolleri hedefler.
 - Yeni CI doğrulaması ve APK henüz bekleniyor; cihaz üzerinde kamera testi yapılmış sayılmaz.
+
+
+## 2026-12-19 — ONVIF PTZ çoklu kontrol yöntemleri
+- PTZ ekranına beş seçilebilir gerçek kontrol yerleşimi eklendi: 8 yönlü tuş takımı (çapraz yönler dahil), analog joystick, dairesel yön kontrolü, geniş dokunmatik yön paneli ve hız ayarlı profesyonel konsol.
+- Analog joystick sürükleme yönünü ve hızını ONVIF ContinuousMove komutlarına aktarır; parmak kaldırma/iptal olayında ONVIF Stop gönderir. Basılı yön/zoom düğmeleri de bırakılınca Stop yollar.
+- Profesyonel konsolda hassasiyet/hız kaydırıcısı bulunur. Son seçilen kontrol yöntemi SharedPreferences içinde saklanır.
+- Kontrol yöntemi seçimi yalnızca PTZ arayüzünü değiştirir; mevcut WS-Security PasswordDigest bağlantısı, ONVIF servis keşfi, profil token'ı, preset listeleme/kaydetme/çağırma ve SOAP taşıma kodu korunur.
+- Yeni yama: `scripts/patch_ptz_control_modes.py`; workflow'da ONVIF PTZ ve preset yamalarından sonra çalışır. Statik doğrulayıcı, beş yöntemi, joystick bırakma/iptal durdurmasını ve workflow bağlantısını denetler.
+- QR, P2P/DMSS, XMEye FunSDK, RTSP ve kayıt motorları bu değişiklikte hedeflenmedi.
+- Derleme/cihaz durumu: Bu değişiklikler henüz yeni bir APK derlemesiyle doğrulanmadı. CI sonucu ayrıca kontrol edilecek; gerçek ONVIF kamera/joystick testi yapılmış sayılmaz.
+- Sıradaki iş: CI Kotlin derleme sonucunu kontrol etmek; hata varsa PTZ arayüz yamasında düzeltmek; başarılı APK'yı yayımlamak ve ardından cihazda yön, çapraz yön, hız, zoom ve bırakınca dur davranışını test etmek.
