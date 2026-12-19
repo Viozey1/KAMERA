@@ -27,6 +27,21 @@ patterns = {
     "typeface_font": re.compile(r"(?:fontFamily|Typeface\.(?:create|DEFAULT))[^\n]*"),
     "raw_pixel_dimensions": re.compile(r"(?:setPadding|setMargins)\([^)]*(?:\(|,)\s*[1-9]\d*(?=\s*(?:,|\)))|(?:LinearLayout|FrameLayout)\.LayoutParams\(\s*0\s*,\s*[1-9]\d*(?=\s*(?:,|\)))"),
 }
+# Extended appearance families, reported independently by visual subsystem.
+extended_patterns = {
+    "opacity_alpha": re.compile(r"(?:\.alpha|\balpha|opacity)\s*=\s*(?:0?\.\d+|1(?:\.0+)?|\d{1,3}%)|setAlpha\s*\(\s*\d+"),
+    "gradient_definition": re.compile(r"(?:startColor|centerColor|endColor|gradientRadius|centerX|centerY)\s*=|(?:LinearGradient|RadialGradient|SweepGradient)\s*\(|GradientDrawable\s*\("),
+    "border_stroke": re.compile(r"(?:strokeWidth|borderWidth|strokeColor)\s*=|setStroke\s*\("),
+    "elevation_shadow": re.compile(r"(?:elevation|translationZ|shadowRadius|shadowDx|shadowDy)\s*=|setElevation\s*\("),
+    "interaction_states": re.compile(r"(?:RippleDrawable|StateListDrawable|AnimatedStateListDrawable)\s*\(|state_(?:pressed|selected|enabled|focused|checked)"),
+    "animation_motion": re.compile(r"(?:duration|startOffset|repeatCount|interpolator)\s*=|(?:ObjectAnimator|ValueAnimator|AnimatorSet|TransitionManager)\s*\(|withDuration\s*\("),
+    "system_bars": re.compile(r"(?:statusBarColor|navigationBarColor|windowLightStatusBar|windowLightNavigationBar|SYSTEM_UI_FLAG_(?:LIGHT_STATUS_BAR|LIGHT_NAVIGATION_BAR))"),
+    "icon_presentation": re.compile(r"(?:iconSize|drawablePadding|compoundDrawablePadding|imageTintList|imageTintMode)\s*=|setImageTintList\s*\("),
+    "image_scaling": re.compile(r"(?:scaleType|adjustViewBounds|cropToPadding)\s*=|setScaleType\s*\("),
+    "text_metrics": re.compile(r"(?:lineSpacingExtra|lineSpacingMultiplier|letterSpacing|includeFontPadding|fontWeight|fontFamily)\s*=|setLineSpacing\s*\("),
+    "view_transform": re.compile(r"(?:rotationX|rotationY|rotation|scaleX|scaleY|translationX|translationY|translationZ)\s*=|(?:setRotation|setScaleX|setScaleY|setTranslationX|setTranslationY)\s*\("),
+    "tint_and_filter": re.compile(r"(?:backgroundTintList|foregroundTintList|imageTintList|colorFilter)\s*=|(?:setTint|setColorFilter)\s*\("),
+}
 component_terms = {
     "button": re.compile(r"\b(?:Button|MaterialButton|AppCompatButton)\b"),
     "card": re.compile(r"\b(?:CardView|MaterialCardView)\b"),
@@ -39,8 +54,9 @@ component_terms = {
 }
 records = []
 counts = {k: 0 for k in patterns}
+extended_counts = {k: 0 for k in extended_patterns}
 components = {k: [] for k in component_terms}
-files = sorted(p for p in ROOT.rglob("*") if p.is_file() and p.suffix.lower() in {".xml", ".kt", ".java"})
+files = sorted(p for p in ROOT.rglob("*") if p.is_file() and p.suffix.lower() in {".xml", ".kt", ".java"} and p != ROOT / "java/com/bulut/kamera/BulutTheme.kt")
 for path in files:
     try:
         lines = path.read_text(encoding="utf-8").splitlines()
@@ -54,15 +70,19 @@ for path in files:
             for match in pattern.finditer(line):
                 counts[kind] += 1
                 records.append({"file": rel, "line": number, "kind": kind, "value": match.group(0).strip()[:180]})
+        for kind, pattern in extended_patterns.items():
+            for match in pattern.finditer(line):
+                extended_counts[kind] += 1
+                records.append({"file": rel, "line": number, "kind": kind, "value": match.group(0).strip()[:180]})
         for kind, pattern in component_terms.items():
             if pattern.search(line):
                 components[kind].append(f"{rel}:{number}: {line.strip()[:180]}")
 
 out = Path(os.environ.get("AUDIT_OUTPUT_DIR", "inspect/design-system-audit"))
 out.mkdir(parents=True, exist_ok=True)
-(out / "inventory.json").write_text(json.dumps({"files_scanned": len(files), "counts": counts, "literals": records, "components": components}, ensure_ascii=False, indent=2), encoding="utf-8")
+(out / "inventory.json").write_text(json.dumps({"files_scanned": len(files), "counts": counts, "extended_counts": extended_counts, "literals": records, "components": components}, ensure_ascii=False, indent=2), encoding="utf-8")
 md = ["# Android UI design-system audit", "", f"- Scanned source files: **{len(files)}**", "- This is a read-only inventory; no Android source file is modified.", "", "## Literal inventory"]
-for kind, count in counts.items():
+for kind, count in {**counts, **extended_counts}.items():
     md += [f"### {kind} ({count})"]
     matches = [r for r in records if r["kind"] == kind]
     md += [f"- `{r['file']}:{r['line']}` — `{r['value']}`" for r in matches[:500]]
@@ -75,8 +95,8 @@ for kind, occurrences in components.items():
     if len(occurrences) > 300:
         md.append(f"- ... {len(occurrences)-300} additional matches; see inventory.json")
 (out / "inventory.md").write_text("\n".join(md) + "\n", encoding="utf-8")
-total_literals = sum(counts.values())
-print(f"Design-system audit complete: {len(files)} source files; {total_literals} literal matches.")
+total_literals = sum(counts.values()) + sum(extended_counts.values())
+print(f"Design-system audit complete: {len(files)} source files; {total_literals} appearance matches across {len(counts) + len(extended_counts)} categories.")
 print("Reports: inspect/design-system-audit/inventory.md and inventory.json")
 if "--strict" in sys.argv and total_literals:
     print("STRICT THEME AUDIT FAILED: appearance literals exist outside res/values/bulut_theme.xml.")
