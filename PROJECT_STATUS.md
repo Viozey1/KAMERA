@@ -644,3 +644,8 @@ Kullanıcının talebi: çok geniş bir tasarım kütüphanesinden tema ve tekil
 - SHA-256: 7b028186d12cfb1337e82cd7a725dd7e33510e0da8b2aee0bf2f2dd57ea819c3
 - Kaynak commit: 18d3cfd1cc6cb1a3c72a97dab4071c7857c4d56a (sonraki commit yalnızca geliştirme defterini güncelledi).
 - Gerçek Android cihazında dokunma, farklı çözünürlük ve bütün ekranlar arası görsel kontrol henüz yapılmadı; CI başarısı cihaz testi yerine geçmez.
+
+### Tema Stüdyosu gerçek gezinme ve yoğunluk uygulaması
+- Alt gezinme seçimi yalnızca önizleme olarak kalmasın diye bottom/tabs/rail/drawer düzenleri MainActivity gerçek yerleşimine bağlandı. Drawer aç/kapa kontrolü ve onay sonrası gezinme düzeninin yeniden kurulması eklendi.
+- Compact/comfortable/spacious ekran yoğunluğu; gerçek buton, menü satırı ve kart boşluklarında kullanılır. Disabled bileşen görünümü minimal/standard/high-contrast profiline bağlandı.
+- Bu ek entegrasyonun CI doğrulaması yeni 662 numaralı derlemede yapılacaktır; 661 APK'sı bu son gezinme/yoğunluk uygulamasını içermez.
