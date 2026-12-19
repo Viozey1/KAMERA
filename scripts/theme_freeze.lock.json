@@ -3,8 +3,8 @@
   "files": {
     "scripts/audit_design_system.py": "6cc7e51067be443433161b118d93efd3aad59766743fc40348d8a403bbf8914c",
     "scripts/consolidate_bulut_theme.py": "fd8ef29fce4425712117353449db53d13e341bc85f384bd767806b6c46255fe2",
-    "scripts/patch_approved_light_ui.py": "124a8254821d5c28b72fb2744a00d890144f888a388cc6c00a538fabe58433e7",
-    "scripts/patch_design_system.py": "226d5fe802b802bb6b0916f55e128b214a0ce8967a3268c5487386614ddc911f",
+    "scripts/patch_approved_light_ui.py": "89e75e80552a384e4a8f92d16206afa6f90d9291d748f4cfdbce6d3207957848",
+    "scripts/patch_design_system.py": "7f01a1e8b8935e37b0c639db560495225a136e7b43f93025af98c6fb9645af32",
     "scripts/patch_reference_glass_everywhere.py": "c441613c601bd0ab60c57fd49d5746415cc99f8f37079eb2757779484fe4caae",
     "scripts/verify_reference_glass.py": "8db9cb2d7fb2e2888e105aaecd0e6b58e8e83c274f707f258e7f167f61ba8fde"
   }
