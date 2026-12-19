@@ -9,6 +9,20 @@ ROOT = Path("source/bulutkamera-work/app/src/main")
 if not ROOT.exists():
     raise SystemExit(f"Android source root not found: {ROOT}")
 
+# Theme contract inventory: report and enforce the new Bulut Cam Mavi profile tokens.
+theme_core = Path("scripts/patch_theme_studio.py").read_text(encoding="utf-8")
+theme_ui = Path("scripts/patch_theme_studio_ui.py").read_text(encoding="utf-8")
+required_theme_tokens = [
+    "backgroundGradientStart", "backgroundGradientEnd", "surfaceAlpha",
+    'name: String = "Bulut Cam Mavi"', 'buttonStyle: String = "glass"',
+    'cardStyle: String = "glass"', 'inputStyle: String = "underline"',
+]
+for token in required_theme_tokens:
+    if token not in theme_core:
+        raise SystemExit(f"Design-system theme token missing from generator: {token}")
+if '"Bulut Cam Mavi"' not in theme_ui or '"Bulut Cam Mavi" ->' not in theme_ui:
+    raise SystemExit("Bulut Cam Mavi preset is missing from Theme Studio UI generator")
+
 patterns = {
     "hex_colors": re.compile(r"#[0-9A-Fa-f]{3,8}\b"),
     "Color.rgb/argb/parseColor": re.compile(r"Color\.(?:rgb|argb|parseColor)\s*\([^\n)]*"),
@@ -53,7 +67,7 @@ for path in files:
 out = Path(os.environ.get("AUDIT_OUTPUT_DIR", "inspect/design-system-audit"))
 out.mkdir(parents=True, exist_ok=True)
 (out / "inventory.json").write_text(json.dumps({"files_scanned": len(files), "counts": counts, "literals": records, "components": components}, ensure_ascii=False, indent=2), encoding="utf-8")
-md = ["# Android UI design-system audit", "", f"- Scanned source files: **{len(files)}**", "- This is a read-only inventory; no Android source file is modified.", "", "## Literal inventory"]
+md = ["# Android UI design-system audit", "", f"- Scanned source files: **{len(files)}**", "- This is a read-only inventory; no Android source file is modified.", "", "## Theme profile contract", "- Bulut Cam Mavi: gradient start/end + surface alpha tokens verified in generator.", "- Theme Studio preset mapping verified.", "", "## Literal inventory"]
 for kind, count in counts.items():
     md += [f"### {kind} ({count})"]
     matches = [r for r in records if r["kind"] == kind]
