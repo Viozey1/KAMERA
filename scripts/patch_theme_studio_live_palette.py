@@ -86,4 +86,86 @@ u=u[:start]+'''    private fun colorRoleEditor(label: String, current: String, a
 
 ''' + u[end:]
 ui.write_text(u,encoding="utf-8")
-print("Floating editor window and visual color palettes applied.")
+
+# Expose the studio beside the Home/Settings tabs and refresh MainActivity on every draft change.
+m=main.read_text(encoding="utf-8")
+if "BULUT_THEME_STUDIO_NAV_V1" not in m:
+    # Remove the old Settings-panel shortcut; the editor now belongs in bottom navigation.
+    marker='        val themeStudioSetting = TextView(this).apply {'
+    a=m.find(marker)
+    if a>=0:
+        b=m.find("        settingsPanel.addView(themeStudioSetting)\n",a)
+        if b<0: raise SystemExit("old Settings shortcut terminator missing")
+        b += len("        settingsPanel.addView(themeStudioSetting)\n")
+        m=m[:a]+m[b:]
+    attach="        setContentView(screen)"
+    if m.count(attach)!=1: raise SystemExit("MainActivity setContentView(screen) anchor missing or ambiguous")
+    m=m.replace(attach,attach+"\n        window.decorView.post { installThemeStudioShortcut() }",1)
+    helper='''    private fun installThemeStudioShortcut() {
+        fun findSettings(view: View): TextView? {
+            if (view is TextView && view.text?.toString()?.trim()?.equals("Ayarlar", true) == true) return view
+            if (view is ViewGroup) for (i in 0 until view.childCount) findSettings(view.getChildAt(i))?.let { return it }
+            return null
+        }
+        val settings = findSettings(window.decorView) ?: return
+        val parent = settings.parent as? LinearLayout ?: return
+        if ((0 until parent.childCount).any { parent.getChildAt(it).tag == "bulut-theme-studio-nav" }) return
+        val studio = TextView(this).apply {
+            tag = "bulut-theme-studio-nav"; text = "✦\\nStudio"; gravity = android.view.Gravity.CENTER
+            textSize = 11f; setTextColor(BulutThemeColors.int(BulutThemeStore.active(this@MainActivity).textSecondary))
+            isClickable = true; isFocusable = true; contentDescription = "Tema Stüdyosu"
+            setOnClickListener { startActivity(Intent(this@MainActivity, ThemeStudioActivity::class.java)) }
+        }
+        val index = parent.indexOfChild(settings).coerceAtLeast(0)
+        parent.addView(studio,index,LinearLayout.LayoutParams(0,settings.layoutParams.height.takeIf { it>0 } ?: -2,1f))
+    }
+
+'''
+    oncreate="    override fun onCreate(savedInstanceState: Bundle?) {"
+    if m.count(oncreate)!=1: raise SystemExit("MainActivity onCreate anchor missing")
+    m=m.replace(oncreate,helper+oncreate,1)
+    receiver='''    private val themePreviewReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: android.content.Context?, intent: android.content.Intent?) {
+            BulutVisualSystem.refresh(this@MainActivity)
+        }
+    }
+
+'''
+    m=m.replace(helper,receiver+helper,1)
+    superline="        super.onCreate(savedInstanceState)\n"
+    if m.count(superline)!=1: raise SystemExit("MainActivity super.onCreate anchor missing")
+    m=m.replace(superline,superline+'''        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(themePreviewReceiver, android.content.IntentFilter("com.bulut.kamera.THEME_PREVIEW_CHANGED"), android.content.Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            @Suppress("DEPRECATION")
+            registerReceiver(themePreviewReceiver, android.content.IntentFilter("com.bulut.kamera.THEME_PREVIEW_CHANGED"))
+        }
+''',1)
+    # Add cleanup before the existing onResume method.
+    resume="    override fun onResume() {"
+    if resume not in m: raise SystemExit("MainActivity onResume anchor missing")
+    m=m.replace(resume,'''    override fun onDestroy() {
+        runCatching { unregisterReceiver(themePreviewReceiver) }
+        super.onDestroy()
+    }
+
+'''+resume,1)
+    m+="\n// BULUT_THEME_STUDIO_NAV_V1\n"
+    main.write_text(m,encoding="utf-8")
+
+# The temporary draft preview is discarded when the editor closes; approval remains explicit.
+if "override fun onDestroy()" not in u:
+    u=u.replace("    private fun render() {",'''    override fun onDestroy() {
+        if (!isChangingConfigurations) {
+            BulutThemeStore.setLivePreview(this,false)
+            sendBroadcast(android.content.Intent("com.bulut.kamera.THEME_PREVIEW_CHANGED"))
+        }
+        super.onDestroy()
+    }
+
+    private fun render() {''',1)
+if "BulutThemeStore.setLivePreview(this@ThemeStudioActivity, false)" not in u:
+    u=u.replace("BulutThemeStore.approveDraft(this@ThemeStudioActivity)","BulutThemeStore.approveDraft(this@ThemeStudioActivity)\n                BulutThemeStore.setLivePreview(this@ThemeStudioActivity,false)\n                sendBroadcast(android.content.Intent(\"com.bulut.kamera.THEME_PREVIEW_CHANGED\"))",1)
+ui.write_text(u,encoding="utf-8")
+
+print("Floating editor, Home/Settings navigation shortcut, live draft preview and visual color palettes applied.")
