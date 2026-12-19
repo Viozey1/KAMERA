@@ -259,6 +259,7 @@ themes = """<?xml version="1.0" encoding="utf-8"?>
         <item name="android:statusBarColor">@color/color_background</item>
         <item name="android:navigationBarColor">@color/color_background</item>
         <item name="android:windowLightStatusBar">false</item>
+        <item name="android:alertDialogTheme">@style/BulutDialog</item>
     </style>
 </resources>
 """
