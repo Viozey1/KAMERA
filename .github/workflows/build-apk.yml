@@ -237,7 +237,7 @@ jobs:
       - name: Centralize all generated screen appearance through the single BulutTheme pipeline
         run: python3 scripts/centralize_bulut_theme.py
 
-      - name: Capture final navigation and theme source for inspection
+      - name: Apply approved two-tab navigation labels\n        run: python3 scripts/patch_bottom_navigation_labels.py\n\n      - name: Capture final navigation and theme source for inspection
         working-directory: source/bulutkamera-work
         run: |
           mkdir -p ../../inspect-navigation
