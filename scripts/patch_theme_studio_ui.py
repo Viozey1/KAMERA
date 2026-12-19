@@ -117,6 +117,49 @@ class ThemeStudioActivity : Activity() {
                     }.onFailure { colorInput.error = "Geçerli HEX renk kodu gir." }
                 })
             }
+            addSection("Diğer renk rolleri", "Arka plan, kart yüzeyi, metin ve kenarlık renklerini ayrı ayrı ayarla.") {
+                addView(colorRoleEditor("Arka plan", profile.background) { value -> profile = profile.copy(background = value) })
+                addView(colorRoleEditor("Kart yüzeyi", profile.surface) { value -> profile = profile.copy(surface = value) })
+                addView(colorRoleEditor("İkincil yüzey", profile.surfaceAlt) { value -> profile = profile.copy(surfaceAlt = value) })
+                addView(colorRoleEditor("Ana metin", profile.text) { value -> profile = profile.copy(text = value) })
+                addView(colorRoleEditor("İkincil metin", profile.textSecondary) { value -> profile = profile.copy(textSecondary = value) })
+                addView(colorRoleEditor("Kenarlık", profile.outline) { value -> profile = profile.copy(outline = value) })
+            }
+            addSection("Yazı ve buton ölçüleri", "Yazı ölçeğini, buton yüksekliğini ve köşe yuvarlaklığını ince ayarla.") {
+                addView(BulutThemeComponents.label(this, "Yazı ölçeği: ${(profile.textScale * 100).toInt()}%", 13f, false, profile))
+                addView(SeekBar(this@ThemeStudioActivity).apply {
+                    max = 150; progress = (profile.textScale * 100).toInt()
+                    setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                        override fun onProgressChanged(seekBar: SeekBar?, value: Int, fromUser: Boolean) {
+                            if (fromUser) profile = profile.copy(textScale = (value.coerceIn(75, 150) / 100f))
+                        }
+                        override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+                        override fun onStopTrackingTouch(seekBar: SeekBar?) { persistDraft(); render() }
+                    })
+                })
+                addView(BulutThemeComponents.label(this, "Buton köşesi: ${profile.buttonRadiusDp} dp", 13f, false, profile))
+                addView(SeekBar(this@ThemeStudioActivity).apply {
+                    max = 36; progress = profile.buttonRadiusDp
+                    setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                        override fun onProgressChanged(seekBar: SeekBar?, value: Int, fromUser: Boolean) {
+                            if (fromUser) profile = profile.copy(buttonRadiusDp = value)
+                        }
+                        override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+                        override fun onStopTrackingTouch(seekBar: SeekBar?) { persistDraft(); render() }
+                    })
+                })
+                addView(BulutThemeComponents.label(this, "Buton yüksekliği: ${profile.buttonHeightDp} dp", 13f, false, profile))
+                addView(SeekBar(this@ThemeStudioActivity).apply {
+                    max = 72; progress = profile.buttonHeightDp
+                    setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                        override fun onProgressChanged(seekBar: SeekBar?, value: Int, fromUser: Boolean) {
+                            if (fromUser) profile = profile.copy(buttonHeightDp = value.coerceIn(36, 72))
+                        }
+                        override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+                        override fun onStopTrackingTouch(seekBar: SeekBar?) { persistDraft(); render() }
+                    })
+                })
+            }
             addSection("Kart ve ikon stili", "Kartların yüzeyini ve ikon ailesini belirle.") {
                 optionRow(listOf("solid", "glass", "outlined", "soft", "elevated"), profile.cardStyle) {
                     profile = profile.copy(cardStyle = it); persistDraft(); render()
@@ -192,6 +235,27 @@ class ThemeStudioActivity : Activity() {
     private fun action(label: String, theme: BulutThemeProfile, click: () -> Unit): TextView =
         BulutThemeComponents.button(this, label, click, theme).apply {
             setPadding(dim(R.dimen.space_16), dim(R.dimen.space_12), dim(R.dimen.space_16), dim(R.dimen.space_12))
+        }
+
+    private fun colorRoleEditor(label: String, current: String, apply: (String) -> Unit): LinearLayout =
+        LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(BulutThemeComponents.label(this@ThemeStudioActivity, label, 13f, true, profile))
+            val field = EditText(this@ThemeStudioActivity).apply {
+                setSingleLine(true)
+                hint = "#RRGGBB"
+                setText(current)
+                setTextColor(BulutThemeColors.int(profile.text))
+                setHintTextColor(BulutThemeColors.int(profile.textSecondary))
+            }
+            addView(field, matchWrap())
+            addView(action("Rengi uygula", profile) {
+                runCatching {
+                    apply(BulutThemeColors.normalise(field.text.toString()))
+                    persistDraft()
+                    render()
+                }.onFailure { field.error = "Geçerli HEX renk kodu gir." }
+            }, matchWrap())
         }
 
     private fun persistDraft() {
