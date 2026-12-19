@@ -728,3 +728,16 @@ Kullanıcının talebi: çok geniş bir tasarım kütüphanesinden tema ve tekil
 - Protected source verification rejected an initial attempt to mark the + FAB by editing `patch_p2p_profiles.py`; that edit was reverted to the exact `yeni-tasarim` version. FAB styling is now handled only in the theme visual generator.
 - Build status: pending CI verification on the latest branch commit. No APK is considered delivered until validator, Kotlin compilation, and APK assembly succeed.
 - Physical-device validation has not been performed.
+
+
+### Bulut Cam Mavi — final build verification
+
+- Latest application-source commit built: `454c8e8a77b45838bd85ef1af0968a06447cc8e9`.
+- GitHub Actions run 721: success. Theme validator, design-system audit, unit tests, Kotlin compilation, APK assembly, artifact upload and GitHub Release publication all passed.
+- APK: `Bulut-Kamera-1.5-bk-721.apk`.
+- Release: https://github.com/Viozey1/KAMERA/releases/tag/build-721
+- Direct APK: https://github.com/Viozey1/KAMERA/releases/download/build-721/Bulut-Kamera-1.5-bk-721.apk
+- SHA-256: `13a45426a8bf11879cf407c032256105ffda877da919513f28bd61acddcde2ff`.
+- APK size: 43,369,158 bytes.
+- The final Theme Studio draft screen also uses its own selected gradient while preserving draft/approval separation.
+- The Android build and APK were verified by CI. No physical Android device or camera hardware test has been performed.
