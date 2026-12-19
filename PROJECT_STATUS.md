@@ -623,3 +623,9 @@ Kullanıcının talebi: çok geniş bir tasarım kütüphanesinden tema ve tekil
 - Yeni yama `scripts/patch_theme_studio_finish.py` ile uygulanır ve APK workflow'unda canlı önizleme adımından hemen sonra, statik doğrulamadan önce çalışır. `scripts/validate_theme_studio.py` yeni navigasyon ve gerçek token uygulama sözleşmelerini kontrol eder.
 - Değişiklikler yalnızca arayüz ve tema sunum katmanındadır. QR çözümleme, P2P/DMSS, XMEye FunSDK, RTSP oynatma, kayıt ve ONVIF komut mantığına müdahale edilmez.
 - Yeni CI çalıştırması: commit `59f0b0d543e083249fd89d7defd0c89357081f42` ve takip eden workflow güncellemeleriyle başlatılacak. Derleme/Release sonucu ve cihaz testi ayrı ayrı doğrulanmalıdır.
+
+
+### Tema Stüdyosu kişisel tema koleksiyonu
+- Kullanıcı taslağına isim vererek birden fazla özel tema profili kaydedebilir; kayıtlı profilleri yükleyebilir ve silebilir.
+- Koleksiyon SharedPreferences içinde JSON olarak saklanır; taslak ve onaylı profil kayıtlarından ayrıdır. Böylece deneme profilleri onaylı görünümün üzerine yazılmaz.
+- scripts/patch_theme_studio_finish.py bu işlevleri üretilen Kotlin tema deposuna ve Tema Stüdyosu ekranına ekler; scripts/validate_theme_studio.py sözleşmeyi doğrular.
