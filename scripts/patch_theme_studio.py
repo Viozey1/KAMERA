@@ -48,6 +48,8 @@ data class BulutThemeProfile(
     val buttonRadiusDp: Int = 12,
     val buttonHeightDp: Int = 48,
     val iconStyle: String = "outline",
+    val iconSizeDp: Int = 44,
+    val iconGlyphSizeSp: Int = 22,
     val inputStyle: String = "outlined",
     val menuStyle: String = "list",
     val navigationStyle: String = "bottom",
@@ -72,7 +74,8 @@ data class BulutThemeProfile(
         j.put("fontFamily", fontFamily); j.put("fontWeight", fontWeight); j.put("textScale", textScale.toDouble())
         j.put("cardStyle", cardStyle); j.put("cardRadiusDp", cardRadiusDp)
         j.put("buttonRadiusDp", buttonRadiusDp); j.put("buttonHeightDp", buttonHeightDp)
-        j.put("iconStyle", iconStyle); j.put("inputStyle", inputStyle); j.put("menuStyle", menuStyle)
+        j.put("iconStyle", iconStyle); j.put("iconSizeDp", iconSizeDp); j.put("iconGlyphSizeSp", iconGlyphSizeSp)
+        j.put("inputStyle", inputStyle); j.put("menuStyle", menuStyle)
         j.put("navigationStyle", navigationStyle)
         j.put("screenDensity", screenDensity); j.put("cameraGridColumns", cameraGridColumns)
         j.put("ptzControlStyle", ptzControlStyle)
@@ -111,6 +114,8 @@ data class BulutThemeProfile(
                 buttonRadiusDp = j.optInt("buttonRadiusDp", d.buttonRadiusDp).coerceIn(0, 36),
                 buttonHeightDp = j.optInt("buttonHeightDp", d.buttonHeightDp).coerceIn(36, 72),
                 iconStyle = str("iconStyle", d.iconStyle),
+                iconSizeDp = j.optInt("iconSizeDp", d.iconSizeDp).coerceIn(28, 72),
+                iconGlyphSizeSp = j.optInt("iconGlyphSizeSp", d.iconGlyphSizeSp).coerceIn(12, 36),
                 inputStyle = str("inputStyle", d.inputStyle),
                 menuStyle = str("menuStyle", d.menuStyle),
                 navigationStyle = str("navigationStyle", d.navigationStyle),
@@ -338,7 +343,7 @@ object BulutThemeComponents {
         TextView(context).apply {
             text = glyph
             gravity = Gravity.CENTER
-            textSize = 22f
+            textSize = profile.iconGlyphSizeSp.toFloat()
             setTextColor(BulutThemeColors.int(profile.accent))
             val iconShape = GradientDrawable().apply {
                 when (profile.iconStyle) {
@@ -350,8 +355,8 @@ object BulutThemeComponents {
                 }
             }
             background = iconShape
-            minimumWidth = dp(context, 44)
-            minimumHeight = dp(context, 44)
+            minimumWidth = dp(context, profile.iconSizeDp)
+            minimumHeight = dp(context, profile.iconSizeDp)
         }
 
     fun applySystemBars(activity: Activity, profile: BulutThemeProfile = BulutThemeStore.active(activity)) {
