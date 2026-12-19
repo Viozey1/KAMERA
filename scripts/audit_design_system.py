@@ -13,6 +13,8 @@ if not ROOT.exists():
 patterns = {
     "hex_colors": re.compile(r"#[0-9A-Fa-f]{3,8}\b"),
     "Color.rgb/argb/parseColor": re.compile(r"Color\.(?:rgb|argb|parseColor)\s*\([^\n)]*"),
+    "platform_color_constants": re.compile(r"(?:android\\.graphics\\.)?Color\\.(?:WHITE|BLACK|TRANSPARENT)\\b"),
+    "integer_color_literals": re.compile(r"(?:setColor|setTextColor|setBackgroundColor)\\s*\\(\\s*-?\\d+\\s*\\)"),
     "hex_integer_colors": re.compile(r"(?:setColor|setTextColor|setBackgroundColor|backgroundTintList|paint\.color|\.color)\s*(?:=|\()\s*(?:ColorStateList\.valueOf\()?\s*0x[0-9A-Fa-f]{6,8}\b"),
     "stroke_hex_colors": re.compile(r"setStroke\s*\([^,]+,\s*0x[0-9A-Fa-f]{6,8}\b"),
     "integer_text_colors": re.compile(r"setTextColor\s*\(\s*-1\s*\)"),
