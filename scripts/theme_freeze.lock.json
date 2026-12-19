@@ -3,7 +3,7 @@
   "files": {
     "scripts/patch_design_system.py": "871c0d934c21587114a609dca19158a9ec73ea49",
     "scripts/patch_ui_polish.py": "6854e3358c8674879ac67fa53f8012c3717d25c2",
-    "scripts/verify_reference_glass.py": "e766859f38cecd03b60edf185080bfd3fb4c9561",
+    "scripts/verify_reference_glass.py": "4c7255c3462ffd994717eaac36e60593e3d41bd2",
     "scripts/patch_approved_light_ui.py": "50639c7c57b6fbab12f38471fc8790d95384bb1b",
     "scripts/patch_force_single_bulut_theme.py": "8b7b7482667175237cad724601b0fcba7f750835",
     "scripts/audit_design_system.py": "d15656806f47d1f3e0b3437a38db68fc5d9bd268",
@@ -31,6 +31,16 @@
     "scripts/patch_auto_channels.py": "0bc29af90eb486aa99651207f19b9a5965ec6246",
     "scripts/patch_p2p_profiles.py": "23f28abd6ed4d1c68428658ead076d25858811dc",
     "scripts/patch_screen_recording.py": "b384614b468412a763665e4e181cd702bfe515a2",
-    "scripts/patch_ptz_control_modes.py": "1ef710571655e501adae5eb247cb0ecf66cc1f53"
+    "scripts/patch_ptz_control_modes.py": "1ef710571655e501adae5eb247cb0ecf66cc1f53",
+    "scripts/patch_p2p_diagnostics.py": "a563635c7b7370a6ce8707b1fe812e5a90dfeedf",
+    "scripts/patch_generic_rtsp_diagnostics.py": "d98b91c77ea849e9ededff093ce683e2c0461685",
+    "scripts/patch_camera_snapshot.py": "e56c6f72b436f923c05ae977e317ccc287e7ae01",
+    "scripts/patch_motion_detection.py": "10b5532f9d09eadc29905a80a19ac8cfd13a0a8a",
+    "scripts/patch_onvif_ptz.py": "428df605ff463bab484621ac3ee4f75ef11937bc",
+    "scripts/patch_onvif_presets.py": "c415b651510c4a81fafd31ad9ed1ed308e51d61b",
+    "scripts/patch_qr_gallery_picker.py": "33c03949c9c7039b56b5181cd71f39d7923e96d7",
+    "scripts/patch_qr_auto_add.py": "32e88f1bcaf41e44be6288c14db752f075a8f81d",
+    "scripts/patch_qr_universal_formats.py": "13c1fc0b4cc049212d1d3b6fe48228183c8c6a60",
+    "scripts/patch_xmeye_funsdk_qr.py": "c0559dc4c8544f5282bf49442de8c4bceea32c89"
   }
 }
