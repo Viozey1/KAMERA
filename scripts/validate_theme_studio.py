@@ -147,5 +147,20 @@ generated_visual = Path("source/bulutkamera-work/app/src/main/java/com/bulut/kam
 if 'view.tag == "bulut-camera-control"' not in generated_visual:
     raise SystemExit("Shared theme traversal does not preserve custom camera-control styling")
 
+
+# PTZ interaction modes are real ONVIF controls, not decorative samples.
+ptz_patch = Path("scripts/patch_ptz_control_modes.py").read_text(encoding="utf-8")
+for marker in [
+    "BULUT_ONVIF_PTZ_CONTROL_MODES_V1",
+    "8 yönlü tuş takımı", "Analog joystick", "Dairesel yön kontrolü",
+    "Dokunmatik yön paneli", "Profesyonel konsol",
+    "ACTION_UP", "ACTION_CANCEL", "move(true)", "speedBar",
+]:
+    if marker not in ptz_patch:
+        raise SystemExit(f"ONVIF PTZ control-mode patch contract missing: {marker}")
+workflow = Path(".github/workflows/build-apk.yml").read_text(encoding="utf-8")
+if "python3 scripts/patch_ptz_control_modes.py" not in workflow:
+    raise SystemExit("Selectable ONVIF PTZ control modes are not wired into the APK workflow")
+
 print(f"Theme Studio static checks passed: {len(families)} preset families, "
       f"{len(ui_contract)} editor sections, input/menu variants, approval lock and shared component APIs.")
