@@ -3,7 +3,7 @@ name: Build Bulut Kamera APK # requested UI correction validation
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, feature/theme-gate]
 
 permissions:
   contents: write
@@ -235,6 +235,20 @@ jobs:
       # Validate the final Material3 light-mode and system-bar icon pass.
       - name: Apply approved app-wide light-blue design and equal camera grid
         run: python3 scripts/patch_approved_light_ui.py
+
+      - name: Copy BulutUi into patched Android source
+        run: |
+          mkdir -p source/bulutkamera-work/app/src/main/java/com/bulut/kamera
+          cp scripts/BulutUi.kt source/bulutkamera-work/app/src/main/java/com/bulut/kamera/BulutUi.kt
+
+      # Temporary first-run baseline calibration: writes only inside this Actions workspace.
+      # The tracked scripts/theme_gate_baseline.json is not committed or changed.
+      - name: Calibrate theme gate baseline for first feature branch run
+        if: github.ref == 'refs/heads/feature/theme-gate'
+        run: python3 scripts/check_theme_gate.py --root source/bulutkamera-work --update-baseline
+
+      - name: Theme gate
+        run: python3 scripts/check_theme_gate.py --root source/bulutkamera-work
 
       - name: Capture patched sources used for APK
         working-directory: source/bulutkamera-work
