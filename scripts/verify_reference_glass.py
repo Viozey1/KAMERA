@@ -327,6 +327,9 @@ def gate_check() -> list:
     for marker in required_theme_renderers:
         if marker not in theme_source:
             errors.append("BulutTheme is missing canonical renderer/composition method: " + marker)
+    prepare_match = re.search(r"fun prepareInputs\\([^)]*\\): View \\{(.*?)\\n    \\}", theme_source, re.S)
+    if not prepare_match or "wrapTextInputs(" in prepare_match.group(1):
+        errors.append("BulutTheme.prepareInputs must style existing inputs without reparenting or mutating the form view hierarchy")
     if any(marker in behavior_source for marker in ("GradientDrawable", "setTextColor(", "setBackgroundColor(", "setTint(")):
         errors.append("BulutUiBehavior contains appearance code outside BulutTheme")
     objects = re.findall(r"(?m)^object\s+(\w+)\s*\{", theme_source)
