@@ -241,32 +241,6 @@ jobs:
           mkdir -p source/bulutkamera-work/app/src/main/java/com/bulut/kamera
           cp scripts/BulutUi.kt source/bulutkamera-work/app/src/main/java/com/bulut/kamera/BulutUi.kt
 
-      # Temporary first-run baseline calibration: writes only inside this Actions workspace.
-      # The tracked scripts/theme_gate_baseline.json is not committed or changed.
-      - name: Calibrate theme gate baseline for first feature branch run
-        if: github.ref == 'refs/heads/feature/theme-gate'
-        run: python3 scripts/check_theme_gate.py --root source/bulutkamera-work --update-baseline
-
-      - name: Export calibrated theme baseline
-        run: |
-          {
-            echo "## Calibrated theme baseline"
-            python3 - <<'PY'
-          import json
-          d=json.load(open('scripts/theme_gate_baseline.json'))
-          print(f"Total: {sum(d.values())} violations across {len(d)} files")
-          print('```json')
-          print(json.dumps(d, indent=1, sort_keys=True, ensure_ascii=False))
-          print('```')
-          PY
-          } >> "$GITHUB_STEP_SUMMARY"
-      - name: Upload calibrated theme baseline
-        uses: actions/upload-artifact@v4
-        with:
-          name: theme-gate-baseline-${{ github.run_number }}
-          path: scripts/theme_gate_baseline.json
-          if-no-files-found: error
-
       - name: Theme gate
         run: python3 scripts/check_theme_gate.py --root source/bulutkamera-work
 
