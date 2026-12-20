@@ -96,6 +96,39 @@ def main() -> None:
     print("\\n=== BulutTheme finalizer: enforce_single_screen_background.py ===", flush=True)
     subprocess.run([sys.executable, str(background_gate)], check=True, cwd=Path.cwd())
 
+    # Keep camera-add form preparation non-mutating. Reparenting EditTexts into
+    # dynamically-created TextInputLayouts during Dialog construction caused both
+    # IP and P2P forms to fail before the Dialog became visible on some devices.
+    # styleTree already styles EditText directly through the canonical BulutTheme.
+    theme_path = Path("source/bulutkamera-work/app/src/main/java/com/bulut/kamera/BulutTheme.kt")
+    theme_source = theme_path.read_text(encoding="utf-8")
+    prepare_old = """    fun prepareInputs(activity: Activity, root: View): View {
+        wrapTextInputs(activity, root)
+        styleTree(activity, root)
+        return root
+    }"""
+    prepare_new = """    fun prepareInputs(activity: Activity, root: View): View {
+        // Do not mutate/reparent the view hierarchy while a camera form Dialog is being built.
+        styleTree(activity, root)
+        return root
+    }"""
+    if prepare_old in theme_source:
+        theme_source = theme_source.replace(prepare_old, prepare_new, 1)
+    elif prepare_new not in theme_source:
+        raise SystemExit("BulutTheme safe input preparation anchor missing; refusing unsafe build")
+    theme_path.write_text(theme_source, encoding="utf-8")
+
+    # RTSP uses the same validated IP form, with a distinct title; keep the
+    # existing profile/transport implementation unchanged.
+    ip_signature = '    private fun showAddCameraIpScreen(initialHost: String = "") {'
+    ip_signature_new = '    private fun showAddCameraIpScreen(initialHost: String = "", rtspMode: Boolean = false) {'
+    if ip_signature in main_source:
+        main_source = main_source.replace(ip_signature, ip_signature_new, 1)
+        main_source = main_source.replace('text="IP kamera ekle";', 'text=if (rtspMode) "RTSP kamera ekle" else "IP kamera ekle";', 1)
+        main_activity.write_text(main_source, encoding="utf-8")
+    elif ip_signature_new not in main_source:
+        raise SystemExit("IP/RTSP form signature anchor missing; refusing build")
+
     # Last-resort normalization after EVERY appearance generator has run.
     # Build escape markers from character codes to avoid Python/regex escaping bugs.
     theme = Path("source/bulutkamera-work/app/src/main/java/com/bulut/kamera/BulutTheme.kt")
