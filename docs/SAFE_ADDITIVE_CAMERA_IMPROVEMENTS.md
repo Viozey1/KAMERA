@@ -13,7 +13,7 @@ The build workflow already contains:
 - Generic RTSP profiles, up to nine RTSP streams, fullscreen channel playback, and player sizing fixes.
 - A separate V380 TCP/H.264 engine.
 
-Do not duplicate these features. The source archive `BulutKamera-1.5-dev-kaynak.zip` is the original source payload used by the workflow; preserve it.
+Do not duplicate these features. The canonical Android source tree is `bulutkamera-work/`; the workflow copies it to `source/bulutkamera-work/` before applying patches.
 
 ## Additive opportunities (not yet integrated)
 

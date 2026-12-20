@@ -176,7 +176,7 @@ Run 460 (50365844529) `checkDebugAarMetadata` aşamasında `com.github.alexeyvas
 ## 2026-12-19 — Uygulama geneli arayüz yenileme kapsamı
 - Kullanıcı, onaylanan açık mavi ana ekran konseptinin yalnızca ana ekrana değil uygulamadaki bütün ekranlara ve akışlara uygulanmasını istedi; tek bir yerin atlanmaması açık kabul kriteridir.
 - `docs/UI_DESIGN_SYSTEM.md` oluşturuldu. Ana ekran düzeni, açık mavi tasarım dili, kapsama alınacak ekran/akış envanteri, koruma kuralları ve kabul kriterleri yazıldı.
-- Repo yapısı incelendi: Android kaynakları doğrudan dosya ağacında değil `BulutKamera-1.5-dev-kaynak.zip` arşivinde; Actions workflow bu arşivi açıp çok sayıda Python yaması uyguluyor. Bu nedenle yalnızca preview veya tek bir ortak renk yaması uygulama geneli tamamlandı sayılmaz.
+- O tarihte Android kaynakları `BulutKamera-1.5-dev-kaynak.zip` arşivindeydi ve Actions workflow arşivi açarak Python yamalarını uyguluyordu. 2026-12-20 kaynak ağacı depoya `bulutkamera-work/` olarak aktarıldı; workflow artık bu klasörü `source/` altına kopyalıyor. ZIP daha sonra bu dalın Git geçmişinden kaldırıldı; aşağıdaki kaynak geçişi kaydı güncel durumu açıklar.
 - Workflow sıralamasında `patch_visual_finish.py` sonrasında `patch_modern_ui.py` çalıştığı ve son adımın koyu lacivert/yeşil palet/ana ekran düzeni getirdiği görüldü. Onaylanan açık mavi tasarımla çelişen bu son katman, kaynak ekranları denetledikten sonra yeniden ele alınmalıdır.
 - Bu aşamada Android kaynakları, kamera bağlantı motorları veya `main` dalı değiştirilmedi; henüz APK derlemesi başlatılmadı.
 - Sıradaki iş: kaynak arşivinden gerçek Activity/Fragment, özel view, diyalog ve menü envanterini çıkarmak; ekran ekran stil kapsamını belirlemek; ardından ayrı geliştirme dalında küçük ve doğrulanabilir değişiklikler yapmak.
@@ -239,6 +239,8 @@ Run 460 (50365844529) `checkDebugAarMetadata` aşamasında `com.github.alexeyvas
 - `.github/workflows/build-apk.yml` içindeki `inspect-p2p-source` işi artık ZIP açmıyor; `bulutkamera-work/` klasörünü `source/` altına kopyalayıp P2P incelemesini bu kopyada yapıyor.
 - APK derleme işi de ZIP varlık kontrolü ve `unzip` yerine aynı klasör kopyalama yöntemini kullanıyor. Kaynak yolu `source/bulutkamera-work/...` olarak değişmedi.
 - `README.md` kaynak düzeni ve workflow davranışını açıklayacak şekilde güncellendi.
-- Orijinal `BulutKamera-1.5-dev-kaynak.zip` **silinmedi**; yedek olarak korunuyor. Kaldırma, kullanıcı talebine göre tüm kontroller bittikten sonra yapılabilecek ayrı son adımdır.
+- `BulutKamera-1.5-dev-kaynak.zip` bu dalın Git geçmişinden kaldırıldı (`git rm` karşılığı). Geri dönüş için `backup/pre-zip-source-migration-2026-12-20` yedek dalı ve ayrıca `backup/pre-source-folder-migration-2026-12-20` dalı dokunulmadan korunmuştur.
+- Kaldırılan ZIP'in SHA-256 değeri: `b145b0b10a7e3ef4554a7a7c0cb05b7199fe8123fb019621cd2e2790158d495e`.
+- Build 480 ile karşılaştırma: 51 dosyanın 50'si bayt bayt aynı; tek farklı dosya `BUILD-INFO.txt` olup yalnızca commit SHA değeri çalıştırmaya göre değişir. P2P inceleme kaynak dosyaları birebir aynıdır; `source-layout.txt` farkı yalnızca raporlama biçimidir. Bu karşılaştırma kaynak eşitliğini doğrular; APK ikili eşitliği veya gerçek kamera cihaz testi anlamına gelmez.
 - Bu değişiklikte APK derlemesi/Actions çalıştırması başlatılmadı. Workflow sözdizimi ve Git diff kontrolü yapılacak; gerçek CI doğrulaması kullanıcı ayrıca izin verdiğinde yapılacak.
 - QR, P2P, DMSS, XMEye, ONVIF ve kamera oynatma kaynak dosyaları değiştirilmedi.
