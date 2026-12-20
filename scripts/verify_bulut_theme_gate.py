@@ -241,8 +241,8 @@ if main_activity.is_file():
             if marker not in menu_source:
                 screen_root_violations.append("MainActivity.kt: + camera-add menu bypasses canonical " + marker)
         if menu_source.count("BulutTheme.addItem(this, sheet,") != 4:
-            screen_root_violations.append("MainActivity.kt: + camera-add menu must have exactly four BulutTheme.addItem rows")
-        for label in ("Wi-Fi ağında kamera ara", "IP ile ekle", "P2P ile ekle", "QR kodunu tara"):
+            screen_root_violations.append("MainActivity.kt: + camera-add menu must have exactly six BulutTheme.addItem rows")
+        for label in ("Wi-Fi ağında kamera ara", "IP ile ekle", "RTSP ile ekle", "P2P ile ekle", "QR kodunu tara", "PTZ kontrolü"):
             if label not in menu_source:
                 screen_root_violations.append("MainActivity.kt: + camera-add menu is missing option " + label)
         if "menuButton(" in menu_source or "val item = Button(this)" in menu_source or "val item = LinearLayout(this)" in menu_source:
