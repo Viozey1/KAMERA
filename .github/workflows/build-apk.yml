@@ -3,7 +3,7 @@ name: Build Bulut Kamera APK # requested UI correction validation
 on:
   workflow_dispatch:
   push:
-    branches: [main, feature/theme-gate]
+    branches: [main, feature/theme-gate, feature/bake-patched-source]
 
 permissions:
   contents: write
@@ -45,174 +45,31 @@ jobs:
           GITHUB_EVENT_BEFORE: ${{ github.event.before }}
         run: python3 scripts/verify_protected_camera_engines.py
 
-      - name: Copy extracted source tree
+      # One-time migration: materialize the exact 1530 captured source and baked DMSS dependency.
+      - name: Bake 1530 patched source into repository (temporary migration)
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p source
           cp -R bulutkamera-work source/
+          mkdir -p "$RUNNER_TEMP/patched-source"
+          gh run download 50683556394 --repo Viozey1/KAMERA --name bulut-kamera-patched-source --dir "$RUNNER_TEMP/patched-source"
+          cp -R "$RUNNER_TEMP/patched-source/android-main/." source/bulutkamera-work/app/src/main/
+          cp -R "$RUNNER_TEMP/patched-source/gradle-config/." source/bulutkamera-work/
+          cp -R "$RUNNER_TEMP/patched-source/rust-src/." source/bulutkamera-work/rust/src/
+          git clone --depth 1 --branch v0.2.1 https://github.com/undervolter/dh-fwd.git vendor/dh-fwd
+          python3 scripts/patch_dmss_info.py
+          rm -rf vendor/dh-fwd/.git
+          mkdir -p source/bulutkamera-work/vendor
+          mv vendor/dh-fwd source/bulutkamera-work/vendor/dh-fwd
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add source/bulutkamera-work
+          git commit -m "Bake patched Android and DMSS source from build 1530"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
 
-      - name: Add Dahua per-device P2P authentication
-        run: python3 scripts/patch_dahua_auth.py
-
-      - name: Patch Rust connection result handling
-        working-directory: source/bulutkamera-work
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path("rust/src/lib.rs")
-          s = p.read_text()
-          old = """            Ok(Ok(true)) => {}
-                      Ok(Err(_)) => {"""
-          new = """            Ok(Ok(true)) => {}
-                      Ok(Ok(false)) => {
-                          channels.lock().unwrap().remove(&realm_id);
-                          conn_channels.lock().unwrap().remove(&realm_id);
-                          return Err("kamera TCP baglantisini reddetti".to_string());
-                      }
-                      Ok(Err(_)) => {"""
-          if old not in s:
-              raise SystemExit("Beklenen Rust kodu bulunamadi; patch uygulanmadi.")
-          p.write_text(s.replace(old, new, 1))
-          PY
-
-      - name: Patch Kotlin credential context
-        working-directory: source/bulutkamera-work
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path("app/src/main/java/com/bulut/kamera/MainActivity.kt")
-          s = p.read_text()
-          old = "setText(CredentialStore.read(this))"
-          new = "setText(CredentialStore.read(this@MainActivity))"
-          if old not in s:
-              raise SystemExit("Beklenen Kotlin kodu bulunamadi; patch uygulanmadi.")
-          p.write_text(s.replace(old, new, 1))
-          PY
-
-      - name: Add multi-brand camera profiles and 3x3 live view
-        run: python3 scripts/patch_multibrand.py
-
-      - name: Replace legacy Dahua P2P with DMSS-compatible engine bridge
-        run: python3 scripts/patch_dmss_bridge.py
-
-      - name: Add automatic Dahua channel discovery
-        run: python3 scripts/patch_auto_channels.py
-
-      - name: Add IP/P2P camera profiles and floating add button
-        run: python3 scripts/patch_p2p_profiles.py
-      - name: Add P2P RTSP diagnostics (P2P-only)
-        run: python3 scripts/patch_p2p_diagnostics.py
-      - name: Use TextureView for P2P video target only
-        run: python3 scripts/patch_p2p_texture_view.py
-      - name: Match Android home screen to approved web preview
-        run: python3 scripts/patch_home_preview_design.py
-      - name: Match saved cameras and detail viewer to approved preview
-        run: python3 scripts/patch_preview_camera_ui.py
-      - name: Apply exact approved preview visual parity
-        run: python3 scripts/patch_preview_exact_parity.py
-
-      - name: Improve P2P port detection and startup retries
-        run: python3 scripts/patch_p2p_speed.py
-
-      - name: Add in-app OTA update support
-        run: python3 scripts/patch_ota_updates.py
-
-      - name: Add remote UI configuration
-        run: python3 scripts/patch_remote_ui.py
-
-      - name: Apply blue rounded style to app buttons
-        run: python3 scripts/patch_button_style.py
-
-      - name: Apply complete requested UI polish and visibility fixes
-        run: python3 scripts/patch_ui_polish.py
-
-      - name: Pin Dahua P2P to DMSS and theme camera form actions
-        run: python3 scripts/patch_dmss_profile_and_form_buttons.py
-
-      - name: Make camera fullscreen landscape while preserving the channel grid
-        run: python3 scripts/patch_landscape_fullscreen.py
-
-      - name: Add requested connection status, bottom navigation, QR scanner and launch experience
-        run: |
-          set +e
-          python3 scripts/patch_requested_features.py 2>&1 | tee /tmp/requested-features.log
-          status=${PIPESTATUS[0]}
-          set -e
-          if [ "$status" -ne 0 ]; then
-            if grep -Fxq "Old splash block missing" /tmp/requested-features.log; then
-              echo "Legacy splash block already absent; the approved splash is installed by the dedicated step below."
-            else
-              exit "$status"
-            fi
-          fi
-
-      - name: Add gallery selection to QR camera scanner
-        run: python3 scripts/patch_qr_gallery_picker.py
-
-      - name: Add automatic QR camera registration
-        run: python3 scripts/patch_qr_auto_add.py
-
-      - name: Add universal camera QR format recognition
-        run: python3 scripts/patch_qr_universal_formats.py
-
-      - name: Add XMEye QR decoding through the official FunSDK
-        run: python3 scripts/patch_xmeye_funsdk_qr.py
-        # Uses settings.gradle repositories; no app-level repository declaration.
-
-      - name: Add isolated V380 TCP/H.264 transport engine (verified Kotlin types)
-        run: python3 scripts/patch_v380_engine.py
-
-
-      - name: Fix QR scanner resource compatibility
-        run: python3 scripts/patch_qr_resource_compat.py
-
-      - name: Restore original icon and correct navigation/update feedback
-        run: |
-          python3 -m pip install --break-system-packages Pillow
-          python3 scripts/patch_user_corrections.py
-      - name: Finish P2P reliability fixes and restore bottom navigation
-        run: python3 scripts/patch_p2p_finish.py
-      - name: Correct camera playback aspect ratio and viewer measurement
-        run: python3 scripts/patch_camera_viewer_sizing.py
-
-      - name: Add expanded Hikvision, XMEye, V380 and other RTSP camera profiles
-        run: python3 scripts/patch_camera_brand_support.py
-      - name: Add isolated generic RTSP diagnostics (QR/P2P/XMEye engines untouched)
-        run: python3 scripts/patch_generic_rtsp_diagnostics.py
-      - name: Add encrypted camera backup import/export
-        run: python3 scripts/patch_camera_backup.py
-      - name: Add camera snapshot capture using PixelCopy (isolated from stream engines)
-        run: python3 scripts/patch_camera_snapshot.py
-      - name: Add consent-based camera screen video recording and archive
-        run: python3 scripts/patch_screen_recording.py
       - name: Add isolated direct H.264 RTSP-to-MP4 recording (experimental)
         run: echo 'Experimental direct RTSP recorder disabled until its dependency is verified.'
-      - name: Add experimental preview motion detection (isolated from stream engines)
-        run: python3 scripts/patch_motion_detection.py
-      - name: Add experimental isolated ONVIF PTZ controls
-        run: python3 scripts/patch_onvif_ptz.py
-      - name: Add ONVIF PTZ preset management
-        run: python3 scripts/patch_onvif_presets.py
-      - name: Add per-channel fullscreen playback (tap tile, Back returns)
-        run: python3 scripts/patch_channel_fullscreen.py
-      - name: Fill all camera PlayerViews without letterboxing
-        run: python3 scripts/patch_camera_player_fill.py
-      - name: Recover P2P RTSP sessions on camera re-entry and expose source causes
-        run: python3 scripts/patch_p2p_rtsp_recovery.py
-      - name: Keep Home/Settings navigation active over camera detail
-        run: python3 scripts/patch_camera_detail_navigation.py
-      - name: Fix Android update permission and installer handoff
-        run: python3 scripts/patch_ota_permission_flow.py
-
-      - name: Apply restrained premium blue UI finishing pass
-        run: python3 scripts/patch_premium_ui.py
-
-      - name: Show installed version only in Settings footer
-        run: python3 scripts/patch_settings_version_label.py
-      - name: Add generic IP RTSP TCP-to-UDP recovery (P2P/XMEye remain unchanged)
-        run: python3 scripts/patch_generic_rtsp_udp_fallback.py
-
-      - name: Apply complete blue visual system across native screens
-        run: python3 scripts/patch_visual_finish.py
       - name: Inspect Dahua P2P implementation
         working-directory: source/bulutkamera-work
         run: |
@@ -220,26 +77,6 @@ jobs:
           find rust/src app/src/main -type f | sort
           echo "=== Dahua protocol references ==="
           grep -RniE -C 8 'p2p-channel|Easy4ip|RandSalt|DevAuth|relay-channel|online/p2psrv' rust/src app/src/main || true
-
-      - name: Remove all legacy app branding and splash artwork
-        run: python3 scripts/cleanup_branding.py
-
-      - name: Install the single approved app icon
-        run: |
-          python3 -m pip install --break-system-packages Pillow
-          python3 scripts/install_approved_icon.py
-      - name: Apply final Bulut Kamera midnight-blue redesign
-        run: python3 scripts/patch_modern_ui.py
-
-      # Final UI patch follows the actual source builder; engine files are not targeted.
-      # Validate the final Material3 light-mode and system-bar icon pass.
-      - name: Apply approved app-wide light-blue design and equal camera grid
-        run: python3 scripts/patch_approved_light_ui.py
-
-      - name: Copy BulutUi into patched Android source
-        run: |
-          mkdir -p source/bulutkamera-work/app/src/main/java/com/bulut/kamera
-          cp scripts/BulutUi.kt source/bulutkamera-work/app/src/main/java/com/bulut/kamera/BulutUi.kt
 
       - name: Theme gate
         run: python3 scripts/check_theme_gate.py --root source/bulutkamera-work
@@ -302,15 +139,13 @@ jobs:
         env:
           ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
         run: |
-          git clone --depth 1 --branch v0.2.1 https://github.com/undervolter/dh-fwd.git vendor/dh-fwd
-          python3 scripts/patch_dmss_info.py
           mkdir -p source/bulutkamera-work/app/src/main/jniLibs/arm64-v8a
           export CGO_ENABLED=1 GOOS=android GOARCH=arm64
           export CC="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang"
           export CGO_LDFLAGS='-Wl,-z,max-page-size=16384'
-          go -C vendor/dh-fwd build -trimpath -ldflags='-s -w' -o "$GITHUB_WORKSPACE/source/bulutkamera-work/app/src/main/jniLibs/arm64-v8a/libdhfwd.so" .
+          go -C source/bulutkamera-work/vendor/dh-fwd build -trimpath -ldflags='-s -w' -o "$GITHUB_WORKSPACE/source/bulutkamera-work/app/src/main/jniLibs/arm64-v8a/libdhfwd.so" .
           mkdir -p source/bulutkamera-work/app/src/main/assets
-          cp vendor/dh-fwd/LICENSE source/bulutkamera-work/app/src/main/assets/dh-fwd-LICENSE.txt
+          cp source/bulutkamera-work/vendor/dh-fwd/LICENSE source/bulutkamera-work/app/src/main/assets/dh-fwd-LICENSE.txt
           chmod 755 source/bulutkamera-work/app/src/main/jniLibs/arm64-v8a/libdhfwd.so
 
       - name: Set up Rust
