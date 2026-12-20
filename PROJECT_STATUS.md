@@ -32,59 +32,62 @@ GitHub projeleri, uygulamalar ve protokoller özellik keşfi için araştırıl�
 
 Bu liste kaynakta doğrulanmadan yeni özellik var/yok kararı için tek başına yeterli sayılmaz.
 
-## Son değişiklikler ve gerekçeleri
-### RTSP tanılama ekranı
-Genel RTSP kameralarında host, port, yol ve kimlik bilgileriyle TCP/RTSP OPTIONS/DESCRIBE kontrolü ve SDP bilgisi göstermek için eklendi. Amaç, kamera bağlantı sorunlarını ana canlı yayın motorundan bağımsız teşhis etmek.
+## Özellik notları
+- **RTSP tanılama:** Genel RTSP kameralarında host, port, yol ve kimlik bilgileriyle TCP/RTSP OPTIONS/DESCRIBE kontrolü ve SDP bilgisi gösterir; ana canlı yayın motorundan bağımsız teşhis içindir.
+- **Doğrudan IP RTSP TCP → UDP yedekleme:** Yalnızca genel doğrudan IP akış yolunda kullanılır; P2P ve XMEye akış yollarından ayrıdır.
+- **Şifreli kamera yedeği:** Kamera profilleri ve parolaları AES-GCM ve PBKDF2 tabanlı parola korumalı yedekleme/geri yükleme ile taşır.
+- **ONVIF PTZ ve preset'ler:** Ayrı deneysel ekran; Device/Media/PTZ servisleri, pan/tilt/zoom/Stop ve GetPresets/GotoPreset/SetPreset işlemleri. Üretici uyumluluğu, kimlik doğrulama ve cihaz testi gerekir.
+- **Görüntü tabanlı hareket algılama:** Render edilen görüntüyü PixelCopy ile örnekleyip değişimi eşik üzerinden algılar. Işık değişimleri yalancı alarm oluşturabilir; arka plan CCTV analizi değildir.
+- **Ekran tabanlı video kaydı ve arşiv:** MediaProjection izni ve foreground service ile H.264/MP4 ekran kaydı yapar; Movies/Bulut Kamera arşivine yazar. RTSP paketlerini doğrudan kaydetmez; uygulama kontrolleri kayıtta görünebilir. Android 10+ ve kullanıcı izni gerekir.
+- **Fotoğraf yakalama:** PixelCopy ile ekrandaki kamera görüntüsünü JPEG olarak kaydetmeyi hedefler; cihaz testi gerekir.
+- **Doğrudan RTSP kayıt prototipi:** `patch_direct_rtsp_recording.py` ile ilişkili deneysel prototip, ayrı TCP RTSP oturumunda H.264 NAL birimlerini MediaMuxer ile MP4'e yazmayı hedefledi. H.265, ses, P2P ve XMEye kapsam dışıdır. Bağımlılık çözümlenemediği için workflow çağrısı devre dışı bırakıldı; ana ExoPlayer motoru değiştirilmedi. Bu dosya ve lisans klasörü bilerek korunur.
 
-### Doğrudan IP RTSP için TCP → UDP yedekleme
-Bazı ağlarda TCP taşıma başarısızken UDP'nin çalışabilmesi nedeniyle eklendi. Yalnızca genel doğrudan IP akış yolunda; P2P ve XMEye akış yolları korunur.
+## Derleme geçmişi
+| Derleme | Sonuç | Neden |
+|---:|---|---|
+| 414 | Başarılı | Dosyada ayrıntılı neden belirtilmemiş. |
+| 416 | Başarılı | Şifreli kamera yedeği yamaları derleme zincirinden geçti. |
+| 417 | Başarılı | Actions sonucu doğrulandı; ayrıntılı neden belirtilmemiş. |
+| 418 | Başarılı | PixelCopy ekran görüntüsü kodu derleme zincirinden geçti. |
+| 422 | Başarısız | PTZ taslağında port alanı argüman tipi Kotlin derlemesini durdurdu; 423 öncesi düzeltildi. |
+| 427–431 | Başarısız | ONVIF preset yamasında Python üçlü tırnak ve Kotlin regex kaçış hataları; sonra düzeltildi. |
+| 433 | Doğrulanmadı | Preset yama adımları geçti; nihai Kotlin/APK sonucu kayıtta doğrulanmamış. |
+| 435 | Başarılı | ONVIF/PTZ yamaları, testler ve APK yükleme adımları geçti. |
+| 437 | Doğrulanmadı | Hareket algılama yama adımı geçti; nihai sonuç kayıtta yok. |
+| 438 | Doğrulanmadı | Hareket algılama yama adımı geçti; son kontrollerin nihai sonucu kayıtta yok. |
+| 443 | Başarısız | Kayıt arşivindeki `dp` fonksiyon referansı Kotlin derlemesini durdurdu; APK üretilmedi. |
+| 444 | Başarılı | `dp` → `::dp` düzeltmesi sonrası test, Kotlin, APK, artifact ve Release adımları geçti. |
+| 445 | Başarılı | Düzeltilmiş kaynakla birim testleri, APK, artifact ve Release yayımlandı. |
+| 446 | Başarılı | Kayıt arşivine video süresi bilgisi eklendi; test, APK ve Release başarılı. |
+| 447 | Başarılı | 446 ile aynı kaynak değişiklikleri; derleme ve Release başarılı. |
+| 448 | Başarılı | Kayıt arşivine Android paylaşım menüsü eklendi. |
+| 449 | Başarılı | Kayıt paylaşımı ve süre bilgisi içeren kaynakla derleme ve Release başarılı. |
+| 450 | Doğrulanmadı | Kotlin ve APK assemble geçti; son tanılama/yükleme/Release sonucu kayıtta tamamlanmış değil. |
+| 454 | Başarısız | RTSP kayıt yaması, settings.gradle depo kapsamı nedeniyle durdu. |
+| 455 | Doğrulanmadı | Depo kapsamı düzeltildi ve yama adımı geçti; nihai build sonucu kayıtta yok. |
+| 460 | Başarısız | Deneysel RTSP kayıt bağımlılığı Google Maven, Maven Central ve JitPack'te çözümlenemedi. |
+| 466 | Başarılı | Ortak görsel yama, test, APK assemble, artifact ve Release başarılı. |
+| 471 | Başarılı | Koyu lacivert/mavi arayüz yenilemesi; Go/DMSS, Rust, test, APK, artifact ve Release adımları geçti. |
+| 472 | Doğrulanmadı | Grafit/orman yeşili tasarım denemesi başlatıldı; nihai sonuç kayıtta doğrulanmamış. |
+| 474 | Başarısız | UI yaması mevcut navItem biçimini bulamadı; güvenli biçimde durdu, Kotlin derlemesi ve APK üretimi olmadı. |
+| 475 | Başarılı | Uygulama geneli açık mavi stil ve özel dialog'lar derlendi; APK ve Release yayımlandı. |
+| 478 | Başarılı | Açık tema yaması, test, APK assemble, artifact ve Release adımları başarılı. |
+| 480 | Başarılı | PR #5 ile main'e alınan açık mavi tasarımın ana dal doğrulama derlemesi tamamlandı. |
+| 1526 | Başarılı | ZIP kaynak ağacı geçişinden sonraki main derlemesi tamamlandı; Actions sonucu success. |
 
-### Şifreli kamera yedeği
-Kamera profillerini ve parolaları taşımak için AES-GCM ve PBKDF2 tabanlı parola korumalı yedekleme/geri yükleme ekranı eklendi. Amaç cihaz değişiminde kamera ayarlarını güvenli taşımak.
+## Tasarım geçmişi
+- **2026-12-18 — Koyu lacivert/mavi:** Build 471'de koyu lacivert yüzeyler, elektrik mavisi vurgular ve açık metin hiyerarşisi kullanıldı.
+- **2026-12-18 — Grafit/orman yeşili:** Build 472 denemesinde grafit ve orman yeşili yüzeyler, mineral yeşil vurgu ve sıcak açık metinler denendi; önceki lacivert/mavi görünümden ayrılıyordu.
+- **2026-12-19 — Açık mavi:** Uygulama geneli açık mavi tasarım PR #5 ile main'e birleştirildi. Build 475 ve 478 bu tasarımın geliştirme/doğrulama derlemeleridir; main üzerindeki build 480 başarılıdır. Build 480 kaynak karşılaştırmasında 51 dosyanın 50'si bayt bayt aynı, tek fark çalıştırmaya özgü commit SHA içeren `BUILD-INFO.txt` idi. Bu karşılaştırma APK ikili eşitliği veya gerçek kamera testi anlamına gelmez.
 
-### Deneysel ONVIF PTZ kontrolü (yeni)
-Ayrı bir ekran eklendi. Kamera IP/HTTP portu ve kimlik bilgileriyle ONVIF Device/Media/PTZ servislerini sorgular; medya profilini bulduğunda pan/tilt/zoom ve Stop SOAP komutları gönderir. Ana canlı görüntü motoruna, QR, P2P veya XMEye yollarına dokunmaz. WS-Security UsernameToken PasswordDigest (nonce + zaman damgası + SHA-1) kullanır; bazı üreticilerin ek kimlik doğrulama/özel servis davranışları ayrıca uyarlanmalıdır. Kamera uyumluluğu cihaz üzerinde test edilmelidir.
+Güncel durum: uygulama geneli açık mavi tema, PR #5 ile main'de, build 480 ve sonra build 1526
 
-### ONVIF PTZ preset yönetimi (yeni)
-PTZ ekranına kameranın preset noktalarını listeleme/yenileme, seçili preset konumuna gitme ve mevcut konumu isim vererek kaydetme eklendi. ONVIF GetPresets, GotoPreset ve SetPreset SOAP işlemlerini kullanır. Kamera modelinin preset desteği ve kullanıcı yetkisi gerekir.
-
-### Deneysel görüntü tabanlı hareket algılama (yeni)
-Canlı kamera görüntüsündeki PixelCopy örneklerini 1,2 saniyede bir düşük çözünürlüklü örneklerle karşılaştıran aç/kapat kontrollü bir hareket algılama eklendi. Değişen örnek oranı eşik üstüne çıkınca ekranda uyarı verir ve son olay zamanını yerel tercihlere yazar; tekrar uyarı için 12 saniye bekler. Sadece ekranda render edilen görüntüyü analiz eder, RTSP/P2P/XMEye akış protokollerine dokunmaz. Gürültü/ışık değişimi yalancı alarm üretebilir; cihaz üzerinde hassasiyet testi gerekir. Uygulama önizlemesi açıkken çalışır; tam zamanlı arka plan CCTV analizi değildir.
-
-### Ekran tabanlı video kaydı ve arşiv (445 derlemesinde başarılı)
-Canlı kamera görüntüsü açıkken Kayıt düğmesi Android MediaProjection onay ekranını açar; izin verilirse foreground service H.264/MP4 ekran kaydı başlatır. Dosyalar Movies/Bulut Kamera konumuna yazılır. Ayrı Kayıtlar ekranı videoları tarih, süre ve dosya boyutuyla listeler; harici oynatıcıda açar, Android paylaşım menüsüyle paylaşır ve silebilir. Süre bilgisi MediaStore DURATION alanından okunur. Bu ilk sürüm RTSP paketlerini doğrudan kaydetmez; Android ekranını kaydeder, dolayısıyla uygulama kontrolleri de videoda görünebilir. Android 10+ gerekir ve kullanıcı onayı zorunludur. Cihazda gerçek kayıt/oynatma testi yapılmadan çalışıyor kabul edilmez.
-
-### Doğrudan RTSP kayıt mimarisi araştırması
-
-Mevcut Media3 ExoPlayer RTSP oynatımı orijinal sıkıştırılmış RTP/NAL paketlerini doğrudan dosyaya sunmadığından, ekran kaydı gerçek akış kaydı yerine geçmez. İncelenen aday: [alexeyvasilyev/rtsp-client-android](https://github.com/alexeyvasilyev/rtsp-client-android), Apache-2.0 lisanslı, aktif ve 7.3.0 sürümü 13 Aralık 2026 tarihinde yayımlanmış. Kütüphane RTSP Basic/Digest kimlik doğrulama, TCP/UDP ve ham H.264/H.265 NAL ile AAC örnek callback'leri sunuyor. Bakımcısı [#136 numaralı tartışmada](https://github.com/alexeyvasilyev/rtsp-client-android/issues/136) ham NAL seviyesinde AndroidX Media3 Mp4Muxer/MediaMuxerCompat kullanılmasını öneriyor. Bu, ana ExoPlayer motorunu değiştirmeden ayrı RTSP oturumu + MP4 muxer kurmak için daha olgun aday. Ancak MediaMuxer için SPS/PPS, codec/çözünürlük, NAL erişim birimi birleştirme ve zaman damgası doğrulaması gerekir; yalnızca H.264/AAC ile başlayıp cihaz testinden sonra codec kapsamı genişletilmelidir. Alternatif [rtsp-native](https://github.com/stekrdzavac/rtsp-native) Apache-2.0 ve yerleşik RtspRecorder sunuyor, fakat pre-1.0 ve çok az kullanıldığı için şu an doğrudan bağımlılık olarak seçilmedi. Kütüphane bağımlılığı eklenmeden önce mevcut app Gradle/Media3 sürümü ve JitPack uyumluluğu doğrulanacak.
-
-### Kamera görüntüsü kaydetme (geliştirme/derleme doğrulaması bekliyor)
-Canlı görüntü ekranındaki Fotoğraf düğmesi için Android PixelCopy ve kullanıcı tarafından seçilen dosya konumuna JPEG kaydı eklendi. Kamera akış motoruna dokunmadan ekrandaki görüntüyü yakalamayı hedefler. Cihazda test edilmeden tam çalışıyor kabul edilmez.
-
-- 443: ekran kaydı arşivindeki `dp` fonksiyon referansı nedeniyle Kotlin derlemesi başarısız oldu; APK üretilmedi.
-- 444: `dp` → `::dp` düzeltmesi sonrası birim testleri, Kotlin derlemesi, APK oluşturma, artifact yükleme ve GitHub Release yayımlama başarılı. APK: `Bulut-Kamera-1.5-bk-444.apk`.
-- 445: aynı düzeltilmiş kaynak ve geliştirme defteri commit'iyle birim testleri, APK oluşturma, artifact ve Release yayımlama başarılı. APK: `Bulut-Kamera-1.5-bk-445.apk`.
-- 446 (run 50353165804): kayıt arşivine video süresi bilgisi eklendi; derleme, birim testleri, APK ve Release başarılı.
-- 447 (run 50353191344): 446 ile aynı kaynak değişiklikleri; derleme ve Release başarılı.
-- 448 (run 50353460613): kayıt arşivine Android paylaşım menüsü eklendi; derleme ve Release başarılı.
-- 449 (run 50353486213): kayıt paylaşımı ve süre bilgisi dahil güncel kaynak; derleme ve Release başarılı. APK: `Bulut-Kamera-1.5-bk-449.apk`.
-- 450 (run 50353545412): geliştirme defteri biçim düzeltmesi; Kotlin derlemesi ve APK assemble başarılı, son tanılama/yükleme/Release adımları hâlâ devam ediyor.
-
-
-## Son bilinen derlemeler
-- 435: başarılı; run 50350552309. ONVIF/PTZ yamaları, testler ve APK yükleme adımları geçti.
-- 437–438: hareket algılama patch adımı geçti; run 438 son kontroller aşamasındaydı. Nihai APK sonucu ayrıca doğrulanmalı.
-- 433–435: ONVIF PTZ + preset yamaları workflow adımlarını geçti; genel Android/Rust derlemeleri devam ediyor. Sonuçlar henüz tamamlanmadı.
-- 422: ilk PTZ taslağında port alanı argüman tipi hatası nedeniyle Kotlin derlemesi başarısız oldu; hata 423 öncesi yamada düzeltildi.
-- 422: ilk PTZ taslağında port alanı argüman tipi hatası nedeniyle Kotlin derlemesi başarısız oldu; 423 öncesi yamada düzeltildi.
-- 427–431: ONVIF preset yama betiğinde Python üçlü tırnak çakışması ve Kotlin regex kaçışları nedeniyle adım başarısız oldu; Python string sınırı ve regex kaçışları düzeltildi.
-- 433: düzeltilmiş preset yaması adımları başarıyla geçti; Android NDK kurulumu/derleme devam ediyor. Nihai Kotlin derleme ve APK sonucu bekleniyor.
-- 418: başarılı (Actions run 50348757943); PixelCopy ekran görüntüsü kodu derleme zincirinden geçti.
-- 414: başarılı.
-- 416: başarılı; şifreli kamera yedeği yamaları derleme zincirinden geçti.
-- 417: başarılı (Actions run 50348750137).
-
-- 417 ve 418'in nihai sonuçları doğrulandı: ikisi de başarılı.
+## Kaynak deposu geçişi — 2026-12-20
+- ZIP içindeki 27 kaynak dosyası kullanıcı tarafından bayt bayt karşılaştırılarak 27/27 aynı doğrulandı.
+- Kaynaklar `bulutkamera-work/` klasöründe tutuluyor; workflow bu klasörü `source/bulutkamera-work/` altına kopyalayarak yama yollarını koruyor.
+- `inspect-p2p-source` ve APK derleme işi artık kaynak ZIP'ini açmıyor; klasörü kopyalıyor.
+- `BulutKamera-1.5-dev-kaynak.zip` main dosya ağacından kaldırıldı. İki yedek dal korunuyor; ZIP Git geçmişinde ve yedek dallarda kalıyor.
+- ZIP SHA-256: `b145b0b10a7e3ef4554a7a7c0cb05b7199fe8123fb019621cd2e2790158d495e`.
 
 ## Bilinen çalışma deposu
 - GitHub: https://github.com/Viozey1/KAMERA
@@ -113,134 +116,4 @@ Her yeni konuşmada önce bu dosyayı ve son GitHub Actions durumunu kontrol et.
 - **Sıradaki iş:** tek net sonraki geliştirme.
 Bu rapor, yeni konuşmada bağlamı sürdürmeye yardımcı olacak şekilde bu dosyaya da işlenir.
 
-
-### Doğrudan RTSP kayıt prototipi (yeni, deneysel)
-`patch_direct_rtsp_recording.py` eklendi. Üçüncü taraf Apache-2.0 lisansı uygulama assets klasörüne de kopyalanır. Bu yama, Apache-2.0 lisanslı `alexeyvasilyev/rtsp-client-android` 3.1.0 sürümünü JitPack üzerinden ayrı bir kayıt oturumu için kullanır; mevcut Media3 1.3.1 sürümünü korur. Yeni `DirectRtspRecordingService` doğrudan IP/RTSP profiliyle ikinci bir TCP RTSP oturumu açar, H.264 NAL erişim birimlerini MediaMuxer ile MP4'e yeniden kodlamadan yazar ve `Movies/Bulut Kamera` arşivine aktarır. Canlı ExoPlayer oturumu kullanılmaz/değiştirilmez. İlk prototip H.264 video-only'dir; H.265, ses, P2P ve XMEye profilleri kapsam dışıdır. Kamera aynı anda ikinci RTSP oturumunu kabul etmeyebilir; H.264 SPS/PPS ve zaman damgaları cihazda doğrulanmalıdır. Bu özellik derleme geçse bile gerçek kamera testi yapılana kadar deneysel kabul edilir.
-
-
-### RTSP kayıt yama düzeltmesi
-Run 454, `settings.gradle` içinde hem pluginManagement hem dependencyResolutionManagement altında `mavenCentral()` bulunduğundan korumalı depo ekleme adımında durdu. Run 455 bu kapsamı dependencyResolutionManagement bloğuna daralttı ve yama adımı geçti. JitPack çok modüllü proje koordinatı `com.github.alexeyvasilyev.rtsp-client-android:library-client-rtsp:3.1.0` olarak düzeltildi; RTSP kullanıcı bilgileri URL authority alanından ayrılarak servise ayrı aktarılır. Build sonucu bekleniyor.
-
-
-### 460 derleme hatası ve düzeltme (18 Aralık 2026)
-Run 460 (50365844529) `checkDebugAarMetadata` aşamasında `com.github.alexeyvasilyev.rtsp-client-android:library-client-rtsp:3.1.0` koordinatı Google Maven, Maven Central ve JitPack'te çözümlenemediği için başarısız oldu. Bu deneysel doğrudan RTSP kayıt prototipi ana canlı görüntü, QR, P2P veya XMEye için gerekli değildir. Kararlı APK derlemesini yeniden açmak ve korumalı akışları riske atmamak için workflow'daki `patch_direct_rtsp_recording.py` çağrısı geçici olarak devre dışı bırakıldı (commit 3a25d683c6fa0e93432e826c7e6114932f076451). Bu, RTSP prototipinin APK'ya eklenmeyeceği anlamına gelir; mevcut ekran kaydı/arşivi ayrı kalır. Yeni derleme sonucu doğrulanmalıdır.
-
-### Görsel geliştirme durumu
-`patch_premium_ui.py` ana ekrandaki ortak buton yüzeyini daha kompakt mavi stile taşır; ana yerleşim, buton eylemleri ve kamera bağlantı kodlarına dokunmaz. Bu yalnızca ilk görsel düzenlemedir; tüm ekranların görsel geliştirmesi tamamlanmış değildir. Sonraki aşama MainActivity ve diğer Activity/Fragment ekranlarının kaynaklarını inceleyip mevcut tema ve sabit kullanıcı yerleşimi korunarak tutarlı görsel iyileştirmeleri küçük gruplar halinde eklemek, ardından APK derlemesi ve ekran görüntüsü/cihaz testi yapmaktır.
-
-
-## 2026-12-18 — Tek seferlik kapsamlı arayüz yenilemesi
-- Kullanıcının talebi: tüm yerel Android ekranlarının tek bir tamamlanmış tasarım diliyle yenilenmesi; Bulut Kamera kimliği ve mavi palet korunurken beyaz yüzeylerin kaldırılması.
-- Yeni `scripts/patch_visual_finish.py`, CI'da tüm özellik yamalarından sonra çalışacak şekilde eklendi.
-- Yama, `BulutVisualSystem.kt` ortak görsel katmanını üretir ve kaynakta bulunan Activity tabanlı ekranlara `onContentChanged` üzerinden uygular.
-- Metinler açık maviye, giriş alanları koyu lacivert yüzeylere, düğmeler orta maviye, paneller derin mavi tonlarına geçirilir; durum ve gezinme çubukları da koyu mavi olur.
-- Kamera görüntüsü yüzeyleri (SurfaceView/TextureView/PlayerView) görsel dönüşümden hariç tutulur. Mevcut view ID'leri, tıklama dinleyicileri, görünürlükleri, yerleşim koordinatları ve bağlantı mantığı değiştirilmez.
-- QR, P2P ve XMEye kodlarına dokunulmaz. Ortak katman yalnızca görünümü değiştirmeyi hedefler.
-- Doğrulama: yeni CI derlemesi bekleniyor. APK ancak testler, Kotlin derlemesi ve artifact/Release adımları başarılı olduktan sonra hazır sayılacak; gerçek cihaz görünümü ayrıca kontrol edilmelidir.
-
-
-### Görsel yenileme derlemesi — 466
-- `scripts/patch_visual_finish.py` eklendi ve workflow'da tüm özellik yamalarından sonra çalışacak şekilde bağlandı.
-- Ortak `BulutVisualSystem.kt`, kaynakta bulunan Activity tabanlı ekranlara uygulanıyor; ana ekran, kamera detayları ve ayrı araç ekranları aynı mavi görsel sisteme geçiriliyor.
-- Koyu lacivert/mavi yüzeyler, mavi kenarlıklar ve düğmeler, açık mavi metinler ve giriş alanları uygulandı. Beyaz/açık renkli panel yüzeyleri koyu maviye dönüştürülüyor.
-- Dairesel sağ-alt + düğmesi özel olarak korunuyor. Video görüntü yüzeyleri (SurfaceView/TextureView/PlayerView) dönüşüm dışında.
-- 466 (run 50368326512): ortak görsel yama adımı başarılı; birim testleri başarılı; APK assemble başarılı; APK artifact yükleme başarılı; GitHub Release yayımlandı.
-- APK: `Bulut-Kamera-1.5-bk-466.apk`; Release: https://github.com/Viozey1/KAMERA/releases/tag/build-466
-- QR/P2P/XMEye korumalı motorları değişmedi. Görsel dönüşüm yalnızca sunum katmanına yöneliktir.
-- Fiziksel Android cihazında ekran ekran görsel ve etkileşim testi henüz yapılmadı; derleme başarısı cihaz testi yerine geçmez.
-
-
-## 2026-12-18 — Kapsamlı arayüz yenilemesi (build 471)
-- Kullanıcının isteğiyle ana ekran ve kamera kartları yeniden tasarlandı; açık/yoğun mavi geçişlerin yerine koyu lacivert yüzeyler, kontrollü elektrik mavisi vurgular ve daha net metin hiyerarşisi kullanıldı.
-- Sahte kamera canlı önizleme çizimi kaldırıldı. Kayıtlı kameralar artık tek sütunda, kompakt yatay kartlarda; ad, gerçek kayıtlı bağlantı türü (IP/P2P/marka) ve uygulamanın mevcut canlı bağlantı durumuna göre durum göstergesi sunuyor.
-- Kartların üç nokta menüsünden favori ekleme/çıkarma ve silme işlemleri korunarak erişilebilir bırakıldı. Kamera kartlarının özel görsel stili genel BulutVisualSystem katmanından korundu.
-- Ana ekran başlığı, alt gezinme çubuğu, + kamera ekleme düğmesi, kamera görüntü ekranı ve Ayarlar paneli aynı koyu lacivert/mavi tasarım diline yaklaştırıldı. Mevcut Bulut Kamera logosu ve uygulama simgesi korundu.
-- Uygulama davranışına ve protokol motorlarına müdahale edilmedi: QR çözümleme, P2P/DMSS, XMEye FunSDK, RTSP oynatma ve kamera kayıt akışları korundu. Workflow içindeki QR/P2P/XMEye koruma kontrolü başarılı geçti.
-- Yeni yama scripts/patch_modern_ui.py içinde tutuluyor ve .github/workflows/build-apk.yml içinde kaynak yamalarının sonrasında çalışıyor. Böylece sonraki APK derlemeleri de aynı tasarımı uygular.
-- Doğrulama: 471 numaralı GitHub Actions çalıştırması başarılı (run ID 50379138213); Go/DMSS ve Rust yerel kütüphane derlemeleri, birim testleri, imzalama, APK assemble, artifact yükleme ve Release yayımlama adımları geçti.
-- APK: https://github.com/Viozey1/KAMERA/releases/download/build-471/Bulut-Kamera-1.5-bk-471.apk
-- Release: https://github.com/Viozey1/KAMERA/releases/tag/build-471
-- SHA-256: 8105b8f6ac2c0a6dc75172b63871d9f5767d00bef3fa570008310af75d8db4c0
-- Gerçek Android cihazında ekran ekran görsel/etkileşim testi henüz yapılmadı. Derleme başarısı cihaz testi yerine geçmez; kullanıcı 471'i mevcut uygulamanın üzerine kurup kontrol etmeli.
-
-
-## 2026-12-18 — Yeni görsel kimlik denemesi (build 472)
-- Kullanıcı arayüz tasarımında eski renk/yerleşim düzenine bağlı kalınmamasını, belirgin biçimde farklı bir tasarım yapılmasını istedi.
-- `scripts/patch_modern_ui.py` son aşamada yeni görsel paleti uygular: grafit/orman yeşili yüzeyler, mineral yeşil vurgu ve sıcak açık metinler. Önceki koyu lacivert/mavi görünümden ayrılır.
-- Kamera kartları daha yüksek ve geniş ikon alanlı hale getirildi; ana bölüm başlığı ve marka üst etiketi yeniden adlandırıldı. Kayıtlı kamera adı, bağlantı göstergesi ve seçenek menüsü korunur.
-- Değişiklik sunum katmanındadır. QR, P2P/DMSS, XMEye FunSDK, RTSP bağlantı/oynatma ve kayıt motorları değiştirilmedi.
-- Kaynak yama commit'i: 62a62bf06241847854f855672d13480ba133b322.
-- GitHub Actions build 472 başlatıldı: https://github.com/Viozey1/KAMERA/actions/runs/50380688593. Derleme sonucu henüz doğrulanmadı; APK yayımlandığı veya cihazda test edildiği iddia edilmez.
-
-
-## 2026-12-19 — Uygulama geneli arayüz yenileme kapsamı
-- Kullanıcı, onaylanan açık mavi ana ekran konseptinin yalnızca ana ekrana değil uygulamadaki bütün ekranlara ve akışlara uygulanmasını istedi; tek bir yerin atlanmaması açık kabul kriteridir.
-- `docs/UI_DESIGN_SYSTEM.md` oluşturuldu. Ana ekran düzeni, açık mavi tasarım dili, kapsama alınacak ekran/akış envanteri, koruma kuralları ve kabul kriterleri yazıldı.
-- O tarihte Android kaynakları `BulutKamera-1.5-dev-kaynak.zip` arşivindeydi ve Actions workflow arşivi açarak Python yamalarını uyguluyordu. 2026-12-20 kaynak ağacı depoya `bulutkamera-work/` olarak aktarıldı; workflow artık bu klasörü `source/` altına kopyalıyor. ZIP daha sonra bu dalın dosya ağacından kaldırıldı (geçmişte ve yedek dallarda duruyor); aşağıdaki kaynak geçişi kaydı güncel durumu açıklar.
-- Workflow sıralamasında `patch_visual_finish.py` sonrasında `patch_modern_ui.py` çalıştığı ve son adımın koyu lacivert/yeşil palet/ana ekran düzeni getirdiği görüldü. Onaylanan açık mavi tasarımla çelişen bu son katman, kaynak ekranları denetledikten sonra yeniden ele alınmalıdır.
-- Bu aşamada Android kaynakları, kamera bağlantı motorları veya `main` dalı değiştirilmedi; henüz APK derlemesi başlatılmadı.
-- Sıradaki iş: kaynak arşivinden gerçek Activity/Fragment, özel view, diyalog ve menü envanterini çıkarmak; ekran ekran stil kapsamını belirlemek; ardından ayrı geliştirme dalında küçük ve doğrulanabilir değişiklikler yapmak.
-
-
-## 2026-12-19 — Onaylanan açık mavi tasarımın uygulama geneline uygulanması (ayrı dal)
-- Kullanıcının onayıyla `ui-full-app-refresh` dalında gerçek Android kaynaklarına yönelik uygulama başladı; `main` dalı henüz değiştirilmedi.
-- `scripts/patch_approved_light_ui.py` eklendi ve workflow'da mevcut koyu tema yamalarından sonra çalışacak son görsel adım olarak bağlandı. Böylece önceki `patch_modern_ui.py` tarafından tekrar koyulaştırılma önleniyor.
-- Ortak `BulutVisualSystem` açık mavi/beyaz yüzey, koyu okunabilir metin, mavi buton, giriş alanı, durum çubuğu ve gezinme çubuğu stiline geçiriliyor. QR tarama, kamera yedeği, kayıt arşivi, ONVIF PTZ, RTSP tanılama ve ana ekran Activity'leri aynı ortak sistemle biçimlendiriliyor.
-- Ana ekrandaki eski tek sütun kamera listesi eşit genişlikte iki sütunlu kamera kutularına dönüştürülüyor. Kamera adı, bağlantı durumu, IP/P2P türü, favori/silme menüsü ve karta dokunarak canlı görüntüyü açma eylemi korunuyor. Sahte canlı görüntü üretilmiyor.
-- Ana ekranda onaylanan logo üst bölümü, sağ-alt + eylemi ve alttaki Ev/Ayarlar gezinmesi korunuyor. Kişisel his veren `KAMERALARIM` başlığı `KAMERALAR` olarak değiştiriliyor.
-- Kamera canlı görüntü/denetim katmanı, gerçek video üzerinde okunabilirlik için koyu bırakılıyor; bu alanın arayüz dışındaki protokol/oynatma motorlarına müdahale edilmiyor.
-- Özel kamera ekleme Dialog'ları da ortak stil fonksiyonuna bağlandı; BulutDialog teması, kayıt silme ve ONVIF preset onay pencereleri açık mavi stile alındı.
-- Değişiklik kapsamı yalnızca UI dosyaları: `BulutVisualSystem.kt`, `MainActivity.kt`, `CameraBackupActivity.kt`, `RecordingLibraryActivity.kt`, `OnvifPtzActivity.kt` ve BulutDialog drawable/value kaynakları. QR/P2P/DMSS, XMEye FunSDK, RTSP istemci/oynatma, kayıt servisleri ve Rust/Go motor dosyaları yamada hedeflenmiyor.
-- Workflow tetikleyicisine bu geliştirme dalı eklendi; commit `ec5c5a9c11ea859fe2d78dc6d81ccbc9a33bbc61`. İlk sorguda bu commit için Actions çalışması henüz görünmüyordu; APK derleme sonucu doğrulanmadı.
-- Sıradaki iş: Actions çalışmasını takip etmek; Kotlin/Android derleme hatası varsa yalnızca UI yamasında düzeltmek; başarılı APK ve Release'i doğrulamak. Ardından gerçek cihazda her ekran ve etkileşimi kontrol etmek. Bu doğrulamalar olmadan tasarım tamamlandı veya APK hazır denmeyecek.
-
-
-### İlk UI derleme denemesi ve düzeltme
-- Build 474 (run 50400008771) koruma kontrollerini ve önceki tüm özellik yamalarını geçti; yeni UI yaması, mevcut `navItem` kodunun biçimi farklı olduğu için güvenli biçimde durdu. Kotlin derlemesine geçmedi ve APK üretmedi.
-- Yama, sabit biçim metni aramak yerine gerçek `navItem` oluşturucusunu ve Ev/Ayarlar seçim bloğunu bulacak şekilde düzeltildi. Build 475 (run 50400165262) bu yamayı, son kaynak paketini yakalamayı ve kaynak artifact yüklemeyi başarıyla geçti; Android/NDK/Rust/Gradle derleme zinciri sürüyor.
-- Kaynak artifact'ında gerçek ana ekran 2 sütunlu eşit kamera kutuları olarak doğrulandı. QR, P2P, XMEye, RTSP ve kayıt motorlarının kaynak dosyaları önceki patched-source artifact'ıyla aynı kaldı.
-- Ek son rötuş: Material3 DayNight yerine açık Material3 tema ve açık sistem çubuklarında koyu ikonlar eklendi. Bu ek değişiklik için bir sonraki CI çalışması henüz başlatılmadı.
-
-
-### Build 475 sonucu
-- Build 475 başarılı: https://github.com/Viozey1/KAMERA/actions/runs/50400165262
-- Birim testleri, APK assemble, artifact yükleme ve Release yayınlama adımları başarıyla tamamlandı.
-- APK: `Bulut-Kamera-1.5-bk-475.apk`; Release: https://github.com/Viozey1/KAMERA/releases/tag/build-475
-- Build 475; ortak açık mavi stil, özel dialog'lar ve eşit iki sütunlu kamera kartlarıyla derlendi. Bu build'in kaynak artifact'ında korunan QR/P2P/XMEye/RTSP/kayıt motor dosyalarının değişmediği doğrulandı.
-- Sonraki CI adımı, aynı UI yamasına eklenen açık Material3 uygulama teması ve açık sistem çubukları için koyu ikon ayarını da doğrulayacak. Sonra dal ana dala birleştirilecek ve ana dal için son APK üretilecek.
-
-
-### Son açık tema doğrulaması — build 478
-- Açık Material3 tema (`Theme.Material3.Light.NoActionBar`) ve durum/gezinti çubuklarında koyu ikon ayarları son UI yamasına eklendi.
-- Build 478'de yama, kaynak artifact yakalama, birim testleri ve APK assemble adımları başarıyla geçti. FunSDK tanı adımı ve APK Release yükleme adımı sürüyor.
-- Build 478: https://github.com/Viozey1/KAMERA/actions/runs/50400360924
-- Bu doğrulama tamamlandıktan sonra dal ana dala birleştirilecek; ana dalın kendi CI derlemesi ayrıca kontrol edilecek.
-
-
-### Ana dala birleştirme — 2026-12-19
-- Uygulama geneli açık mavi tasarım PR #5 ile ana dala birleştirildi: https://github.com/Viozey1/KAMERA/pull/5
-- Squash merge commit: `7f14161bbac668703538673a94bcc05ffc2401d8`.
-- Ana dal APK doğrulama derlemesi build 480 olarak kuyruğa alındı: https://github.com/Viozey1/KAMERA/actions/runs/50400896958
-- Build 478 (aynı son açık Material3 UI yaması) birim testleri, APK assemble, artifact ve release adımlarını başarıyla tamamladı. Ana dal build 480 ayrıca doğrulanacak.
-- Cihaz üzerinde gerçek kamera bağlantısı ve her ekranın etkileşim testi kullanıcı cihazında henüz yapılmadı.
-
-
-### Ana dal build 480 — başarılı
-- Build 480 tamamlandı: https://github.com/Viozey1/KAMERA/actions/runs/50400896958
-- UI patch, kaynak artifact, Go/Rust motor derlemeleri, birim testleri ve APK assemble başarıyla geçti.
-- Ana dal Release: https://github.com/Viozey1/KAMERA/releases/tag/build-480
-- APK dosyası: `Bulut-Kamera-1.5-bk-480.apk`.
-- Ana dala birleştirilen tam uygulama açık mavi tasarımı artık ana sürümde; cihaz üzerinde kamera bağlantısı ve ekran ekran görsel doğrulama kullanıcı tarafından yapılmayı bekliyor.
-
-## 2026-12-20 — ZIP kaynak ağacının CI tarafından doğrudan kullanılması
-
-- Kullanıcı, ZIP içindeki 27 dosyanın aktarımını ZIP ile bayt bayt karşılaştırarak doğruladı: **27/27 dosya aynı**.
-- Doğrulanmış kaynak ağacı `bulutkamera-work/` altında depoda tutuluyor; kaynak dizini `source/bulutkamera-work/` olarak kopyalandığında yama betiklerinin beklediği yol aynen korunuyor.
-- `.github/workflows/build-apk.yml` içindeki `inspect-p2p-source` işi artık ZIP açmıyor; `bulutkamera-work/` klasörünü `source/` altına kopyalayıp P2P incelemesini bu kopyada yapıyor.
-- APK derleme işi de ZIP varlık kontrolü ve `unzip` yerine aynı klasör kopyalama yöntemini kullanıyor. Kaynak yolu `source/bulutkamera-work/...` olarak değişmedi.
-- `README.md` kaynak düzeni ve workflow davranışını açıklayacak şekilde güncellendi.
-- `BulutKamera-1.5-dev-kaynak.zip` bu dalın dosya ağacından kaldırıldı (geçmişte ve yedek dallarda duruyor). Geri dönüş için `backup/pre-zip-source-migration-2026-12-20` yedek dalı ve ayrıca `backup/pre-source-folder-migration-2026-12-20` dalı dokunulmadan korunmuştur.
-- Kaldırılan ZIP'in SHA-256 değeri: `b145b0b10a7e3ef4554a7a7c0cb05b7199fe8123fb019621cd2e2790158d495e`.
-- Build 480 ile karşılaştırma: 51 dosyanın 50'si bayt bayt aynı; tek farklı dosya `BUILD-INFO.txt` olup yalnızca commit SHA değeri çalıştırmaya göre değişir. P2P inceleme kaynak dosyaları birebir aynıdır; `source-layout.txt` farkı yalnızca raporlama biçimidir. Bu karşılaştırma kaynak eşitliğini doğrular; APK ikili eşitliği veya gerçek kamera cihaz testi anlamına gelmez.
-- Bu değişiklikte APK derlemesi/Actions çalıştırması başlatılmadı. Workflow sözdizimi ve Git diff kontrolü yapılacak; gerçek CI doğrulaması kullanıcı ayrıca izin verdiğinde yapılacak.
-- QR, P2P, DMSS, XMEye, ONVIF ve kamera oynatma kaynak dosyaları değiştirilmedi.
+2026-12-20: ZIP kaynak arşivi kaldırıldı, kaynak bulutkamera-work/ klasöründe, main üzerinde build 1526 başarılı, cihazda açılış ve kamera listesi doğrulandı. Gerçek kamerayla canlı görüntü/QR/P2P testi henüz yapılmadı.
