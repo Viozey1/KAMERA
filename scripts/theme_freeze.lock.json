@@ -43,11 +43,11 @@
     "scripts/patch_bulut_theme_extended_tokens.py": "0c9d3e7832ae55983ee586a485de7acc1e0e3e52",
     "scripts/verify_theme_generator_ownership.py": "1ab6d3028e600efae0df12d8558402b17295998a",
     "scripts/verify_bulut_theme_gate.py": "418f5293b52949da38ae954888e6006faba98c34",
-    "scripts/enforce_single_screen_background.py": "7a38e3b3c356770b6e602179bf6386118ad4ebd2",
+    "scripts/enforce_single_screen_background.py": "ff58fd68a632d57d6fa56807de020863c9e0a132",
     "scripts/bulut_theme_tokens.json": "6c732d8102b2f4f04d769652e9bea57dea34292f",
     "scripts/patch_onvif_ptz_theme.py": "8e6f74a950171ef600c6d9bd974225c7f11845fc",
     "scripts/verify_theme_preflight.py": "5dbf125091bf05dbd59a7be5e41a3bb10c24bd29",
-    "scripts/verify_reference_glass.py": "a6b4d4f8a0b74533d98e5adaa59f71b5af354bab"
+    "scripts/verify_reference_glass.py": "6b9731426c07cbf201df75f67527fc939f735f1e"
   },
   "scripts/patch_onvif_ptz_theme.py": "8e6f74a950171ef600c6d9bd974225c7f11845fc"
 }
