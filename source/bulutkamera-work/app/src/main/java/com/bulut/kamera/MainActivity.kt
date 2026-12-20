@@ -387,37 +387,6 @@ class MainActivity : AppCompatActivity() {
         }.start()
     }
 
-    private fun applyBulutButtonStyle(view: View) {
-        val density = resources.displayMetrics.density
-        if (view is Button && view !is android.widget.CompoundButton) {
-            view.background = GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                cornerRadius = 13f * density
-                setColor(Color.rgb(18, 101, 197))
-                setStroke((1 * density).toInt().coerceAtLeast(1), Color.rgb(67, 165, 238))
-            }
-            view.setTextColor(Color.WHITE)
-            view.isAllCaps = false
-            view.minHeight = (48 * density).toInt()
-            view.setPadding((18 * density).toInt(), view.paddingTop, (18 * density).toInt(), view.paddingBottom)
-            view.stateListAnimator = null
-            val lp = view.layoutParams
-            if (lp is ViewGroup.MarginLayoutParams && lp.topMargin == 0) {
-                lp.topMargin = (8 * density).toInt()
-                view.layoutParams = lp
-            }
-        }
-        if (view is android.view.ViewGroup) {
-            for (i in 0 until view.childCount) applyBulutButtonStyle(view.getChildAt(i))
-        }
-    }
-
-    private fun installBulutButtonStyling() {
-        window.decorView.viewTreeObserver.addOnGlobalLayoutListener {
-            applyBulutButtonStyle(window.decorView)
-        }
-    }
-
     private fun setUpdateStatus(message: String) {
         if (::statusView.isInitialized) statusView.text = message
         updateStatusView?.text = message
@@ -589,7 +558,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        installBulutButtonStyling()
         super.onCreate(savedInstanceState)
         screenRecordingLauncher = registerForActivityResult(
             androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
@@ -682,9 +650,9 @@ class MainActivity : AppCompatActivity() {
             text = "Alt akis (daha akici)"
             isChecked = prefs.getBoolean("sub", true)
         }
-        discoverBtn = Button(this).apply { text = "ONVIF cihazlarını tara" }
-        saveCameraBtn = Button(this).apply { text = "Kamerayı kaydet" }
-        multiViewBtn = Button(this).apply { text = "Çoklu canlı görüntüle (en fazla 9)" }
+        discoverBtn = BulutUi.button(this, "ONVIF cihazlarını tara")
+        saveCameraBtn = BulutUi.button(this, "Kamerayı kaydet")
+        multiViewBtn = BulutUi.button(this, "Çoklu canlı görüntüle (en fazla 9)")
         multiCameraGrid = GridLayout(this).apply {
             columnCount = 3
             visibility = View.GONE
@@ -696,9 +664,9 @@ class MainActivity : AppCompatActivity() {
         savedCamerasView = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
         }
-        updateBtn = Button(this).apply { text = "Güncellemeleri kontrol et"; setOnClickListener { checkForAppUpdate() } }
-        connectBtn = Button(this).apply { text = "Baglan" }
-        dvripTestBtn = Button(this).apply { text = "XMEye / iCSee DVRIP girisini test et" }
+        updateBtn = BulutUi.button(this, "Güncellemeleri kontrol et", onClick = { checkForAppUpdate() })
+        connectBtn = BulutUi.button(this, "Baglan")
+        dvripTestBtn = BulutUi.button(this, "XMEye / iCSee DVRIP girisini test et")
         statusView = TextView(this).apply { text = "Durum: Hazir" }
         playerView = PlayerView(this).apply {
             useController = false
@@ -1139,9 +1107,9 @@ class MainActivity : AppCompatActivity() {
         listOf(name,brand,host,port,httpPortField,path,channel,user,pass,sub).forEach { box.addView(it) }
         val info=TextView(this).apply { text="Kamera aynı ağdaysa yerel IP adresini girebilirsin."; setPadding(0,pad,0,pad) }
         box.addView(info)
-        val save=Button(this).apply { text="Kaydet" }; applyBulutButtonStyle(save)
+        val save=BulutUi.button(this, "Kaydet", autoTopMargin = false)
         box.addView(save, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin=(10 * resources.displayMetrics.density).toInt() })
-        val cancel=Button(this).apply { text="Vazgeç"; setOnClickListener { d.dismiss() } }; applyBulutButtonStyle(cancel)
+        val cancel=BulutUi.button(this, "Vazgeç", autoTopMargin = false, onClick = { d.dismiss() })
         box.addView(cancel, LinearLayout.LayoutParams(-1, -2).apply { topMargin=(2 * resources.displayMetrics.density).toInt() })
         BulutVisualSystem.applyTo(this, box)
         d.setContentView(ScrollView(this).apply { addView(box) }); d.window?.setBackgroundDrawableResource(android.R.color.transparent); d.show(); d.window?.setBackgroundDrawableResource(android.R.color.transparent); d.window?.setLayout(resources.displayMetrics.widthPixels - (32*resources.displayMetrics.density).toInt(), -2)
@@ -1200,9 +1168,9 @@ class MainActivity : AppCompatActivity() {
         listOf(name,sn,user,pass,relay).forEach { box.addView(it) }
         val info=TextView(this).apply { text="Bağlantı ve giriş doğrulanmadan cihaz kaydedilmez."; setPadding(0,pad,0,pad) }
         box.addView(info)
-        val add=Button(this).apply { text="Bağlan ve ekle" }; applyBulutButtonStyle(add)
+        val add=BulutUi.button(this, "Bağlan ve ekle", autoTopMargin = false)
         box.addView(add, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin=(10 * resources.displayMetrics.density).toInt() })
-        val cancel=Button(this).apply { text="Vazgeç"; setOnClickListener { d.dismiss() } }; applyBulutButtonStyle(cancel)
+        val cancel=BulutUi.button(this, "Vazgeç", autoTopMargin = false, onClick = { d.dismiss() })
         box.addView(cancel, LinearLayout.LayoutParams(-1, -2).apply { topMargin=(2 * resources.displayMetrics.density).toInt() })
         BulutVisualSystem.applyTo(this, box)
         d.setContentView(ScrollView(this).apply { addView(box) }); d.window?.setBackgroundDrawableResource(android.R.color.transparent); d.show(); d.window?.setBackgroundDrawableResource(android.R.color.transparent)

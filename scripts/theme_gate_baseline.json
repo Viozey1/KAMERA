@@ -2,7 +2,7 @@
  "app/src/main/java/com/bulut/kamera/BulutQrCaptureActivity.kt": 10,
  "app/src/main/java/com/bulut/kamera/BulutVisualSystem.kt": 48,
  "app/src/main/java/com/bulut/kamera/CameraBackupActivity.kt": 24,
- "app/src/main/java/com/bulut/kamera/MainActivity.kt": 341,
+ "app/src/main/java/com/bulut/kamera/MainActivity.kt": 323,
  "app/src/main/java/com/bulut/kamera/OnvifPtzActivity.kt": 21,
  "app/src/main/java/com/bulut/kamera/RecordingLibraryActivity.kt": 43,
  "app/src/main/java/com/bulut/kamera/RtspDiagnosticsActivity.kt": 10,
