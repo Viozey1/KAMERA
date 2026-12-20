@@ -60,14 +60,14 @@ for path in sorted(ROOT.rglob("*Activity.kt")):
     # Remove state-specific background setters entirely. The overlay is one screen
     # surface, so its background is assigned once by BulutTheme when it is built.
     source, removed_overlay_setters = re.subn(
-        r"(?m)^\\s*detailOverlay\\.setBackground(?:Color)?\\([^\\n]*\\)\\s*\\n?",
+        r"(?m)^\s*detailOverlay\.setBackground(?:Color)?\([^\n]*\)\s*\n?",
         "",
         source,
     )
     if "detailOverlay.addView(body" in source:
         source = source.replace(
             "        detailOverlay.addView(body",
-            "        BulutTheme.withScreenBackground(this, detailOverlay)\\n        detailOverlay.addView(body",
+            "        BulutTheme.withScreenBackground(this, detailOverlay)\n        detailOverlay.addView(body",
             1,
         )
     if "detailOverlay.addView(body" in source and source.count("BulutTheme.withScreenBackground(this, detailOverlay)") != 1:
