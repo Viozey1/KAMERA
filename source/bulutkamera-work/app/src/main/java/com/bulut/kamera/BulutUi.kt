@@ -116,11 +116,19 @@ object BulutUi {
                 setPadding(dpi(ctx, padL), dpi(ctx, padT), dpi(ctx, padR), dpi(ctx, padB))
         }
 
-    /** Ekran koku: dikey, beyaz->acik mavi gecis, 1dp kenar (eski yan ekranlarda apply sonrasi gorunum). */
-    fun screen(ctx: Context, padH: Float = 18f, padV: Float = 20f): LinearLayout =
+    /** Arka plansiz dikey kolon (ekran icerigi); zemini pencere/tema verir. */
+    fun column(ctx: Context, pad: Float = 18f): LinearLayout =
         LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dpi(ctx, padH), dpi(ctx, padV), dpi(ctx, padH), dpi(ctx, padV))
+            setPadding(dpi(ctx, pad), dpi(ctx, pad), dpi(ctx, pad), dpi(ctx, pad))
+        }
+
+    /** Ekran koku: dikey, beyaz->acik mavi gecis, 1dp kenar (eski yan ekranlarda apply sonrasi gorunum). */
+    fun screen(ctx: Context, padH: Float = 18f, padV: Float = 20f, padB: Float = padV, solid: Boolean = false): LinearLayout =
+        LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dpi(ctx, padH), dpi(ctx, padV), dpi(ctx, padH), dpi(ctx, padB))
+            if (solid) { setBackgroundColor(BulutTokens.bg); return@apply }
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 intArrayOf(BulutTokens.surface, BulutTokens.surfaceAlt)).apply {
                 setStroke(stroke(ctx), BulutTokens.cardStroke)
@@ -140,10 +148,11 @@ object BulutUi {
             setPadding(dpi(ctx, padH), dpi(ctx, padV), dpi(ctx, padH), dpi(ctx, padV))
         }
 
-    fun chip(ctx: Context, label: String, onClick: (() -> Unit)? = null): TextView =
+    fun chip(ctx: Context, label: String, onClick: (() -> Unit)? = null,
+             size: Float = 13f, padH: Float = 12f, padV: Float = 8f): TextView =
         TextView(ctx).apply {
-            text = label; textSize = 13f; setTextColor(BulutTokens.text); gravity = Gravity.CENTER
-            setPadding(dpi(ctx, 12f), dpi(ctx, 8f), dpi(ctx, 12f), dpi(ctx, 8f))
+            text = label; textSize = size; setTextColor(BulutTokens.text); gravity = Gravity.CENTER
+            setPadding(dpi(ctx, padH), dpi(ctx, padV), dpi(ctx, padH), dpi(ctx, padV))
             background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                 intArrayOf(BulutTokens.secondaryTop, BulutTokens.secondaryBottom)).apply {
                 cornerRadius = dp(ctx, BulutTokens.rChip); setStroke(stroke(ctx), BulutTokens.stroke)
