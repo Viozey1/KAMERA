@@ -10,6 +10,4 @@
  "app/src/main/res/drawable/bulut_bubble.xml": 1,
  "app/src/main/res/drawable/bulut_dialog_bg.xml": 2,
  "app/src/main/res/values/bulut_dialog.xml": 2,
- "scripts/patch_p2p_speed.py": 1,
- "scripts/patch_requested_features.py": 1
 }
