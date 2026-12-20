@@ -909,6 +909,7 @@ class MainActivity : AppCompatActivity() {
             scrollThumb.visibility=if(home) View.VISIBLE else View.GONE
             settingsPanel.visibility=if(home) View.GONE else View.VISIBLE
             fab.visibility=if(home) View.VISIBLE else View.GONE
+            BulutVisualSystem.apply(this@MainActivity)
         }
         homeNav=navItem("⌂","Ev",true) { selectNav(true) }
         settingsNav=navItem("⚙","Ayarlar",false) { selectNav(false) }
