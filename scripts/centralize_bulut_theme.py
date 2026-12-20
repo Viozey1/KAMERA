@@ -55,14 +55,27 @@ def main() -> None:
         BulutTheme.addItem(this, sheet, "P2P ile ekle", "Seri numarasıyla uzaktan bağlantı") {
             showAddCameraP2pScreen()
         }
+        BulutTheme.addItem(this, sheet, "QR kodunu tara", "Kameranın veya kayıt cihazının QR kodunu okut; istersen galeriden seç") {
+            startQrCameraScan()
+        }
         BulutTheme.addCancel(this, sheet, "Vazgeç")
         BulutTheme.show(this, sheet)
     }
 
 """
     main_source = main_source[:menu_start] + canonical_menu + main_source[menu_end:]
+    # Keep the floating + action visible on the home screen; window-focus is
+    # transient during first layout and must not hide the only add-camera entry point.
+    old_fab_visibility = 'val wanted = if (detailOverlay.visibility != View.VISIBLE && homeScroll.visibility == View.VISIBLE && screen.hasWindowFocus()) View.VISIBLE else View.GONE'
+    new_fab_visibility = 'val wanted = if (detailOverlay.visibility != View.VISIBLE && homeScroll.visibility == View.VISIBLE) View.VISIBLE else View.GONE'
+    if old_fab_visibility in main_source:
+        main_source = main_source.replace(old_fab_visibility, new_fab_visibility, 1)
+    elif new_fab_visibility not in main_source:
+        raise SystemExit("Final BulutTheme menu: floating + visibility rule anchor missing")
+    if 'setOnClickListener { showBulutAddMenu(this) }' not in main_source:
+        raise SystemExit("Final BulutTheme menu: floating + button is not connected to canonical menu")
     main_activity.write_text(main_source, encoding="utf-8")
-    print("Final add-menu composition now uses BulutTheme.addItem exclusively.", flush=True)
+    print("Final add-menu composition includes Wi-Fi, IP, P2P and QR; floating + remains visible on home.", flush=True)
 
     # Apply the final full-screen background pass after canonicalizing the menu,
     # so it never has to interpret or rewrite a legacy local menu renderer.
