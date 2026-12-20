@@ -1,0 +1,15 @@
+<resources>
+    <style name="BulutDialog" parent="android:Theme.Material.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/bulut_dialog_bg</item>
+        <item name="android:textColorPrimary">#12365C</item>
+        <item name="android:textColorSecondary">#5B7491</item>
+        <item name="android:colorAccent">#1677DF</item>
+        <item name="android:buttonBarButtonStyle">@style/BulutDialogButton</item>
+    </style>
+    <style name="BulutDialogButton" parent="android:Widget.Material.Button.Borderless">
+        <item name="android:background">@drawable/bulut_bubble</item>
+        <item name="android:textColor">#12365C</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:layout_marginStart">8dp</item>
+    </style>
+</resources>
