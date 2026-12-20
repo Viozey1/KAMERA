@@ -49,14 +49,25 @@ def main() -> None:
         BulutTheme.addItem(this, sheet, "Wi-Fi ağında kamera ara", "Aynı yerel ağa bağlı ONVIF kameraları bul") {
             discoverBtn.performClick()
         }
-        BulutTheme.addItem(this, sheet, "IP ile ekle", "Yerel ağ veya RTSP bağlantısı") {
+        BulutTheme.addItem(this, sheet, "IP ile ekle", "Yerel ağdaki IP kamerayı ekle") {
             showAddCameraIpScreen()
+        }
+        BulutTheme.addItem(this, sheet, "RTSP ile ekle", "RTSP adresi, portu ve yayın yoluyla ekle") {
+            showAddCameraIpScreen(rtspMode = true)
         }
         BulutTheme.addItem(this, sheet, "P2P ile ekle", "Seri numarasıyla uzaktan bağlantı") {
             showAddCameraP2pScreen()
         }
         BulutTheme.addItem(this, sheet, "QR kodunu tara", "Kameranın veya kayıt cihazının QR kodunu okut; istersen galeriden seç") {
             startQrCameraScan()
+        }
+        BulutTheme.addItem(this, sheet, "PTZ kontrolü", "ONVIF destekli hareketli kamerayı yönet") {
+            startActivity(Intent(this, OnvifPtzActivity::class.java).apply {
+                putExtra("host", hostInput.text.toString().trim())
+                putExtra("port", "80")
+                putExtra("username", userInput.text.toString().trim())
+                putExtra("password", passInput.text.toString())
+            })
         }
         BulutTheme.addCancel(this, sheet, "Vazgeç")
         BulutTheme.show(this, sheet)
