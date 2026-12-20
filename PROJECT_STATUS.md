@@ -239,7 +239,7 @@ Run 460 (50365844529) `checkDebugAarMetadata` aşamasında `com.github.alexeyvas
 - `.github/workflows/build-apk.yml` içindeki `inspect-p2p-source` işi artık ZIP açmıyor; `bulutkamera-work/` klasörünü `source/` altına kopyalayıp P2P incelemesini bu kopyada yapıyor.
 - APK derleme işi de ZIP varlık kontrolü ve `unzip` yerine aynı klasör kopyalama yöntemini kullanıyor. Kaynak yolu `source/bulutkamera-work/...` olarak değişmedi.
 - `README.md` kaynak düzeni ve workflow davranışını açıklayacak şekilde güncellendi.
-- `BulutKamera-1.5-dev-kaynak.zip` bu dalın Git geçmişinden kaldırıldı (`git rm` karşılığı). Geri dönüş için `backup/pre-zip-source-migration-2026-12-20` yedek dalı ve ayrıca `backup/pre-source-folder-migration-2026-12-20` dalı dokunulmadan korunmuştur.
+- `BulutKamera-1.5-dev-kaynak.zip` bu dalın dosya ağacından kaldırıldı (geçmişte ve yedek dallarda duruyor). Geri dönüş için `backup/pre-zip-source-migration-2026-12-20` yedek dalı ve ayrıca `backup/pre-source-folder-migration-2026-12-20` dalı dokunulmadan korunmuştur.
 - Kaldırılan ZIP'in SHA-256 değeri: `b145b0b10a7e3ef4554a7a7c0cb05b7199fe8123fb019621cd2e2790158d495e`.
 - Build 480 ile karşılaştırma: 51 dosyanın 50'si bayt bayt aynı; tek farklı dosya `BUILD-INFO.txt` olup yalnızca commit SHA değeri çalıştırmaya göre değişir. P2P inceleme kaynak dosyaları birebir aynıdır; `source-layout.txt` farkı yalnızca raporlama biçimidir. Bu karşılaştırma kaynak eşitliğini doğrular; APK ikili eşitliği veya gerçek kamera cihaz testi anlamına gelmez.
 - Bu değişiklikte APK derlemesi/Actions çalıştırması başlatılmadı. Workflow sözdizimi ve Git diff kontrolü yapılacak; gerçek CI doğrulaması kullanıcı ayrıca izin verdiğinde yapılacak.
