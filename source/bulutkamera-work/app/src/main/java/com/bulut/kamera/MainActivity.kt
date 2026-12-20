@@ -797,7 +797,7 @@ class MainActivity : AppCompatActivity() {
         val fab = TextView(this).apply {
             text = "+"; textSize = 46f; gravity = android.view.Gravity.CENTER
             setTextColor(Color.WHITE)
-            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.rgb(191, 211, 120), Color.rgb(112, 140, 82))).apply { shape=GradientDrawable.OVAL; setStroke((1*density).toInt(), Color.rgb(220, 188, 119)) }
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(BulutTokens.fabTop, BulutTokens.fabBottom)).apply { shape=GradientDrawable.OVAL; setStroke((1*density).toInt(), BulutTokens.primaryStroke) }
             elevation = 10f * density
             setOnClickListener { showBulutAddMenu(this) }
         }
@@ -871,7 +871,7 @@ class MainActivity : AppCompatActivity() {
                 orientation=LinearLayout.VERTICAL; gravity=android.view.Gravity.CENTER
                 setPadding((25*density).toInt(),(6*density).toInt(),(25*density).toInt(),(5*density).toInt())
                 background=GradientDrawable().apply {
-                    setColor(if(selected) Color.rgb(112, 140, 82) else Color.TRANSPARENT)
+                    setColor(if(selected) BulutTokens.navActive else Color.TRANSPARENT)
                     cornerRadius=20f*density
                 }
                 addView(TextView(this@MainActivity).apply {
@@ -893,8 +893,8 @@ class MainActivity : AppCompatActivity() {
             if (::detailOverlay.isInitialized && detailOverlay.visibility == View.VISIBLE) {
                 closeCameraDetail()
             }
-            homeNav.background=GradientDrawable().apply { setColor(if(home) Color.rgb(112, 140, 82) else Color.TRANSPARENT); cornerRadius=20f*density }
-            settingsNav.background=GradientDrawable().apply { setColor(if(!home) Color.rgb(112, 140, 82) else Color.TRANSPARENT); cornerRadius=20f*density }
+            homeNav.background=GradientDrawable().apply { setColor(if(home) BulutTokens.navActive else Color.TRANSPARENT); cornerRadius=20f*density }
+            settingsNav.background=GradientDrawable().apply { setColor(if(!home) BulutTokens.navActive else Color.TRANSPARENT); cornerRadius=20f*density }
             homeNav.tag = if (home) "bulut-nav-active" else "bulut-nav"
             settingsNav.tag = if (!home) "bulut-nav-active" else "bulut-nav"
             fun tintNav(item: LinearLayout, active: Boolean) {
