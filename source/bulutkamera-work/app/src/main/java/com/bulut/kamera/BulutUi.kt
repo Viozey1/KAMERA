@@ -59,11 +59,27 @@ object BulutUi {
     private fun stroke(ctx: Context) = dpi(ctx, BulutTokens.strokeW).coerceAtLeast(1)
 
     fun button(ctx: Context, label: String, kind: BulutKind = BulutKind.PRIMARY,
-               size: BulutSize = BulutSize.NORMAL, onClick: (() -> Unit)? = null): Button =
+               size: BulutSize = BulutSize.NORMAL, autoTopMargin: Boolean = true,
+               onClick: (() -> Unit)? = null): Button =
         Button(ctx).apply {
             text = label
             isAllCaps = false
             stateListAnimator = null
+            minHeight = dpi(ctx, 48f)
+            setPadding(dpi(ctx, 18f), paddingTop, dpi(ctx, 18f), paddingBottom)
+            if (autoTopMargin) {
+                // Eski applyBulutButtonStyle davranisi: ust bosluk verilmemisse 8dp ver.
+                addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+                    override fun onViewAttachedToWindow(v: View) {
+                        val lp = v.layoutParams
+                        if (lp is android.view.ViewGroup.MarginLayoutParams && lp.topMargin == 0) {
+                            lp.topMargin = dpi(ctx, 8f)
+                            v.layoutParams = lp
+                        }
+                    }
+                    override fun onViewDetachedFromWindow(v: View) {}
+                })
+            }
             textSize = when (size) { BulutSize.SMALL -> 12f; BulutSize.NORMAL -> 14f; BulutSize.LARGE -> 17f }
             setTextColor(if (kind == BulutKind.SECONDARY) BulutTokens.text else BulutTokens.onPrimary)
             val (top, bottom, line) = when (kind) {
