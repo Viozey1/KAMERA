@@ -39,6 +39,7 @@ object BulutTokens {
     val navActive = Color.rgb(34, 132, 218)
     val online = Color.rgb(65, 230, 145)
     val offline = Color.rgb(255, 75, 75)
+    val textMuted = Color.rgb(64, 91, 121) // 0xff405b79: ikincil yazi (eski ekranlarda sabit)
     val danger = Color.rgb(255, 75, 75) // TODO: kullanici onayli "tehlike" rengi; simdilik cevrimdisi kirmizisi
 
     // Olculer (dp)
@@ -105,7 +106,28 @@ object BulutUi {
             }
         }
 
-    fun card(ctx: Context, clickable: Boolean = false): LinearLayout =
+    /** Serbest boyutlu yazi: yan ekranlardaki ozel punto/renk icin. Renk varsayilani koyu mavi. */
+    fun label(ctx: Context, value: String, size: Float = 14f, color: Int = BulutTokens.text, bold: Boolean = false,
+              padL: Float = 0f, padT: Float = 0f, padR: Float = 0f, padB: Float = 0f): TextView =
+        TextView(ctx).apply {
+            text = value; textSize = size; setTextColor(color)
+            if (bold) setTypeface(null, Typeface.BOLD)
+            if (padL != 0f || padT != 0f || padR != 0f || padB != 0f)
+                setPadding(dpi(ctx, padL), dpi(ctx, padT), dpi(ctx, padR), dpi(ctx, padB))
+        }
+
+    /** Ekran koku: dikey, beyaz->acik mavi gecis, 1dp kenar (eski yan ekranlarda apply sonrasi gorunum). */
+    fun screen(ctx: Context, padH: Float = 18f, padV: Float = 20f): LinearLayout =
+        LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dpi(ctx, padH), dpi(ctx, padV), dpi(ctx, padH), dpi(ctx, padV))
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                intArrayOf(BulutTokens.surface, BulutTokens.surfaceAlt)).apply {
+                setStroke(stroke(ctx), BulutTokens.cardStroke)
+            }
+        }
+
+    fun card(ctx: Context, clickable: Boolean = false, padH: Float = 14f, padV: Float = 14f): LinearLayout =
         LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             val colors = if (clickable) intArrayOf(BulutTokens.secondaryTop, BulutTokens.secondaryBottom)
@@ -115,7 +137,7 @@ object BulutUi {
                 setStroke(stroke(ctx), BulutTokens.cardStroke)
             }
             isClickable = clickable
-            val p = dpi(ctx, 14f); setPadding(p, p, p, p)
+            setPadding(dpi(ctx, padH), dpi(ctx, padV), dpi(ctx, padH), dpi(ctx, padV))
         }
 
     fun chip(ctx: Context, label: String, onClick: (() -> Unit)? = null): TextView =
