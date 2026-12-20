@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail a push build if protected QR/P2P/XMEye implementation files changed."""
+"""Fail a push build if protected QR/P2P/XMEye engine files or patch scripts changed."""
 import os
 import subprocess
 import sys
@@ -25,8 +25,14 @@ changed = subprocess.check_output(
     ["git", "diff", "--name-only", base, head], text=True
 ).splitlines()
 
+# ZIP-derived camera-engine files that must remain unchanged.
 protected_exact = {
-    "BulutKamera-1.5-dev-kaynak.zip",
+    "bulutkamera-work/rust/src/dh.rs",
+    "bulutkamera-work/rust/src/lib.rs",
+    "bulutkamera-work/rust/src/process.rs",
+    "bulutkamera-work/rust/src/ptcp.rs",
+    "bulutkamera-work/app/src/main/java/com/bulut/kamera/P2pTunnel.kt",
+    "bulutkamera-work/app/src/main/java/com/bulut/kamera/DvripClient.kt",
     "scripts/patch_xmeye_funsdk_qr.py",
     "scripts/patch_dahua_auth.py",
     "scripts/patch_dmss_bridge.py",
@@ -35,6 +41,8 @@ protected_exact = {
     "scripts/patch_camera_brand_support.py",
     "scripts/patch_requested_features.py",
 }
+
+# Keep prefix protection so future QR/P2P patch scripts are protected automatically.
 protected_prefixes = (
     "scripts/patch_qr_",
     "scripts/patch_p2p_",

@@ -1,0 +1,172 @@
+package com.bulut.kamera
+
+import android.content.Context
+import android.content.SharedPreferences
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.util.Base64
+import org.json.JSONArray
+import org.json.JSONObject
+import java.nio.charset.StandardCharsets
+import java.security.KeyStore
+import java.security.MessageDigest
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+
+/**
+ * Local camera-profile storage.
+ *
+ * Non-secret profile fields are stored in SharedPreferences. Each camera
+ * password is encrypted independently with AES-GCM and an Android Keystore key.
+ * This class does not imply that camera credentials or RTSP traffic are protected
+ * while being sent to the camera; that depends on the camera protocol.
+ */
+class CameraRepository(context: Context) {
+    private val appContext = context.applicationContext
+    private val prefs: SharedPreferences =
+        appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    @Synchronized
+    fun all(): List<CameraProfile> {
+        val raw = prefs.getString(PROFILES_KEY, null) ?: return emptyList()
+        return runCatching {
+            val array = JSONArray(raw)
+            buildList {
+                for (index in 0 until array.length()) {
+                    val item = array.optJSONObject(index) ?: continue
+                    runCatching { item.toProfile() }.getOrNull()?.let(::add)
+                }
+            }
+        }.getOrDefault(emptyList())
+            .sortedWith(compareByDescending<CameraProfile> { it.isFavorite }.thenBy { it.name.lowercase() })
+    }
+
+    @Synchronized
+    fun upsert(profile: CameraProfile, password: String? = null) {
+        val profiles = all().associateBy { it.id }.toMutableMap()
+        profiles[profile.id] = profile
+        persist(profiles.values.toList())
+        if (password != null) savePassword(profile.id, password)
+    }
+
+    @Synchronized
+    fun setFavorite(cameraId: String, favorite: Boolean): Boolean {
+        val profiles = all().toMutableList()
+        val index = profiles.indexOfFirst { it.id == cameraId }
+        if (index < 0) return false
+        profiles[index] = profiles[index].copy(isFavorite = favorite)
+        persist(profiles)
+        return true
+    }
+
+    @Synchronized
+    fun delete(cameraId: String) {
+        persist(all().filterNot { it.id == cameraId })
+        deletePassword(cameraId)
+    }
+
+    @Synchronized
+    fun savePassword(cameraId: String, password: String) {
+        require(cameraId.isNotBlank()) { "Kamera kimliği boş olamaz" }
+        val key = passwordKey(cameraId)
+        if (password.isEmpty()) {
+            prefs.edit().remove(key).apply()
+            return
+        }
+        val cipher = Cipher.getInstance(TRANSFORMATION)
+        cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey(cameraId))
+        val encrypted = cipher.iv + cipher.doFinal(password.toByteArray(StandardCharsets.UTF_8))
+        prefs.edit().putString(key, Base64.encodeToString(encrypted, Base64.NO_WRAP)).apply()
+    }
+
+    @Synchronized
+    fun readPassword(cameraId: String): String {
+        val encoded = prefs.getString(passwordKey(cameraId), null) ?: return ""
+        return runCatching {
+            val packed = Base64.decode(encoded, Base64.NO_WRAP)
+            require(packed.size > IV_SIZE) { "Şifreli parola verisi geçersiz" }
+            val iv = packed.copyOfRange(0, IV_SIZE)
+            val ciphertext = packed.copyOfRange(IV_SIZE, packed.size)
+            val cipher = Cipher.getInstance(TRANSFORMATION)
+            cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(cameraId), GCMParameterSpec(TAG_BITS, iv))
+            String(cipher.doFinal(ciphertext), StandardCharsets.UTF_8)
+        }.getOrDefault("")
+    }
+
+    @Synchronized
+    fun deletePassword(cameraId: String) {
+        prefs.edit().remove(passwordKey(cameraId)).apply()
+        runCatching {
+            val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+            keyStore.deleteEntry(keyAlias(cameraId))
+        }
+    }
+
+    private fun persist(profiles: List<CameraProfile>) {
+        val array = JSONArray()
+        profiles.distinctBy { it.id }.forEach { profile ->
+            array.put(JSONObject()
+                .put("id", profile.id)
+                .put("name", profile.name)
+                .put("host", profile.host)
+                .put("rtspPort", profile.rtspPort)
+                .put("username", profile.username)
+                .put("rtspPath", profile.rtspPath)
+                .put("channel", profile.channel)
+                .put("useSubStream", profile.useSubStream)
+                .put("isFavorite", profile.isFavorite))
+        }
+        prefs.edit().putString(PROFILES_KEY, array.toString()).apply()
+    }
+
+    private fun JSONObject.toProfile() = CameraProfile(
+        id = getString("id"),
+        name = getString("name"),
+        host = getString("host"),
+        rtspPort = optInt("rtspPort", 554),
+        username = optString("username", "admin"),
+        rtspPath = optString("rtspPath", ""),
+        channel = optInt("channel", 1),
+        useSubStream = optBoolean("useSubStream", true),
+        isFavorite = optBoolean("isFavorite", false)
+    )
+
+    private fun getOrCreateKey(cameraId: String): SecretKey {
+        val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+        (keyStore.getKey(keyAlias(cameraId), null) as? SecretKey)?.let { return it }
+
+        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE)
+        generator.init(
+            KeyGenParameterSpec.Builder(
+                keyAlias(cameraId),
+                KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
+            )
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setRandomizedEncryptionRequired(true)
+                .build()
+        )
+        return generator.generateKey()
+    }
+
+    private fun passwordKey(cameraId: String) = PASSWORD_PREFIX + digest(cameraId)
+    private fun keyAlias(cameraId: String) = KEY_ALIAS_PREFIX + digest(cameraId)
+
+    private fun digest(value: String): String =
+        MessageDigest.getInstance("SHA-256")
+            .digest(value.toByteArray(StandardCharsets.UTF_8))
+            .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+
+    companion object {
+        private const val PREFS_NAME = "bulut_kamera_profiles"
+        private const val PROFILES_KEY = "profiles_json"
+        private const val PASSWORD_PREFIX = "password_"
+        private const val KEY_ALIAS_PREFIX = "bulut_kamera_camera_"
+        private const val ANDROID_KEYSTORE = "AndroidKeyStore"
+        private const val TRANSFORMATION = "AES/GCM/NoPadding"
+        private const val IV_SIZE = 12
+        private const val TAG_BITS = 128
+    }
+}

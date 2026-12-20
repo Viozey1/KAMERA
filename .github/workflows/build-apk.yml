@@ -16,15 +16,14 @@ jobs:
         uses: actions/checkout@v4
       - name: Extract and locate source
         run: |
-          mkdir -p inspect
-          unzip -q BulutKamera-1.5-dev-kaynak.zip -d source
-          echo "=== extracted directories ===" > inspect/source-layout.txt
-          find source -maxdepth 5 -type d | sort >> inspect/source-layout.txt
-          RUST_DIR="$(find source -type d -path '*/rust/src' -print -quit)"
-          APP_DIR="$(find source -type d -path '*/app/src/main' -print -quit)"
-          test -n "$RUST_DIR"
+          mkdir -p inspect source
+          cp -R bulutkamera-work source/
+          RUST_DIR="source/bulutkamera-work/rust/src"
+          APP_DIR="source/bulutkamera-work/app/src/main"
+          echo "=== copied source directories ===" > inspect/source-layout.txt
+          find source/bulutkamera-work -maxdepth 5 -type d | sort >> inspect/source-layout.txt
           cp -R "$RUST_DIR" inspect/rust-src
-          if [ -n "$APP_DIR" ]; then cp -R "$APP_DIR" inspect/android-main; fi
+          cp -R "$APP_DIR" inspect/android-main
           grep -RniE -C 8 'p2p-channel|Easy4ip|RandSalt|DevAuth|relay-channel|online/p2psrv|nonce|localaddr' "$RUST_DIR" > inspect/dahua-p2p-matches.txt || true
           echo "Rust source: $RUST_DIR" >> inspect/source-layout.txt
           echo "Android source: $APP_DIR" >> inspect/source-layout.txt
@@ -46,12 +45,10 @@ jobs:
           GITHUB_EVENT_BEFORE: ${{ github.event.before }}
         run: python3 scripts/verify_protected_camera_engines.py
 
-      - name: Extract source archive
+      - name: Copy extracted source tree
         run: |
-          test -f BulutKamera-1.5-dev-kaynak.zip
           mkdir -p source
-          unzip -q BulutKamera-1.5-dev-kaynak.zip -d source
-          test -f source/bulutkamera-work/settings.gradle
+          cp -R bulutkamera-work source/
 
       - name: Add Dahua per-device P2P authentication
         run: python3 scripts/patch_dahua_auth.py
