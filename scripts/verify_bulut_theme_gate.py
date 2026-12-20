@@ -240,7 +240,7 @@ if main_activity.is_file():
         for marker in required_menu_calls:
             if marker not in menu_source:
                 screen_root_violations.append("MainActivity.kt: + camera-add menu bypasses canonical " + marker)
-        if menu_source.count("BulutTheme.addItem(this, sheet,") != 4:
+        if menu_source.count("BulutTheme.addItem(this, sheet,") != 6:
             screen_root_violations.append("MainActivity.kt: + camera-add menu must have exactly six BulutTheme.addItem rows")
         for label in ("Wi-Fi ağında kamera ara", "IP ile ekle", "RTSP ile ekle", "P2P ile ekle", "QR kodunu tara", "PTZ kontrolü"):
             if label not in menu_source:
