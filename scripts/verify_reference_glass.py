@@ -301,6 +301,10 @@ def gate_check() -> list:
             errors.append("MainActivity add menu must use BulutTheme.addItem glass rows, not Button/styleButton")
         if '"QR kodunu tara"' not in add_menu or "startQrCameraScan()" not in add_menu:
             errors.append("MainActivity add menu is missing the QR scanner action")
+        if '"RTSP ile ekle"' not in add_menu or "showAddCameraIpScreen(rtspMode = true)" not in add_menu:
+            errors.append("MainActivity add menu is missing the dedicated RTSP action")
+        if '"PTZ kontrolü"' not in add_menu or "OnvifPtzActivity::class.java" not in add_menu:
+            errors.append("MainActivity add menu is missing the ONVIF PTZ action")
     if 'setOnClickListener { showBulutAddMenu(this) }' not in main:
         errors.append("MainActivity floating + button is not connected to the canonical add menu")
     if "screen.hasWindowFocus()" in main and "val wanted = if (detailOverlay.visibility != View.VISIBLE && homeScroll.visibility == View.VISIBLE && screen.hasWindowFocus())" in main:
