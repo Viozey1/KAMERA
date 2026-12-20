@@ -1,0 +1,139 @@
+BULUT KAMERA - TEMA KAPISI PROJESI - DEVIR NOTU
+(Bu dosyayi okuyan Claude: kullaniciyla TURKCE konus. Kullanicinin mesaj hakki kisitli, kisa ve hizli ilerle,
+ gereksiz soru sorma. Asagidaki "SIRADAKI ADIM"dan devam et.)
+
+1) HEDEF (kullanicinin sozleriyle)
+- Repo: https://github.com/Viozey1/KAMERA (public, main dali; GitHub alt sayfalari robots yuzunden okunamiyor,
+  web_fetch sadece ana sayfayi aciyor). CI: .github/workflows/build-apk.yml (443 satir).
+- Tum arayuz TEK yerden (BulutTheme / "BulutUi") uretilsin. Kamera/video izleme alanlari bunun disinda.
+- Tema disinda gorsel ureten kod varsa BUILD HATA VERSIN.
+- Kullanici tema TASARLAMAK istemiyor: mevcut gorunum aynen korunacak. Basit tarifle (ornek: "ana buton buyuk olsun")
+  sonuca ulasmak istiyor -> isimli bilesenler (PRIMARY/SECONDARY/DANGER, BUYUK/KUCUK) + sozluk dosyasi.
+- Kullanici "ilk basta kodlara karisma" demisti; simdi "isi hizli bitir" diyor -> uygulamaya gecilebilir,
+  ama KAYNAK KOD elde olmadan Kotlin'e dokunma.
+
+2) PROJE GERCEKLERI (GPT'nin salt-okunur denetimi + benim dogrulamam)
+- Android, Kotlin, Compose YOK, layout XML YOK; arayuz MainActivity.kt (~595 satir, orijinal) icinde programatik View ile.
+- Kaynak agaci: bulutkamera-work/app/src/main/java/com/bulut/kamera/{MainActivity,CameraProfile,CameraRepository,
+  CredentialStore,DvripClient,OnvifDiscovery,P2pTunnel}.kt ; Rust yerel kutuphane + Media3 PlayerView.
+- Build'de ZIP'ten kaynak acilir, ~20 Python yamasi (scripts/patch_*.py) MainActivity.kt ve res/ uzerine yazilir.
+  Yamalar workflow'da sirayla: home_preview_design, preview_camera_ui, preview_exact_parity, button_style, ui_polish,
+  dmss_profile_and_form_buttons, requested_features, user_corrections, p2p_finish, premium_ui, settings_version_label,
+  visual_finish, cleanup_branding, install_approved_icon, modern_ui, approved_light_ui (SON).
+- "BulutTheme" diye sinif YOK. Var olan: BulutVisualSystem.kt (iki yama ayni dosyayi yaziyor: patch_visual_finish = koyu mavi,
+  patch_approved_light_ui = ACIK MAVI ve SON YAZAN -> kazanan tema acik mavi), applyBulutButtonStyle (patch_button_style),
+  BulutDialog (patch_ui_polish).
+- "Bir butona 4 ogretici" = aslinda 4 URETICI: orijinal MainActivity butonu + patch_button_style + patch_visual_finish +
+  patch_approved_light_ui (hepsi ayni butonu sirayla yeniden boyuyor). "ogretici/tutorial" aranirsa bulunmaz.
+- Gizli betik scripts/patch_requested_features.py (Base64+zlib+exec) BEN COZDUM, calistirmadim: TEMIZ (ag istegi,
+  subprocess, silme, secret okuma YOK). Yaptiklari: kamera karti Bagli/Cevrimdisi durumu (UI), setLive mantigi (UI degil),
+  yuzen alt navigasyon + Ayarlar paneli (UI, sabit renkli, en buyuk parca), QR tarama akisi + BulutQrCaptureActivity
+  (control() ile kendi butonlarini ciziyor = UI), AndroidManifest (CAMERA izni, QR activity, BulutSplashTheme, ikon),
+  Gradle'a zxing-android-embedded:4.3.0 ekler, adaptive launcher ikonu + splash (sabit #1764B8). Yamalar "anchor missing"
+  ise SystemExit ile build'i kirar -> kirilgan; kaynaga gomme karari bu yuzden dogru.
+- Kamera/video (TEMA DISI): MainActivity.kt 59-66, 143-157, 320-365, 413-414, 537-581; patch_multibrand, patch_auto_channels,
+  patch_channel_fullscreen, patch_camera_viewer_sizing, patch_camera_player_fill, patch_p2p_texture_view; PlayerView,
+  TextureView, RTSP/ONVIF/P2P, 3x3 izgara. BulutVisualSystem'deki containsVideoSurface() video agaclarini atlar.
+- Yuklenen dosyalar (/mnt/user-data/uploads): "1Bulut-Kamera-1_5-bk-1526.apk" ve "1_5-bk-1526.zip". IKISI DE KAYNAK DEGIL:
+  zip icinde sadece Bulut-Kamera-1.5-bk-1526.apk var (43 MB, indirme yarim/bozuk). APK'dan okunabilir Kotlin cikmaz.
+
+3) YAPILANLAR (cikti dosyalari /mnt/user-data/outputs)
+- scripts/check_theme_gate.py  -> TEMA KAPISI, test edildi. Modlar:
+    (varsayilan) RATCHET: baseline'a gore ihlal sayisi ARTARSA build kirilir (temizlik surerken guvenli)
+    --update-baseline : mevcut durumu scripts/theme_gate_baseline.json'a yazar
+    --strict          : BulutUi.kt disinda HIC gorsel ihlal olmasin (temizlik bitince)
+  Kurallar: Button(/TextView(/RadioButton(, Color.rgb/argb/parseColor, GradientDrawable, background=, setTextColor/textSize,
+  setTypeface, setPadding, cornerRadius, AlertDialog.Builder, res/ icinde <shape>/<gradient>/<color>/<style>,
+  scripts/*.py icinde exec(/eval(/b64decode/zlib.decompress (gizli yama yasagi).
+  Video muafiyeti: Kotlin'de "// bulut:video-begin" ... "// bulut:video-end" arasi taranmaz; tum dosya muaf ise VIDEO_FILES'a ekle.
+  Izin verilen tema dosyasi: THEME_FILES = {'BulutUi.kt'} (gecis doneminde 'BulutVisualSystem.kt' de eklenebilir).
+- Henuz repoya KONMADI, workflow'a EKLENMEDI. Kullanici onayi/erisimi gerekiyor.
+
+4) SIRADAKI ADIM (sirayla)
+ A. Gercek kaynagi al: GitHub > Actions > son basarili "Build Bulut Kamera APK" > Artifacts > "patched sources" artifact'i
+    (workflow'da "Capture patched sources used for APK" adimi) -> zip'i indirip YUKLETMEK. (APK/zip-icinde-APK yetmez.)
+    Alternatif: kullanici repoyu zip indirip yuklesin (backup/pre-source-folder-migration-2026-12-20 dalinda kaynak zip'i var)
+    veya GPT'ye MainActivity.kt + scripts/ icerigini parca parca yapistirtsin.
+ B. Kaynak gelince SALT OKUNUR envanter: BulutVisualSystem.kt, MainActivity.kt'de yukaridaki ihlal sayilari, tekrar eden
+    bilesenler (buton/kart/dialog/nav bar/durum noktasi). Kimse BulutUi'yi tasarlamasin: mevcut acik-mavi gorunumu BIREBIR kopyala.
+ C. BulutUi.kt iskeleti: BulutUi.button(ctx,text,kind), .card, .dialog, .text(style), .fab, .chip, .navBar, .statusDot, .settingsPanel;
+    renk/boyut/font tek "tokens" nesnesinde. Degerleri patch_approved_light_ui.py'den (RGB 36,139,225 / 18,105,194, kose 13dp,
+    kenar 1dp, EditText 12dp, kart 16dp) ve patch_requested_features'taki nav/ayar/splash degerlerinden al.
+ D. Yamalari KAYNAGA GOM: son derlenen (yamali) kaynagi source olarak commit'le, scripts/patch_*.py ve workflow'daki patch adimlarini
+    sil. En az risk icin once yeni dalda dene (backup dali zaten var), APK derlenip acilsin.
+ E. Cagrilari BulutUi'ye tasi (once butonlar, sonra kartlar, dialog, nav), cift ureticileri (applyBulutButtonStyle, ikinci
+    BulutVisualSystem, premium/modern/visual_finish artiklari) sil.
+ F. Kapiyi workflow'a ekle (en son gorsel yamadan sonra / gomme yapildiysa derleme oncesi):
+      - name: Theme gate
+        run: python3 scripts/check_theme_gate.py          # once ratchet; baseline icin ilk kez --update-baseline
+    Temizlik bitince '--strict'e cevir.
+ G. UI_SOZLUK.md yaz: kullanicinin kelimeleri -> BulutUi bilesen/varyant (ornek: "ana buton" -> button(PRIMARY)).
+    Boylece "en basit anlatim" yeter. Sozluk disinda bir sey istenirse once sozluge ekle, sonra tokens'a.
+
+5) UYARILAR
+- Kullaniciya GitHub'a yazma izni yok bizde; cikti dosyalarini kullanici elle commit'ler (veya GPT/Codex ile).
+- Yamali kaynak elde edilmeden BulutUi yazma: renkler/koordinatlar tahmin olur.
+- patch_requested_features.py'yi calistirma; sadece cozulmus kopyasini oku (decoded_patch.py konteynerde silinmis olabilir,
+  yeniden cozmek icin 2. satirdaki base64'u zlib.decompress(base64.b64decode(...)) ile ac).
+- Hic kod degistirilmedi, hicbir build baslatilmadi.
+
+==================== GUNCELLEME (yamali kaynak GELDI) ====================
+Kullanici "bulut-kamera-patched-source.zip" yukledi (BUILD-INFO: commit a79b29de..., yamalardan SONRA yakalanan, APK'nin
+derlendigi kaynak). Yapi: android-main/ (= app/src/main), gradle-config/, rust-src/. MainActivity.kt 2824 satir;
+ayrica CameraBackupActivity, OnvifPtzActivity, RtspDiagnosticsActivity, RecordingLibraryActivity, BulutQrCaptureActivity
+(hepsi kendi gorselini kendi uretiyor) ve BulutVisualSystem.kt (143 satir).
+
+GERCEK ENVANTER (check_theme_gate.py ile): 509 ihlal / 11 dosya.
+  MainActivity 341, BulutVisualSystem 48, RecordingLibrary 43, CameraBackup 24, OnvifPtz 21, BulutQrCapture 10,
+  RtspDiagnostics 10, XmeyeFunSdkConnection 7, res/ xml 5.
+  Kural dagilimi: Color.rgb 103, setTextColor/Size 92, TextView( 63, setPadding 61, background= 53, GradientDrawable 51,
+  cornerRadius 31, Button( 19, AlertDialog.Builder 17, setTypeface 12, RadioButton( 2.
+KOK NEDEN: mimari "once koyu boya, sonra BulutVisualSystem agaci gezip tur/heuristik (luminance, tag, "+" yazisi) ile
+yeniden boya". Yani MainActivity gorseli URETIYOR, BulutVisualSystem ustunu eziyor. MainActivity icinde ayrica ikinci/ucuncu
+boyayici var: applyBulutButtonStyle (satir ~390) ve installBulutButtonStyling (~415); bilesen fabrikalari: navItem (~900),
+menuButton (~1076), buildCameraCard (~1393), control (~1646); yerel dp() 4 kez tanimli (1372,1395,1549,1899).
+
+HAZIR DOSYALAR (outputs):
+  BulutUi.kt   -> app/src/main/java/com/bulut/kamera/BulutUi.kt'ye konacak. BulutTokens = approved_light degerleri birebir;
+                  BulutUi.button/text/card/chip/fab/statusDot/input/dialog. Henuz KULLANILMIYOR (derleme/gorunum etkisi yok).
+                  DERLENMEDI (kotlinc yok) -> ilk CI derlemesinde hata cikarsa duzelt. DANGER rengi gecici (offline kirmizisi), onay iste.
+  UI_SOZLUK.md -> repo kokune.
+  scripts/check_theme_gate.py + scripts/theme_gate_baseline.json (gercek kaynaktan, 509) -> repo'daki scripts/'e.
+  Workflow'a (en son gorsel yamadan sonra, "Capture patched sources" adiminin ONCESINE; gomme yapilirsa derleme oncesi):
+      - name: Theme gate
+        run: python3 scripts/check_theme_gate.py
+  Baseline eski kaynakla uretildi; yamalar degisirse once `--update-baseline` calistirip commit'le. Ratchet: ihlal ARTARSA kirar.
+  NOT: Ratchet su an gizli yama (exec/b64decode) icin scripts/*.py'yi de sayar; patch_requested_features.py baseline'da
+  GORUNMUYOR cunku baseline sadece android kaynagindan uretildi -> workflow'a eklemeden once repo'da bir kez
+  `python3 scripts/check_theme_gate.py --update-baseline` calistir (bu dosya sayilsin) VEYA o betigi kaynaga gomup sil.
+
+SIRADAKI ADIMLAR (A'yi kullanici yapar):
+  A. Kullanici: BulutUi.kt, UI_SOZLUK.md, scripts/* dosyalarini repo'ya ekler + workflow'a "Theme gate" adimini koyar (veya GPT'ye
+     yaptirir). Bu tek basina "yeni gorsel kod eklenemez" korumasini hemen acar.
+  B. Gomme: yamali kaynagi (android-main/gradle-config/rust-src) repo'da gercek kaynak yap; scripts/patch_*.py ve workflow'daki
+     patch adimlarini kaldir. Once ayri dalda derleyip APK'yi dene.
+  C. Gecis sirasi (her biri ayri kucuk commit, gorunum DEGISMEMELI): 1) MainActivity'deki Button( -> BulutUi.button,
+     applyBulutButtonStyle/installBulutButtonStyling sil; 2) TextView( -> BulutUi.text; 3) kart/chip/fab/statusDot; 4) AlertDialog
+     -> BulutUi.dialog; 5) Activity dosyalari (Recording, Backup, Ptz, Diagnostics, QrCapture); 6) navItem/menuButton/buildCameraCard
+     -> BulutUi'ye bilesen olarak tasi; 7) BulutVisualSystem'i sil (agac boyayici artik gereksiz). Her adimdan sonra baseline'i dusur.
+  D. Video kodunu "// bulut:video-begin/end" ile isaretle (MainActivity 59-66,143-157,320-365,413-414,537-581 civari, satirlar kaymis olabilir).
+  E. Baseline 0'a inince workflow'da `--strict`.
+
+==================== SON DURUM (en guncel; once bunu oku) ====================
+- Kullanici 5 dosyayi (BulutUi.kt, UI_SOZLUK.md, scripts/check_theme_gate.py, scripts/theme_gate_baseline.json, DEVIR_NOTU.txt)
+  GPT'ye verecek; GPT feature/theme-gate dalinda: dosyalari ekler, build-apk.yml'e "Theme gate" adimini koyar
+  (python3 scripts/check_theme_gate.py --root source/bulutkamera-work; "Capture patched sources" adimindan ONCE), Actions'ta derler.
+  GPT main'e merge ETMEYECEK, mevcut kodu degistirmeyecek.
+- BEKLENEN GERI DONUS (kullanici GPT cevabini yapistiracak): (a) Theme gate adimi sonucu/ihlal sayisi, (b) BulutUi.kt derleme hatasi var mi.
+  Cunku BulutUi.kt hic derlenmedi (kotlinc yok); Kotlin hatasi cikarsa yapistirilan hatayi oku, SADECE BulutUi.kt'yi duzelt
+  (olasi noktalar: android.R/R.style.BulutDialog importu, Triple destructuring, setTypeface cagrisi).
+- Gate sonucu yorumu: "yeni ihlal yok / 509" -> baseline dogru. Gate "ARTTI" derse: baseline eski kaynaktan uretildi, yamalar degismis olabilir
+  -> kullaniciya --update-baseline ile yeniden uretmesini soyle (gate'in kendisi bozuk degil).
+  Gate scripts/*.py'deki exec(/b64decode/zlib.decompress'i de sayar (patch_requested_features.py). Baseline bunu icermiyorsa ilk
+  CI kosusunda ARTTI cikar -> beklenen durum, --update-baseline ile giderilir.
+- DOKUNMA: kamera/video kodu, protokol dosyalari, gradle/rust. Gorunum degismemeli (acik mavi tema birebir).
+- Kullanici Turkce konusuyor, mesaj hakki kisitli: kisa, net, adim adim; "GPT yapsin" modeliyle calisiyor (GPT kod/GitHub erisimi,
+  Claude planlama/inceleme/kod uretimi). GPT icin her seferinde kopyala-yapistir prompt ver, "salt okunur"/"main'e dokunma" kisitlarini yaz.
+- Sonraki buyuk is: C adimlari (yukaridaki "SIRADAKI ADIMLAR"): MainActivity'deki ham Button/TextView/kart/dialog cagrilarini BulutUi'ye
+  tasima, her kucuk commit'ten sonra baseline'i dusurme, sonunda BulutVisualSystem'i silip --strict'e gecme.
+  Tasima icin Claude'a ilgili MainActivity bolumunu (ve BulutUi.kt'yi) verdirt: Claude dönüştürülmüş kod parçasini uretir, GPT commit'ler.
