@@ -35,7 +35,7 @@ if detail_attach not in build:
 if "BulutTheme.withScreenBackground(this, detailOverlay)" not in build:
     build = build.replace(
         detail_attach,
-        "BulutTheme.withScreenBackground(this, detailOverlay)\\n        " + detail_attach,
+        "BulutTheme.withScreenBackground(this, detailOverlay)\n        " + detail_attach,
         1,
     )
 s = s[:build_start] + build + s[build_end:]
