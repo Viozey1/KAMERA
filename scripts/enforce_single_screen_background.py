@@ -65,9 +65,15 @@ for path in sorted(ROOT.rglob("*Activity.kt")):
         source,
     )
     if "detailOverlay.addView(body" in source:
+        # Earlier fullscreen generators may already have inserted this call.
+        # Normalize first so the finalizer is safe to run more than once.
+        source = source.replace(
+            "        BulutTheme.withScreenBackground(this, detailOverlay)\\n",
+            "",
+        )
         source = source.replace(
             "        detailOverlay.addView(body",
-            "        BulutTheme.withScreenBackground(this, detailOverlay)\n        detailOverlay.addView(body",
+            "        BulutTheme.withScreenBackground(this, detailOverlay)\\n        detailOverlay.addView(body",
             1,
         )
     if "detailOverlay.addView(body" in source and source.count("BulutTheme.withScreenBackground(this, detailOverlay)") != 1:
