@@ -145,6 +145,10 @@ class OnvifPtzActivity : Activity() {
 }
 '''
 if activity.exists() and activity.read_text(encoding="utf-8")!=code: raise SystemExit("PTZ activity already exists with different content")
+code=code.replace('host=field("Kamera IP / alan adı")','host=field("Kamera IP / alan adı",default=intent.getStringExtra("host") ?: "")')
+code=code.replace('port=field("HTTP portu",default="80")','port=field("HTTP portu",default=intent.getStringExtra("port") ?: "80")')
+code=code.replace('user=field("Kullanıcı adı",default="admin")','user=field("Kullanıcı adı",default=intent.getStringExtra("username") ?: "admin")')
+code=code.replace('pass=field("Şifre",true)','pass=field("Şifre",true,intent.getStringExtra("password") ?: "")')
 activity.write_text(code,encoding="utf-8")
 manifest=ROOT/"AndroidManifest.xml"
 m=manifest.read_text(encoding="utf-8")
