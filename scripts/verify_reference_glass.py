@@ -299,6 +299,12 @@ def gate_check() -> list:
                 errors.append("MainActivity add menu bypasses canonical BulutTheme composition: " + renderer)
         if re.search(r"Button\s*\(|styleButton\s*\(", add_menu):
             errors.append("MainActivity add menu must use BulutTheme.addItem glass rows, not Button/styleButton")
+        if '"QR kodunu tara"' not in add_menu or "startQrCameraScan()" not in add_menu:
+            errors.append("MainActivity add menu is missing the QR scanner action")
+    if 'setOnClickListener { showBulutAddMenu(this) }' not in main:
+        errors.append("MainActivity floating + button is not connected to the canonical add menu")
+    if "screen.hasWindowFocus()" in main and "val wanted = if (detailOverlay.visibility != View.VISIBLE && homeScroll.visibility == View.VISIBLE && screen.hasWindowFocus())" in main:
+        errors.append("MainActivity floating + visibility must not depend on transient window focus")
     header_start = main.find("        val cameraSectionHeader =")
     header_end = main.find("        root.addView(cameraSectionHeader", header_start)
     if header_start >= 0 and header_end > header_start:
