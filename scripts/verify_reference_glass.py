@@ -289,11 +289,16 @@ def gate_check() -> list:
     if "BulutTheme.stylePanel(" not in main:
         errors.append("MainActivity: IP/P2P add sheets do not use BulutTheme.stylePanel")
     add_menu_start = main.find("private fun showBulutAddMenu(")
-    add_menu_end = main.find("private fun showAddCameraIpScreen(", add_menu_start)
-    if add_menu_start < 0 or add_menu_end <= add_menu_start:
+    if add_menu_start < 0:
         errors.append("MainActivity: canonical add-menu composition is missing")
     else:
-        add_menu = main[add_menu_start:add_menu_end]
+        add_menu_open = main.find("{", add_menu_start)
+        if add_menu_open < 0:
+            errors.append("MainActivity: canonical add-menu body is missing")
+            add_menu = ""
+        else:
+            add_menu_end = kotlin_block_end(main, add_menu_open)
+            add_menu = main[add_menu_start:add_menu_end]
         for renderer in ("BulutTheme.newSheet(", "BulutTheme.addItem(", "BulutTheme.addCancel(", "BulutTheme.show("):
             if renderer not in add_menu:
                 errors.append("MainActivity add menu bypasses canonical BulutTheme composition: " + renderer)
