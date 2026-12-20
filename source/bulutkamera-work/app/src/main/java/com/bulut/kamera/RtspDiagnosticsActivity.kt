@@ -32,8 +32,7 @@ class RtspDiagnosticsActivity : Activity() {
         super.onCreate(savedInstanceState)
         val density = resources.displayMetrics.density
         val pad = (18 * density).toInt()
-        fun field(hintText: String, value: String = "") = EditText(this).apply {
-            hint = hintText
+        fun field(hintText: String, value: String = "") = BulutUi.input(this, hintText).apply {
             setText(value)
             isSingleLine = true
         }
@@ -44,30 +43,13 @@ class RtspDiagnosticsActivity : Activity() {
         passwordInput = field("Şifre (isteğe bağlı)").apply {
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
         }
-        resultView = TextView(this).apply {
-            text = "Bu test yalnızca standart RTSP sunucusunu kontrol eder. P2P ve XMEye bağlantılarını başlatmaz."
-            textSize = 14f
-            setPadding(0, pad, 0, pad)
-        }
-        testButton = Button(this).apply {
-            text = "RTSP bağlantısını test et"
-            setOnClickListener { runTest() }
-        }
-        val back = Button(this).apply {
-            text = "Geri"
-            setOnClickListener { finish() }
-        }
-        val content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(pad, pad, pad, pad)
-            addView(TextView(this@RtspDiagnosticsActivity).apply {
-                text = "RTSP bağlantı testi"
-                textSize = 23f
-            })
-            addView(TextView(this@RtspDiagnosticsActivity).apply {
-                text = "Bağlantı süresi, RTSP yanıtı ve desteklenen video codec bilgisi"
-                textSize = 13f
-            })
+        resultView = BulutUi.label(this, "Bu test yalnızca standart RTSP sunucusunu kontrol eder. P2P ve XMEye bağlantılarını başlatmaz.",
+            14f, padT = 18f, padB = 18f)
+        testButton = BulutUi.button(this, "RTSP bağlantısını test et", autoTopMargin = false) { runTest() }
+        val back = BulutUi.button(this, "Geri", autoTopMargin = false) { finish() }
+        val content = BulutUi.column(this).apply {
+            addView(BulutUi.label(this@RtspDiagnosticsActivity, "RTSP bağlantı testi", 23f))
+            addView(BulutUi.label(this@RtspDiagnosticsActivity, "Bağlantı süresi, RTSP yanıtı ve desteklenen video codec bilgisi", 13f))
             listOf(hostInput, portInput, pathInput, userInput, passwordInput, testButton, resultView, back).forEach {
                 addView(it, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             }
@@ -89,7 +71,7 @@ class RtspDiagnosticsActivity : Activity() {
         resultView.text = "TCP bağlantısı deneniyor…"
         executor.execute {
             val report = runCatching { probe(host, port, path, username, password) }
-                .fold({ it }, { "Bağlantı testi başarısız: ${it.javaClass.simpleName}: ${it.message ?: "ayrıntı yok"}" })
+                .fold({ it }, { "Bağlantı testi başarısız: \${it.javaClass.simpleName}: \${it.message ?: "ayrıntı yok"}" })
             runOnUiThread {
                 resultView.text = report
                 testButton.isEnabled = true
@@ -104,39 +86,39 @@ class RtspDiagnosticsActivity : Activity() {
             socket.tcpNoDelay = true
             socket.connect(java.net.InetSocketAddress(host, port), 4000)
             val connectedMs = (System.nanoTime() - started) / 1_000_000
-            report.append("TCP bağlantısı: başarılı (${connectedMs} ms)\n")
+            report.append("TCP bağlantısı: başarılı (\${connectedMs} ms)\\n")
             socket.soTimeout = 4000
             val uri = "rtsp://$host:$port$path"
             val auth = if (username.isNotBlank()) {
-                "Authorization: Basic " + Base64.encodeToString("$username:$password".toByteArray(Charsets.UTF_8), Base64.NO_WRAP) + "\r\n"
+                "Authorization: Basic " + Base64.encodeToString("$username:$password".toByteArray(Charsets.UTF_8), Base64.NO_WRAP) + "\\r\\n"
             } else ""
             val options = request(socket, "OPTIONS", uri, 1, auth)
-            report.append("OPTIONS: ${options.code} ${options.reason}\n")
+            report.append("OPTIONS: \${options.code} \${options.reason}\\n")
             if (options.code == 401) {
-                report.append("Kimlik doğrulama gerekli veya Digest yetkilendirmesi kullanılıyor.\n")
+                report.append("Kimlik doğrulama gerekli veya Digest yetkilendirmesi kullanılıyor.\\n")
             } else if (options.code in 200..299) {
                 val methods = options.headers["public"].orEmpty()
-                if (methods.isNotBlank()) report.append("Komutlar: $methods\n")
+                if (methods.isNotBlank()) report.append("Komutlar: $methods\\n")
             }
             val describeStarted = System.nanoTime()
-            val describe = request(socket, "DESCRIBE", uri, 2, auth, "Accept: application/sdp\r\n")
+            val describe = request(socket, "DESCRIBE", uri, 2, auth, "Accept: application/sdp\\r\\n")
             val describeMs = (System.nanoTime() - describeStarted) / 1_000_000
-            report.append("DESCRIBE: ${describe.code} ${describe.reason} (${describeMs} ms)\n")
+            report.append("DESCRIBE: \${describe.code} \${describe.reason} (\${describeMs} ms)\\n")
             if (describe.code == 401) {
-                report.append("Sunucu yetki istedi. Kamera Digest auth kullanıyorsa bu temel test DESCRIBE aşamasını doğrulayamaz.\n")
+                report.append("Sunucu yetki istedi. Kamera Digest auth kullanıyorsa bu temel test DESCRIBE aşamasını doğrulayamaz.\\n")
             } else if (describe.code in 200..299) {
                 val sdp = describe.body
-                val codecs = Regex("(?im)^a=rtpmap:\\d+\\s+([^/\\r\\n]+)").findAll(sdp)
+                val codecs = Regex("(?im)^a=rtpmap:\\\\d+\\\\s+([^/\\\\r\\\\n]+)").findAll(sdp)
                     .map { it.groupValues[1].uppercase() }.distinct().toList()
-                val resolution = Regex("(?im)^a=framesize:\\d+\\s+(\\d+)-(\\d+)").find(sdp)
-                report.append("SDP alındı: ${sdp.length} bayt\n")
-                report.append("Codec: ${codecs.ifEmpty { listOf("SDP içinde belirtilmedi") }.joinToString(", ")}\n")
-                if (resolution != null) report.append("Çözünürlük: ${resolution.groupValues[1]}x${resolution.groupValues[2]}\n") else Unit
+                val resolution = Regex("(?im)^a=framesize:\\\\d+\\\\s+(\\\\d+)-(\\\\d+)").find(sdp)
+                report.append("SDP alındı: \${sdp.length} bayt\\n")
+                report.append("Codec: \${codecs.ifEmpty { listOf("SDP içinde belirtilmedi") }.joinToString(", ")}\\n")
+                if (resolution != null) report.append("Çözünürlük: \${resolution.groupValues[1]}x\${resolution.groupValues[2]}\\n") else Unit
             } else {
-                report.append("DESCRIBE yanıtı başarılı değil; RTSP kodunu kontrol et.\\n")
+                report.append("DESCRIBE yanıtı başarılı değil; RTSP kodunu kontrol et.\\\\n")
             }
         }
-        report.append("\nNot: Bu test canlı video çözümlemeyi, P2P bağlantısını veya kamera model uyumluluğunu garanti etmez.")
+        report.append("\\nNot: Bu test canlı video çözümlemeyi, P2P bağlantısını veya kamera model uyumluluğunu garanti etmez.")
         return report.toString()
     }
 
@@ -146,7 +128,7 @@ class RtspDiagnosticsActivity : Activity() {
         socket: Socket, method: String, uri: String, cseq: Int, auth: String, extra: String = ""
     ): RtspResponse {
         val output = socket.getOutputStream()
-        val message = "$method $uri RTSP/1.0\r\nCSeq: $cseq\r\nUser-Agent: BulutKamera-Diagnostics\r\n$auth$extra\r\n"
+        val message = "$method $uri RTSP/1.0\\r\\nCSeq: $cseq\\r\\nUser-Agent: BulutKamera-Diagnostics\\r\\n$auth$extra\\r\\n"
         output.write(message.toByteArray(Charsets.US_ASCII))
         output.flush()
         val input = BufferedInputStream(socket.getInputStream())
@@ -166,8 +148,8 @@ class RtspDiagnosticsActivity : Activity() {
             }
         }
         val raw = headerBytes.toString("UTF-8")
-        val lines = raw.split("\r\n")
-        val status = Regex("^RTSP/\\d\\.\\d\\s+(\\d{3})(?:\\s+(.*))?$").find(lines.firstOrNull().orEmpty())
+        val lines = raw.split("\\r\\n")
+        val status = Regex("^RTSP/\\\\d\\\\.\\\\d\\\\s+(\\\\d{3})(?:\\\\s+(.*))?$").find(lines.firstOrNull().orEmpty())
             ?: throw IllegalStateException("Geçersiz RTSP yanıtı")
         val headers = lines.drop(1).mapNotNull { line ->
             val index = line.indexOf(':')
