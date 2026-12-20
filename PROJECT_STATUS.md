@@ -231,3 +231,14 @@ Run 460 (50365844529) `checkDebugAarMetadata` aşamasında `com.github.alexeyvas
 - Ana dal Release: https://github.com/Viozey1/KAMERA/releases/tag/build-480
 - APK dosyası: `Bulut-Kamera-1.5-bk-480.apk`.
 - Ana dala birleştirilen tam uygulama açık mavi tasarımı artık ana sürümde; cihaz üzerinde kamera bağlantısı ve ekran ekran görsel doğrulama kullanıcı tarafından yapılmayı bekliyor.
+
+## 2026-12-20 — ZIP kaynak ağacının CI tarafından doğrudan kullanılması
+
+- Kullanıcı, ZIP içindeki 27 dosyanın aktarımını ZIP ile bayt bayt karşılaştırarak doğruladı: **27/27 dosya aynı**.
+- Doğrulanmış kaynak ağacı `bulutkamera-work/` altında depoda tutuluyor; kaynak dizini `source/bulutkamera-work/` olarak kopyalandığında yama betiklerinin beklediği yol aynen korunuyor.
+- `.github/workflows/build-apk.yml` içindeki `inspect-p2p-source` işi artık ZIP açmıyor; `bulutkamera-work/` klasörünü `source/` altına kopyalayıp P2P incelemesini bu kopyada yapıyor.
+- APK derleme işi de ZIP varlık kontrolü ve `unzip` yerine aynı klasör kopyalama yöntemini kullanıyor. Kaynak yolu `source/bulutkamera-work/...` olarak değişmedi.
+- `README.md` kaynak düzeni ve workflow davranışını açıklayacak şekilde güncellendi.
+- Orijinal `BulutKamera-1.5-dev-kaynak.zip` **silinmedi**; yedek olarak korunuyor. Kaldırma, kullanıcı talebine göre tüm kontroller bittikten sonra yapılabilecek ayrı son adımdır.
+- Bu değişiklikte APK derlemesi/Actions çalıştırması başlatılmadı. Workflow sözdizimi ve Git diff kontrolü yapılacak; gerçek CI doğrulaması kullanıcı ayrıca izin verdiğinde yapılacak.
+- QR, P2P, DMSS, XMEye, ONVIF ve kamera oynatma kaynak dosyaları değiştirilmedi.

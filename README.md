@@ -37,3 +37,9 @@ Uygulama açılırken `remote-ui.json` dosyasını GitHub'dan alır ve son ayarl
 - Actions artifact: `bulut-kamera-1.5-dev-debug-apk`
 
 Fiziksel kamera testi, gerçek cihaz testi yerine geçmez; APK derlemesinin başarılı olması protokol uyumluluğunu tek başına kanıtlamaz.
+
+## Kaynak ağacı ve CI
+
+Android proje kaynakları artık depoda doğrudan `bulutkamera-work/` altında tutulur. GitHub Actions, hem P2P kaynak inceleme işinde hem APK derleme işinde bu klasörü `source/bulutkamera-work/` konumuna kopyalar. Böylece tüm yama betiklerinin beklediği `source/bulutkamera-work/...` yolu değişmeden kalır; workflow ZIP açma adımına bağlı değildir.
+
+`BulutKamera-1.5-dev-kaynak.zip` aktarımın bayt düzeyinde doğrulanmış yedeği olarak korunur. Bu ZIP, workflow tarafından artık kullanılmaz. Yalnızca kaynak ağacı ve yeni workflow doğrulandıktan sonra ayrı ve son bir adımda kaldırılabilir.
