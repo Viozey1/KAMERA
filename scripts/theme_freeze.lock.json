@@ -15,7 +15,7 @@
     "scripts/patch_preview_exact_parity.py": "a2e2901dfe65d8c84ef397c30e22f7d463225c6e",
     "scripts/patch_camera_backup.py": "22941791047f6c39c6a4aa17516806d60f533435",
     "scripts/patch_channel_fullscreen.py": "222636ca6e5baf045264f5ee702a78643f43be4b",
-    "scripts/patch_landscape_fullscreen.py": "bdfb64ab325ca6f3e6fa8f953f4a122bfdc84b49",
+    "scripts/patch_landscape_fullscreen.py": "09dc05bfa692a71a5b278937c3a884ae185f9ea0",
     "scripts/patch_user_corrections.py": "debca5d552a22d85a50bfceaae75dda1cb509ecf",
     "scripts/patch_dmss_profile_and_form_buttons.py": "7fe6dc0de92f85ad14e31ad23be8ad1312a5330d",
     "scripts/patch_camera_player_fill.py": "1f3518dafc200706a6210a956a43ddb6c30b3f90",
