@@ -27,8 +27,17 @@ if old_body in build:
 elif "detailBody=body" not in build:
     raise SystemExit("Camera detail body declaration missing")
 
-if "detailOverlay.addView(body,FrameLayout.LayoutParams(-1,-1))" not in build:
+detail_attach = "detailOverlay.addView(body,FrameLayout.LayoutParams(-1,-1))"
+if detail_attach not in build:
     raise SystemExit("Camera detail body attachment missing")
+# The overlay is a full-screen surface: assign its background exactly once
+# through BulutTheme when constructing it, never during fullscreen transitions.
+if "BulutTheme.withScreenBackground(this, detailOverlay)" not in build:
+    build = build.replace(
+        detail_attach,
+        "BulutTheme.withScreenBackground(this, detailOverlay)\\n        " + detail_attach,
+        1,
+    )
 s = s[:build_start] + build + s[build_end:]
 
 start = s.index("    private fun setDetailFullscreen(")
@@ -87,7 +96,6 @@ new_method = '''    private fun setDetailFullscreen(enabled:Boolean, showControl
             statusView.visibility=View.VISIBLE
             connectBtn.visibility=View.VISIBLE
             detailBody.setPadding(dp(18),dp(12),dp(18),dp(12))
-            detailOverlay.setBackground(GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(Color.rgb(11,62,145),Color.rgb(18,101,197),Color.rgb(67,165,238))))
             detailExpandButton.text="⛶"
         } else {
             val visible=if(showControls) View.VISIBLE else View.GONE
@@ -98,7 +106,6 @@ new_method = '''    private fun setDetailFullscreen(enabled:Boolean, showControl
             connectBtn.visibility=View.GONE
             detailBody.setPadding(0,0,0,0)
             // Keep the recorder's existing rowCount/columnCount: four feeds remain four equal cells.
-            detailOverlay.setBackgroundColor(Color.BLACK)
             detailExpandButton.text="×"
         }
         detailViewer.requestLayout()
