@@ -67,7 +67,7 @@ for path in sorted(ROOT.rglob("*Activity.kt")):
     if "detailOverlay.addView(body" in source:
         # Remove canonical overlay calls regardless of indentation, then add one.
         source = re.sub(
-            r"(?m)^\\s*BulutTheme\\.withScreenBackground\\(this, detailOverlay\\)\\s*\\n",
+            r"(?m)^\s*BulutTheme\.withScreenBackground\(this, detailOverlay\)\s*\n",
             "",
             source,
         )
