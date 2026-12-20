@@ -57,22 +57,21 @@ for path in sorted(ROOT.rglob("*Activity.kt")):
 
     # The camera-detail overlay is a full-screen screen surface, not a card.
     # Normalize every state transition (including fullscreen) to the same root.
-    source = re.sub(
-        r"detailOverlay\.setBackground\(\s*GradientDrawable\([^\n]*\)\s*\)",
-        "BulutTheme.withScreenBackground(this, detailOverlay)",
+    # Remove state-specific background setters entirely. The overlay is one screen
+    # surface, so its background is assigned once by BulutTheme when it is built.
+    source, removed_overlay_setters = re.subn(
+        r"(?m)^\\s*detailOverlay\\.setBackground(?:Color)?\\([^\\n]*\\)\\s*\\n?",
+        "",
         source,
     )
-    source = re.sub(
-        r"detailOverlay\.setBackgroundColor\([^\n]*\)",
-        "BulutTheme.withScreenBackground(this, detailOverlay)",
-        source,
-    )
-    if "detailOverlay.addView(body" in source and "BulutTheme.withScreenBackground(this, detailOverlay)" not in source:
+    if "detailOverlay.addView(body" in source:
         source = source.replace(
             "        detailOverlay.addView(body",
-            "        BulutTheme.withScreenBackground(this, detailOverlay)\n        detailOverlay.addView(body",
+            "        BulutTheme.withScreenBackground(this, detailOverlay)\\n        detailOverlay.addView(body",
             1,
         )
+    if "detailOverlay.addView(body" in source and source.count("BulutTheme.withScreenBackground(this, detailOverlay)") != 1:
+        raise SystemExit("Camera-detail overlay must have exactly one canonical BulutTheme background call")
     overlay_count += source.count("BulutTheme.withScreenBackground(this, detailOverlay)")
 
     if source != original:
