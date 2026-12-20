@@ -45,29 +45,6 @@ jobs:
           GITHUB_EVENT_BEFORE: ${{ github.event.before }}
         run: python3 scripts/verify_protected_camera_engines.py
 
-      # One-time migration: materialize the exact 1530 captured source and baked DMSS dependency.
-      - name: Bake 1530 patched source into repository (temporary migration)
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p source
-          cp -R bulutkamera-work source/
-          mkdir -p "$RUNNER_TEMP/patched-source"
-          gh run download 50683556394 --repo Viozey1/KAMERA --name bulut-kamera-patched-source --dir "$RUNNER_TEMP/patched-source"
-          cp -R "$RUNNER_TEMP/patched-source/android-main/." source/bulutkamera-work/app/src/main/
-          cp -R "$RUNNER_TEMP/patched-source/gradle-config/." source/bulutkamera-work/
-          cp -R "$RUNNER_TEMP/patched-source/rust-src/." source/bulutkamera-work/rust/src/
-          git clone --depth 1 --branch v0.2.1 https://github.com/undervolter/dh-fwd.git vendor/dh-fwd
-          python3 scripts/patch_dmss_info.py
-          rm -rf vendor/dh-fwd/.git
-          mkdir -p source/bulutkamera-work/vendor
-          mv vendor/dh-fwd source/bulutkamera-work/vendor/dh-fwd
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add source/bulutkamera-work
-          git commit -m "Bake patched Android and DMSS source from build 1530"
-          git push origin "HEAD:${GITHUB_REF_NAME}"
-
       - name: Add isolated direct H.264 RTSP-to-MP4 recording (experimental)
         run: echo 'Experimental direct RTSP recorder disabled until its dependency is verified.'
       - name: Inspect Dahua P2P implementation
