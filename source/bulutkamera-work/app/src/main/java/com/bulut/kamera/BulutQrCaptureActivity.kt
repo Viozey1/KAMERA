@@ -100,10 +100,7 @@ class BulutQrCaptureActivity : CaptureActivity() {
         }
     }
 
-    override fun onContentChanged() {
-        super.onContentChanged()
-        BulutVisualSystem.apply(this)
-    }
+
 }
 
 // QR_GALLERY_PICKER_V1

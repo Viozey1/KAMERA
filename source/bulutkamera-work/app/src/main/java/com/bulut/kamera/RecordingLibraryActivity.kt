@@ -70,8 +70,5 @@ class RecordingLibraryActivity:Activity() {
         card.addView(actions);list.addView(card,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(10)})
     }
 
-    override fun onContentChanged() {
-        super.onContentChanged()
-        BulutVisualSystem.apply(this)
-    }
+
 }

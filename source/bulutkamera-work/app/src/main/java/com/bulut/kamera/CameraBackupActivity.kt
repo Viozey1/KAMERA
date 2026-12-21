@@ -189,8 +189,5 @@ class CameraBackupActivity : Activity() {
         private const val ITERATIONS = 210000
     }
 
-    override fun onContentChanged() {
-        super.onContentChanged()
-        BulutVisualSystem.apply(this)
-    }
+
 }

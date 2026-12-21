@@ -185,8 +185,5 @@ class OnvifPtzActivity : Activity() {
     private fun xml(v:String)=v.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;").replace("\"","&quot;").replace("'","&apos;")
     override fun onDestroy(){worker.shutdownNow();super.onDestroy()}
 
-    override fun onContentChanged() {
-        super.onContentChanged()
-        BulutVisualSystem.apply(this)
-    }
+
 }

@@ -798,7 +798,6 @@ class MainActivity : AppCompatActivity() {
             scrollThumb.visibility=if(home) View.VISIBLE else View.GONE
             settingsPanel.visibility=if(home) View.GONE else View.VISIBLE
             fab.visibility=if(home) View.VISIBLE else View.GONE
-            BulutVisualSystem.apply(this@MainActivity)
         }
         homeNav=navItem("⌂","Ev",true) { selectNav(true) }
         settingsNav=navItem("⚙","Ayarlar",false) { selectNav(false) }
@@ -939,7 +938,6 @@ class MainActivity : AppCompatActivity() {
         menuButton("ONVIF PTZ kontrolü", "Destekleyen kameraları yön ve zoom ile yönet") { startActivity(android.content.Intent(this, OnvifPtzActivity::class.java)) }
         panel.addView(BulutUi.label(this, "Vazgeç", size = 14f, padT = 6.5f, gravity = android.view.Gravity.CENTER).apply { setOnClickListener { d.dismiss() } })
         d.setContentView(panel)
-        BulutVisualSystem.applyTo(this, panel)
         d.window?.setBackgroundDrawableResource(android.R.color.transparent)
         d.show()
         d.window?.setBackgroundDrawableResource(android.R.color.transparent)
@@ -982,7 +980,6 @@ class MainActivity : AppCompatActivity() {
         box.addView(save, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin=(10 * resources.displayMetrics.density).toInt() })
         val cancel=BulutUi.button(this, "Vazgeç", autoTopMargin = false, onClick = { d.dismiss() })
         box.addView(cancel, LinearLayout.LayoutParams(-1, -2).apply { topMargin=(2 * resources.displayMetrics.density).toInt() })
-        BulutVisualSystem.applyTo(this, box)
         d.setContentView(ScrollView(this).apply { addView(box) }); d.window?.setBackgroundDrawableResource(android.R.color.transparent); d.show(); d.window?.setBackgroundDrawableResource(android.R.color.transparent); d.window?.setLayout(resources.displayMetrics.widthPixels - (32*resources.displayMetrics.density).toInt(), -2)
         save.setOnClickListener {
             val address=host.text.toString().trim()
@@ -1041,7 +1038,6 @@ class MainActivity : AppCompatActivity() {
         box.addView(add, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin=(10 * resources.displayMetrics.density).toInt() })
         val cancel=BulutUi.button(this, "Vazgeç", autoTopMargin = false, onClick = { d.dismiss() })
         box.addView(cancel, LinearLayout.LayoutParams(-1, -2).apply { topMargin=(2 * resources.displayMetrics.density).toInt() })
-        BulutVisualSystem.applyTo(this, box)
         d.setContentView(ScrollView(this).apply { addView(box) }); d.window?.setBackgroundDrawableResource(android.R.color.transparent); d.show(); d.window?.setBackgroundDrawableResource(android.R.color.transparent)
         d.window?.setLayout(resources.displayMetrics.widthPixels - (32*resources.displayMetrics.density).toInt(), -2)
         if (autoConnect) {
@@ -2593,10 +2589,7 @@ class MainActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
-    override fun onContentChanged() {
-        super.onContentChanged()
-        BulutVisualSystem.apply(this)
-    }
+
 }
 
 // P2P_FINISH_AND_BOTTOM_NAV_V1

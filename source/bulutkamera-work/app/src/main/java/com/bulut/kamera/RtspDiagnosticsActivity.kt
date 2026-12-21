@@ -171,8 +171,5 @@ class RtspDiagnosticsActivity : Activity() {
         super.onDestroy()
     }
 
-    override fun onContentChanged() {
-        super.onContentChanged()
-        BulutVisualSystem.apply(this)
-    }
+
 }
