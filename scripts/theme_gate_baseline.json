@@ -1,7 +1,7 @@
 {
  "app/src/main/java/com/bulut/kamera/BulutVisualSystem.kt": 48,
  "app/src/main/java/com/bulut/kamera/CameraBackupActivity.kt": 1,
- "app/src/main/java/com/bulut/kamera/MainActivity.kt": 305,
+ "app/src/main/java/com/bulut/kamera/MainActivity.kt": 229,
  "app/src/main/java/com/bulut/kamera/XmeyeFunSdkConnection.kt": 7,
  "app/src/main/res/drawable/bulut_bubble.xml": 1,
  "app/src/main/res/drawable/bulut_dialog_bg.xml": 2,

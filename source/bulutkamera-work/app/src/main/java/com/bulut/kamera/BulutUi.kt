@@ -39,6 +39,7 @@ object BulutTokens {
     val navActive = Color.rgb(34, 132, 218)
     val online = Color.rgb(65, 230, 145)
     val offline = Color.rgb(255, 75, 75)
+    val textDim = Color.rgb(91, 116, 145)
     val textMuted = Color.rgb(64, 91, 121) // 0xff405b79: ikincil yazi (eski ekranlarda sabit)
     val danger = Color.rgb(255, 75, 75) // TODO: kullanici onayli "tehlike" rengi; simdilik cevrimdisi kirmizisi
 
@@ -108,9 +109,12 @@ object BulutUi {
 
     /** Serbest boyutlu yazi: yan ekranlardaki ozel punto/renk icin. Renk varsayilani koyu mavi. */
     fun label(ctx: Context, value: String, size: Float = 14f, color: Int = BulutTokens.text, bold: Boolean = false,
-              padL: Float = 0f, padT: Float = 0f, padR: Float = 0f, padB: Float = 0f): TextView =
+              padL: Float = 0f, padT: Float = 0f, padR: Float = 0f, padB: Float = 0f,
+              gravity: Int = Gravity.NO_GRAVITY, letterSpacing: Float = 0f): TextView =
         TextView(ctx).apply {
             text = value; textSize = size; setTextColor(color)
+            if (gravity != Gravity.NO_GRAVITY) this.gravity = gravity
+            if (letterSpacing != 0f) this.letterSpacing = letterSpacing
             if (bold) setTypeface(null, Typeface.BOLD)
             if (padL != 0f || padT != 0f || padR != 0f || padB != 0f)
                 setPadding(dpi(ctx, padL), dpi(ctx, padT), dpi(ctx, padR), dpi(ctx, padB))

@@ -657,7 +657,7 @@ class MainActivity : AppCompatActivity() {
         updateBtn = BulutUi.button(this, "Güncellemeleri kontrol et", onClick = { checkForAppUpdate() })
         connectBtn = BulutUi.button(this, "Baglan")
         dvripTestBtn = BulutUi.button(this, "XMEye / iCSee DVRIP girisini test et")
-        statusView = TextView(this).apply { text = "Durum: Hazir" }
+        statusView = BulutUi.label(this, "Durum: Hazir")
         playerView = PlayerView(this).apply {
             useController = false
             resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FILL
@@ -680,13 +680,7 @@ class MainActivity : AppCompatActivity() {
                 setTextColor(Color.rgb(126, 181, 231))
                 setTypeface(null, android.graphics.Typeface.BOLD)
             })
-            addView(TextView(this@MainActivity).apply {
-                text = "Kamera görüntüleri"
-                textSize = 21f
-                setTextColor(Color.rgb(241, 239, 224))
-                setTypeface(null, android.graphics.Typeface.BOLD)
-                setPadding(0, (4 * resources.displayMetrics.density).toInt(), 0, 0)
-            })
+            addView(BulutUi.label(this@MainActivity, "Kamera görüntüleri", size = 21f, bold = true, padT = 4f))
         }
         root.addView(cameraSectionHeader, root.indexOfChild(savedCamerasView))
 
@@ -717,7 +711,7 @@ class MainActivity : AppCompatActivity() {
             }
             addView(logo, LinearLayout.LayoutParams((42*density).toInt(), (42*density).toInt()))
             val labels = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.VERTICAL; setPadding((12*density).toInt(),0,0,0) }
-            labels.addView(TextView(this@MainActivity).apply { text="Bulut Kamera"; textSize=21f; setTextColor(Color.rgb(244,249,255)); setTypeface(null, android.graphics.Typeface.BOLD) })
+            labels.addView(BulutUi.label(this@MainActivity, "Bulut Kamera", size = 21f, bold = true))
             labels.addView(TextView(this@MainActivity).apply { text="AKILLI GÖZETİM MERKEZİ"; textSize=10f; letterSpacing=0.10f; setTextColor(Color.rgb(133,177,216)) })
             addView(labels)
         }
@@ -780,8 +774,8 @@ class MainActivity : AppCompatActivity() {
                 alpha = 0.92f
             }
             addView(icon, LinearLayout.LayoutParams((78*density).toInt(), (62*density).toInt()).apply { bottomMargin=(18*density).toInt() })
-            addView(TextView(this@MainActivity).apply { text="Henüz kamera eklenmedi"; textSize=18f; setTextColor(Color.WHITE); gravity=android.view.Gravity.CENTER; setTypeface(null, android.graphics.Typeface.BOLD) })
-            addView(TextView(this@MainActivity).apply { text="Kameralarını eklemek için sağ alttaki + düğmesine dokun."; textSize=14f; setTextColor(Color.rgb(210,233,255)); gravity=android.view.Gravity.CENTER; setPadding((18*density).toInt(),(8*density).toInt(),(18*density).toInt(),0) })
+            addView(BulutUi.label(this@MainActivity, "Henüz kamera eklenmedi", size = 18f, bold = true, gravity = android.view.Gravity.CENTER))
+            addView(BulutUi.label(this@MainActivity, "Kameralarını eklemek için sağ alttaki + düğmesine dokun.", size = 14f, padL = 18f, padT = 8f, padR = 18f, gravity = android.view.Gravity.CENTER))
         }
         screen.addView(emptyHomeView, FrameLayout.LayoutParams((270*density).toInt(),-2,android.view.Gravity.CENTER).apply { topMargin=(78*density).toInt(); bottomMargin=(102*density).toInt() })
         val fab = TextView(this).apply {
@@ -804,14 +798,8 @@ class MainActivity : AppCompatActivity() {
                 intArrayOf(Color.rgb(15, 22, 20), Color.rgb(20, 30, 26), Color.rgb(26, 39, 33)))
                 .apply { cornerRadius = 28f*density; setStroke((1*density).toInt(), Color.rgb(31,65,99)) }
         }
-        settingsPanel.addView(TextView(this).apply {
-            text = "Ayarlar"; textSize = 25f; setTextColor(Color.WHITE)
-            setTypeface(null, android.graphics.Typeface.BOLD)
-        })
-        settingsPanel.addView(TextView(this).apply {
-            text = "Bulut Kamera uygulama ayarları"; textSize = 13f
-            setTextColor(Color.rgb(91,116,145)); setPadding(0,(7*density).toInt(),0,(24*density).toInt())
-        })
+        settingsPanel.addView(BulutUi.label(this, "Ayarlar", size = 25f, bold = true))
+        settingsPanel.addView(BulutUi.label(this, "Bulut Kamera uygulama ayarları", size = 13f, color = BulutTokens.textDim, padT = 7f, padB = 24f))
         val updateSetting = TextView(this).apply {
             text = "↻   Güncellemeleri kontrol et"; textSize = 16f; setTextColor(Color.WHITE)
             setPadding((16*density).toInt(),(17*density).toInt(),(16*density).toInt(),(17*density).toInt())
@@ -831,18 +819,10 @@ class MainActivity : AppCompatActivity() {
             setOnClickListener { startActivity(Intent(this@MainActivity, CameraBackupActivity::class.java)) }
         }
         settingsPanel.addView(backupSetting)
-        val updateStatus = TextView(this).apply {
-            text = "Henüz güncelleme kontrolü yapılmadı"
-            textSize = 13f
-            setTextColor(Color.rgb(91,116,145))
-            setPadding((4*density).toInt(), (10*density).toInt(), (4*density).toInt(), 0)
-        }
+        val updateStatus = BulutUi.label(this, "Henüz güncelleme kontrolü yapılmadı", size = 13f, color = BulutTokens.textDim, padL = 4f, padT = 10f, padR = 4f)
         updateStatusView = updateStatus
         settingsPanel.addView(updateStatus)
-        settingsPanel.addView(TextView(this).apply {
-            text = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty(); textSize = 13f; setTextColor(Color.rgb(91,116,145))
-            setPadding((4*density).toInt(),(22*density).toInt(),0,0)
-        })
+        settingsPanel.addView(BulutUi.label(this, packageManager.getPackageInfo(packageName, 0).versionName.orEmpty(), size = 13f, color = BulutTokens.textDim, padL = 4f, padT = 22f))
         screen.addView(settingsPanel, FrameLayout.LayoutParams(-1,-1).apply {
             leftMargin=(18*density).toInt(); rightMargin=(18*density).toInt()
             topMargin=(78*density).toInt(); bottomMargin=(102*density).toInt()
@@ -1042,8 +1022,8 @@ class MainActivity : AppCompatActivity() {
                 isClickable = true; isFocusable = true
                 setOnClickListener { d.dismiss(); action() }
             }
-            item.addView(TextView(this).apply { text=label; textSize=17f; setTextColor(Color.rgb(18, 54, 92)) })
-            item.addView(TextView(this).apply { text=detail; textSize=12f; setTextColor(Color.rgb(91,116,145)) })
+            item.addView(BulutUi.label(this, label, size = 17f))
+            item.addView(BulutUi.label(this, detail, size = 12f, color = BulutTokens.textDim))
             val lp=LinearLayout.LayoutParams(-1,-2); lp.bottomMargin=pad/2; panel.addView(item,lp)
         }
         menuButton("Wi-Fi ağında kamera ara", "Aynı yerel ağa bağlı ONVIF kameraları bul") { discoverBtn.performClick() }
@@ -1081,7 +1061,7 @@ class MainActivity : AppCompatActivity() {
         val box=LinearLayout(this).apply { orientation=1; setPadding(pad,pad,pad,pad); background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
             intArrayOf(Color.rgb(239,246,253), Color.rgb(230,241,252), Color.rgb(220,235,250))
         ).apply { cornerRadius = 26f * resources.displayMetrics.density } }
-        box.addView(TextView(this).apply { text="IP kamera ekle"; textSize=24f; setTextColor(Color.rgb(18, 54, 92)) })
+        box.addView(BulutUi.label(this, "IP kamera ekle", size = 24f))
         val name=BulutUi.input(this, "Cihaz adı").apply { }
         val brand=Spinner(this).apply {
             adapter=ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, CAMERA_BRANDS)
@@ -1150,7 +1130,7 @@ class MainActivity : AppCompatActivity() {
         val box=LinearLayout(this).apply { orientation=1; setPadding(pad,pad,pad,pad); background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
             intArrayOf(Color.rgb(239,246,253), Color.rgb(230,241,252), Color.rgb(220,235,250))
         ).apply { cornerRadius = 26f * resources.displayMetrics.density } }
-        box.addView(TextView(this).apply { text="Yeni kamera ekle"; textSize=24f; setTextColor(Color.rgb(18, 54, 92)) })
+        box.addView(BulutUi.label(this, "Yeni kamera ekle", size = 24f))
         val name=BulutUi.input(this, "Cihaz adı").apply { if(initialSerial.isNotBlank()) setText(initialSerial) }
         val sn=BulutUi.input(this, "Seri numarası (SN)").apply { inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS; if(initialSerial.isNotBlank()) { setText(initialSerial); isEnabled=false } }
         val user=BulutUi.input(this, "Kullanıcı adı").apply { setText(initialUser.ifBlank { "admin" }) }
@@ -1419,15 +1399,7 @@ class MainActivity : AppCompatActivity() {
         }
         header.addView(more, LinearLayout.LayoutParams(dp(30), dp(44)))
         card.addView(header, LinearLayout.LayoutParams(-1, dp(46)))
-        card.addView(TextView(this).apply {
-            text = profile.name
-            textSize = 14f
-            setTextColor(Color.rgb(18, 54, 92))
-            setTypeface(null, android.graphics.Typeface.BOLD)
-            maxLines = 1
-            ellipsize = android.text.TextUtils.TruncateAt.END
-            setPadding(0, dp(11), 0, 0)
-        })
+        card.addView(BulutUi.label(this, profile.name, size = 14f, bold = true, padT = 11f).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
         val meta = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = android.view.Gravity.CENTER_VERTICAL
@@ -1527,8 +1499,8 @@ class MainActivity : AppCompatActivity() {
         }
         detailHeader.addView(back,LinearLayout.LayoutParams(dp(44),dp(44)))
         val titles=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(12),0,0,0) }
-        detailTitle=TextView(this).apply { text="Kamera"; textSize=19f; setTextColor(Color.WHITE); setTypeface(null,android.graphics.Typeface.BOLD); maxLines=1 }
-        detailSubtitle=TextView(this).apply { text="Kamera görüntüsü"; textSize=12f; setTextColor(Color.rgb(91,116,145)); setPadding(0,dp(3),0,0) }
+        detailTitle=BulutUi.label(this, "Kamera", size = 19f, bold = true).apply { maxLines=1 }
+        detailSubtitle=BulutUi.label(this, "Kamera görüntüsü", size = 12f, color = BulutTokens.textDim, padT = 3f)
         titles.addView(detailTitle); titles.addView(detailSubtitle)
         detailHeader.addView(titles,LinearLayout.LayoutParams(0,-2,1f))
         detailLiveIndicator=TextView(this).apply {
@@ -1608,8 +1580,8 @@ class MainActivity : AppCompatActivity() {
                 background=GradientDrawable().apply { setColor(Color.rgb(15,48,77)); cornerRadius=20f*density; setStroke(dp(1),Color.rgb(190,215,240)) }
                 isClickable=true; isFocusable=true; setOnClickListener { action() }
             }
-            item.addView(TextView(this).apply { text=glyph; textSize=21f; setTextColor(Color.WHITE); gravity=android.view.Gravity.CENTER })
-            item.addView(TextView(this).apply { text=label; textSize=10f; setTextColor(Color.WHITE); gravity=android.view.Gravity.CENTER; setPadding(0,dp(3),0,0) })
+            item.addView(BulutUi.label(this, glyph, size = 21f, gravity = android.view.Gravity.CENTER))
+            item.addView(BulutUi.label(this, label, size = 10f, padT = 3f, gravity = android.view.Gravity.CENTER))
             detailControls.addView(item,LinearLayout.LayoutParams(0,dp(60),1f).apply { leftMargin=dp(4); rightMargin=dp(4) })
         }
         var muted=false
@@ -1632,11 +1604,11 @@ class MainActivity : AppCompatActivity() {
             orientation=LinearLayout.VERTICAL; setPadding(dp(15),dp(11),dp(15),dp(11))
             background=GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(Color.rgb(13,31,52),Color.rgb(15,42,68),Color.rgb(17,48,76))).apply { cornerRadius=22f*density; setStroke(dp(1),Color.argb(85,255,255,255)) }
         }
-        detailInfo.addView(TextView(this).apply { text="Bağlantı bilgileri"; textSize=14f; setTextColor(Color.WHITE); setTypeface(null,android.graphics.Typeface.BOLD); setPadding(0,0,0,dp(6)) })
+        detailInfo.addView(BulutUi.label(this, "Bağlantı bilgileri", size = 14f, bold = true, padB = 6f))
         fun infoRow(label:String,value:String):TextView {
             val row=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=android.view.Gravity.CENTER_VERTICAL }
-            row.addView(TextView(this).apply { text=label; textSize=11f; setTextColor(Color.rgb(217,237,255)) },LinearLayout.LayoutParams(0,-2,1f))
-            val valueView=TextView(this).apply { text=value; textSize=11f; setTextColor(Color.WHITE); gravity=android.view.Gravity.END }
+            row.addView(BulutUi.label(this, label, size = 11f),LinearLayout.LayoutParams(0,-2,1f))
+            val valueView=BulutUi.label(this, value, size = 11f, gravity = android.view.Gravity.END)
             row.addView(valueView); detailInfo.addView(row); return valueView
         }
         detailStateValue=infoRow("Durum","Bağlanıyor")
@@ -1935,11 +1907,7 @@ class MainActivity : AppCompatActivity() {
                 orientation = LinearLayout.VERTICAL
                 setPadding(4, 4, 4, 8)
             }
-            val tileStatus = TextView(this).apply {
-                text = "${profile.name}: Bağlanıyor…"
-                textSize = 12f
-                maxLines = 2
-            }
+            val tileStatus = BulutUi.label(this, "${profile.name}: Bağlanıyor…", size = 12f).apply { maxLines = 2 }
             val tilePlayerView = PlayerView(this).apply {
                 useController = true
                 layoutParams = LinearLayout.LayoutParams(
