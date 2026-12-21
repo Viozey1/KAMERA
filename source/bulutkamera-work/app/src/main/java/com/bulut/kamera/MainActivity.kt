@@ -672,14 +672,8 @@ class MainActivity : AppCompatActivity() {
             .forEach { root.addView(it) }
         val cameraSectionHeader = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding((22 * resources.displayMetrics.density).toInt(), (18 * resources.displayMetrics.density).toInt(), 0, (8 * resources.displayMetrics.density).toInt())
-            addView(TextView(this@MainActivity).apply {
-                text = "MONİTÖR MERKEZİ"
-                textSize = 12f
-                letterSpacing = 0.12f
-                setTextColor(Color.rgb(126, 181, 231))
-                setTypeface(null, android.graphics.Typeface.BOLD)
-            })
+            BulutUi.pad(this, 22f, 18f, 0f, 8f)
+            addView(BulutUi.label(this@MainActivity, "MONİTÖR MERKEZİ", size = 12f, color = BulutTokens.accentText, bold = true, letterSpacing = 0.12f))
             addView(BulutUi.label(this@MainActivity, "Kamera görüntüleri", size = 21f, bold = true, padT = 4f))
         }
         root.addView(cameraSectionHeader, root.indexOfChild(savedCamerasView))
@@ -688,36 +682,27 @@ class MainActivity : AppCompatActivity() {
         updateModeUi()
 
         val density = resources.displayMetrics.density
-        window.statusBarColor = Color.rgb(5, 15, 29)
-        window.navigationBarColor = Color.rgb(5, 15, 29)
-        val screen = FrameLayout(this).apply {
-            tag = "bulut-main-screen"
-            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(15, 22, 20), Color.rgb(20, 30, 26), Color.rgb(26, 39, 33)))
-        }
-        root.setPadding((22*density).toInt(), (18*density).toInt(), (22*density).toInt(), (110*density).toInt())
+        BulutUi.systemBars(window)
+        val screen = BulutUi.mainScreen(this)
+        BulutUi.pad(root, 22f, 18f, 22f, 110f)
         root.setBackgroundColor(Color.TRANSPARENT)
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = android.view.Gravity.CENTER_VERTICAL
-            val logo = FrameLayout(this@MainActivity).apply {
-                background = GradientDrawable().apply {
-                    setColor(Color.rgb(13, 48, 82)); cornerRadius=15f*density; setStroke((1*density).toInt(), Color.rgb(34, 91, 139))
-                }
+            val logo = BulutUi.tile(this@MainActivity, 15f).apply {
                 addView(android.widget.ImageView(this@MainActivity).apply {
                     setImageResource(R.drawable.ic_cloud_camera_mark)
                     scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
                 }, FrameLayout.LayoutParams((29*density).toInt(), (29*density).toInt(), android.view.Gravity.CENTER))
             }
             addView(logo, LinearLayout.LayoutParams((42*density).toInt(), (42*density).toInt()))
-            val labels = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.VERTICAL; setPadding((12*density).toInt(),0,0,0) }
+            val labels = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.VERTICAL; BulutUi.pad(this, 12f, 0f, 0f, 0f) }
             labels.addView(BulutUi.label(this@MainActivity, "Bulut Kamera", size = 21f, bold = true))
-            labels.addView(TextView(this@MainActivity).apply { text="AKILLI GÖZETİM MERKEZİ"; textSize=10f; letterSpacing=0.10f; setTextColor(Color.rgb(133,177,216)) })
+            labels.addView(BulutUi.label(this@MainActivity, "AKILLI GÖZETİM MERKEZİ", size = 10f, color = BulutTokens.accentSoft, letterSpacing = 0.10f))
             addView(labels)
         }
         (updateBtn.parent as? ViewGroup)?.removeView(updateBtn)
         updateBtn.text = "⋮"
-        updateBtn.textSize = 22f
         updateBtn.minWidth = (42*density).toInt()
         updateBtn.setOnClickListener {
             PopupMenu(this@MainActivity, updateBtn).apply {
@@ -727,7 +712,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
         updateBtn.visibility = View.GONE
-        root.setPadding(0, 0, 0, 0)
+        BulutUi.pad(root, 0f, 0f, 0f, 0f)
         screen.addView(header, FrameLayout.LayoutParams(-1, (54*density).toInt(), android.view.Gravity.TOP).apply {
             leftMargin=(22*density).toInt(); rightMargin=(22*density).toInt(); topMargin=(18*density).toInt()
         })
@@ -740,12 +725,7 @@ class MainActivity : AppCompatActivity() {
         screen.addView(homeScroll, FrameLayout.LayoutParams(-1,-1).apply {
             topMargin=(78*density).toInt(); bottomMargin=(102*density).toInt(); rightMargin=(10*density).toInt()
         })
-        val scrollThumb = View(this).apply {
-            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(Color.rgb(217,242,255), Color.rgb(88,185,245), Color.rgb(23,104,189))
-            ).apply { cornerRadius=999f; setStroke((1*density).toInt().coerceAtLeast(1), Color.argb(100,255,255,255)) }
-            elevation=5f*density
-        }
+        val scrollThumb = BulutUi.scrollThumb(this).apply { elevation=5f*density }
         screen.addView(scrollThumb, FrameLayout.LayoutParams((6*density).toInt(), (54*density).toInt(), android.view.Gravity.TOP or android.view.Gravity.END).apply {
             rightMargin=(7*density).toInt(); topMargin=(82*density).toInt()
         })
@@ -778,46 +758,22 @@ class MainActivity : AppCompatActivity() {
             addView(BulutUi.label(this@MainActivity, "Kameralarını eklemek için sağ alttaki + düğmesine dokun.", size = 14f, padL = 18f, padT = 8f, padR = 18f, gravity = android.view.Gravity.CENTER))
         }
         screen.addView(emptyHomeView, FrameLayout.LayoutParams((270*density).toInt(),-2,android.view.Gravity.CENTER).apply { topMargin=(78*density).toInt(); bottomMargin=(102*density).toInt() })
-        val fab = TextView(this).apply {
-            text = "+"; textSize = 46f; gravity = android.view.Gravity.CENTER
-            setTextColor(Color.WHITE)
-            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(BulutTokens.fabTop, BulutTokens.fabBottom)).apply { shape=GradientDrawable.OVAL; setStroke((1*density).toInt(), BulutTokens.primaryStroke) }
-            elevation = 10f * density
-            setOnClickListener { showBulutAddMenu(this) }
-        }
+        val fab = BulutUi.fab(this, size = 46f).apply { elevation = 10f * density }
+        fab.setOnClickListener { showBulutAddMenu(fab) }
         val size=(72*density).toInt()
         screen.addView(fab,FrameLayout.LayoutParams(size,size,android.view.Gravity.BOTTOM or android.view.Gravity.END).apply {
             val m=(22*density).toInt(); setMargins(m,m,(22*density).toInt(),(26*density).toInt())
         })
         // Bulut floating bottom navigation
-        val settingsPanel = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
+        val settingsPanel = BulutUi.card(this, padH = 24f, padV = 26f, padB = 20f, radius = 28f).apply {
             visibility = View.GONE
-            setPadding((24*density).toInt(), (26*density).toInt(), (24*density).toInt(), (20*density).toInt())
-            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(15, 22, 20), Color.rgb(20, 30, 26), Color.rgb(26, 39, 33)))
-                .apply { cornerRadius = 28f*density; setStroke((1*density).toInt(), Color.rgb(31,65,99)) }
         }
         settingsPanel.addView(BulutUi.label(this, "Ayarlar", size = 25f, bold = true))
         settingsPanel.addView(BulutUi.label(this, "Bulut Kamera uygulama ayarları", size = 13f, color = BulutTokens.textDim, padT = 7f, padB = 24f))
-        val updateSetting = TextView(this).apply {
-            text = "↻   Güncellemeleri kontrol et"; textSize = 16f; setTextColor(Color.WHITE)
-            setPadding((16*density).toInt(),(17*density).toInt(),(16*density).toInt(),(17*density).toInt())
-            background = GradientDrawable().apply { setColor(Color.rgb(15,48,77)); cornerRadius=18f*density; setStroke((1*density).toInt(),Color.rgb(31,79,117)) }
-            setOnClickListener { checkForAppUpdate() }
-        }
+        val updateSetting = BulutUi.chip(this, "↻   Güncellemeleri kontrol et", { checkForAppUpdate() }, size = 16f, padH = 16f, padV = 17f, center = false)
         settingsPanel.addView(updateSetting)
-        val backupSetting = TextView(this).apply {
-            text = "⇄   Kamera yedeği oluştur / geri yükle"
-            textSize = 16f
-            setTextColor(Color.WHITE)
-            setPadding((16*density).toInt(), (17*density).toInt(), (16*density).toInt(), (17*density).toInt())
-            background = GradientDrawable().apply {
-                setColor(Color.rgb(15,48,77)); cornerRadius=18f*density
-                setStroke((1*density).toInt(), Color.rgb(31,79,117))
-            }
-            setOnClickListener { startActivity(Intent(this@MainActivity, CameraBackupActivity::class.java)) }
-        }
+        val backupSetting = BulutUi.chip(this, "⇄   Kamera yedeği oluştur / geri yükle", { startActivity(Intent(this@MainActivity, CameraBackupActivity::class.java)) },
+            size = 16f, padH = 16f, padV = 17f, center = false)
         settingsPanel.addView(backupSetting)
         val updateStatus = BulutUi.label(this, "Henüz güncelleme kontrolü yapılmadı", size = 13f, color = BulutTokens.textDim, padL = 4f, padT = 10f, padR = 4f)
         updateStatusView = updateStatus
@@ -827,35 +783,9 @@ class MainActivity : AppCompatActivity() {
             leftMargin=(18*density).toInt(); rightMargin=(18*density).toInt()
             topMargin=(78*density).toInt(); bottomMargin=(102*density).toInt()
         })
-        mainNavBar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER
-            background = GradientDrawable().apply {
-                setColor(Color.rgb(8, 20, 36)); cornerRadius=25f*density
-                setStroke((1*density).toInt(),Color.rgb(31, 65, 99))
-            }
-            elevation=18f*density; setPadding((7*density).toInt(),(6*density).toInt(),(7*density).toInt(),(6*density).toInt())
-        }
-        fun navItem(iconText:String, label:String, selected:Boolean, action:()->Unit): LinearLayout {
-            return LinearLayout(this).apply {
-                tag = if (selected) "bulut-nav-active" else "bulut-nav"
-                orientation=LinearLayout.VERTICAL; gravity=android.view.Gravity.CENTER
-                setPadding((25*density).toInt(),(6*density).toInt(),(25*density).toInt(),(5*density).toInt())
-                background=GradientDrawable().apply {
-                    setColor(if(selected) BulutTokens.navActive else Color.TRANSPARENT)
-                    cornerRadius=20f*density
-                }
-                addView(TextView(this@MainActivity).apply {
-                    text=iconText; textSize=21f; gravity=android.view.Gravity.CENTER
-                    setTextColor(if(selected) Color.WHITE else Color.rgb(139, 166, 195))
-                })
-                addView(TextView(this@MainActivity).apply {
-                    text=label; textSize=11f; gravity=android.view.Gravity.CENTER
-                    setTextColor(if(selected) Color.WHITE else Color.rgb(139, 166, 195))
-                    setTypeface(null,if(selected) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
-                })
-                isClickable=true; isFocusable=true; setOnClickListener { action() }
-            }
-        }
+        mainNavBar = BulutUi.navBar(this)
+        fun navItem(iconText:String, label:String, selected:Boolean, action:()->Unit): LinearLayout =
+            BulutUi.navItem(this, iconText, label, selected, action)
         lateinit var homeNav: LinearLayout
         lateinit var settingsNav: LinearLayout
         fun selectNav(home:Boolean) {
@@ -863,17 +793,8 @@ class MainActivity : AppCompatActivity() {
             if (::detailOverlay.isInitialized && detailOverlay.visibility == View.VISIBLE) {
                 closeCameraDetail()
             }
-            homeNav.background=GradientDrawable().apply { setColor(if(home) BulutTokens.navActive else Color.TRANSPARENT); cornerRadius=20f*density }
-            settingsNav.background=GradientDrawable().apply { setColor(if(!home) BulutTokens.navActive else Color.TRANSPARENT); cornerRadius=20f*density }
-            homeNav.tag = if (home) "bulut-nav-active" else "bulut-nav"
-            settingsNav.tag = if (!home) "bulut-nav-active" else "bulut-nav"
-            fun tintNav(item: LinearLayout, active: Boolean) {
-                for (i in 0 until item.childCount) (item.getChildAt(i) as? TextView)?.setTextColor(
-                    if (active) Color.WHITE else Color.rgb(91, 116, 145)
-                )
-            }
-            tintNav(homeNav, home)
-            tintNav(settingsNav, !home)
+            BulutUi.setNavSelected(homeNav, home)
+            BulutUi.setNavSelected(settingsNav, !home)
             homeScroll.visibility=if(home) View.VISIBLE else View.GONE
             emptyHomeView.visibility=if(home && cameraRepository.all().isEmpty()) View.VISIBLE else View.GONE
             scrollThumb.visibility=if(home) View.VISIBLE else View.GONE

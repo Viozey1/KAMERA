@@ -7,6 +7,8 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
+import android.view.Window
+import android.widget.FrameLayout
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -39,6 +41,9 @@ object BulutTokens {
     val navActive = Color.rgb(34, 132, 218)
     val online = Color.rgb(65, 230, 145)
     val offline = Color.rgb(255, 75, 75)
+    val accentText = Color.rgb(126, 181, 231) // bolum basligi vurgusu
+    val accentSoft = Color.rgb(133, 177, 216) // alt baslik vurgusu
+    val systemBar = Color.rgb(5, 15, 29)      // durum/gezinme cubugu
     val textDim = Color.rgb(91, 116, 145)
     val textMuted = Color.rgb(64, 91, 121) // 0xff405b79: ikincil yazi (eski ekranlarda sabit)
     val danger = Color.rgb(255, 75, 75) // TODO: kullanici onayli "tehlike" rengi; simdilik cevrimdisi kirmizisi
@@ -139,23 +144,24 @@ object BulutUi {
             }
         }
 
-    fun card(ctx: Context, clickable: Boolean = false, padH: Float = 14f, padV: Float = 14f): LinearLayout =
+    fun card(ctx: Context, clickable: Boolean = false, padH: Float = 14f, padV: Float = 14f,
+             padB: Float = padV, radius: Float = BulutTokens.rCard): LinearLayout =
         LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             val colors = if (clickable) intArrayOf(BulutTokens.secondaryTop, BulutTokens.secondaryBottom)
                          else intArrayOf(BulutTokens.surface, BulutTokens.surfaceAlt)
             background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, colors).apply {
-                cornerRadius = dp(ctx, BulutTokens.rCard)
+                cornerRadius = dp(ctx, radius)
                 setStroke(stroke(ctx), BulutTokens.cardStroke)
             }
             isClickable = clickable
-            setPadding(dpi(ctx, padH), dpi(ctx, padV), dpi(ctx, padH), dpi(ctx, padV))
+            setPadding(dpi(ctx, padH), dpi(ctx, padV), dpi(ctx, padH), dpi(ctx, padB))
         }
 
     fun chip(ctx: Context, label: String, onClick: (() -> Unit)? = null,
-             size: Float = 13f, padH: Float = 12f, padV: Float = 8f): TextView =
+             size: Float = 13f, padH: Float = 12f, padV: Float = 8f, center: Boolean = true): TextView =
         TextView(ctx).apply {
-            text = label; textSize = size; setTextColor(BulutTokens.text); gravity = Gravity.CENTER
+            text = label; textSize = size; setTextColor(BulutTokens.text); if (center) gravity = Gravity.CENTER
             setPadding(dpi(ctx, padH), dpi(ctx, padV), dpi(ctx, padH), dpi(ctx, padV))
             background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                 intArrayOf(BulutTokens.secondaryTop, BulutTokens.secondaryBottom)).apply {
@@ -164,9 +170,9 @@ object BulutUi {
             if (onClick != null) { isClickable = true; setOnClickListener { onClick() } }
         }
 
-    fun fab(ctx: Context, glyph: String = "+", onClick: (() -> Unit)? = null): TextView =
+    fun fab(ctx: Context, glyph: String = "+", onClick: (() -> Unit)? = null, size: Float = 28f): TextView =
         TextView(ctx).apply {
-            text = glyph; textSize = 28f; setTextColor(BulutTokens.onPrimary); gravity = Gravity.CENTER
+            text = glyph; textSize = size; setTextColor(BulutTokens.onPrimary); gravity = Gravity.CENTER
             background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                 intArrayOf(BulutTokens.fabTop, BulutTokens.fabBottom)).apply {
                 shape = GradientDrawable.OVAL; setStroke(stroke(ctx), BulutTokens.stroke)
@@ -174,6 +180,82 @@ object BulutUi {
             isClickable = true
             if (onClick != null) setOnClickListener { onClick() }
         }
+
+    /** Yalnizca ic bosluk gereken yerler icin (dp). */
+    fun pad(v: View, l: Float, t: Float, r: Float, b: Float) {
+        v.setPadding(dpi(v.context, l), dpi(v.context, t), dpi(v.context, r), dpi(v.context, b))
+    }
+
+    /** Durum ve gezinme cubugu rengi. */
+    fun systemBars(window: Window) {
+        window.statusBarColor = BulutTokens.systemBar
+        window.navigationBarColor = BulutTokens.systemBar
+    }
+
+    /** Ana ekran govdesi (apply'in "bulut-main-screen" icin urettigi gorunum). */
+    fun mainScreen(ctx: Context): FrameLayout =
+        FrameLayout(ctx).apply {
+            tag = "bulut-main-screen"
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                intArrayOf(BulutTokens.surface, BulutTokens.surfaceAlt)).apply {
+                setStroke(stroke(ctx), BulutTokens.cardStroke)
+            }
+        }
+
+    /** Kare/yuvarlak kose yuzey (logo karosu gibi). */
+    fun tile(ctx: Context, radius: Float): FrameLayout =
+        FrameLayout(ctx).apply {
+            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(BulutTokens.surface, BulutTokens.surfaceAlt)).apply {
+                cornerRadius = dp(ctx, radius); setStroke(stroke(ctx), BulutTokens.cardStroke)
+            }
+        }
+
+    fun scrollThumb(ctx: Context): View =
+        View(ctx).apply {
+            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(BulutTokens.surface, BulutTokens.surfaceAlt)).apply {
+                cornerRadius = 999f; setStroke(stroke(ctx), BulutTokens.cardStroke)
+            }
+        }
+
+    /** Alttaki yuzen gezinme cubugu. */
+    fun navBar(ctx: Context): LinearLayout =
+        LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
+            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(BulutTokens.surface, BulutTokens.surfaceAlt)).apply {
+                cornerRadius = dp(ctx, 25f); setStroke(stroke(ctx), BulutTokens.cardStroke)
+            }
+            elevation = dp(ctx, 18f)
+            setPadding(dpi(ctx, 7f), dpi(ctx, 6f), dpi(ctx, 7f), dpi(ctx, 6f))
+        }
+
+    fun navItem(ctx: Context, icon: String, label: String, selected: Boolean, onClick: () -> Unit): LinearLayout =
+        LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
+            setPadding(dpi(ctx, 25f), dpi(ctx, 6f), dpi(ctx, 25f), dpi(ctx, 5f))
+            addView(TextView(ctx).apply { text = icon; textSize = 21f; gravity = Gravity.CENTER })
+            addView(TextView(ctx).apply { text = label; textSize = 11f; gravity = Gravity.CENTER })
+            isClickable = true; isFocusable = true
+            setOnClickListener { onClick() }
+            setNavSelected(this, selected)
+        }
+
+    /** Sekme secimi: etiket, zemin ve yazi renkleri tek yerden. */
+    fun setNavSelected(item: LinearLayout, selected: Boolean) {
+        val ctx = item.context
+        item.tag = if (selected) "bulut-nav-active" else "bulut-nav"
+        item.background = GradientDrawable().apply {
+            cornerRadius = dp(ctx, 20f)
+            if (selected) { setColor(BulutTokens.navActive); setStroke(stroke(ctx), BulutTokens.primaryStroke) }
+            else setColor(Color.TRANSPARENT)
+        }
+        for (i in 0 until item.childCount) (item.getChildAt(i) as? TextView)?.let {
+            it.setTextColor(if (selected) BulutTokens.onPrimary else BulutTokens.textDim)
+            if (i == 1) it.setTypeface(null, if (selected) Typeface.BOLD else Typeface.NORMAL)
+        }
+    }
 
     fun statusDot(ctx: Context, isOnline: Boolean): View =
         View(ctx).apply {
