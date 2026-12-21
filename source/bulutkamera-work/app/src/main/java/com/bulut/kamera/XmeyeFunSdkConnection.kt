@@ -37,6 +37,7 @@ class XmeyeFunSdkConnection(
     private var startPlayCallbackReceived = false
     private var stopped = false
     private lateinit var videoSurface: GLSurfaceView20
+    // bulut:video-begin (video yuzeyi; tema kapisi disi)
     private val background = TextView(context).apply {
         text = "XMEye FunSDK hazırlanıyor…"
         setTextColor(Color.WHITE)
@@ -49,6 +50,7 @@ class XmeyeFunSdkConnection(
         setBackgroundColor(Color.BLACK)
         addView(background, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
     }
+    // bulut:video-end
 
     fun start() {
         if (loginRequested || stopped) return
@@ -58,7 +60,9 @@ class XmeyeFunSdkConnection(
         try {
             ensureLocalSdk()
             videoSurface = GLSurfaceView20(context)
+            // bulut:video-begin
             videoSurface.setBackgroundColor(Color.BLACK)
+            // bulut:video-end
             removeView(background)
             addView(videoSurface, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 

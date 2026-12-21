@@ -32,8 +32,7 @@ class RtspDiagnosticsActivity : Activity() {
         super.onCreate(savedInstanceState)
         val density = resources.displayMetrics.density
         val pad = (18 * density).toInt()
-        fun field(hintText: String, value: String = "") = EditText(this).apply {
-            hint = hintText
+        fun field(hintText: String, value: String = "") = BulutUi.input(this, hintText).apply {
             setText(value)
             isSingleLine = true
         }
@@ -44,30 +43,13 @@ class RtspDiagnosticsActivity : Activity() {
         passwordInput = field("Şifre (isteğe bağlı)").apply {
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
         }
-        resultView = TextView(this).apply {
-            text = "Bu test yalnızca standart RTSP sunucusunu kontrol eder. P2P ve XMEye bağlantılarını başlatmaz."
-            textSize = 14f
-            setPadding(0, pad, 0, pad)
-        }
-        testButton = Button(this).apply {
-            text = "RTSP bağlantısını test et"
-            setOnClickListener { runTest() }
-        }
-        val back = Button(this).apply {
-            text = "Geri"
-            setOnClickListener { finish() }
-        }
-        val content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(pad, pad, pad, pad)
-            addView(TextView(this@RtspDiagnosticsActivity).apply {
-                text = "RTSP bağlantı testi"
-                textSize = 23f
-            })
-            addView(TextView(this@RtspDiagnosticsActivity).apply {
-                text = "Bağlantı süresi, RTSP yanıtı ve desteklenen video codec bilgisi"
-                textSize = 13f
-            })
+        resultView = BulutUi.label(this, "Bu test yalnızca standart RTSP sunucusunu kontrol eder. P2P ve XMEye bağlantılarını başlatmaz.",
+            14f, padT = 18f, padB = 18f)
+        testButton = BulutUi.button(this, "RTSP bağlantısını test et", autoTopMargin = false) { runTest() }
+        val back = BulutUi.button(this, "Geri", autoTopMargin = false) { finish() }
+        val content = BulutUi.column(this).apply {
+            addView(BulutUi.label(this@RtspDiagnosticsActivity, "RTSP bağlantı testi", 23f))
+            addView(BulutUi.label(this@RtspDiagnosticsActivity, "Bağlantı süresi, RTSP yanıtı ve desteklenen video codec bilgisi", 13f))
             listOf(hostInput, portInput, pathInput, userInput, passwordInput, testButton, resultView, back).forEach {
                 addView(it, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             }
@@ -189,8 +171,5 @@ class RtspDiagnosticsActivity : Activity() {
         super.onDestroy()
     }
 
-    override fun onContentChanged() {
-        super.onContentChanged()
-        BulutVisualSystem.apply(this)
-    }
+
 }

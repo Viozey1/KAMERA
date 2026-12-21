@@ -1,6 +1,5 @@
 package com.bulut.kamera
 
-import android.graphics.Color
 import android.app.Activity
 import android.content.Intent
 import android.graphics.BitmapFactory
@@ -10,11 +9,9 @@ import com.google.zxing.BinaryBitmap
 import com.google.zxing.MultiFormatReader
 import com.google.zxing.RGBLuminanceSource
 import com.google.zxing.common.HybridBinarizer
-import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
 import android.widget.FrameLayout
-import android.widget.TextView
 import com.journeyapps.barcodescanner.CaptureActivity
 import com.journeyapps.barcodescanner.DecoratedBarcodeView
 
@@ -27,17 +24,7 @@ class BulutQrCaptureActivity : CaptureActivity() {
         root.addView(overlay, FrameLayout.LayoutParams(-1, -1))
         val density = resources.displayMetrics.density
         fun dp(value: Int) = (value * density).toInt()
-        fun control(label: String) = TextView(this).apply {
-            text = label
-            textSize = 14f
-            gravity = Gravity.CENTER
-            setTextColor(Color.WHITE)
-            setPadding(dp(14), dp(10), dp(14), dp(10))
-            background = GradientDrawable().apply {
-                setColor(Color.argb(220, 12, 48, 91))
-                cornerRadius = 18f * density
-                setStroke(dp(1), Color.argb(150, 190, 225, 255))
-            }
+        fun control(label: String) = BulutUi.chip(this, label, size = 14f, padH = 14f, padV = 10f).apply {
             elevation = 8f * density
             isClickable = true
             isFocusable = true
@@ -113,10 +100,7 @@ class BulutQrCaptureActivity : CaptureActivity() {
         }
     }
 
-    override fun onContentChanged() {
-        super.onContentChanged()
-        BulutVisualSystem.apply(this)
-    }
+
 }
 
 // QR_GALLERY_PICKER_V1

@@ -3,7 +3,7 @@ name: Build Bulut Kamera APK # requested UI correction validation
 on:
   workflow_dispatch:
   push:
-    branches: [main, feature/theme-gate, feature/bake-patched-source, feature/step3-buttons, fix/nav-green-repaint]
+    branches: [main, feature/theme-gate, feature/bake-patched-source, feature/step3-buttons, fix/nav-green-repaint, feature/step4-all-ui]
 
 permissions:
   contents: write
@@ -55,7 +55,7 @@ jobs:
           grep -RniE -C 8 'p2p-channel|Easy4ip|RandSalt|DevAuth|relay-channel|online/p2psrv' rust/src app/src/main || true
 
       - name: Theme gate
-        run: python3 scripts/check_theme_gate.py --root source/bulutkamera-work
+        run: python3 scripts/check_theme_gate.py --root source/bulutkamera-work --strict
 
       - name: Capture patched sources used for APK
         working-directory: source/bulutkamera-work

@@ -4,7 +4,6 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
 import android.graphics.Color
-import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.util.Base64
 import android.view.Gravity
@@ -31,37 +30,18 @@ class CameraBackupActivity : Activity() {
         super.onCreate(savedInstanceState)
         val d = resources.displayMetrics.density
         fun dp(n: Int) = (n * d).toInt()
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(dp(22), dp(28), dp(22), dp(24))
-            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(239,246,253), Color.rgb(230,241,252), Color.rgb(220,235,250)))
-        }
-        root.addView(TextView(this).apply {
-            text = "Kamera yedeği"; textSize = 24f; setTextColor(Color.WHITE)
-            setTypeface(null, android.graphics.Typeface.BOLD)
-        })
-        root.addView(TextView(this).apply {
-            text = "Kamera profillerini ve parolalarını şifreli tek bir dosyada taşı. Yedek yalnızca belirlediğin parola ile açılır."
-            textSize = 14f; setTextColor(Color.rgb(64,91,121)); setPadding(0, dp(12), 0, dp(24))
-        })
+        val root = BulutUi.screen(this, 22f, 28f, 24f).apply { gravity = Gravity.CENTER_HORIZONTAL }
+        root.addView(BulutUi.label(this, "Kamera yedeği", 24f, bold = true))
+        root.addView(BulutUi.label(this, "Kamera profillerini ve parolalarını şifreli tek bir dosyada taşı. Yedek yalnızca belirlediğin parola ile açılır.",
+            14f, BulutTokens.textMuted, padT = 12f, padB = 24f))
         fun addAction(label: String, action: () -> Unit) {
-            root.addView(Button(this).apply {
-                text = label; isAllCaps = false; setTextColor(Color.WHITE)
-                background = GradientDrawable().apply {
-                    setColor(Color.rgb(255,255,255)); cornerRadius = dp(16).toFloat()
-                    setStroke(dp(1), Color.rgb(195,218,241))
-                }
-                setOnClickListener { action() }
-            }, LinearLayout.LayoutParams(-1, dp(54)).apply { bottomMargin = dp(12) })
+            root.addView(BulutUi.button(this, label, autoTopMargin = false) { action() },
+                LinearLayout.LayoutParams(-1, dp(54)).apply { bottomMargin = dp(12) })
         }
         addAction("Yedek dosyası oluştur") { exportBackup() }
         addAction("Yedekten geri yükle") { importBackup() }
-        root.addView(TextView(this).apply {
-            text = "AES-GCM şifreleme kullanılır. Yedek parolasını unutursan dosya açılamaz."
-            textSize = 12f; setTextColor(Color.rgb(64,91,121)); setPadding(0, dp(14), 0, 0)
-        })
+        root.addView(BulutUi.label(this, "AES-GCM şifreleme kullanılır. Yedek parolasını unutursan dosya açılamaz.",
+            12f, BulutTokens.textMuted, padT = 14f))
         setContentView(root)
     }
 
@@ -117,11 +97,10 @@ class CameraBackupActivity : Activity() {
     }
 
     private fun askPassword(title: String, enforceLength: Boolean, done: (CharArray) -> Unit) {
-        val input = EditText(this).apply {
-            hint = if (enforceLength) "En az 8 karakter" else "Yedek parolası"
+        val input = BulutUi.input(this, if (enforceLength) "En az 8 karakter" else "Yedek parolası").apply {
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
         }
-        val dialog = AlertDialog.Builder(this, R.style.BulutDialog).setTitle(title).setView(input)
+        val dialog = BulutUi.dialog(this).setTitle(title).setView(input)
             .setNegativeButton("Vazgeç", null).setPositiveButton("Devam", null).create()
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
@@ -210,8 +189,5 @@ class CameraBackupActivity : Activity() {
         private const val ITERATIONS = 210000
     }
 
-    override fun onContentChanged() {
-        super.onContentChanged()
-        BulutVisualSystem.apply(this)
-    }
+
 }

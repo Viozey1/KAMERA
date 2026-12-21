@@ -25,31 +25,24 @@ class OnvifPtzActivity : Activity() {
         super.onCreate(savedInstanceState)
         val d=resources.displayMetrics.density
         fun dp(v:Int)=(v*d).toInt()
-        val root=LinearLayout(this).apply {
-            orientation=LinearLayout.VERTICAL
-            setPadding(dp(18),dp(18),dp(18),dp(18))
-            setBackgroundColor(android.graphics.Color.rgb(11,62,145))
-        }
+        val root=BulutUi.screen(this,18f,18f,solid=true)
         fun field(label:String,secret:Boolean=false,default:String=""):EditText {
-            val e=EditText(this).apply {
-                hint=label;setText(default);setSingleLine(true)
-                setTextColor(-1);setHintTextColor(0xffdddddd.toInt())
+            val e=BulutUi.input(this,label).apply {
+                setText(default);setSingleLine(true)
                 if(secret) inputType=android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
             }
             root.addView(e,LinearLayout.LayoutParams(-1,dp(52)));return e
         }
-        root.addView(TextView(this).apply { text="ONVIF PTZ KONTROLÜ";textSize=20f;setTextColor(-1) })
-        root.addView(TextView(this).apply { text="Deneysel ekran. Kamera ONVIF PTZ ve kullanıcı yetkisi gerektirir.";setTextColor(0xffdceeff.toInt()) })
+        root.addView(BulutUi.label(this,"ONVIF PTZ KONTROLÜ",20f))
+        root.addView(BulutUi.label(this,"Deneysel ekran. Kamera ONVIF PTZ ve kullanıcı yetkisi gerektirir."))
         host=field("Kamera IP / alan adı")
         port=field("HTTP portu",default="80")
         user=field("Kullanıcı adı",default="admin")
         pass=field("Şifre",true)
-        status=TextView(this).apply { text="Önce kameraya bağlan.";setTextColor(-1);setPadding(0,dp(12),0,dp(12)) }
+        status=BulutUi.label(this,"Önce kameraya bağlan.",padT=12f,padB=12f)
         root.addView(status)
-        root.addView(Button(this).apply { text="ONVIF PTZ'ye bağlan";setOnClickListener { connectCamera() } })
-        fun ctl(label:String,stop:Boolean=false,x:Float=0f,y:Float=0f,z:Float=0f)=Button(this).apply {
-            text=label;setOnClickListener { move(stop,x,y,z) }
-        }
+        root.addView(BulutUi.button(this,"ONVIF PTZ'ye bağlan",autoTopMargin=false){ connectCamera() })
+        fun ctl(label:String,stop:Boolean=false,x:Float=0f,y:Float=0f,z:Float=0f)=BulutUi.button(this,label,autoTopMargin=false){ move(stop,x,y,z) }
         root.addView(ctl("▲",y=0.5f),LinearLayout.LayoutParams(dp(90),dp(52)).apply { gravity=Gravity.CENTER })
         val row=LinearLayout(this).apply { gravity=Gravity.CENTER }
         row.addView(ctl("◀",x=-0.5f),LinearLayout.LayoutParams(dp(90),dp(52)))
@@ -61,15 +54,15 @@ class OnvifPtzActivity : Activity() {
         zoom.addView(ctl("ZOOM +",z=0.5f),LinearLayout.LayoutParams(dp(130),dp(50)))
         zoom.addView(ctl("ZOOM −",z=-0.5f),LinearLayout.LayoutParams(dp(130),dp(50)))
         root.addView(zoom)
-        root.addView(TextView(this).apply { text="KAMERA PRESETLERİ";setTextColor(-1);setPadding(0,dp(14),0,dp(4)) })
+        root.addView(BulutUi.label(this,"KAMERA PRESETLERİ",padT=14f,padB=4f))
         presetSpinner=Spinner(this)
         root.addView(presetSpinner,LinearLayout.LayoutParams(-1,dp(48)))
         val presetRow=LinearLayout(this).apply { gravity=Gravity.CENTER }
-        presetRow.addView(Button(this).apply { text="Presetleri yenile";setOnClickListener { refreshPresets() } },LinearLayout.LayoutParams(0,dp(48),1f))
-        presetRow.addView(Button(this).apply { text="Seçili konuma git";setOnClickListener { gotoPreset() } },LinearLayout.LayoutParams(0,dp(48),1f))
+        presetRow.addView(BulutUi.button(this,"Presetleri yenile",autoTopMargin=false){ refreshPresets() },LinearLayout.LayoutParams(0,dp(48),1f))
+        presetRow.addView(BulutUi.button(this,"Seçili konuma git",autoTopMargin=false){ gotoPreset() },LinearLayout.LayoutParams(0,dp(48),1f))
         root.addView(presetRow)
-        root.addView(Button(this).apply { text="Bu konumu preset olarak kaydet";setOnClickListener { savePreset() } })
-        root.addView(Button(this).apply { text="Kapat";setOnClickListener { finish() } })
+        root.addView(BulutUi.button(this,"Bu konumu preset olarak kaydet",autoTopMargin=false){ savePreset() })
+        root.addView(BulutUi.button(this,"Kapat",autoTopMargin=false){ finish() })
         setContentView(ScrollView(this).apply { addView(root) })
     }
 
@@ -142,8 +135,8 @@ class OnvifPtzActivity : Activity() {
 
     private fun savePreset() {
         if(ptzUrl.isBlank()||profileToken.isBlank()){status.text="Önce ONVIF PTZ bağlantısını kur.";return}
-        val input=EditText(this).apply { hint="Preset adı";setSingleLine(true) }
-        android.app.AlertDialog.Builder(this, R.style.BulutDialog).setTitle("Mevcut konumu kaydet").setView(input)
+        val input=BulutUi.input(this,"Preset adı").apply { setSingleLine(true) }
+        BulutUi.dialog(this).setTitle("Mevcut konumu kaydet").setView(input)
             .setPositiveButton("Kaydet") { _,_ ->
                 val name=input.text.toString().trim().ifBlank { "Bulut Preset" }
                 worker.execute {
@@ -192,8 +185,5 @@ class OnvifPtzActivity : Activity() {
     private fun xml(v:String)=v.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;").replace("\"","&quot;").replace("'","&apos;")
     override fun onDestroy(){worker.shutdownNow();super.onDestroy()}
 
-    override fun onContentChanged() {
-        super.onContentChanged()
-        BulutVisualSystem.apply(this)
-    }
+
 }

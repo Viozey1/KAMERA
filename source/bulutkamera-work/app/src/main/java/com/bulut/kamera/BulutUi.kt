@@ -2,14 +2,19 @@ package com.bulut.kamera
 
 import android.app.AlertDialog
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
+import android.view.Window
+import android.widget.FrameLayout
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.RadioButton
 import android.widget.TextView
 
 /**
@@ -39,7 +44,17 @@ object BulutTokens {
     val navActive = Color.rgb(34, 132, 218)
     val online = Color.rgb(65, 230, 145)
     val offline = Color.rgb(255, 75, 75)
+    val accentText = Color.rgb(126, 181, 231) // bolum basligi vurgusu
+    val accentSoft = Color.rgb(133, 177, 216) // alt baslik vurgusu
+    val systemBar = Color.rgb(5, 15, 29)      // durum/gezinme cubugu
+    val textDim = Color.rgb(91, 116, 145)
+    val textMuted = Color.rgb(64, 91, 121) // 0xff405b79: ikincil yazi (eski ekranlarda sabit)
     val danger = Color.rgb(255, 75, 75) // TODO: kullanici onayli "tehlike" rengi; simdilik cevrimdisi kirmizisi
+    val accentBlue = Color.rgb(22, 119, 223)   // kucuk vurgu (rozet, simge)
+    val statusOnlineText = Color.rgb(20, 137, 92)
+    val statusOfflineText = Color.rgb(103, 125, 150)
+    val liveOn = Color.rgb(105, 255, 160)
+    val liveOff = Color.rgb(255, 105, 105)
 
     // Olculer (dp)
     const val rInput = 12f
@@ -105,23 +120,57 @@ object BulutUi {
             }
         }
 
-    fun card(ctx: Context, clickable: Boolean = false): LinearLayout =
+    /** Serbest boyutlu yazi: yan ekranlardaki ozel punto/renk icin. Renk varsayilani koyu mavi. */
+    fun label(ctx: Context, value: String, size: Float = 14f, color: Int = BulutTokens.text, bold: Boolean = false,
+              padL: Float = 0f, padT: Float = 0f, padR: Float = 0f, padB: Float = 0f,
+              gravity: Int = Gravity.NO_GRAVITY, letterSpacing: Float = 0f): TextView =
+        TextView(ctx).apply {
+            text = value; textSize = size; setTextColor(color)
+            if (gravity != Gravity.NO_GRAVITY) this.gravity = gravity
+            if (letterSpacing != 0f) this.letterSpacing = letterSpacing
+            if (bold) setTypeface(null, Typeface.BOLD)
+            if (padL != 0f || padT != 0f || padR != 0f || padB != 0f)
+                setPadding(dpi(ctx, padL), dpi(ctx, padT), dpi(ctx, padR), dpi(ctx, padB))
+        }
+
+    /** Arka plansiz dikey kolon (ekran icerigi); zemini pencere/tema verir. */
+    fun column(ctx: Context, pad: Float = 18f): LinearLayout =
+        LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dpi(ctx, pad), dpi(ctx, pad), dpi(ctx, pad), dpi(ctx, pad))
+        }
+
+    /** Ekran koku: dikey, beyaz->acik mavi gecis, 1dp kenar (eski yan ekranlarda apply sonrasi gorunum). */
+    fun screen(ctx: Context, padH: Float = 18f, padV: Float = 20f, padB: Float = padV, solid: Boolean = false): LinearLayout =
+        LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dpi(ctx, padH), dpi(ctx, padV), dpi(ctx, padH), dpi(ctx, padB))
+            if (solid) { setBackgroundColor(BulutTokens.bg); return@apply }
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                intArrayOf(BulutTokens.surface, BulutTokens.surfaceAlt)).apply {
+                setStroke(stroke(ctx), BulutTokens.cardStroke)
+            }
+        }
+
+    fun card(ctx: Context, clickable: Boolean = false, padH: Float = 14f, padV: Float = 14f,
+             padB: Float = padV, radius: Float = BulutTokens.rCard): LinearLayout =
         LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             val colors = if (clickable) intArrayOf(BulutTokens.secondaryTop, BulutTokens.secondaryBottom)
                          else intArrayOf(BulutTokens.surface, BulutTokens.surfaceAlt)
             background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, colors).apply {
-                cornerRadius = dp(ctx, BulutTokens.rCard)
+                cornerRadius = dp(ctx, radius)
                 setStroke(stroke(ctx), BulutTokens.cardStroke)
             }
             isClickable = clickable
-            val p = dpi(ctx, 14f); setPadding(p, p, p, p)
+            setPadding(dpi(ctx, padH), dpi(ctx, padV), dpi(ctx, padH), dpi(ctx, padB))
         }
 
-    fun chip(ctx: Context, label: String, onClick: (() -> Unit)? = null): TextView =
+    fun chip(ctx: Context, label: String, onClick: (() -> Unit)? = null,
+             size: Float = 13f, padH: Float = 12f, padV: Float = 8f, center: Boolean = true): TextView =
         TextView(ctx).apply {
-            text = label; textSize = 13f; setTextColor(BulutTokens.text); gravity = Gravity.CENTER
-            setPadding(dpi(ctx, 12f), dpi(ctx, 8f), dpi(ctx, 12f), dpi(ctx, 8f))
+            text = label; textSize = size; setTextColor(BulutTokens.text); if (center) gravity = Gravity.CENTER
+            setPadding(dpi(ctx, padH), dpi(ctx, padV), dpi(ctx, padH), dpi(ctx, padV))
             background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                 intArrayOf(BulutTokens.secondaryTop, BulutTokens.secondaryBottom)).apply {
                 cornerRadius = dp(ctx, BulutTokens.rChip); setStroke(stroke(ctx), BulutTokens.stroke)
@@ -129,9 +178,9 @@ object BulutUi {
             if (onClick != null) { isClickable = true; setOnClickListener { onClick() } }
         }
 
-    fun fab(ctx: Context, glyph: String = "+", onClick: (() -> Unit)? = null): TextView =
+    fun fab(ctx: Context, glyph: String = "+", onClick: (() -> Unit)? = null, size: Float = 28f): TextView =
         TextView(ctx).apply {
-            text = glyph; textSize = 28f; setTextColor(BulutTokens.onPrimary); gravity = Gravity.CENTER
+            text = glyph; textSize = size; setTextColor(BulutTokens.onPrimary); gravity = Gravity.CENTER
             background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                 intArrayOf(BulutTokens.fabTop, BulutTokens.fabBottom)).apply {
                 shape = GradientDrawable.OVAL; setStroke(stroke(ctx), BulutTokens.stroke)
@@ -140,13 +189,123 @@ object BulutUi {
             if (onClick != null) setOnClickListener { onClick() }
         }
 
-    fun statusDot(ctx: Context, isOnline: Boolean): View =
+    /** Yalnizca ic bosluk gereken yerler icin (dp). */
+    fun pad(v: View, l: Float, t: Float, r: Float, b: Float) {
+        v.setPadding(dpi(v.context, l), dpi(v.context, t), dpi(v.context, r), dpi(v.context, b))
+    }
+
+    /** Durum ve gezinme cubugu rengi. */
+    fun systemBars(window: Window) {
+        window.statusBarColor = BulutTokens.systemBar
+        window.navigationBarColor = BulutTokens.systemBar
+    }
+
+    /** Ana ekran govdesi (apply'in "bulut-main-screen" icin urettigi gorunum). */
+    fun mainScreen(ctx: Context): FrameLayout =
+        FrameLayout(ctx).apply {
+            tag = "bulut-main-screen"
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                intArrayOf(BulutTokens.surface, BulutTokens.surfaceAlt)).apply {
+                setStroke(stroke(ctx), BulutTokens.cardStroke)
+            }
+        }
+
+    /** Kare/yuvarlak kose yuzey (logo karosu gibi). */
+    fun tile(ctx: Context, radius: Float): FrameLayout =
+        FrameLayout(ctx).apply {
+            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(BulutTokens.surface, BulutTokens.surfaceAlt)).apply {
+                cornerRadius = dp(ctx, radius); setStroke(stroke(ctx), BulutTokens.cardStroke)
+            }
+        }
+
+    fun scrollThumb(ctx: Context): View =
+        View(ctx).apply {
+            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(BulutTokens.surface, BulutTokens.surfaceAlt)).apply {
+                cornerRadius = 999f; setStroke(stroke(ctx), BulutTokens.cardStroke)
+            }
+        }
+
+    /** Alttaki yuzen gezinme cubugu. */
+    fun navBar(ctx: Context): LinearLayout =
+        LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
+            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(BulutTokens.surface, BulutTokens.surfaceAlt)).apply {
+                cornerRadius = dp(ctx, 25f); setStroke(stroke(ctx), BulutTokens.cardStroke)
+            }
+            elevation = dp(ctx, 18f)
+            setPadding(dpi(ctx, 7f), dpi(ctx, 6f), dpi(ctx, 7f), dpi(ctx, 6f))
+        }
+
+    fun navItem(ctx: Context, icon: String, label: String, selected: Boolean, onClick: () -> Unit): LinearLayout =
+        LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
+            setPadding(dpi(ctx, 25f), dpi(ctx, 6f), dpi(ctx, 25f), dpi(ctx, 5f))
+            addView(TextView(ctx).apply { text = icon; textSize = 21f; gravity = Gravity.CENTER })
+            addView(TextView(ctx).apply { text = label; textSize = 11f; gravity = Gravity.CENTER })
+            isClickable = true; isFocusable = true
+            setOnClickListener { onClick() }
+            setNavSelected(this, selected)
+        }
+
+    /** Sekme secimi: etiket, zemin ve yazi renkleri tek yerden. */
+    fun setNavSelected(item: LinearLayout, selected: Boolean) {
+        val ctx = item.context
+        item.tag = if (selected) "bulut-nav-active" else "bulut-nav"
+        item.background = GradientDrawable().apply {
+            cornerRadius = dp(ctx, 20f)
+            if (selected) { setColor(BulutTokens.navActive); setStroke(stroke(ctx), BulutTokens.primaryStroke) }
+            else setColor(Color.TRANSPARENT)
+        }
+        for (i in 0 until item.childCount) (item.getChildAt(i) as? TextView)?.let {
+            it.setTextColor(if (selected) BulutTokens.onPrimary else BulutTokens.textDim)
+            if (i == 1) it.setTypeface(null, if (selected) Typeface.BOLD else Typeface.NORMAL)
+        }
+    }
+
+    /** Durum noktasi. Mevcut gorunum (apply sonrasi): notr beyaz nokta. tinted=true -> cevrimici/cevrimdisi rengi. */
+    fun statusDot(ctx: Context, isOnline: Boolean, tinted: Boolean = false): View =
         View(ctx).apply {
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
-                setColor(if (isOnline) BulutTokens.online else BulutTokens.offline)
+                if (tinted) setColor(if (isOnline) BulutTokens.online else BulutTokens.offline)
+                else { colors = intArrayOf(BulutTokens.surface, BulutTokens.surfaceAlt); setStroke(stroke(ctx), BulutTokens.cardStroke) }
             }
         }
+
+    /** Kucuk etiket rozeti (P2P / IP). */
+    fun badge(ctx: Context, value: String): TextView =
+        TextView(ctx).apply {
+            text = value; textSize = 9f; setTextColor(BulutTokens.accentBlue)
+            setPadding(dpi(ctx, 6f), dpi(ctx, 3f), dpi(ctx, 6f), dpi(ctx, 3f))
+            background = GradientDrawable().apply {
+                setColor(BulutTokens.secondaryTop); cornerRadius = dp(ctx, 7f)
+            }
+        }
+
+    fun check(ctx: Context, label: String): CheckBox =
+        CheckBox(ctx).apply {
+            text = label; setTextColor(BulutTokens.textSoft)
+            buttonTintList = ColorStateList.valueOf(BulutTokens.primaryTop)
+        }
+
+    fun radio(ctx: Context, label: String): RadioButton =
+        RadioButton(ctx).apply {
+            text = label; setTextColor(BulutTokens.textSoft)
+            buttonTintList = ColorStateList.valueOf(BulutTokens.primaryTop)
+        }
+
+    fun setLiveColor(tv: TextView, active: Boolean) {
+        tv.setTextColor(if (active) BulutTokens.liveOn else BulutTokens.liveOff)
+    }
+
+    /** Zemini seffaf yapar (ust kapsayici zemin verecekse). */
+    fun clearBackground(v: View) { v.setBackgroundColor(Color.TRANSPARENT) }
+
+    /** Piksel cinsinden ic bosluk (eski sabit degerler icin). */
+    fun padPx(v: View, l: Int, t: Int, r: Int, b: Int) { v.setPadding(l, t, r, b) }
 
     fun input(ctx: Context, hintText: String): EditText =
         EditText(ctx).apply {

@@ -2,8 +2,6 @@ package com.bulut.kamera
 
 import android.app.*
 import android.content.Intent
-import android.graphics.Color
-import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.provider.MediaStore
@@ -18,13 +16,9 @@ class RecordingLibraryActivity:Activity() {
         super.onCreate(savedInstanceState)
         val d=resources.displayMetrics.density
         fun dp(v:Int)=(v*d).toInt()
-        val root=LinearLayout(this).apply{
-            orientation=LinearLayout.VERTICAL;setPadding(dp(18),dp(20),dp(18),dp(20))
-            background=GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(239,246,253),Color.rgb(230,241,252),Color.rgb(220,235,250)))
-        }
-        root.addView(TextView(this).apply{text="KAYIT ARŞİVİ";textSize=22f;setTextColor(Color.rgb(18,54,92));setTypeface(null,android.graphics.Typeface.BOLD)})
-        root.addView(TextView(this).apply{text="Movies / Bulut Kamera klasöründeki videolar.";textSize=13f;setTextColor(0xff405b79.toInt());setPadding(0,dp(8),0,dp(16))})
+        val root=BulutUi.screen(this)
+        root.addView(BulutUi.label(this,"KAYIT ARŞİVİ",22f,bold=true))
+        root.addView(BulutUi.label(this,"Movies / Bulut Kamera klasöründeki videolar.",13f,BulutTokens.textMuted,padT=8f,padB=16f))
         list=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
         root.addView(list);setContentView(ScrollView(this).apply{addView(root)})
         load()
@@ -48,47 +42,33 @@ class RecordingLibraryActivity:Activity() {
                     row(name,date,size,duration,uri,::dp);count++
                 }
             }
-        }catch(e:Exception){list.addView(TextView(this).apply{text="Kayıtlar okunamadı: "+(e.message?: "hata");setTextColor(Color.rgb(18,54,92))});return}
-        if(count==0)list.addView(TextView(this).apply{
-            text="Henüz kayıt yok.\nCanlı kamera ekranındaki Kayıt düğmesine dokun."
-            textSize=14f;setTextColor(Color.rgb(18,54,92));setPadding(0,dp(18),0,0)
-        })
+        }catch(e:Exception){list.addView(BulutUi.label(this,"Kayıtlar okunamadı: "+(e.message?: "hata")));return}
+        if(count==0)list.addView(BulutUi.label(this,"Henüz kayıt yok.\nCanlı kamera ekranındaki Kayıt düğmesine dokun.",14f,padT=18f))
     }
     private fun row(name:String,date:Long,size:Long,duration:Long,uri:Uri,dp:(Int)->Int){
-        val card=LinearLayout(this).apply{
-            orientation=LinearLayout.VERTICAL;setPadding(dp(14),dp(12),dp(14),dp(12))
-            background=GradientDrawable().apply{setColor(Color.rgb(255,255,255));cornerRadius=dp(16).toFloat();setStroke(dp(1),Color.rgb(195,218,241))}
-        }
-        card.addView(TextView(this).apply{text=name;textSize=14f;setTextColor(Color.rgb(18,54,92));setTypeface(null,android.graphics.Typeface.BOLD)})
+        val card=BulutUi.card(this,padH=14f,padV=12f)
+        card.addView(BulutUi.label(this,name,14f,bold=true))
         val seconds=(duration/1000).coerceAtLeast(0)
         val length=String.format(java.util.Locale.US,"%02d:%02d:%02d",seconds/3600,(seconds%3600)/60,seconds%60)
-        card.addView(TextView(this).apply{
-            text=DateFormat.getDateTimeInstance().format(Date(date))+"  •  "+length+"  •  "+String.format(java.util.Locale.US,"%.1f MB",size/1048576.0)
-            textSize=12f;setTextColor(0xff405b79.toInt());setPadding(0,dp(4),0,dp(8))
-        })
+        card.addView(BulutUi.label(this,DateFormat.getDateTimeInstance().format(Date(date))+"  •  "+length+"  •  "+String.format(java.util.Locale.US,"%.1f MB",size/1048576.0),
+            12f,BulutTokens.textMuted,padT=4f,padB=8f))
         val actions=LinearLayout(this).apply{gravity=Gravity.END}
-        actions.addView(TextView(this).apply{
-            text="▶ Oynat";setTextColor(Color.rgb(18,54,92));setPadding(dp(12),dp(8),dp(12),dp(8))
+        actions.addView(BulutUi.label(this,"▶ Oynat",padL=12f,padT=8f,padR=12f,padB=8f).apply{
             setOnClickListener{try{startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri,"video/mp4").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))}
                 catch(_:Exception){Toast.makeText(this@RecordingLibraryActivity,"Video oynatıcı bulunamadı.",Toast.LENGTH_LONG).show()}}
         })
-        actions.addView(TextView(this).apply{
-            text="Paylaş";setTextColor(Color.rgb(18,54,92));setPadding(dp(12),dp(8),dp(12),dp(8))
+        actions.addView(BulutUi.label(this,"Paylaş",padL=12f,padT=8f,padR=12f,padB=8f).apply{
             setOnClickListener{try{
                 val send=Intent(Intent.ACTION_SEND).apply{type="video/mp4";putExtra(Intent.EXTRA_STREAM,uri);addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)}
                 startActivity(Intent.createChooser(send,"Kamera kaydını paylaş"))
             }catch(_:Exception){Toast.makeText(this@RecordingLibraryActivity,"Paylaşım açılamadı.",Toast.LENGTH_LONG).show()}}
         })
-        actions.addView(TextView(this).apply{
-            text="Sil";setTextColor(0xffffdddd.toInt());setPadding(dp(12),dp(8),dp(12),dp(8))
-            setOnClickListener{AlertDialog.Builder(this@RecordingLibraryActivity, R.style.BulutDialog).setMessage("Bu video silinsin mi?")
+        actions.addView(BulutUi.label(this,"Sil",padL=12f,padT=8f,padR=12f,padB=8f).apply{
+            setOnClickListener{BulutUi.dialog(this@RecordingLibraryActivity).setMessage("Bu video silinsin mi?")
                 .setPositiveButton("Sil"){_,_->contentResolver.delete(uri,null,null);load()}.setNegativeButton("Vazgeç",null).show()}
         })
         card.addView(actions);list.addView(card,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(10)})
     }
 
-    override fun onContentChanged() {
-        super.onContentChanged()
-        BulutVisualSystem.apply(this)
-    }
+
 }
