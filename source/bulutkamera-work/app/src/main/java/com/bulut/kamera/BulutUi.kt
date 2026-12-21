@@ -2,6 +2,7 @@ package com.bulut.kamera
 
 import android.app.AlertDialog
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -12,6 +13,7 @@ import android.widget.FrameLayout
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.RadioButton
 import android.widget.TextView
 
 /**
@@ -47,6 +49,11 @@ object BulutTokens {
     val textDim = Color.rgb(91, 116, 145)
     val textMuted = Color.rgb(64, 91, 121) // 0xff405b79: ikincil yazi (eski ekranlarda sabit)
     val danger = Color.rgb(255, 75, 75) // TODO: kullanici onayli "tehlike" rengi; simdilik cevrimdisi kirmizisi
+    val accentBlue = Color.rgb(22, 119, 223)   // kucuk vurgu (rozet, simge)
+    val statusOnlineText = Color.rgb(20, 137, 92)
+    val statusOfflineText = Color.rgb(103, 125, 150)
+    val liveOn = Color.rgb(105, 255, 160)
+    val liveOff = Color.rgb(255, 105, 105)
 
     // Olculer (dp)
     const val rInput = 12f
@@ -257,13 +264,38 @@ object BulutUi {
         }
     }
 
-    fun statusDot(ctx: Context, isOnline: Boolean): View =
+    /** Durum noktasi. Mevcut gorunum (apply sonrasi): notr beyaz nokta. tinted=true -> cevrimici/cevrimdisi rengi. */
+    fun statusDot(ctx: Context, isOnline: Boolean, tinted: Boolean = false): View =
         View(ctx).apply {
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
-                setColor(if (isOnline) BulutTokens.online else BulutTokens.offline)
+                if (tinted) setColor(if (isOnline) BulutTokens.online else BulutTokens.offline)
+                else { colors = intArrayOf(BulutTokens.surface, BulutTokens.surfaceAlt); setStroke(stroke(ctx), BulutTokens.cardStroke) }
             }
         }
+
+    /** Kucuk etiket rozeti (P2P / IP). */
+    fun badge(ctx: Context, value: String): TextView =
+        TextView(ctx).apply {
+            text = value; textSize = 9f; setTextColor(BulutTokens.accentBlue)
+            setPadding(dpi(ctx, 6f), dpi(ctx, 3f), dpi(ctx, 6f), dpi(ctx, 3f))
+            background = GradientDrawable().apply {
+                setColor(BulutTokens.secondaryTop); cornerRadius = dp(ctx, 7f)
+            }
+        }
+
+    fun radio(ctx: Context, label: String): RadioButton =
+        RadioButton(ctx).apply {
+            text = label; setTextColor(BulutTokens.textSoft)
+            buttonTintList = ColorStateList.valueOf(BulutTokens.primaryTop)
+        }
+
+    fun setLiveColor(tv: TextView, active: Boolean) {
+        tv.setTextColor(if (active) BulutTokens.liveOn else BulutTokens.liveOff)
+    }
+
+    /** Piksel cinsinden ic bosluk (eski sabit degerler icin). */
+    fun padPx(v: View, l: Int, t: Int, r: Int, b: Int) { v.setPadding(l, t, r, b) }
 
     fun input(ctx: Context, hintText: String): EditText =
         EditText(ctx).apply {

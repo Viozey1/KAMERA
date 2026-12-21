@@ -131,7 +131,7 @@ class MainActivity : AppCompatActivity() {
             is QrCamera.Xmeye -> {
                 val fields = android.widget.LinearLayout(this).apply {
                     orientation = android.widget.LinearLayout.VERTICAL
-                    setPadding(24, 8, 24, 8)
+                    BulutUi.padPx(this, 24, 8, 24, 8)
                 }
                 fun field(label: String, value: String, secret: Boolean = false): android.widget.EditText {
                     val edit = BulutUi.input(this, label).apply {
@@ -352,7 +352,7 @@ class MainActivity : AppCompatActivity() {
             if (!::detailLiveIndicator.isInitialized || !::detailOverlay.isInitialized || detailOverlay.visibility != View.VISIBLE) return
             val active = (player?.isPlaying == true) || multiPlayers.any { it.second.isPlaying }
             detailLiveIndicator.text = if (active) "● CANLI" else "● ÇEVRİMDIŞI"
-            detailLiveIndicator.setTextColor(if (active) Color.rgb(105,255,160) else Color.rgb(255,105,105))
+            BulutUi.setLiveColor(detailLiveIndicator, active)
             detailLiveHandler.postDelayed(this, 600)
         }
     }
@@ -574,15 +574,13 @@ class MainActivity : AppCompatActivity() {
         val pad = (16 * resources.displayMetrics.density).toInt()
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(pad, pad, pad, pad)
+            BulutUi.pad(this, 16f, 16f, 16f, 16f)
         }
 
-        modeDirect = RadioButton(this).apply {
-            text = "Dogrudan (IP / alan adi)"
+        modeDirect = BulutUi.radio(this, "Dogrudan (IP / alan adi)").apply {
             id = View.generateViewId()
         }
-        modeP2p = RadioButton(this).apply {
-            text = "Bulut P2P (seri numarasi)"
+        modeP2p = BulutUi.radio(this, "Bulut P2P (seri numarasi)").apply {
             id = View.generateViewId()
         }
         modeGroup = RadioGroup(this).apply {
@@ -922,25 +920,11 @@ class MainActivity : AppCompatActivity() {
     private fun showBulutAddMenu(anchor: View) {
         val d = Dialog(this)
         val pad = (20 * resources.displayMetrics.density).toInt()
-        val panel = LinearLayout(this).apply {
-            orientation = 1
-            setPadding(pad, pad, pad, pad)
-            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(239,246,253), Color.rgb(230,241,252), Color.rgb(220,235,250))
-            ).apply { cornerRadius = 28f * resources.displayMetrics.density }
-        }
-        panel.addView(TextView(this).apply {
-            text = "Kamera ekle"; textSize = 20f; setTextColor(Color.rgb(18, 54, 92))
-            setPadding(4, 0, 4, pad / 2)
-        })
+        val panel = BulutUi.card(this, padH = 20f, padV = 20f, radius = 28f)
+        panel.addView(BulutUi.label(this, "Kamera ekle", size = 20f, padL = 1.5f, padR = 1.5f, padB = 10f))
         fun menuButton(label: String, detail: String, action: () -> Unit) {
-            val item = LinearLayout(this).apply {
-                orientation = 1; setPadding(pad, pad / 2, pad, pad / 2)
-                background = GradientDrawable().apply {
-                    setColor(Color.rgb(247,251,255)); cornerRadius = 18f * resources.displayMetrics.density
-                    setStroke((resources.displayMetrics.density).toInt(), Color.rgb(190,215,240))
-                }
-                isClickable = true; isFocusable = true
+            val item = BulutUi.card(this, clickable = true, padH = 20f, padV = 10f).apply {
+                isFocusable = true
                 setOnClickListener { d.dismiss(); action() }
             }
             item.addView(BulutUi.label(this, label, size = 17f))
@@ -953,10 +937,7 @@ class MainActivity : AppCompatActivity() {
         menuButton("QR Kod ile Ekle", "Cihaz üzerindeki QR kodu tara") { startQrCameraScan() }
         menuButton("RTSP bağlantı testi", "IP kameranın RTSP yanıtını ve codec bilgisini ölç") { startActivity(android.content.Intent(this, RtspDiagnosticsActivity::class.java)) }
         menuButton("ONVIF PTZ kontrolü", "Destekleyen kameraları yön ve zoom ile yönet") { startActivity(android.content.Intent(this, OnvifPtzActivity::class.java)) }
-        panel.addView(TextView(this).apply {
-            text="Vazgeç"; textSize=14f; gravity=android.view.Gravity.CENTER
-            setTextColor(Color.rgb(18, 54, 92)); setPadding(0,pad/3,0,0); setOnClickListener { d.dismiss() }
-        })
+        panel.addView(BulutUi.label(this, "Vazgeç", size = 14f, padT = 6.5f, gravity = android.view.Gravity.CENTER).apply { setOnClickListener { d.dismiss() } })
         d.setContentView(panel)
         BulutVisualSystem.applyTo(this, panel)
         d.window?.setBackgroundDrawableResource(android.R.color.transparent)
@@ -979,9 +960,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun showAddCameraIpScreen(initialHost: String = "") {
         val d=Dialog(this); val pad=(22*resources.displayMetrics.density).toInt()
-        val box=LinearLayout(this).apply { orientation=1; setPadding(pad,pad,pad,pad); background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-            intArrayOf(Color.rgb(239,246,253), Color.rgb(230,241,252), Color.rgb(220,235,250))
-        ).apply { cornerRadius = 26f * resources.displayMetrics.density } }
+        val box=BulutUi.card(this, padH = 22f, padV = 22f, radius = 26f)
         box.addView(BulutUi.label(this, "IP kamera ekle", size = 24f))
         val name=BulutUi.input(this, "Cihaz adı").apply { }
         val brand=Spinner(this).apply {
@@ -997,7 +976,7 @@ class MainActivity : AppCompatActivity() {
         val pass=BulutUi.input(this, "Şifre").apply { inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD }
         val sub=CheckBox(this).apply { text="Alt akışı kullan" }
         listOf(name,brand,host,port,httpPortField,path,channel,user,pass,sub).forEach { box.addView(it) }
-        val info=TextView(this).apply { text="Kamera aynı ağdaysa yerel IP adresini girebilirsin."; setPadding(0,pad,0,pad) }
+        val info=BulutUi.label(this, "Kamera aynı ağdaysa yerel IP adresini girebilirsin.", padT = 22f, padB = 22f)
         box.addView(info)
         val save=BulutUi.button(this, "Kaydet", autoTopMargin = false)
         box.addView(save, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin=(10 * resources.displayMetrics.density).toInt() })
@@ -1048,9 +1027,7 @@ class MainActivity : AppCompatActivity() {
         autoConnect: Boolean = false
     ) {
         val d=Dialog(this); val pad=(22*resources.displayMetrics.density).toInt()
-        val box=LinearLayout(this).apply { orientation=1; setPadding(pad,pad,pad,pad); background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-            intArrayOf(Color.rgb(239,246,253), Color.rgb(230,241,252), Color.rgb(220,235,250))
-        ).apply { cornerRadius = 26f * resources.displayMetrics.density } }
+        val box=BulutUi.card(this, padH = 22f, padV = 22f, radius = 26f)
         box.addView(BulutUi.label(this, "Yeni kamera ekle", size = 24f))
         val name=BulutUi.input(this, "Cihaz adı").apply { if(initialSerial.isNotBlank()) setText(initialSerial) }
         val sn=BulutUi.input(this, "Seri numarası (SN)").apply { inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS; if(initialSerial.isNotBlank()) { setText(initialSerial); isEnabled=false } }
@@ -1058,7 +1035,7 @@ class MainActivity : AppCompatActivity() {
         val pass=BulutUi.input(this, "Şifre").apply { setText(initialPassword); inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD }
         val relay=CheckBox(this).apply { text="P2P relay kullan" }
         listOf(name,sn,user,pass,relay).forEach { box.addView(it) }
-        val info=TextView(this).apply { text="Bağlantı ve giriş doğrulanmadan cihaz kaydedilmez."; setPadding(0,pad,0,pad) }
+        val info=BulutUi.label(this, "Bağlantı ve giriş doğrulanmadan cihaz kaydedilmez.", padT = 22f, padB = 22f)
         box.addView(info)
         val add=BulutUi.button(this, "Bağlan ve ekle", autoTopMargin = false)
         box.addView(add, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin=(10 * resources.displayMetrics.density).toInt() })
@@ -1231,7 +1208,7 @@ class MainActivity : AppCompatActivity() {
         val density = resources.displayMetrics.density
         fun dp(v: Int) = (v * density).toInt()
         savedCamerasView.orientation = LinearLayout.VERTICAL
-        savedCamerasView.setPadding(dp(14), dp(8), dp(14), dp(18))
+        BulutUi.pad(savedCamerasView, 14f, 8f, 14f, 18f)
         profiles.chunked(2).forEach { pair ->
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -1254,17 +1231,9 @@ class MainActivity : AppCompatActivity() {
         val density = resources.displayMetrics.density
         fun dp(v: Int) = (v * density).toInt()
         val isConnected = getSharedPreferences("bulut_live", 0).getBoolean(profile.id, false)
-        val card = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
+        val card = BulutUi.card(this, clickable = true, padH = 12f, padV = 12f, padB = 10f).apply {
             gravity = android.view.Gravity.TOP
-            setPadding(dp(12), dp(12), dp(12), dp(10))
-            background = GradientDrawable().apply {
-                setColor(Color.WHITE)
-                cornerRadius = 18f * density
-                setStroke(dp(1), Color.rgb(195, 218, 241))
-            }
             elevation = 2f * density
-            isClickable = true
             isFocusable = true
             setOnClickListener { openSavedCamera(profile) }
         }
@@ -1272,26 +1241,11 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = android.view.Gravity.CENTER_VERTICAL
         }
-        val iconTile = FrameLayout(this).apply {
-            background = GradientDrawable().apply {
-                setColor(Color.rgb(231, 243, 255))
-                cornerRadius = 14f * density
-                setStroke(dp(1), Color.rgb(195, 218, 241))
-            }
-            addView(TextView(this@MainActivity).apply {
-                text = "◉"
-                textSize = 25f
-                gravity = android.view.Gravity.CENTER
-                setTextColor(Color.rgb(22, 119, 223))
-            }, FrameLayout.LayoutParams(-1, -1))
-        }
+        val iconTile = BulutUi.tile(this, 14f).apply {
+            addView(BulutUi.label(this@MainActivity, "◉", size = 25f, color = BulutTokens.accentBlue, gravity = android.view.Gravity.CENTER), FrameLayout.LayoutParams(-1, -1))
         header.addView(iconTile, LinearLayout.LayoutParams(dp(46), dp(46)))
         header.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
-        val more = TextView(this).apply {
-            text = "⋮"
-            textSize = 24f
-            gravity = android.view.Gravity.CENTER
-            setTextColor(Color.rgb(91, 116, 145))
+        val more = BulutUi.label(this, "⋮", size = 24f, color = BulutTokens.textDim, gravity = android.view.Gravity.CENTER).apply {
             contentDescription = "${profile.name} seçenekleri"
             setOnClickListener { anchor ->
                 PopupMenu(this@MainActivity, anchor).apply {
@@ -1324,31 +1278,12 @@ class MainActivity : AppCompatActivity() {
         val meta = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = android.view.Gravity.CENTER_VERTICAL
-            setPadding(0, dp(8), 0, 0)
+            BulutUi.pad(this, 0f, 8f, 0f, 0f)
         }
-        meta.addView(View(this).apply {
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(if (isConnected) Color.rgb(28, 177, 119) else Color.rgb(137, 155, 176))
-            }
-        }, LinearLayout.LayoutParams(dp(7), dp(7)))
-        meta.addView(TextView(this).apply {
-            text = if (isConnected) "Bağlı" else "Çevrimdışı"
-            textSize = 10f
-            setTextColor(if (isConnected) Color.rgb(20, 137, 92) else Color.rgb(103, 125, 150))
-            setPadding(dp(5), 0, dp(5), 0)
-            maxLines = 1
-        })
-        meta.addView(TextView(this).apply {
-            text = if (profile.isP2p) "P2P" else "IP"
-            textSize = 9f
-            setTextColor(Color.rgb(22, 119, 223))
-            setPadding(dp(6), dp(3), dp(6), dp(3))
-            background = GradientDrawable().apply {
-                setColor(Color.rgb(231, 243, 255))
-                cornerRadius = 7f * density
-            }
-        })
+        meta.addView(BulutUi.statusDot(this, isConnected), LinearLayout.LayoutParams(dp(7), dp(7)))
+        meta.addView(BulutUi.label(this, if (isConnected) "Bağlı" else "Çevrimdışı", size = 10f,
+            color = if (isConnected) BulutTokens.statusOnlineText else BulutTokens.statusOfflineText, padL = 5f, padR = 5f).apply { maxLines = 1 })
+        meta.addView(BulutUi.badge(this, if (profile.isP2p) "P2P" else "IP"))
         card.addView(meta)
         return card
     }
