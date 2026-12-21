@@ -22,6 +22,8 @@ THEME_FILES = {'BulutUi.kt'}
 # Kamera/video: kural disi (dosya adi). MainActivity gibi karisik dosyalarda satir isareti kullan:
 #   // bulut:video-begin  ...  // bulut:video-end
 VIDEO_FILES = set()
+# Tema kaynaklari (BulutUi.dialog R.style.BulutDialog icin): kapi disi.
+THEME_RES = {'bulut_dialog.xml', 'bulut_dialog_bg.xml', 'bulut_bubble.xml'}
 
 KT_RULES = {
     'Button(':            r'\b(?:Material)?Button\s*\(',
@@ -66,7 +68,7 @@ def scan():
                 for name, rx in KT_RULES.items():
                     if re.search(rx, line): add(p.relative_to(ROOT), name, i, line)
         for p in sorted((SRC / 'res').rglob('*.xml')) if (SRC / 'res').exists() else []:
-            if p.name.startswith('bulut_theme'): continue
+            if p.name.startswith('bulut_theme') or p.name in THEME_RES: continue
             for i, line in enumerate(p.read_text(encoding='utf-8', errors='ignore').splitlines(), 1):
                 for name, rx in RES_RULES.items():
                     if re.search(rx, line): add(p.relative_to(ROOT), name, i, line)

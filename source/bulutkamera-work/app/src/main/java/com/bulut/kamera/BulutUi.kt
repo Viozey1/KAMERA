@@ -11,6 +11,7 @@ import android.view.View
 import android.view.Window
 import android.widget.FrameLayout
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.RadioButton
@@ -284,6 +285,12 @@ object BulutUi {
             }
         }
 
+    fun check(ctx: Context, label: String): CheckBox =
+        CheckBox(ctx).apply {
+            text = label; setTextColor(BulutTokens.textSoft)
+            buttonTintList = ColorStateList.valueOf(BulutTokens.primaryTop)
+        }
+
     fun radio(ctx: Context, label: String): RadioButton =
         RadioButton(ctx).apply {
             text = label; setTextColor(BulutTokens.textSoft)
@@ -293,6 +300,9 @@ object BulutUi {
     fun setLiveColor(tv: TextView, active: Boolean) {
         tv.setTextColor(if (active) BulutTokens.liveOn else BulutTokens.liveOff)
     }
+
+    /** Zemini seffaf yapar (ust kapsayici zemin verecekse). */
+    fun clearBackground(v: View) { v.setBackgroundColor(Color.TRANSPARENT) }
 
     /** Piksel cinsinden ic bosluk (eski sabit degerler icin). */
     fun padPx(v: View, l: Int, t: Int, r: Int, b: Int) { v.setPadding(l, t, r, b) }

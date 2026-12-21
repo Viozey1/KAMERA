@@ -27,7 +27,9 @@ import android.os.Looper
 import android.text.InputType
 import android.view.View
 import android.graphics.Color
+// bulut:video-begin (video bolgelerinin ham cizimi icin)
 import android.graphics.drawable.GradientDrawable
+// bulut:video-end
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.CheckBox
@@ -593,8 +595,7 @@ class MainActivity : AppCompatActivity() {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
             setText(prefs.getString("serial", ""))
         }
-        relayCheck = CheckBox(this).apply {
-            text = "Role modu (dogrudan P2P olmazsa)"
+        relayCheck = BulutUi.check(this, "Role modu (dogrudan P2P olmazsa)").apply {
             isChecked = prefs.getBoolean("relay", false)
         }
         hostInput = BulutUi.input(this, "Kamera IP / alan adi (orn. 192.168.1.64)").apply {
@@ -634,8 +635,7 @@ class MainActivity : AppCompatActivity() {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             setText(CredentialStore.read(this@MainActivity))
         }
-        subCheck = CheckBox(this).apply {
-            text = "Alt akis (daha akici)"
+        subCheck = BulutUi.check(this, "Alt akis (daha akici)").apply {
             isChecked = prefs.getBoolean("sub", true)
         }
         discoverBtn = BulutUi.button(this, "ONVIF cihazlarını tara")
@@ -683,7 +683,7 @@ class MainActivity : AppCompatActivity() {
         BulutUi.systemBars(window)
         val screen = BulutUi.mainScreen(this)
         BulutUi.pad(root, 22f, 18f, 22f, 110f)
-        root.setBackgroundColor(Color.TRANSPARENT)
+        BulutUi.clearBackground(root)
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = android.view.Gravity.CENTER_VERTICAL
@@ -715,7 +715,7 @@ class MainActivity : AppCompatActivity() {
             leftMargin=(22*density).toInt(); rightMargin=(22*density).toInt(); topMargin=(18*density).toInt()
         })
         val homeScroll = ScrollView(this).apply {
-            setBackgroundColor(Color.TRANSPARENT)
+            BulutUi.clearBackground(this)
             isVerticalScrollBarEnabled = false
             overScrollMode = View.OVER_SCROLL_NEVER
             addView(root)
@@ -974,7 +974,7 @@ class MainActivity : AppCompatActivity() {
         val channel=BulutUi.input(this, "Kanal").apply { setText("1"); inputType=InputType.TYPE_CLASS_NUMBER }
         val user=BulutUi.input(this, "Kullanıcı adı").apply { setText("admin") }
         val pass=BulutUi.input(this, "Şifre").apply { inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD }
-        val sub=CheckBox(this).apply { text="Alt akışı kullan" }
+        val sub=BulutUi.check(this, "Alt akışı kullan")
         listOf(name,brand,host,port,httpPortField,path,channel,user,pass,sub).forEach { box.addView(it) }
         val info=BulutUi.label(this, "Kamera aynı ağdaysa yerel IP adresini girebilirsin.", padT = 22f, padB = 22f)
         box.addView(info)
@@ -1033,7 +1033,7 @@ class MainActivity : AppCompatActivity() {
         val sn=BulutUi.input(this, "Seri numarası (SN)").apply { inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS; if(initialSerial.isNotBlank()) { setText(initialSerial); isEnabled=false } }
         val user=BulutUi.input(this, "Kullanıcı adı").apply { setText(initialUser.ifBlank { "admin" }) }
         val pass=BulutUi.input(this, "Şifre").apply { setText(initialPassword); inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD }
-        val relay=CheckBox(this).apply { text="P2P relay kullan" }
+        val relay=BulutUi.check(this, "P2P relay kullan")
         listOf(name,sn,user,pass,relay).forEach { box.addView(it) }
         val info=BulutUi.label(this, "Bağlantı ve giriş doğrulanmadan cihaz kaydedilmez.", padT = 22f, padB = 22f)
         box.addView(info)
@@ -1332,6 +1332,7 @@ class MainActivity : AppCompatActivity() {
         startPlayback()
     }
 
+    // bulut:video-begin (kamera/video izleme alani; tema kapisi disi)
     private fun buildCameraDetailOverlay(screen: FrameLayout, root: LinearLayout) {
         val density=resources.displayMetrics.density
         fun dp(v:Int)=(v*density).toInt()
@@ -1486,6 +1487,7 @@ class MainActivity : AppCompatActivity() {
         detailOverlay.addView(body,FrameLayout.LayoutParams(-1,-1))
         screen.addView(detailOverlay,FrameLayout.LayoutParams(-1,-1))
     }
+    // bulut:video-end
 
 
     private val SNAPSHOT_CREATE_REQUEST = 7531
@@ -1654,6 +1656,7 @@ class MainActivity : AppCompatActivity() {
         }, motionHandler)
     }
 
+    // bulut:video-begin (kamera/video izleme alani; tema kapisi disi)
     private fun setDetailFullscreen(enabled:Boolean, showControls:Boolean=false) {
         val entering = enabled && !detailFullscreen
         val exiting = !enabled && detailFullscreen
@@ -1727,6 +1730,7 @@ class MainActivity : AppCompatActivity() {
         playerView.requestLayout()
         multiCameraGrid.requestLayout()
     }
+    // bulut:video-end
 
     private fun closeCameraDetail() {
         detailLiveHandler.removeCallbacks(detailLivePoll)
@@ -1746,6 +1750,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Starts up to four independent RTSP sessions in a 2x2 grid. P2P profiles are not included yet. */
+    // bulut:video-begin (kamera/video izleme alani; tema kapisi disi)
     private fun startMultiCameraPlayback() {
         val profiles = cameraRepository.all().take(MAX_SIMULTANEOUS_CAMERAS)
         if (profiles.isEmpty()) {
@@ -1815,10 +1820,12 @@ class MainActivity : AppCompatActivity() {
         }
         statusView.text = "${profiles.size} kamera için ayrı RTSP bağlantısı başlatıldı. Kamera/ağ kapasitesine bağlı olarak akış sayısı sınırlanabilir."
     }
+    // bulut:video-end
 
 
     /** Opens every discovered recorder channel in a balanced grid without asking the user to select one. */
     /** Starts every discovered DVR channel automatically, with a centered loading indicator per tile. */
+    // bulut:video-begin (kamera/video izleme alani; tema kapisi disi)
     private fun startDahuaChannelGrid(
         host: String, port: Int, user: String, pass: String,
         channels: List<DahuaChannelDiscovery.Channel>, sub: Boolean,
@@ -2093,6 +2100,7 @@ class MainActivity : AppCompatActivity() {
         statusView.text = "${streams.size} kanal bulundu. ${capacity} bölmeli görünüm hazır." +
             if (p2p) "\n\${P2pTunnel.portStatus()}" else ""
     }
+    // bulut:video-end
 
     private var channelFullscreenLayer: android.widget.FrameLayout? = null
     private var channelFullscreenTile: android.widget.FrameLayout? = null
@@ -2102,6 +2110,7 @@ class MainActivity : AppCompatActivity() {
         android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
 
     /** Shows one existing channel player full-screen; Back returns to the unchanged grid. */
+    // bulut:video-begin (kamera/video izleme alani; tema kapisi disi)
     private fun openChannelFullscreen(
         tile: android.widget.FrameLayout,
         tilePlayer: PlayerView
@@ -2169,6 +2178,7 @@ class MainActivity : AppCompatActivity() {
             hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
         }
     }
+    // bulut:video-end
 
     /** Restores the same player to its original tile. Returns true if it consumed Back. */
     private fun closeChannelFullscreen(): Boolean {
