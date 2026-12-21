@@ -113,7 +113,7 @@ class MainActivity : AppCompatActivity() {
         if (contents.isNotBlank()) {
             handleQrCameraCode(contents)
         } else if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
-            android.app.AlertDialog.Builder(this, R.style.BulutDialog)
+            BulutUi.dialog(this)
                 .setMessage("QR kodu taramak için kamera izni gerekli. İzin vererek tekrar deneyebilirsin.")
                 .setPositiveButton("Tekrar dene") { _, _ -> startQrCameraScan() }
                 .setNegativeButton("Vazgeç", null).show()
@@ -134,8 +134,7 @@ class MainActivity : AppCompatActivity() {
                     setPadding(24, 8, 24, 8)
                 }
                 fun field(label: String, value: String, secret: Boolean = false): android.widget.EditText {
-                    val edit = android.widget.EditText(this).apply {
-                        hint = label
+                    val edit = BulutUi.input(this, label).apply {
                         setText(value)
                         isSingleLine = true
                         if (secret) inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
@@ -147,7 +146,7 @@ class MainActivity : AppCompatActivity() {
                 val deviceId = field("Kayıt cihazı UID / seri numarası", parsed.deviceId)
                 val username = field("Kamera kullanıcı adı", parsed.username)
                 val password = field("Kamera şifresi", parsed.password, true)
-                val dialog = android.app.AlertDialog.Builder(this, R.style.BulutDialog)
+                val dialog = BulutUi.dialog(this)
                     .setTitle("XMEye QR kodu çözüldü")
                     .setMessage("Bilgileri kontrol et. Ekle dediğinde XMEye ayrı cihaz profili olarak kaydedilir; Dahua P2P motoru kullanılmaz. Cihaz türü: ${parsed.deviceType}")
                     .setView(fields)
@@ -210,7 +209,7 @@ class MainActivity : AppCompatActivity() {
                 dialog.show()
             }
             is QrCamera.Did -> {
-                android.app.AlertDialog.Builder(this, R.style.BulutDialog)
+                BulutUi.dialog(this)
                     .setTitle("Genel P2P cihaz kimliği tanındı")
                     .setMessage("Okunan cihaz kimliği: ${parsed.did}\n\nQR kodu çözüldü. Üreticinin P2P sunucusu ve protokol bilgileri uygulamada bulunmadığından bağlantı başlatılamıyor. Kimliği kopyalayabilirsin.")
                     .setPositiveButton("DID'yi kopyala") { _, _ ->
@@ -221,7 +220,7 @@ class MainActivity : AppCompatActivity() {
                     .setNegativeButton("Kapat", null).show()
             }
             is QrCamera.Wifi -> {
-                android.app.AlertDialog.Builder(this, R.style.BulutDialog)
+                BulutUi.dialog(this)
                     .setTitle("Wi-Fi kurulum QR kodu")
                     .setMessage("Ağ adı: ${parsed.ssid}\nGüvenlik: ${parsed.security}\n\nBu bir kamera görüntü/cihaz kimliği QR kodu değil; kablosuz ağ kurulum bilgisidir.")
                     .setPositiveButton("Tamam", null).show()
@@ -234,7 +233,7 @@ class MainActivity : AppCompatActivity() {
                         initialUser = "admin", autoConnect = true
                     )
                 } else {
-                    android.app.AlertDialog.Builder(this, R.style.BulutDialog)
+                    BulutUi.dialog(this)
                         .setTitle("QR içeriği tanınamadı")
                         .setMessage("Tarayıcının okuduğu içerik:\n\n$raw\n\nBu metin desteklenen UID biçimlerinden biri değil.\n\nFunSDK tanılama: ${XmeyeFunSdkQrDecoder.lastDiagnostic}")
                         .setPositiveButton("İçeriği kopyala") { _, _ ->
@@ -286,11 +285,10 @@ class MainActivity : AppCompatActivity() {
         if (camera.pass.isNotBlank()) {
             save(camera.pass)
         } else {
-            val password = EditText(this).apply {
-                hint = "Kamera şifresi"
+            val password = BulutUi.input(this, "Kamera şifresi").apply {
                 inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
             }
-            android.app.AlertDialog.Builder(this, R.style.BulutDialog)
+            BulutUi.dialog(this)
                 .setTitle("Kamera şifresi")
                 .setMessage("${camera.host} adresindeki kamera için şifre gerekli.")
                 .setView(password)
@@ -593,8 +591,7 @@ class MainActivity : AppCompatActivity() {
             addView(modeP2p)
             check(if (prefs.getString("mode", "p2p") == "direct") modeDirect.id else modeP2p.id)
         }
-        serialInput = EditText(this).apply {
-            hint = "Kamera seri numarasi (SN)"
+        serialInput = BulutUi.input(this, "Kamera seri numarasi (SN)").apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
             setText(prefs.getString("serial", ""))
         }
@@ -602,25 +599,21 @@ class MainActivity : AppCompatActivity() {
             text = "Role modu (dogrudan P2P olmazsa)"
             isChecked = prefs.getBoolean("relay", false)
         }
-        hostInput = EditText(this).apply {
-            hint = "Kamera IP / alan adi (orn. 192.168.1.64)"
+        hostInput = BulutUi.input(this, "Kamera IP / alan adi (orn. 192.168.1.64)").apply {
             setText(prefs.getString("host", ""))
         }
-        portInput = EditText(this).apply {
-            hint = "RTSP port (varsayilan 554)"
+        portInput = BulutUi.input(this, "RTSP port (varsayilan 554)").apply {
             inputType = InputType.TYPE_CLASS_NUMBER
             setText(prefs.getString("port", "554"))
         }
-        rtspPathInput = EditText(this).apply {
-            hint = "RTSP yolu (Hikvision: /Streaming/Channels/101; V380: /live/ch00_0; boş = marka varsayılanı)"
+        rtspPathInput = BulutUi.input(this, "RTSP yolu (Hikvision: /Streaming/Channels/101; V380: /live/ch00_0; boş = marka varsayılanı)").apply {
             inputType = InputType.TYPE_CLASS_TEXT
             setText(prefs.getString("rtsp_path", ""))
         }
         brandSpinner = Spinner(this).apply {
             adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, CAMERA_BRANDS)
         }
-        cameraNameInput = EditText(this).apply {
-            hint = "Kamera adı"
+        cameraNameInput = BulutUi.input(this, "Kamera adı").apply {
         }
         channelSpinner = Spinner(this).apply {
             adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, listOf("Kanal 1"))
@@ -631,18 +624,15 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
-        channelInput = EditText(this).apply {
-            hint = "Otomatik kanal numarası"
+        channelInput = BulutUi.input(this, "Otomatik kanal numarası").apply {
             visibility = View.GONE
             inputType = InputType.TYPE_CLASS_NUMBER
             setText(prefs.getString("channel", "1"))
         }
-        userInput = EditText(this).apply {
-            hint = "Kullanici adi"
+        userInput = BulutUi.input(this, "Kullanici adi").apply {
             setText(prefs.getString("user", "admin"))
         }
-        passInput = EditText(this).apply {
-            hint = "Sifre"
+        passInput = BulutUi.input(this, "Sifre").apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             setText(CredentialStore.read(this@MainActivity))
         }
@@ -975,7 +965,7 @@ class MainActivity : AppCompatActivity() {
                 discoverBtn.isEnabled = true
                 when {
                     devices.isNotEmpty() -> {
-                        android.app.AlertDialog.Builder(this@MainActivity, R.style.BulutDialog)
+                        BulutUi.dialog(this@MainActivity)
                             .setTitle("${devices.size} kamera bulundu")
                             .setItems(devices.toTypedArray()) { _, index ->
                                 showAddCameraIpScreen(devices[index])
@@ -983,12 +973,12 @@ class MainActivity : AppCompatActivity() {
                             .setNegativeButton("Kapat", null)
                             .show()
                     }
-                    error != null -> android.app.AlertDialog.Builder(this@MainActivity, R.style.BulutDialog)
+                    error != null -> BulutUi.dialog(this@MainActivity)
                         .setTitle("Wi-Fi taraması başarısız")
                         .setMessage(error)
                         .setPositiveButton("Tamam", null)
                         .show()
-                    else -> android.app.AlertDialog.Builder(this@MainActivity, R.style.BulutDialog)
+                    else -> BulutUi.dialog(this@MainActivity)
                         .setTitle("Kamera bulunamadı")
                         .setMessage("Aynı Wi-Fi ağına bağlı, ONVIF özelliği açık bir kamera bulunamadı. IP adresini elle ekleyebilirsin.")
                         .setPositiveButton("Tamam", null)
@@ -1077,7 +1067,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showAddCameraScreen() {
-        android.app.AlertDialog.Builder(this, R.style.BulutDialog)
+        BulutUi.dialog(this)
             .setTitle("Kamera türünü seç")
             .setItems(arrayOf("IP ile ekle", "P2P ile ekle")) { _, which ->
                 if (which == 0) showAddCameraIpScreen() else showAddCameraP2pScreen()
@@ -1092,18 +1082,18 @@ class MainActivity : AppCompatActivity() {
             intArrayOf(Color.rgb(239,246,253), Color.rgb(230,241,252), Color.rgb(220,235,250))
         ).apply { cornerRadius = 26f * resources.displayMetrics.density } }
         box.addView(TextView(this).apply { text="IP kamera ekle"; textSize=24f; setTextColor(Color.rgb(18, 54, 92)) })
-        val name=EditText(this).apply { hint="Cihaz adı" }
+        val name=BulutUi.input(this, "Cihaz adı").apply { }
         val brand=Spinner(this).apply {
             adapter=ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, CAMERA_BRANDS)
             setSelection(CAMERA_BRANDS.indexOf("Dahua / Imou").coerceAtLeast(0))
         }
-        val host=EditText(this).apply { hint="IP adresi veya alan adı"; setText(initialHost); inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS }
-        val port=EditText(this).apply { hint="RTSP portu"; setText("554"); inputType=InputType.TYPE_CLASS_NUMBER }
-        val httpPortField=EditText(this).apply { hint="HTTP portu (ONVIF / kanal keşfi)"; setText("80"); inputType=InputType.TYPE_CLASS_NUMBER }
-        val path=EditText(this).apply { hint="RTSP yolu (boş = marka varsayılanı)" }
-        val channel=EditText(this).apply { hint="Kanal"; setText("1"); inputType=InputType.TYPE_CLASS_NUMBER }
-        val user=EditText(this).apply { hint="Kullanıcı adı"; setText("admin") }
-        val pass=EditText(this).apply { hint="Şifre"; inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD }
+        val host=BulutUi.input(this, "IP adresi veya alan adı").apply { setText(initialHost); inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS }
+        val port=BulutUi.input(this, "RTSP portu").apply { setText("554"); inputType=InputType.TYPE_CLASS_NUMBER }
+        val httpPortField=BulutUi.input(this, "HTTP portu (ONVIF / kanal keşfi)").apply { setText("80"); inputType=InputType.TYPE_CLASS_NUMBER }
+        val path=BulutUi.input(this, "RTSP yolu (boş = marka varsayılanı)").apply { }
+        val channel=BulutUi.input(this, "Kanal").apply { setText("1"); inputType=InputType.TYPE_CLASS_NUMBER }
+        val user=BulutUi.input(this, "Kullanıcı adı").apply { setText("admin") }
+        val pass=BulutUi.input(this, "Şifre").apply { inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD }
         val sub=CheckBox(this).apply { text="Alt akışı kullan" }
         listOf(name,brand,host,port,httpPortField,path,channel,user,pass,sub).forEach { box.addView(it) }
         val info=TextView(this).apply { text="Kamera aynı ağdaysa yerel IP adresini girebilirsin."; setPadding(0,pad,0,pad) }
@@ -1140,8 +1130,8 @@ class MainActivity : AppCompatActivity() {
             }
             val entered=name.text.toString().trim()
             if(entered.isNotBlank()) saveProfile(entered) else {
-                val nameInput=EditText(this).apply { hint="Kamera adı" }
-                android.app.AlertDialog.Builder(this, R.style.BulutDialog).setTitle("Cihaz adı zorunlu")
+                val nameInput=BulutUi.input(this, "Kamera adı").apply { }
+                BulutUi.dialog(this).setTitle("Cihaz adı zorunlu")
                     .setView(nameInput).setNegativeButton("İptal",null)
                     .setPositiveButton("Devam") { _,_ ->
                         val n=nameInput.text.toString().trim()
@@ -1161,10 +1151,10 @@ class MainActivity : AppCompatActivity() {
             intArrayOf(Color.rgb(239,246,253), Color.rgb(230,241,252), Color.rgb(220,235,250))
         ).apply { cornerRadius = 26f * resources.displayMetrics.density } }
         box.addView(TextView(this).apply { text="Yeni kamera ekle"; textSize=24f; setTextColor(Color.rgb(18, 54, 92)) })
-        val name=EditText(this).apply { hint="Cihaz adı"; if(initialSerial.isNotBlank()) setText(initialSerial) }
-        val sn=EditText(this).apply { hint="Seri numarası (SN)"; inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS; if(initialSerial.isNotBlank()) { setText(initialSerial); isEnabled=false } }
-        val user=EditText(this).apply { hint="Kullanıcı adı"; setText(initialUser.ifBlank { "admin" }) }
-        val pass=EditText(this).apply { hint="Şifre"; setText(initialPassword); inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD }
+        val name=BulutUi.input(this, "Cihaz adı").apply { if(initialSerial.isNotBlank()) setText(initialSerial) }
+        val sn=BulutUi.input(this, "Seri numarası (SN)").apply { inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS; if(initialSerial.isNotBlank()) { setText(initialSerial); isEnabled=false } }
+        val user=BulutUi.input(this, "Kullanıcı adı").apply { setText(initialUser.ifBlank { "admin" }) }
+        val pass=BulutUi.input(this, "Şifre").apply { setText(initialPassword); inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD }
         val relay=CheckBox(this).apply { text="P2P relay kullan" }
         listOf(name,sn,user,pass,relay).forEach { box.addView(it) }
         val info=TextView(this).apply { text="Bağlantı ve giriş doğrulanmadan cihaz kaydedilmez."; setPadding(0,pad,0,pad) }
@@ -1273,8 +1263,8 @@ class MainActivity : AppCompatActivity() {
             }
             val entered=name.text.toString().trim()
             if(entered.isNotBlank()) connect(entered) else {
-                val nameInput=EditText(this).apply { hint="Kamera adı" }
-                android.app.AlertDialog.Builder(this, R.style.BulutDialog).setTitle("Cihaz adı zorunlu")
+                val nameInput=BulutUi.input(this, "Kamera adı").apply { }
+                BulutUi.dialog(this).setTitle("Cihaz adı zorunlu")
                     .setView(nameInput)
                     .setNegativeButton("İptal",null).setPositiveButton("Devam") { _,_ ->
                         val n=nameInput.text.toString().trim()
@@ -1412,7 +1402,7 @@ class MainActivity : AppCompatActivity() {
                                 cameraRepository.setFavorite(profile.id, !profile.isFavorite)
                                 renderSavedCameras()
                             }
-                            "Sil" -> android.app.AlertDialog.Builder(this@MainActivity, R.style.BulutDialog)
+                            "Sil" -> BulutUi.dialog(this@MainActivity)
                                 .setTitle("Kamerayı sil")
                                 .setMessage("${profile.name} kayıtlı kameralardan silinsin mi?")
                                 .setNegativeButton("Vazgeç", null)
@@ -1554,7 +1544,7 @@ class MainActivity : AppCompatActivity() {
             contentDescription="Kamerayı sil"
             background=GradientDrawable().apply { setColor(Color.argb(48,220,55,65)); cornerRadius=14f*density; setStroke(dp(1),Color.argb(115,255,170,170)) }
             setOnClickListener {
-                android.app.AlertDialog.Builder(this@MainActivity, R.style.BulutDialog)
+                BulutUi.dialog(this@MainActivity)
                     .setTitle("Kamerayı sil")
                     .setMessage("${detailTitle.text} kayıtlı kameralardan silinsin mi?")
                     .setNegativeButton("Vazgeç",null)
