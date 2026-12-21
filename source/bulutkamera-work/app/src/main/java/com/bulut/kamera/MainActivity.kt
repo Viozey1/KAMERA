@@ -1243,6 +1243,7 @@ class MainActivity : AppCompatActivity() {
         }
         val iconTile = BulutUi.tile(this, 14f).apply {
             addView(BulutUi.label(this@MainActivity, "◉", size = 25f, color = BulutTokens.accentBlue, gravity = android.view.Gravity.CENTER), FrameLayout.LayoutParams(-1, -1))
+        }
         header.addView(iconTile, LinearLayout.LayoutParams(dp(46), dp(46)))
         header.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
         val more = BulutUi.label(this, "⋮", size = 24f, color = BulutTokens.textDim, gravity = android.view.Gravity.CENTER).apply {
