@@ -825,7 +825,6 @@ class MainActivity : AppCompatActivity() {
             }, "scroll-thumb-fade", android.os.SystemClock.uptimeMillis() + 900L)
         }
         setContentView(screen)
-        if (savedInstanceState == null) BulutUi.showSplash(this, R.drawable.bulut_splash_logo)
         handlePackageInstallerResult(intent)
         cameraRepository.all().forEach { getSharedPreferences("bulut_live",0).edit().putBoolean(it.id,false).apply() }
         renderSavedCameras()
