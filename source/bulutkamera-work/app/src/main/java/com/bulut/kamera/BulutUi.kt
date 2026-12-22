@@ -163,7 +163,7 @@ object BulutUi {
             if (solid) { setBackgroundColor(BulutTokens.bg); return@apply }
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 intArrayOf(BulutTokens.surface, BulutTokens.surfaceAlt)).apply {
-                setStroke(stroke(ctx), BulutTokens.cardStroke)
+                if (!BulutTokens.dark) setStroke(stroke(ctx), BulutTokens.cardStroke)
             }
         }
 
@@ -442,7 +442,7 @@ object BulutUi {
             tag = "bulut-main-screen"
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 intArrayOf(BulutTokens.surface, BulutTokens.surfaceAlt)).apply {
-                setStroke(stroke(ctx), BulutTokens.cardStroke)
+                if (!BulutTokens.dark) setStroke(stroke(ctx), BulutTokens.cardStroke)
             }
         }
 
