@@ -8,6 +8,16 @@ internal object XmeyeSessionPolicy {
     const val BUFFER_END = 5517
     const val PLAY_ERROR = 5518
 
+    enum class NetworkAction { NONE, WAIT, RECONNECT }
+
+    /** Only genuine default-route changes may reset the retry budget; terminal login errors never do. */
+    fun networkTransition(previous: Any?, next: Any?, recoveryAllowed: Boolean): NetworkAction =
+        when {
+            !recoveryAllowed || previous == next -> NetworkAction.NONE
+            next == null -> NetworkAction.WAIT
+            else -> NetworkAction.RECONNECT
+        }
+
     private val transientLogin = setOf(-99988, -99987, -10005, -11307, -79004,
         -79005, -79008, -79020, -79022, -79023, -79024, -79025, -79026, -79027)
 

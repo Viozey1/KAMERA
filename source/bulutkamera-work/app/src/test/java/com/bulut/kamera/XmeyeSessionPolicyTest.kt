@@ -25,6 +25,19 @@ class XmeyeSessionPolicyTest {
         assertFalse(XmeyeSessionPolicy.isDeviceOnline(-1))
     }
 
+    @Test fun defaultRouteChangeRestartsOnlyRecoverableSessions() {
+        val none = XmeyeSessionPolicy.NetworkAction.NONE
+        val wait = XmeyeSessionPolicy.NetworkAction.WAIT
+        val reconnect = XmeyeSessionPolicy.NetworkAction.RECONNECT
+        assertEquals(none, XmeyeSessionPolicy.networkTransition("wifi", "wifi", true))
+        assertEquals(none, XmeyeSessionPolicy.networkTransition(null, null, true))
+        assertEquals(wait, XmeyeSessionPolicy.networkTransition("wifi", null, true))
+        assertEquals(reconnect, XmeyeSessionPolicy.networkTransition(null, "mobile", true))
+        assertEquals(reconnect, XmeyeSessionPolicy.networkTransition("wifi", "mobile", true))
+        assertEquals(none, XmeyeSessionPolicy.networkTransition("wifi", "mobile", false))
+        assertEquals(none, XmeyeSessionPolicy.networkTransition(null, "mobile", false))
+    }
+
     @Test fun vendorMediaEventsAreDistinct() {
         assertEquals(5513, XmeyeSessionPolicy.NET_DISCONNECT)
         assertEquals(5517, XmeyeSessionPolicy.BUFFER_END)

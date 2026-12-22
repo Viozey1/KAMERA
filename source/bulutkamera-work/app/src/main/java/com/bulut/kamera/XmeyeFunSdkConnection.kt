@@ -1,6 +1,8 @@
 package com.bulut.kamera
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
 import android.graphics.Color
 import android.graphics.Bitmap
 import android.view.PixelCopy
@@ -60,6 +62,13 @@ class XmeyeFunSdkConnection(
     private var retryCount = 0
     private var attempt = 0
     private var retryPending = false
+    private val networkHandler = Handler(Looper.getMainLooper())
+    private val connectivity = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
+    private var currentNetwork: Network? = null
+    private var waitingForNetwork = false
+    private var networkRecoveryAllowed = true
+    private val observeNetwork = Runnable { refreshNetwork() }
     private var sdkCallback: IFunSDKResult? = null
     private var knownChannelCount = cachedChannelCount?.takeIf { it in 1..64 }
     private var selectedChannel = channelIndex.coerceAtLeast(0)
@@ -79,7 +88,7 @@ class XmeyeFunSdkConnection(
     var isStreamStarted = false
         private set
     val isConnecting: Boolean
-        get() = !stopped && (loginRequested || retryPending) && !isStreamStarted
+        get() = !stopped && (loginRequested || retryPending || waitingForNetwork) && !isStreamStarted
 
     // bulut:video-begin (video yuzeyi; tema kapisi disi)
     private val background = TextView(context).apply {
@@ -145,8 +154,64 @@ class XmeyeFunSdkConnection(
     }
     // bulut:video-end
 
+    private fun startNetworkMonitor() {
+        if (!reconnectEnabled || networkCallback != null || Build.VERSION.SDK_INT < 24) return
+        val manager = connectivity ?: return
+        val observer = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) = scheduleNetworkCheck()
+            override fun onLost(network: Network) = scheduleNetworkCheck()
+        }
+        try {
+            currentNetwork = manager.activeNetwork
+            manager.registerDefaultNetworkCallback(observer)
+            networkCallback = observer
+            // Close the race between reading the initial network and registering the observer.
+            scheduleNetworkCheck()
+        } catch (_: Exception) {
+            // Permission/service failures must not prevent ordinary SDK retries.
+            networkCallback = null
+        }
+    }
+
+    private fun scheduleNetworkCheck() {
+        networkHandler.removeCallbacks(observeNetwork)
+        networkHandler.postDelayed(observeNetwork, 1_000L)
+    }
+
+    private fun refreshNetwork() {
+        if (stopped || networkCallback == null) return
+        val next = try { connectivity?.activeNetwork } catch (_: Exception) { return }
+        val action = XmeyeSessionPolicy.networkTransition(currentNetwork, next, networkRecoveryAllowed)
+        currentNetwork = next
+        when (action) {
+            XmeyeSessionPolicy.NetworkAction.NONE -> Unit
+            XmeyeSessionPolicy.NetworkAction.WAIT -> {
+                releaseAttempt()
+                waitingForNetwork = true
+                onDeviceReachability(null)
+                showStatus("XMEye: Ağ bağlantısı bekleniyor…")
+            }
+            XmeyeSessionPolicy.NetworkAction.RECONNECT -> {
+                releaseAttempt()
+                waitingForNetwork = false
+                retryCount = 0
+                onDeviceReachability(null)
+                showStatus("XMEye: Ağ değişti, yeniden bağlanılıyor…")
+                start()
+            }
+        }
+    }
+
     fun start() {
-        if (loginRequested || stopped) return
+        if (loginRequested || stopped || !networkRecoveryAllowed) return
+        startNetworkMonitor()
+        if (networkCallback != null && currentNetwork == null) {
+            waitingForNetwork = true
+            retryPending = false
+            showStatus("XMEye: Ağ bağlantısı bekleniyor…")
+            return
+        }
+        waitingForNetwork = false
         loginRequested = true
         retryPending = false
         val currentAttempt = ++attempt
@@ -406,6 +471,8 @@ class XmeyeFunSdkConnection(
     }
 
     private fun fail(reason: String) {
+        networkRecoveryAllowed = false
+        waitingForNetwork = false
         releaseAttempt()
         showStatus("XMEye: $reason")
     }
@@ -413,6 +480,11 @@ class XmeyeFunSdkConnection(
     private fun retry(reason: String) {
         if (stopped || retryPending) return
         releaseAttempt()
+        if (networkCallback != null && currentNetwork == null) {
+            waitingForNetwork = true
+            showStatus("XMEye: Ağ bağlantısı bekleniyor…")
+            return
+        }
         if (!reconnectEnabled || retryCount >= 3) {
             showStatus("XMEye: $reason")
             return
@@ -426,6 +498,11 @@ class XmeyeFunSdkConnection(
     fun stop() {
         if (stopped) return
         stopped = true
+        waitingForNetwork = false
+        networkRecoveryAllowed = false
+        networkCallback?.let { observer -> runCatching { connectivity?.unregisterNetworkCallback(observer) } }
+        networkCallback = null
+        networkHandler.removeCallbacksAndMessages(null)
         releaseAttempt()
     }
 

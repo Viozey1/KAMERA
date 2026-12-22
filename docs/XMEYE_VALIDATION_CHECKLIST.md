@@ -38,7 +38,7 @@ Bu dal deneyseldir. main ile birleştirilmemiştir. "Kod" işaretli maddeler uyg
 | 32 | Tema kapısı | Değiştirilmedi; tüm ilgili depodaki kaynaklarda strict kontrol başarılı; Android derlemesi gerekli. |
 | 33 | Android derlemesi | Açık: testDebugUnitTest ve assembleDebug. |
 | 34 | Gerçek XMEye/iCSee | Açık: her iki markadan en az bir cihaz. |
-| 35 | Wi-Fi / mobil veri | Açık: geçiş, kopma, yeniden bağlantı. |
+| 35 | Wi-Fi / mobil veri | Kod: Android 24+ varsayılan ağ değişimi izlenir; ağ yoksa beklenir, yeni ağ geldiğinde oturum tek sefer yenilenir. Otomatik bağlantı kapalıysa veya giriş hatası kalıcıysa uygulanmaz. Wi-Fi/mobil geçişi ve gerçek cihazda kayıt kesintisi testi gerekli. |
 | 36 | Dahua, RTSP, diğer QR regresyonları | Açık: gerçek cihaz testleri ve main karşılaştırması. |
 
 ## SDK kaynakları
