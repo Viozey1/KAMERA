@@ -35,7 +35,7 @@ Bu dal deneyseldir. main ile birleştirilmemiştir. "Kod" işaretli maddeler uyg
 | 29 | Kaynak sızıntısı | Kod: tek oturum temizliği, callback iptali, görüntü bitmap geri dönüşümü; uzun süreli test gerekli. |
 | 30 | Arka plan ve geri dönüş | Kod: onStop temizliği, görünür detay aynıysa onResume yeniden bağlanır. |
 | 31 | Pil ve ağ | Açık: uzun süreli, hücresel ve Wi-Fi ölçümleri. |
-| 32 | Tema kapısı | Değiştirilmedi; tüm kaynaklarda strict kontrol ve derleme gerekli. |
+| 32 | Tema kapısı | Değiştirilmedi; tüm ilgili depodaki kaynaklarda strict kontrol başarılı; Android derlemesi gerekli. |
 | 33 | Android derlemesi | Açık: testDebugUnitTest ve assembleDebug. |
 | 34 | Gerçek XMEye/iCSee | Açık: her iki markadan en az bir cihaz. |
 | 35 | Wi-Fi / mobil veri | Açık: geçiş, kopma, yeniden bağlantı. |
@@ -46,4 +46,4 @@ Bu dal deneyseldir. main ile birleştirilmemiştir. "Kod" işaretli maddeler uyg
 - https://github.com/xmeye/openplatform-docs/tree/master/docs/FunSDKDevelopmentGuide
 - https://github.com/xmcamera/libxmfunsdk
 
-Her cihaz testinde cihaz modeli, Android sürümü, beklenen ve gerçek sonucu not edin. QR metni, UID, parola ve erişim anahtarlarını test günlüğüne koymayın. Ana dalın üretim APK iş akışını deneme dalında çalıştırmayın: mevcut iş akışı sürüm yayınlar.
+Her cihaz testinde cihaz modeli, Android sürümü, beklenen ve gerçek sonucu not edin. QR metni, UID, parola ve erişim anahtarlarını test günlüğüne koymayın. Deneme dalındaki APK iş akışı elle çalıştırılır; bu dalda delta ve GitHub Release yayın adımları atlanır. APK yalnız Actions artifact olarak kalır. APK kimliği ve imzası değişmediği için telefondaki uygulamayı güncelleyebilir; test kurulumu öncesinde yedek alın.

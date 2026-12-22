@@ -247,6 +247,26 @@ jobs:
           } >> "$OUT" 2>&1
           cat "$OUT" | head -150
 
+      - name: Inspect XMEye test branch SDK APIs
+        if: github.ref == 'refs/heads/feature/xmeye-improvements'
+        run: |
+          AAR=$(find "$HOME/.gradle" -name 'libxmfunsdk-*.aar' -print -quit)
+          if [ -z "$AAR" ]; then
+            echo "FunSDK AAR not found" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          WORK=$(mktemp -d)
+          unzip -p "$AAR" classes.jar > "$WORK/classes.jar"
+          {
+            echo '## XMEye SDK API verification'
+            echo '~~~'
+            javap -public -classpath "$WORK/classes.jar" com.lib.FunSDK | grep -E 'DevLogin|RegUser|MediaRealPlay|MediaStop|MediaSetSound|DevGetChnName|DevPTZControl|DevFindFile|MediaNetRecordPlay|MediaStartRecord|MediaStopRecord|MediaSnapImage' || true
+            javap -constants -classpath "$WORK/classes.jar" com.lib.EUIMSG | grep -E 'ON_PLAY_BUFFER_END|ON_MEDIA_NET_DISCONNECT|ON_PLAY_ERROR|DEV_GET_CHN_NAME|START_PLAY' || true
+            javap -public -classpath "$WORK/classes.jar" com.video.opengl.GLSurfaceView20 | head -12 || true
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
+          rm -rf "$WORK"
+
       - name: Rename APK with Bulut Kamera version
         run: |
           cp source/bulutkamera-work/app/build/outputs/apk/debug/app-debug.apk \
@@ -260,6 +280,7 @@ jobs:
           if-no-files-found: error
 
       - name: Generate delta updates for recent releases
+        if: github.ref != 'refs/heads/feature/xmeye-improvements'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -269,6 +290,7 @@ jobs:
             --build "${GITHUB_RUN_NUMBER}" --output-dir delta-assets || echo "Delta generation unavailable; publishing full APK."
 
       - name: Publish APK for in-app updates
+        if: github.ref != 'refs/heads/feature/xmeye-improvements'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
