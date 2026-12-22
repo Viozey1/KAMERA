@@ -114,18 +114,18 @@ def main():
         put(f"drawable-{density}", "ic_launcher_foreground.png",
             square_mark(mark, round(108 * k), round(72 * k)))
 
-    adaptive = ('<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\\n'
-                '    <background android:drawable="@color/logo_icon_background" />\\n'
-                '    <foreground android:drawable="@drawable/ic_launcher_foreground" />\\n'
-                '</adaptive-icon>\\n')
+    adaptive = ('<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
+                '    <background android:drawable="@color/logo_icon_background" />\n'
+                '    <foreground android:drawable="@drawable/ic_launcher_foreground" />\n'
+                '</adaptive-icon>\n')
     put("mipmap-anydpi-v26", "ic_launcher.xml", adaptive)
     put("mipmap-anydpi-v26", "ic_launcher_round.xml", adaptive)
 
     put("values", "bulut_theme_logo_colors.xml",
-        '<resources>\\n'
-        f'    <color name="logo_icon_background">{ICON_BG}</color>\\n'
-        f'    <color name="logo_splash_background">{SPLASH_BG}</color>\\n'
-        '</resources>\\n')
+        '<resources>\n'
+        f'    <color name="logo_icon_background">{ICON_BG}</color>\n'
+        f'    <color name="logo_splash_background">{SPLASH_BG}</color>\n'
+        '</resources>\n')
     put("drawable", "logo_launch_background.xml",
         '<layer-list xmlns:android="http://schemas.android.com/apk/res/android">\n'
         '    <item android:drawable="@color/logo_splash_background" />\n'
