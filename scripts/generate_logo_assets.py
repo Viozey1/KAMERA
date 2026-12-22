@@ -45,7 +45,9 @@ def transparent_mark(source: Image.Image):
     alpha = Image.eval(combined, lambda v: 0 if v == 255 else 255)
     result = rgb.convert("RGBA")
     result.putalpha(alpha)
-    bbox = result.getbbox()
+    # RGBA.getbbox() checks every channel; transparent pixels can still have RGB values.
+    # Crop strictly from the alpha channel so the removed background is actually excluded.
+    bbox = alpha.getbbox()
     if bbox is None:
         raise RuntimeError("Arka plan temizliği logonun tamamını kaldırdı.")
     return result.crop(bbox), ratio
