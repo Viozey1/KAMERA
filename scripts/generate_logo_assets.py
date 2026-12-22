@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """logo/ klasorundeki TEK jpg/png'den tum Android logo kaynaklarini uretir. Kaynak gorsel degistirilmez.
 
-- Ana ekran ikonu: gorsel oldugu gibi (kirpilmaz).
+- Ana ekran ikonu: uygulama iciyle ayni arka plani silinmis logo, Bulut acik mavi zeminde.
 - Acilis ve uygulama ici: arka plani silinmis seffaf kopya.
 """
 from pathlib import Path
@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 RES = ROOT / "source" / "bulutkamera-work" / "app" / "src" / "main" / "res"
 SPLASH_BG = "#F8FBFF"    # ana sayfa gecisinin (beyaz -> #F2F8FF) orta tonu
 SYSTEM_BAR = "#050F1D"   # ana sayfadaki durum/gezinme cubugu rengi
+ICON_BG = "#EFF6FD"       # BulutTokens.bg; ayarlar ekranindaki logo zemini
 HARD = 14                # bu kadar yakin renk = kesin arka plan
 SOFT = 110               # golge / kenar gecisi icin ust sinir
 DENSITIES = (("mdpi", 1), ("hdpi", 1.5), ("xhdpi", 2), ("xxhdpi", 3), ("xxxhdpi", 4))
@@ -77,11 +78,12 @@ def splash_canvas(mark, size):
     return canvas
 
 
-def square(img, size, inner, fill):
-    canvas = Image.new("RGB", (size, size), fill)
-    pic = ImageOps.contain(img, (inner, inner), Image.Resampling.LANCZOS)
-    canvas.paste(pic, ((size - pic.width) // 2, (size - pic.height) // 2))
-    return canvas
+def square_mark(mark, size, inner, fill=None):
+    """Ayarlar ekranindaki seffaf logoyu kare simgeye ortalar."""
+    canvas = Image.new("RGBA", (size, size), fill if fill else (0, 0, 0, 0))
+    pic = ImageOps.contain(mark, (inner, inner), Image.Resampling.LANCZOS)
+    canvas.alpha_composite(pic, ((size - pic.width) // 2, (size - pic.height) // 2))
+    return canvas.convert("RGB") if fill else canvas
 
 
 def put(folder, name, content):
@@ -97,24 +99,23 @@ def main():
     source = find_source()
     with Image.open(source) as opened:
         rgba = ImageOps.exif_transpose(opened).convert("RGBA")
-    flat = Image.new("RGBA", rgba.size, (255, 255, 255, 255))
-    flat.alpha_composite(rgba)
-    photo = flat.convert("RGB")
-    corner = photo.getpixel((0, 0))
     mark = transparent_mark(rgba)
 
     put("drawable-xxxhdpi", "logo_splash.png", splash_canvas(mark, 1152))
     put("drawable-nodpi", "logo_inapp.png", mark)
 
-    # Adaptive ikon: gorunen alan (108'in 72'si) = gorselin tamami
+    # Launcher simgesi, ayarlar ekraninin kullandigi ayni seffaf markadan uretilir.
+    # Legacy ikonlar acik Bulut zeminiyle bilesir; adaptive on plan seffaf kalir.
     for density, k in DENSITIES:
-        put(f"mipmap-{density}", "ic_launcher.png", square(photo, round(48 * k), round(48 * k), corner))
-        put(f"mipmap-{density}", "ic_launcher_round.png", square(photo, round(48 * k), round(48 * k), corner))
+        put(f"mipmap-{density}", "ic_launcher.png",
+            square_mark(mark, round(48 * k), round(40 * k), ICON_BG))
+        put(f"mipmap-{density}", "ic_launcher_round.png",
+            square_mark(mark, round(48 * k), round(40 * k), ICON_BG))
         put(f"drawable-{density}", "ic_launcher_foreground.png",
-            square(photo, round(108 * k), round(72 * k), corner))
+            square_mark(mark, round(108 * k), round(72 * k)))
 
     adaptive = ('<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
-                '    <background android:drawable="@color/logo_icon_background" />\n'
+        f'    <color name="logo_icon_background">{ICON_BG}</color>\\n'
                 '    <foreground android:drawable="@drawable/ic_launcher_foreground" />\n'
                 '</adaptive-icon>\n')
     put("mipmap-anydpi-v26", "ic_launcher.xml", adaptive)
