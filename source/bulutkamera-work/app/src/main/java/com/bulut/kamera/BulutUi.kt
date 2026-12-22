@@ -473,6 +473,50 @@ object BulutUi {
     // MIT License, Copyright (c) dovatgabriel (Gabriel)
     fun input(ctx: Context, hintText: String): EditText = FloatingInput(ctx, hintText)
 
+    fun cameraSearch(ctx: Context, onQuery: (String) -> Unit): LinearLayout =
+        LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = GradientDrawable().apply {
+                setColor(BulutTokens.surface)
+                cornerRadius = dp(ctx, BulutTokens.rInput)
+                setStroke(stroke(ctx), BulutTokens.stroke)
+            }
+            pad(this, 12f, 0f, 10f, 0f)
+            val searchIcon = object : View(ctx) {
+                private val ink = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                    color = BulutTokens.accentBlue
+                    style = android.graphics.Paint.Style.STROKE
+                    strokeWidth = dp(ctx, 1.8f)
+                    strokeCap = android.graphics.Paint.Cap.ROUND
+                }
+                override fun onDraw(canvas: android.graphics.Canvas) {
+                    super.onDraw(canvas)
+                    canvas.drawCircle(width * .42f, height * .42f, width * .25f, ink)
+                    canvas.drawLine(width * .60f, height * .60f, width * .84f, height * .84f, ink)
+                }
+            }
+            addView(searchIcon, LinearLayout.LayoutParams(dpi(ctx, 22f), dpi(ctx, 22f)))
+            val field = input(ctx, "Kamera ara...").apply {
+                isSingleLine = true
+                imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
+                addTextChangedListener(object : android.text.TextWatcher {
+                    override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                    override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                        onQuery(s?.toString().orEmpty())
+                    }
+                    override fun afterTextChanged(s: android.text.Editable?) {}
+                })
+            }
+            addView(field, LinearLayout.LayoutParams(0, dpi(ctx, 52f), 1f).apply {
+                marginStart = dpi(ctx, 8f)
+            })
+            addView(chip(ctx, "×", size = 18f, padH = 8f, padV = 4f, onClick = {
+                field.text.clear()
+            }))
+            isFocusableInTouchMode = true
+        }
+
     private class FloatingInput(ctx: Context, private val fieldLabel: String) : EditText(ctx) {
         private val ink = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
         private val accent = BulutTokens.accentBlue

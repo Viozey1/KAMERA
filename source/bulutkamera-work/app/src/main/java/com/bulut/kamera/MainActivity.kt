@@ -94,6 +94,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var cameraNameInput: EditText
     private lateinit var brandSpinner: Spinner
     private lateinit var channelSpinner: Spinner
+    private var cameraSearchQuery = ""
     private lateinit var savedCamerasView: LinearLayout
     private lateinit var statusView: TextView
     private lateinit var playerView: PlayerView
@@ -687,6 +688,16 @@ class MainActivity : AppCompatActivity() {
             addView(BulutUi.label(this@MainActivity, "Kamera görüntüleri", size = 21f, bold = true, padT = 4f))
         }
         root.addView(cameraSectionHeader, root.indexOfChild(savedCamerasView))
+        val cameraSearch = BulutUi.cameraSearch(this) { query ->
+            cameraSearchQuery = query
+            renderSavedCameras()
+        }
+        root.addView(cameraSearch, root.indexOfChild(savedCamerasView), LinearLayout.LayoutParams(-1, -2).apply {
+            marginStart = BulutUi.dpi(this@MainActivity, 14f)
+            marginEnd = BulutUi.dpi(this@MainActivity, 14f)
+            topMargin = BulutUi.dpi(this@MainActivity, 4f)
+            bottomMargin = BulutUi.dpi(this@MainActivity, 4f)
+        })
 
         modeGroup.setOnCheckedChangeListener { _, _ -> updateModeUi() }
         updateModeUi()
@@ -1247,7 +1258,13 @@ class MainActivity : AppCompatActivity() {
         if (!::savedCamerasView.isInitialized) return
         val profiles = cameraRepository.all()
         if (::emptyHomeView.isInitialized) emptyHomeView.visibility = if (cameraTab == 0 && profiles.isEmpty()) View.VISIBLE else View.GONE
-        renderCameraGrid(savedCamerasView, profiles)
+        val query = cameraSearchQuery.trim().lowercase(java.util.Locale("tr", "TR"))
+        val matches = profiles.filter { it.name.lowercase(java.util.Locale("tr", "TR")).contains(query) ||
+            it.name.contains(query, ignoreCase = true) }
+        renderCameraGrid(savedCamerasView, matches)
+        if (query.isNotEmpty() && matches.isEmpty()) {
+            savedCamerasView.addView(BulutUi.label(this, "Kamera bulunamadı", size = 14f, color = BulutTokens.textDim))
+        }
         if (::favoritesCards.isInitialized) {
             val favorites = profiles.filter { it.isFavorite }
             emptyFavoritesView.visibility = if (favorites.isEmpty()) View.VISIBLE else View.GONE
