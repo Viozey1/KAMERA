@@ -54,13 +54,8 @@ jobs:
           echo "=== Dahua protocol references ==="
           grep -RniE -C 8 'p2p-channel|Easy4ip|RandSalt|DevAuth|relay-channel|online/p2psrv' rust/src app/src/main || true
 
-      - name: Temporary strict logo reset gate (expected to fail and enumerate legacy hits)
+      - name: Legacy launcher gate
         run: python3 scripts/logo_reset_gate.py
-
-      - name: Apply logo (icons and splash from logo/)
-        run: |
-          python3 -m pip install --quiet pillow
-          python3 scripts/apply_logo.py --root source/bulutkamera-work
 
       - name: Theme gate
         run: python3 scripts/check_theme_gate.py --root source/bulutkamera-work --strict
