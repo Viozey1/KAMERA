@@ -12,9 +12,9 @@
 
     <application android:hardwareAccelerated="true" android:usesCleartextTraffic="true" android:extractNativeLibs="true"
         android:allowBackup="false"
-        android:label="Bulut Kamera"
+        android:label="Bulut Kamera"\n        android:icon="@mipmap/ic_launcher"\n        android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        android:theme="@style/AppTheme">
         <provider
             android:name=".XmeyeFunSdkQrProvider"
             android:authorities="${applicationId}.funsdkqr"
