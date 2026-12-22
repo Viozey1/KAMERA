@@ -286,6 +286,39 @@ object BulutUi {
         return card
     }
 
+    fun cameraOptions(anchor: View, favorite: Boolean, onFavorite: () -> Unit, onDelete: () -> Unit) {
+        val ctx = anchor.context
+        val panel = card(ctx, padH = 8f, padV = 8f, radius = 14f)
+        val popup = android.widget.PopupWindow(panel, dpi(ctx, 196f), -2, true).apply {
+            setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
+            isOutsideTouchable = true
+            elevation = dp(ctx, 8f)
+        }
+        fun option(title: String, glyph: String, destructive: Boolean, action: () -> Unit): View {
+            return LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                pad(this, 10f, 10f, 10f, 10f)
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(ctx, 9f)
+                    setColor(if (destructive) Color.rgb(255, 242, 242) else BulutTokens.surfaceAlt)
+                    setStroke(stroke(ctx), if (destructive) Color.rgb(250, 215, 215) else BulutTokens.cardStroke)
+                }
+                val tint = if (destructive) BulutTokens.danger else BulutTokens.accentBlue
+                addView(label(ctx, glyph, size = 18f, color = tint, gravity = Gravity.CENTER),
+                    LinearLayout.LayoutParams(dpi(ctx, 25f), -2))
+                addView(label(ctx, title, size = 12f, color = if (destructive) tint else BulutTokens.text,
+                    bold = true, padL = 5f), LinearLayout.LayoutParams(0, -2, 1f))
+                setOnClickListener { popup.dismiss(); action() }
+            }
+        }
+        panel.addView(option(if (favorite) "Favorilerden çıkar" else "Favorilere ekle", "★", false, onFavorite),
+            LinearLayout.LayoutParams(-1, -2))
+        panel.addView(option("Kamerayı sil", "×", true, onDelete),
+            LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(ctx, 6f) })
+        popup.showAsDropDown(anchor, 0, dpi(ctx, 4f), Gravity.END)
+    }
+
     fun chip(ctx: Context, label: String, onClick: (() -> Unit)? = null,
              size: Float = 13f, padH: Float = 12f, padV: Float = 8f, center: Boolean = true): TextView =
         TextView(ctx).apply {

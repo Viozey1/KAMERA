@@ -1245,28 +1245,21 @@ class MainActivity : AppCompatActivity() {
             isFavorite = profile.isFavorite,
             onOpen = { openSavedCamera(profile) },
             onMore = { anchor ->
-                PopupMenu(this@MainActivity, anchor).apply {
-                    menu.add(if (profile.isFavorite) "Favorilerden çıkar" else "Favorilere ekle")
-                    menu.add("Sil")
-                    setOnMenuItemClickListener { item ->
-                        when (item.title.toString()) {
-                            "Favorilere ekle", "Favorilerden çıkar" -> {
-                                cameraRepository.setFavorite(profile.id, !profile.isFavorite)
+                BulutUi.cameraOptions(anchor, profile.isFavorite,
+                    onFavorite = {
+                        cameraRepository.setFavorite(profile.id, !profile.isFavorite)
+                        renderSavedCameras()
+                    },
+                    onDelete = {
+                        BulutUi.dialog(this@MainActivity)
+                            .setTitle("Kamerayı sil")
+                            .setMessage("${profile.name} kayıtlı kameralardan silinsin mi?")
+                            .setNegativeButton("Vazgeç", null)
+                            .setPositiveButton("Sil") { _, _ ->
+                                cameraRepository.delete(profile.id)
                                 renderSavedCameras()
-                            }
-                            "Sil" -> BulutUi.dialog(this@MainActivity)
-                                .setTitle("Kamerayı sil")
-                                .setMessage("${profile.name} kayıtlı kameralardan silinsin mi?")
-                                .setNegativeButton("Vazgeç", null)
-                                .setPositiveButton("Sil") { _, _ ->
-                                    cameraRepository.delete(profile.id)
-                                    renderSavedCameras()
-                                }.show()
-                        }
-                        true
-                    }
-                    show()
-                }
+                            }.show()
+                    })
             }
         )
     }
@@ -1343,28 +1336,6 @@ class MainActivity : AppCompatActivity() {
             setTextColor(BulutTokens.statusOfflineText)
         }
         detailHeader.addView(detailLiveIndicator,LinearLayout.LayoutParams(-2,dp(38)).apply { rightMargin=dp(7) })
-        val deleteCameraButton=android.widget.ImageView(this).apply {
-            setImageResource(R.drawable.ic_bulut_trash)
-            imageTintList=android.content.res.ColorStateList.valueOf(BulutTokens.danger)
-            scaleType=android.widget.ImageView.ScaleType.CENTER
-            contentDescription="Kamerayı sil"
-            background=BulutUi.chip(this@MainActivity, "").background
-            setOnClickListener {
-                BulutUi.dialog(this@MainActivity)
-                    .setTitle("Kamerayı sil")
-                    .setMessage("${detailTitle.text} kayıtlı kameralardan silinsin mi?")
-                    .setNegativeButton("Vazgeç",null)
-                    .setPositiveButton("Sil") { _,_ ->
-                        detailLiveHandler.removeCallbacks(detailLivePoll)
-                        stopPlayback()
-                        cameraRepository.delete(detailCameraId)
-                        detailOverlay.visibility=View.GONE
-                        renderSavedCameras()
-                    }
-                    .show()
-            }
-        }
-        detailHeader.addView(deleteCameraButton,LinearLayout.LayoutParams(dp(42),dp(42)))
         detailViewer=object : FrameLayout(this) {
             override fun onMeasure(widthMeasureSpec:Int, heightMeasureSpec:Int) {
                 val measuredWidth = View.MeasureSpec.getSize(widthMeasureSpec)
