@@ -9,3 +9,4 @@ Build request: Wi-Fi scan progress dialog
 
 Build request: exact approved preview parity (home, cards, details, Wi-Fi menu)
 Build request: verify main after ZIP-to-source-tree migration
+Build request: verify original logo and small Android splash (2026-12-22)
