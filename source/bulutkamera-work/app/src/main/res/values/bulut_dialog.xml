@@ -1,6 +1,5 @@
 <resources>
     <style name="BulutDialog" parent="android:Theme.Material.Light.Dialog.Alert">
-        <item name="android:windowBackground">@drawable/bulut_dialog_light_panel</item>
         <item name="android:colorBackground">#FFFFFF</item>
         <item name="android:textColorPrimary">#12365C</item>
         <item name="android:textColorSecondary">#5B7491</item>
@@ -8,7 +7,6 @@
         <item name="android:buttonBarButtonStyle">@style/BulutDialogButton</item>
     </style>
     <style name="BulutDialogDark" parent="android:Theme.Material.Dialog.Alert">
-        <item name="android:windowBackground">@drawable/bulut_dialog_dark_panel</item>
         <item name="android:colorBackground">#142132</item>
         <item name="android:textColorPrimary">#E7F1FB</item>
         <item name="android:textColorSecondary">#B0C6DD</item>

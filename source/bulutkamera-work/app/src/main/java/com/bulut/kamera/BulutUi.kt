@@ -751,8 +751,17 @@ object BulutUi {
     }
 
     /** Dialog gorunumu bulut_dialog.xml (R.style.BulutDialog) uzerinden gelir. */
-    fun dialog(ctx: Context): AlertDialog.Builder = AlertDialog.Builder(ctx,
-        if (BulutTokens.dark) R.style.BulutDialogDark else R.style.BulutDialog)
+    fun dialog(ctx: Context): AlertDialog.Builder = object : AlertDialog.Builder(ctx,
+        if (BulutTokens.dark) R.style.BulutDialogDark else R.style.BulutDialog) {
+        override fun create(): AlertDialog = super.create().apply {
+            window?.setBackgroundDrawable(GradientDrawable().apply {
+                setColor(BulutTokens.surface)
+                cornerRadius = dp(ctx, 20f)
+                setStroke(stroke(ctx), BulutTokens.cardStroke)
+            })
+        }
+        override fun show(): AlertDialog = create().apply { show() }
+    }
 
     fun applyContentTheme(activity: Activity) {
         if (BulutTokens.dark) activity.findViewById<View>(android.R.id.content)?.setBackgroundColor(BulutTokens.bg)
