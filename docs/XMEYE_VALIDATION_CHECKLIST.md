@@ -7,7 +7,7 @@ Bu dal deneyseldir. main ile birleştirilmemiştir. "Kod" işaretli maddeler uyg
 | 1 | SDK başlatma sırası | İncelendi; fiziksel cihazda başlangıç doğrulanmalı. |
 | 2 | P2P şifreleme | Mevcut ayarlar korundu; üretici SDK uyumu doğrulanmalı. |
 | 3 | Oturum ve callback ayrımı | Kod: nesil/sequence kontrolü; eski callback yeni oturumu etkilememeli. |
-| 4 | Native ABI uyumu | Açık: ARM64 Android 16 üzerinde kurulum ve açılış. |
+| 4 | Native ABI uyumu | Kısmi: test dalında APK/AAR ELF mimarisi ve eksik native kitaplık denetimi, ARM64 16 KiB segment uyumu raporu; JNI bağlantı hatalarında gereksiz yeniden giriş durdurulur. Gerçek APK / Android 16 kurulum ve açılış testi açık. |
 | 5 | UID ile bağlantı | Kod: cihaz profili üzerinden login; gerçek cihazla test gerekli. |
 | 6 | Cihaz çevrimiçi durumu | Kod: üretici belgesindeki pozitif cihaz durumu ayrı olarak gösterilir; diğer değerler çevrimdışı varsayılmaz, gerçek cihaz testi gerekli. |
 | 7 | Kimlik doğrulama | Kod: bilinen kimlik hatalarını tekrar deneme; cihaz testi gerekli. |
@@ -27,14 +27,14 @@ Bu dal deneyseldir. main ile birleştirilmemiştir. "Kod" işaretli maddeler uyg
 | 21 | Son görüntü önizlemesi | Kod: seçili veya ilk hazır kanalın video yüzeyinden PixelCopy, AtomicFile; eski kare üstüne yazılır. PixelCopy olmazsa SDK MediaSnapImage ile geçici JPEG kullanılır, temizlenir. SDK ve SurfaceView uyumu açık. |
 | 22 | Fotoğraf | Kod: seçili kanalda MediaSnapImage ile yerel JPEG öncelikli, PixelCopy yedek; dosya seçiciden önce kare alınır. İptal ve kayıt testi gerekli. |
 | 23 | Video kaydı | Kod: seçilen kanal için MediaStartRecord / MediaStopRecord ile MP4; dosya MediaMetadataRetriever ve MediaExtractor ile doğrulanır, sonra MediaStore arşivine alınır. Kesilen kayıt ayrı etiketlenir. SDK ve gerçek kayıt testi gerekli. |
-| 24 | PTZ | Açık: üretici komut değerleri, hareket/stop ve cihaz yetenek kontrolü. |
+| 24 | PTZ | Açık: Android EPTZCMD yön sabitleri üreticinin Javadoc'unda bulundu. Eski int bStop dokümanı ile yeni boolean bStop demosunun anlamı farklı; 2.1 wrapper davranışı doğrulanmadan hareket komutu gönderilmez. |
 | 25 | Geçmiş kayıtlar | Açık: kayıt arama ve cihazdan oynatma. |
 | 26 | Cihaz / kanal bilgisi | Kod: DevGetChnName dönüşünden kanal sayısı; kanal adları varsayılan, 1/4/8/16/32 otomatik grid kodu; 64 kanallı cihazda ilk 32 gösterilir. |
 | 27 | Native çökme koruması | QR ayrı süreci korundu; canlı yayın JNI çökmesi ayrı süreçte izole değil. |
 | 28 | Gizli veri günlüğü | Kod: XMEye günlüklerinde ham QR, kimlik bilgisi ve hata metni azaltıldı; SDK'nın kendi logları açık. |
 | 29 | Kaynak sızıntısı | Kod: tek oturum temizliği, callback iptali, görüntü bitmap geri dönüşümü; uzun süreli test gerekli. |
 | 30 | Arka plan ve geri dönüş | Kod: onStop temizliği, görünür detay aynıysa onResume yeniden bağlanır. |
-| 31 | Pil ve ağ | Açık: uzun süreli, hücresel ve Wi-Fi ölçümleri. |
+| 31 | Pil ve ağ | Kısmi: kademeli açılış 350 ms aralık ve en fazla 3 eşzamanlı açılış/decoder handshake ile sınırlandı; canlı kanal kapasitesi 32 olarak korundu. Pil, RAM, ağ ve 32 kanal uzun süreli ölçümleri açık. |
 | 32 | Tema kapısı | Değiştirilmedi; tüm ilgili depodaki kaynaklarda strict kontrol başarılı; Android derlemesi gerekli. |
 | 33 | Android derlemesi | Açık: testDebugUnitTest ve assembleDebug. |
 | 34 | Gerçek XMEye/iCSee | Açık: her iki markadan en az bir cihaz. |
@@ -45,5 +45,7 @@ Bu dal deneyseldir. main ile birleştirilmemiştir. "Kod" işaretli maddeler uyg
 - https://github.com/xmeye/openplatform-docs/tree/master/docs/FunSDKAndroidInterfacedescription
 - https://github.com/xmeye/openplatform-docs/tree/master/docs/FunSDKDevelopmentGuide
 - https://github.com/xmcamera/libxmfunsdk
+- https://github.com/jlinklab/jlink-funsdk-android-demo/blob/main/javadoc/com/lib/EPTZCMD.html
+- https://github.com/jlinklab/jlink-funsdk-android-demo/blob/main/wikis/EN/Device%20Management/PTZ.md
 
 Her cihaz testinde cihaz modeli, Android sürümü, beklenen ve gerçek sonucu not edin. QR metni, UID, parola ve erişim anahtarlarını test günlüğüne koymayın. Deneme dalındaki APK iş akışı elle çalıştırılır; bu dalda delta ve GitHub Release yayın adımları atlanır. APK yalnız Actions artifact olarak kalır. APK kimliği ve imzası değişmediği için telefondaki uygulamayı güncelleyebilir; test kurulumu öncesinde yedek alın.

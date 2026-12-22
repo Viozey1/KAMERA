@@ -38,6 +38,23 @@ class XmeyeSessionPolicyTest {
         assertEquals(none, XmeyeSessionPolicy.networkTransition(null, "mobile", false))
     }
 
+    @Test fun gridHandshakeBudgetPreservesSpacingAndRetryDelay() {
+        assertEquals(null, XmeyeSessionPolicy.gridOpenDelay(3, 0L, 1000L, 2000L))
+        assertEquals(null, XmeyeSessionPolicy.gridOpenDelay(0, null, 1000L, 2000L))
+        assertEquals(0L, XmeyeSessionPolicy.gridOpenDelay(0, 0L, 0L, 10L))
+        assertEquals(250L, XmeyeSessionPolicy.gridOpenDelay(2, 0L, 1000L, 1100L))
+        assertEquals(1900L, XmeyeSessionPolicy.gridOpenDelay(0, 3000L, 1000L, 1100L))
+        assertEquals(0L, XmeyeSessionPolicy.gridOpenDelay(2, 0L, 1000L, 1400L))
+    }
+
+    @Test fun sdkLinkageErrorsDoNotTriggerNetworkRetries() {
+        assertTrue(XmeyeSessionPolicy.isSdkLinkageFailure(UnsatisfiedLinkError()))
+        assertTrue(XmeyeSessionPolicy.isSdkLinkageFailure(NoClassDefFoundError()))
+        assertTrue(XmeyeSessionPolicy.isSdkLinkageFailure(IllegalStateException(ClassNotFoundException())))
+        assertFalse(XmeyeSessionPolicy.isSdkLinkageFailure(java.io.IOException()))
+        assertFalse(XmeyeSessionPolicy.isSdkLinkageFailure(IllegalStateException()))
+    }
+
     @Test fun vendorMediaEventsAreDistinct() {
         assertEquals(5513, XmeyeSessionPolicy.NET_DISCONNECT)
         assertEquals(5517, XmeyeSessionPolicy.BUFFER_END)

@@ -247,6 +247,20 @@ jobs:
           } >> "$OUT" 2>&1
           cat "$OUT" | head -150
 
+      - name: Check native FunSDK packaging on XMEye test branch
+        if: github.ref == 'refs/heads/feature/xmeye-improvements'
+        run: |
+          python3 -m unittest discover -s scripts -p test_check_xmeye_native_apk.py
+          AAR_DIR="$HOME/.gradle/caches/modules-2/files-2.1/io.github.xmcamera/libxmfunsdk/2.1"
+          mapfile -t AARS < <(find "$AAR_DIR" -name 'libxmfunsdk-2.1.aar' -type f)
+          if [ "${#AARS[@]}" -ne 1 ]; then
+            echo "::error::Expected one FunSDK 2.1 AAR, found ${#AARS[@]}"
+            exit 1
+          fi
+          python3 scripts/check_xmeye_native_apk.py \
+            --aar "${AARS[0]}" \
+            --apk source/bulutkamera-work/app/build/outputs/apk/debug/app-debug.apk | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Inspect XMEye test branch SDK APIs
         if: github.ref == 'refs/heads/feature/xmeye-improvements'
         run: |

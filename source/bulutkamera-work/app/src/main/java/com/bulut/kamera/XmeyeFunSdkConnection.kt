@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.Message
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import com.video.opengl.GLSurfaceView20
 import android.view.ViewGroup
@@ -74,6 +75,8 @@ class XmeyeFunSdkConnection(
     private var selectedChannel = channelIndex.coerceAtLeast(0)
     private var gridEpoch = 0
     private var gridRebuilt = false
+    private var lastStreamOpenMs = 0L
+    private val gridPump = Runnable { pumpGrid() }
     private var activePlan: XmeyeGridPlan? = null
 
     private enum class Phase { QUEUED, OPENING, ACCEPTED, READY, FAILED }
@@ -82,6 +85,7 @@ class XmeyeFunSdkConnection(
         var handle = -1
         var surface: GLSurfaceView20? = null
         var phase = Phase.QUEUED
+        var readyAtMs = 0L
     }
 
     private val streams = linkedMapOf<Int, Stream>()
@@ -249,7 +253,9 @@ class XmeyeFunSdkConnection(
                 if (XmeyeSessionPolicy.isTransientLoginFailure(result)) retry(message) else fail(message)
             }
         } catch (error: Throwable) {
-            retry("SDK başlatma hatası: ${error.javaClass.simpleName}")
+            if (XmeyeSessionPolicy.isSdkLinkageFailure(error)) {
+                fail("FunSDK kitaplığı bu Android/işlemci ile uyumlu değil veya eksik.")
+            } else retry("SDK başlatma hatası: ${error.javaClass.simpleName}")
         }
     }
 
@@ -325,6 +331,7 @@ class XmeyeFunSdkConnection(
                     }
                     applySound(stream)
                     updateGridState()
+                    scheduleGridPump()
                 }
             }
             XmeyeSessionPolicy.NET_DISCONNECT, XmeyeSessionPolicy.PLAY_ERROR ->
@@ -337,17 +344,35 @@ class XmeyeFunSdkConnection(
         activePlan = plan
         selectedChannel = if (selectedChannel in plan.channels) selectedChannel else plan.channels.first()
         createGrid(plan)
-        val generation = attempt
-        val epoch = gridEpoch
-        // Spread native decoder initialization over time instead of creating every surface at once.
-        streams.values.toList().forEachIndexed { index, stream ->
-            callbackHandler.postDelayed({
-                if (isCurrent(generation) && gridEpoch == epoch && stream.phase == Phase.QUEUED) {
-                    openStream(stream, generation, epoch)
-                }
-            }, index * 350L)
-        }
+        lastStreamOpenMs = 0L
+        scheduleGridPump()
         updateGridState()
+    }
+
+    /** Spread decoder initialization and cap concurrent handshakes without limiting live channels. */
+    private fun scheduleGridPump() {
+        callbackHandler.removeCallbacks(gridPump)
+        if (!loginComplete || stopped || activePlan == null) return
+        val opening = streams.values.count { it.phase == Phase.OPENING || it.phase == Phase.ACCEPTED }
+        val next = streams.values.filter { it.phase == Phase.QUEUED }.minOfOrNull { it.readyAtMs }
+        val delay = XmeyeSessionPolicy.gridOpenDelay(opening, next, lastStreamOpenMs, SystemClock.elapsedRealtime())
+            ?: return
+        callbackHandler.postDelayed(gridPump, delay)
+    }
+
+    private fun pumpGrid() {
+        if (!loginComplete || stopped || activePlan == null) return
+        val now = SystemClock.elapsedRealtime()
+        val opening = streams.values.count { it.phase == Phase.OPENING || it.phase == Phase.ACCEPTED }
+        val next = streams.values.filter { it.phase == Phase.QUEUED }.minByOrNull { it.readyAtMs } ?: return
+        val delay = XmeyeSessionPolicy.gridOpenDelay(opening, next.readyAtMs, lastStreamOpenMs, now) ?: return
+        if (delay > 0L) {
+            scheduleGridPump()
+            return
+        }
+        lastStreamOpenMs = now
+        openStream(next, attempt, gridEpoch)
+        scheduleGridPump()
     }
 
     private fun openStream(stream: Stream, generation: Int, epoch: Int) {
@@ -371,7 +396,9 @@ class XmeyeFunSdkConnection(
                 }
             }, 15_000L)
         } catch (error: Throwable) {
-            failStream(stream, "Yayın açılamadı: ${error.javaClass.simpleName}")
+            if (XmeyeSessionPolicy.isSdkLinkageFailure(error)) {
+                fail("FunSDK video kitaplığı uyumsuz veya eksik.")
+            } else failStream(stream, "Yayın açılamadı: ${error.javaClass.simpleName}")
         }
     }
 
@@ -387,6 +414,7 @@ class XmeyeFunSdkConnection(
             reopenStream(stream, manual = false)
         }
         updateGridState()
+        scheduleGridPump()
     }
 
     private fun reopenStream(stream: Stream, manual: Boolean) {
@@ -397,14 +425,9 @@ class XmeyeFunSdkConnection(
         streams[stream.sequence] = stream
         stream.phase = Phase.QUEUED
         stream.label.text = "Kanal ${stream.channel + 1} • Tekrar bağlanıyor"
-        val generation = attempt
-        val epoch = gridEpoch
         val delay = if (manual) 0L else stream.retries * 2000L
-        callbackHandler.postDelayed({
-            if (isCurrent(generation) && gridEpoch == epoch && stream.phase == Phase.QUEUED) {
-                openStream(stream, generation, epoch)
-            }
-        }, delay)
+        stream.readyAtMs = SystemClock.elapsedRealtime() + delay
+        scheduleGridPump()
     }
 
     private fun updateGridState() {
@@ -436,6 +459,7 @@ class XmeyeFunSdkConnection(
     }
 
     private fun releaseStreams() {
+        callbackHandler.removeCallbacks(gridPump)
         ++gridEpoch
         val wasStarted = isStreamStarted
         isStreamStarted = false

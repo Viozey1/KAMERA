@@ -23,6 +23,22 @@ internal object XmeyeSessionPolicy {
 
     fun isTransientLoginFailure(code: Int) = code in transientLogin
 
+    const val MAX_OPENING_STREAMS = 3
+    const val MIN_OPEN_INTERVAL_MS = 350L
+
+    /** null means no handshake slot or no queued stream; ready channels are not counted. */
+    fun gridOpenDelay(opening: Int, readyAtMs: Long?, lastOpenedMs: Long, nowMs: Long): Long? {
+        if (opening >= MAX_OPENING_STREAMS || readyAtMs == null) return null
+        val earliest = if (lastOpenedMs == 0L) readyAtMs else maxOf(readyAtMs, lastOpenedMs + MIN_OPEN_INTERVAL_MS)
+        return (earliest - nowMs).coerceAtLeast(0L)
+    }
+
+    /** A missing/incompatible Java or native SDK symbol cannot be repaired by a network retry. */
+    fun isSdkLinkageFailure(error: Throwable): Boolean =
+        generateSequence(error) { it.cause }.take(8).any {
+            it is LinkageError || it is ClassNotFoundException
+        }
+
     /** SysGetDevState documents arg1 > 0 as online; all other states remain unconfirmed. */
     fun isDeviceOnline(code: Int) = code > 0
 
