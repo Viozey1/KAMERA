@@ -182,7 +182,7 @@ object BulutUi {
     /** Ana ekrandaki kamera karti. Sahte kare veya yeni bir ag yayini uretmez. */
     fun cameraCard(ctx: Context, name: String, connectionType: String, channelInfo: String?,
                    isLive: Boolean, isFavorite: Boolean, onOpen: () -> Unit,
-                   onMore: (View) -> Unit): LinearLayout {
+                   onMore: (View) -> Unit, previewBitmap: android.graphics.Bitmap? = null): LinearLayout {
         val card = card(ctx, padH = 7f, padV = 7f, padB = 7f).apply {
             elevation = dp(ctx, 1f)
             isFocusable = true
@@ -206,6 +206,13 @@ object BulutUi {
             clipToOutline = true
             setOnClickListener { onOpen() }
             contentDescription = "Kamera önizlemesi; canlı izlemek için dokunun"
+        }
+        if (previewBitmap != null) {
+            preview.addView(ImageView(ctx).apply {
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                setImageBitmap(previewBitmap)
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }, FrameLayout.LayoutParams(-1, -1))
         }
         val play = object : View(ctx) {
             private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {

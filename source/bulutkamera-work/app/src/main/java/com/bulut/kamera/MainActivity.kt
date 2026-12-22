@@ -359,6 +359,9 @@ class MainActivity : AppCompatActivity() {
             val active = (player?.isPlaying == true) || multiPlayers.any { it.second.isPlaying }
             detailLiveIndicator.text = if (active) "● CANLI" else "● ÇEVRİMDIŞI"
             BulutUi.setLiveColor(detailLiveIndicator, active)
+            if (active || (xmeyeConnection != null && activeProfileId?.let {
+                    getSharedPreferences("bulut_live", 0).getBoolean(it, false)
+                } == true)) captureLastCameraPreview()
             detailLiveHandler.postDelayed(this, 600)
         }
     }
@@ -1285,6 +1288,7 @@ class MainActivity : AppCompatActivity() {
             channelInfo = channelInfo,
             isLive = isConnected,
             isFavorite = profile.isFavorite,
+            previewBitmap = android.graphics.BitmapFactory.decodeFile(cameraPreviewFile(profile.id).absolutePath),
             onOpen = { openSavedCamera(profile) },
             onMore = { anchor ->
                 BulutUi.cameraOptions(anchor, profile.isFavorite,
@@ -1299,6 +1303,7 @@ class MainActivity : AppCompatActivity() {
                             .setNegativeButton("Vazgeç", null)
                             .setPositiveButton("Sil") { _, _ ->
                                 cameraRepository.delete(profile.id)
+                                cameraPreviewFile(profile.id).delete()
                                 renderSavedCameras()
                             }.show()
                     })
@@ -1311,6 +1316,60 @@ class MainActivity : AppCompatActivity() {
         if (prefs.getBoolean(id, false) == live) return
         prefs.edit().putBoolean(id, live).apply()
         if (::savedCamerasView.isInitialized) renderSavedCameras()
+    }
+
+    private fun cameraPreviewFile(id: String): java.io.File {
+        val dir = java.io.File(filesDir, "camera_previews").apply { mkdirs() }
+        val key = java.security.MessageDigest.getInstance("SHA-256")
+            .digest(id.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it.toInt() and 255) }
+        return java.io.File(dir, "$key.jpg")
+    }
+
+    private var previewCaptureInFlight = false
+    private var previewLastCapture = 0L
+
+    private fun captureLastCameraPreview() {
+        val id = activeProfileId ?: return
+        if (android.os.Build.VERSION.SDK_INT < 26 || previewCaptureInFlight ||
+            !::detailViewer.isInitialized || !::detailOverlay.isInitialized ||
+            detailOverlay.visibility != View.VISIBLE || detailViewer.width <= 0 || detailViewer.height <= 0 ||
+            !hasWindowFocus()) return
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now - previewLastCapture < 3000L) return
+        val view = detailViewer
+        val location = IntArray(2)
+        view.getLocationInWindow(location)
+        val rect = android.graphics.Rect(location[0], location[1], location[0] + view.width, location[1] + view.height)
+        val bitmap = android.graphics.Bitmap.createBitmap(320, (320f * view.height / view.width).toInt().coerceIn(1, 320), android.graphics.Bitmap.Config.ARGB_8888)
+        previewCaptureInFlight = true
+        previewLastCapture = now
+        try {
+            android.view.PixelCopy.request(window, rect, bitmap, { result ->
+                try {
+                    if (result == android.view.PixelCopy.SUCCESS && cameraRepository.all().any { it.id == id }) {
+                        val file = android.util.AtomicFile(cameraPreviewFile(id))
+                        val output = file.startWrite()
+                        try {
+                            if (!bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 82, output)) {
+                                throw java.io.IOException("Preview JPEG")
+                            }
+                            file.finishWrite(output)
+                        } catch (e: Exception) {
+                            file.failWrite(output)
+                        }
+                        if (activeProfileId != id) renderSavedCameras()
+                    }
+                } catch (_: Exception) {
+                    // A failed thumbnail must never interrupt camera playback.
+                } finally {
+                    bitmap.recycle()
+                    previewCaptureInFlight = false
+                }
+            }, Handler(Looper.getMainLooper()))
+        } catch (_: Exception) {
+            bitmap.recycle()
+            previewCaptureInFlight = false
+        }
     }
 
     private fun markLive() {
@@ -1343,6 +1402,7 @@ class MainActivity : AppCompatActivity() {
         detailLiveHandler.removeCallbacks(detailLivePoll)
         detailLiveHandler.post(detailLivePoll)
         activeProfileId=profile.id
+        previewLastCapture = 0L
         setLive(profile.id,false)
         detailStateValue.text="Bağlanıyor"
         setDetailFullscreen(false)
