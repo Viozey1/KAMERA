@@ -3,7 +3,7 @@ name: Build Bulut Kamera APK # requested UI correction validation
 on:
   workflow_dispatch:
   push:
-    branches: [main, feature/theme-gate, feature/bake-patched-source, feature/step3-buttons, fix/nav-green-repaint, feature/step4-all-ui]
+    branches: [main, feature/theme-gate, feature/bake-patched-source, feature/step3-buttons, fix/nav-green-repaint, feature/step4-all-ui, feature/logo-reset-audit]
 
 permissions:
   contents: write
@@ -53,6 +53,9 @@ jobs:
           find rust/src app/src/main -type f | sort
           echo "=== Dahua protocol references ==="
           grep -RniE -C 8 'p2p-channel|Easy4ip|RandSalt|DevAuth|relay-channel|online/p2psrv' rust/src app/src/main || true
+
+      - name: Temporary strict logo reset gate (expected to fail and enumerate legacy hits)
+        run: python3 scripts/logo_reset_gate.py
 
       - name: Apply logo (icons and splash from logo/)
         run: |
