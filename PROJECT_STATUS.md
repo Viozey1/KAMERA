@@ -117,3 +117,6 @@ Her yeni konuşmada önce bu dosyayı ve son GitHub Actions durumunu kontrol et.
 Bu rapor, yeni konuşmada bağlamı sürdürmeye yardımcı olacak şekilde bu dosyaya da işlenir.
 
 2026-12-20: ZIP kaynak arşivi kaldırıldı, kaynak bulutkamera-work/ klasöründe, main üzerinde build 1526 başarılı, cihazda açılış ve kamera listesi doğrulandı. Gerçek kamerayla canlı görüntü/QR/P2P testi henüz yapılmadı.
+
+
+2026-12-23 — Delta APK güncelleme: mevcut imzalı APK, son üç uygun release için boyut avantajı olan BKDELTA1 yamaları ve tam APK ile yayımlanır. Güncelleme istemcisi eşleşen yama varsa SHA-256 doğrulamasıyla imzalı hedef APK'yı yeniden oluşturur; aksi halde tam APK indirir. Eski istemciler ilk geçişte tam APK indirir. Android kurulum onayı korunur. Yerel sentetik dosya tur testi ve yanlış kaynak reddi başarılı; Android CI/cihaz doğrulaması henüz tamamlanmadı.

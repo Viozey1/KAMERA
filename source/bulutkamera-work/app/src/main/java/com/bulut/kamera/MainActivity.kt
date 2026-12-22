@@ -479,50 +479,53 @@ class MainActivity : AppCompatActivity() {
                     return@Thread
                 }
                 val assets = release.optJSONArray("assets") ?: throw IllegalStateException("Güncelleme dosyası bulunamadı")
-                var downloadUrl: String? = null
+                var fullAsset: JSONObject? = null
+                var deltaAsset: JSONObject? = null
+                val deltaName = "Bulut-Kamera-delta-$currentBuild-to-$latestBuild.bkdelta"
                 for (i in 0 until assets.length()) {
                     val asset = assets.getJSONObject(i)
-                    val assetName = asset.optString("name")
-                    if (assetName == "app-debug.apk" || assetName == "bulut-kamera.apk" ||
-                        (assetName.startsWith("Bulut-Kamera-1.5-bk-") && assetName.endsWith(".apk"))) {
-                        downloadUrl = asset.optString("browser_download_url")
-                        break
+                    val name = asset.optString("name")
+                    if (name == deltaName) deltaAsset = asset
+                    if (name == "Bulut-Kamera-1.5-bk-$latestBuild.apk" ||
+                        (fullAsset == null && (name == "app-debug.apk" || name == "bulut-kamera.apk"))) {
+                        fullAsset = asset
                     }
                 }
-                val apkUrl = downloadUrl ?: throw IllegalStateException("Yeni APK yayınında dosya bulunamadı")
+                val full = fullAsset ?: throw IllegalStateException("Yeni APK yayınında dosya bulunamadı")
                 val apkFile = File(cacheDir, "bulut-kamera-update.apk")
                 val partial = File(cacheDir, "bulut-kamera-update.part")
-                runOnUiThread { setUpdateStatus("Yeni sürüm $latestBuild bulundu. İndiriliyor...") }
+                val deltaFile = File(cacheDir, "bulut-kamera-update.bkdelta")
+                apkFile.delete()
+                partial.delete()
+                deltaFile.delete()
                 try {
-                    val connection = URL(apkUrl).openConnection() as HttpURLConnection
-                    try {
-                        connection.connectTimeout = 8000
-                        connection.readTimeout = 20000
-                        if (connection.responseCode != 200) throw java.io.IOException("APK HTTP ${connection.responseCode}")
-                        val total = connection.contentLengthLong
-                        var received = 0L
-                        var lastProgress = 0L
-                        connection.inputStream.use { input ->
-                            FileOutputStream(partial).use { output ->
-                                val buffer = ByteArray(65536)
-                                while (true) {
-                                    val count = input.read(buffer)
-                                    if (count < 0) break
-                                    output.write(buffer, 0, count)
-                                    received += count
-                                    val now = android.os.SystemClock.elapsedRealtime()
-                                    if (now - lastProgress >= 300L) {
-                                        lastProgress = now
-                                        val progress = if (total > 0) "%${received * 100 / total}" else "${received / 1048576} MB"
-                                        runOnUiThread { setUpdateStatus("Güncelleme indiriliyor: $progress") }
-                                    }
-                                }
-                            }
+                    var reconstructed = false
+                    val delta = deltaAsset
+                    val fullSize = full.optLong("size")
+                    if (delta != null && delta.optLong("size") in 1L until fullSize &&
+                        applicationInfo.splitSourceDirs.isNullOrEmpty()) {
+                        try {
+                            runOnUiThread { setUpdateStatus("Delta güncelleme indiriliyor...") }
+                            downloadUpdateAsset(delta, deltaFile, "Delta güncelleme")
+                            runOnUiThread { setUpdateStatus("Yeni APK oluşturuluyor ve doğrulanıyor...") }
+                            DeltaApk.apply(File(applicationInfo.sourceDir), deltaFile, partial, fullSize)
+                            verifyUpdateAsset(full, partial)
+                            reconstructed = true
+                        } catch (e: Exception) {
+                            android.util.Log.w("DeltaUpdate", "Delta unavailable; downloading full APK", e)
+                            partial.delete()
+                            runOnUiThread { setUpdateStatus("Delta uygulanamadı; tam APK indiriliyor...") }
                         }
-                        if (received <= 0 || (total > 0 && received != total)) throw java.io.IOException("APK eksik indirildi")
-                    } finally { connection.disconnect() }
+                    }
+                    if (!reconstructed) {
+                        runOnUiThread { setUpdateStatus("Yeni sürüm $latestBuild bulundu. Tam APK indiriliyor...") }
+                        downloadUpdateAsset(full, partial, "Güncelleme")
+                    }
                     if (!partial.renameTo(apkFile)) throw java.io.IOException("APK kaydedilemedi")
-                } finally { partial.delete() }
+                } finally {
+                    partial.delete()
+                    deltaFile.delete()
+                }
                 runOnUiThread {
                     setUpdateBusy(false)
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
@@ -557,6 +560,53 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }.start()
+    }
+
+    private fun verifyUpdateAsset(asset: JSONObject, file: File) {
+        val size = asset.optLong("size")
+        if (file.length() <= 0 || (size > 0 && file.length() != size))
+            throw java.io.IOException("Güncelleme boyutu eşleşmiyor")
+        val digest = asset.optString("digest")
+        if (digest.startsWith("sha256:") &&
+            !DeltaApk.sha256(file).equals(digest.substringAfter(":"), ignoreCase = true))
+            throw java.io.IOException("Güncelleme SHA-256 doğrulaması başarısız")
+    }
+
+    private fun downloadUpdateAsset(asset: JSONObject, output: File, label: String) {
+        val url = URL(asset.optString("browser_download_url"))
+        if (url.protocol != "https" || url.host != "github.com" ||
+            !url.path.startsWith("/Viozey1/KAMERA/releases/download/"))
+            throw java.io.IOException("Geçersiz güncelleme adresi")
+        val expected = asset.optLong("size")
+        val limit = 512L * 1024 * 1024
+        if (expected <= 0 || expected > limit) throw java.io.IOException("Geçersiz dosya boyutu")
+        val connection = url.openConnection() as HttpURLConnection
+        try {
+            connection.connectTimeout = 8000
+            connection.readTimeout = 20000
+            if (connection.responseCode != 200 || connection.url.protocol != "https")
+                throw java.io.IOException("Güncelleme HTTP ${connection.responseCode}")
+            var received = 0L
+            var lastProgress = 0L
+            connection.inputStream.use { input ->
+                FileOutputStream(output).use { out ->
+                    val buffer = ByteArray(65536)
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        received += count
+                        if (received > expected) throw java.io.IOException("Güncelleme dosyası fazla büyük")
+                        out.write(buffer, 0, count)
+                        val now = android.os.SystemClock.elapsedRealtime()
+                        if (now - lastProgress >= 300L) {
+                            lastProgress = now
+                            runOnUiThread { setUpdateStatus("$label indiriliyor: %${received * 100 / expected}") }
+                        }
+                    }
+                }
+            }
+            verifyUpdateAsset(asset, output)
+        } finally { connection.disconnect() }
     }
 
     private fun prepareUpdateInstallation(apkFile: File) {

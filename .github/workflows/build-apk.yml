@@ -259,12 +259,22 @@ jobs:
           path: source/bulutkamera-work/app/build/outputs/apk/debug/Bulut-Kamera-1.5-bk-${{ github.run_number }}.apk
           if-no-files-found: error
 
+      - name: Generate delta updates for recent releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p delta-assets
+          python scripts/generate_apk_delta.py \
+            --target "source/bulutkamera-work/app/build/outputs/apk/debug/Bulut-Kamera-1.5-bk-${GITHUB_RUN_NUMBER}.apk" \
+            --build "${GITHUB_RUN_NUMBER}" --output-dir delta-assets || echo "Delta generation unavailable; publishing full APK."
+
       - name: Publish APK for in-app updates
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "build-${GITHUB_RUN_NUMBER}" \
-            "source/bulutkamera-work/app/build/outputs/apk/debug/Bulut-Kamera-1.5-bk-${GITHUB_RUN_NUMBER}.apk" \
+          shopt -s nullglob
+          assets=( "source/bulutkamera-work/app/build/outputs/apk/debug/Bulut-Kamera-1.5-bk-${GITHUB_RUN_NUMBER}.apk" delta-assets/*.bkdelta )
+          gh release create "build-${GITHUB_RUN_NUMBER}" "${assets[@]}" \
             --title "Bulut Kamera build ${GITHUB_RUN_NUMBER}" \
             --notes "Bulut Kamera otomatik güncelleme paketi." \
             --latest
