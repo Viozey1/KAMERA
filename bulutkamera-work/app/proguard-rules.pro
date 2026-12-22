@@ -1,1 +1,0 @@
-# Varsayilan ProGuard kurallari
