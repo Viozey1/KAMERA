@@ -798,7 +798,9 @@ class MainActivity : AppCompatActivity() {
         settingsPanel.addView(updateSetting)
         val backupSetting = BulutUi.chip(this, "⇄   Kamera yedeği oluştur / geri yükle", { startActivity(Intent(this@MainActivity, CameraBackupActivity::class.java)) },
             size = 16f, padH = 16f, padV = 17f, center = false)
-        settingsPanel.addView(backupSetting)
+        settingsPanel.addView(backupSetting, LinearLayout.LayoutParams(-1, -2).apply {
+            topMargin = BulutUi.dpi(this@MainActivity, 12f)
+        })
         val updateStatus = BulutUi.label(this, "Henüz güncelleme kontrolü yapılmadı", size = 13f, color = BulutTokens.textDim, padL = 4f, padT = 10f, padR = 4f)
         updateStatusView = updateStatus
         settingsPanel.addView(updateStatus)
