@@ -560,6 +560,10 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            (getSystemService(android.content.Context.UI_MODE_SERVICE) as android.app.UiModeManager)
+                .setApplicationNightMode(android.app.UiModeManager.MODE_NIGHT_NO)
+        }
         screenRecordingLauncher = registerForActivityResult(
             androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
         ) { result ->
