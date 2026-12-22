@@ -466,7 +466,7 @@ object BulutUi {
 
     private class FloatingInput(ctx: Context, private val fieldLabel: String) : EditText(ctx) {
         private val ink = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
-        private val accent = Color.rgb(82, 100, 174)
+        private val accent = BulutTokens.accentBlue
         private val font = Typeface.create("sans-serif", Typeface.NORMAL)
         private var floating = 0f
         private var underline = 0f
@@ -484,8 +484,8 @@ object BulutUi {
             background = null
             backgroundTintList = null
             gravity = Gravity.CENTER_VERTICAL or Gravity.START
-            setPadding(dpi(ctx, 5f), dpi(ctx, 18f), dpi(ctx, 10f), dpi(ctx, 5f))
-            minHeight = dpi(ctx, 52f)
+            setPadding(dpi(ctx, 5f), dpi(ctx, 24f), dpi(ctx, 10f), dpi(ctx, 5f))
+            minHeight = dpi(ctx, 60f)
             ready = true
             addTextChangedListener(object : android.text.TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
@@ -509,7 +509,7 @@ object BulutUi {
             flash = 0f
             if (focused) {
                 flashMotion = android.animation.ValueAnimator.ofFloat(1f, 0f).apply {
-                    duration = 300L
+                    duration = 450L
                     addUpdateListener { flash = it.animatedValue as Float; invalidate() }
                     start()
                 }
@@ -529,7 +529,7 @@ object BulutUi {
             val startLabel = floating
             val startLine = underline
             motion = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
-                duration = 200L
+                duration = 350L
                 interpolator = android.view.animation.AccelerateDecelerateInterpolator()
                 addUpdateListener {
                     val t = it.animatedValue as Float
@@ -567,8 +567,8 @@ object BulutUi {
             ink.typeface = font
             ink.textSize = (18f - 4f * floating) * resources.displayMetrics.scaledDensity
             ink.color = android.animation.ArgbEvaluator().evaluate(floating, Color.rgb(153, 153, 153), accent) as Int
-            val resting = height / 2f + dp(context, 5f) - (ink.ascent() + ink.descent()) / 2f
-            val raised = dp(context, 3f) - ink.ascent()
+            val resting = height / 2f + dp(context, 9.5f) - (ink.ascent() + ink.descent()) / 2f
+            val raised = dp(context, 1f) - ink.ascent()
             val label = android.text.TextUtils.ellipsize(fieldLabel, android.text.TextPaint(ink),
                 (right - left - dp(context, 10f)).coerceAtLeast(0f), android.text.TextUtils.TruncateAt.END)
             canvas.drawText(label.toString(), left, resting + (raised - resting) * floating, ink)
