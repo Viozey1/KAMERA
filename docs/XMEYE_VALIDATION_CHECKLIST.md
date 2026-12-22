@@ -1,0 +1,49 @@
+# XMEye / iCSee geliştirme ve doğrulama listesi
+
+Bu dal deneyseldir. main ile birleştirilmemiştir. "Kod" işaretli maddeler uygulanmış, fakat gerçek cihaz ve Android derlemesiyle doğrulanmamıştır. "Açık" maddeler tamamlanmış sayılmaz. SDK 2.1 sürümü ve mevcut paket kimliği değiştirilmemiştir.
+
+| # | Kontrol | Durum / kabul ölçütü |
+|---|---|---|
+| 1 | SDK başlatma sırası | İncelendi; fiziksel cihazda başlangıç doğrulanmalı. |
+| 2 | P2P şifreleme | Mevcut ayarlar korundu; üretici SDK uyumu doğrulanmalı. |
+| 3 | Oturum ve callback ayrımı | Kod: nesil/sequence kontrolü; eski callback yeni oturumu etkilememeli. |
+| 4 | Native ABI uyumu | Açık: ARM64 Android 16 üzerinde kurulum ve açılış. |
+| 5 | UID ile bağlantı | Kod: cihaz profili üzerinden login; gerçek cihazla test gerekli. |
+| 6 | Cihaz çevrimiçi durumu | Durum sorgusu var; sonuç eşlemesi ve UI doğrulaması açık. |
+| 7 | Kimlik doğrulama | Kod: bilinen kimlik hatalarını tekrar deneme; cihaz testi gerekli. |
+| 8 | Zaman aşımı | Kod: giriş 20 sn, yayın 15 sn. |
+| 9 | Yeniden bağlanma | Kod: 2/4/6 sn, en fazla 3; Wi-Fi kaybı testi. |
+| 10 | MediaRealPlay | Kod: ayrı kanal ve akış parametreleri; gerçek yayın test edilmeli. |
+| 11 | İlk görüntü | Kod: buffer-end bekleniyor; gerçek sahnenin ekranda görünmesi fiziksel olarak doğrulanmalı. |
+| 12 | Görüntü kalitesi | Kod: akış değişince XMEye oturumu yeniden başlar. |
+| 13 | Ses | Kod: belgelenmiş MediaSetSound API çağrısı; wrapper ve ses seviyesi cihazda doğrulanmalı. |
+| 14 | Çok kanallı kayıt cihazı | Açık: tek girişte çoklu yayın ve stabilite. |
+| 15 | Tam ekran / çoklu kamera | Tam ekran mevcut yol korunuyor; çoklu XMEye izleme açık. |
+| 16 | QR yönlendirme | Kod: tanınan paylaşım adresi yalnız XMEye yoluna gider; diğer QR akışlarını test et. |
+| 17 | QR paylaşım süresi | Açık: infoTime alanının anlamı / üreticinin gerçek yetkilendirme davranışı; süre atlatılmamalı. |
+| 18 | Ekleme formu | Kod: kamera adı, UID, cihaz kullanıcı adı, cihaz şifresi. |
+| 19 | Elle UID ekleme | Kod: kamera ekleme menüsünde ayrı XMEye / iCSee seçeneği. |
+| 20 | Yinelenen UID | Kod: aynı UID için ikinci XMEye profili oluşturulmaz. |
+| 21 | Son görüntü önizlemesi | Kod: video yüzeyinden PixelCopy, AtomicFile; eski kare üstüne yazılır. SurfaceView uyumu açık. |
+| 22 | Fotoğraf | Kod: dosya seçiciden önce video karesi alınır; iptal ve kayıt testi gerekli. |
+| 23 | Video kaydı | Açık: mevcut ekran kaydı, cihazın yerel medya dosyasıyla eşdeğer değildir. |
+| 24 | PTZ | Açık: üretici komut değerleri, hareket/stop ve cihaz yetenek kontrolü. |
+| 25 | Geçmiş kayıtlar | Açık: kayıt arama ve cihazdan oynatma. |
+| 26 | Cihaz / kanal bilgisi | Kod: DevGetChnName dönüşünden kanal sayısı; kanal adları varsayılan, otomatik grid açık. |
+| 27 | Native çökme koruması | QR ayrı süreci korundu; canlı yayın JNI çökmesi ayrı süreçte izole değil. |
+| 28 | Gizli veri günlüğü | Kod: XMEye günlüklerinde ham QR, kimlik bilgisi ve hata metni azaltıldı; SDK'nın kendi logları açık. |
+| 29 | Kaynak sızıntısı | Kod: tek oturum temizliği, callback iptali, görüntü bitmap geri dönüşümü; uzun süreli test gerekli. |
+| 30 | Arka plan ve geri dönüş | Kod: onStop temizliği, görünür detay aynıysa onResume yeniden bağlanır. |
+| 31 | Pil ve ağ | Açık: uzun süreli, hücresel ve Wi-Fi ölçümleri. |
+| 32 | Tema kapısı | Değiştirilmedi; tüm kaynaklarda strict kontrol ve derleme gerekli. |
+| 33 | Android derlemesi | Açık: testDebugUnitTest ve assembleDebug. |
+| 34 | Gerçek XMEye/iCSee | Açık: her iki markadan en az bir cihaz. |
+| 35 | Wi-Fi / mobil veri | Açık: geçiş, kopma, yeniden bağlantı. |
+| 36 | Dahua, RTSP, diğer QR regresyonları | Açık: gerçek cihaz testleri ve main karşılaştırması. |
+
+## SDK kaynakları
+- https://github.com/xmeye/openplatform-docs/tree/master/docs/FunSDKAndroidInterfacedescription
+- https://github.com/xmeye/openplatform-docs/tree/master/docs/FunSDKDevelopmentGuide
+- https://github.com/xmcamera/libxmfunsdk
+
+Her cihaz testinde cihaz modeli, Android sürümü, beklenen ve gerçek sonucu not edin. QR metni, UID, parola ve erişim anahtarlarını test günlüğüne koymayın. Ana dalın üretim APK iş akışını deneme dalında çalıştırmayın: mevcut iş akışı sürüm yayınlar.

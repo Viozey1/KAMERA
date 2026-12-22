@@ -60,8 +60,8 @@ object XmeyeFunSdkQrDecoder {
                 result.getInt("infoTime")
             )
         } catch (e: Throwable) {
-            lastDiagnostic = "FunSDK ayrı süreç hatası: ${e.cause?.javaClass?.simpleName ?: e.javaClass.simpleName}: ${(e.cause?.message ?: e.message)?.take(240) ?: "Açıklama yok"}"
-            Log.w(TAG, lastDiagnostic, e)
+            lastDiagnostic = "FunSDK ayrı süreç hatası: ${e.cause?.javaClass?.simpleName ?: e.javaClass.simpleName}"
+            Log.w(TAG, lastDiagnostic)
             null
         }
     }
@@ -99,7 +99,7 @@ object XmeyeFunSdkQrDecoder {
                             lastDiagnostic = "FunSDK çekirdeği başlatıldı"
                         } catch (e: Throwable) {
                             lastDiagnostic = "FunSDK başlatılamadı: ${e.cause?.javaClass?.simpleName ?: e.javaClass.simpleName}"
-                            Log.w(TAG, lastDiagnostic, e)
+                            Log.w(TAG, lastDiagnostic)
                             return null
                         }
                     }
@@ -129,7 +129,7 @@ object XmeyeFunSdkQrDecoder {
                     lastDiagnostic = "$name ile cihaz bilgileri çözüldü"
                     return it
                 }
-                lastDiagnostic = "$name veri döndürdü ancak cihaz alanları tanınmadı (çıktı biçimi: ${decoded.take(1)})"
+                lastDiagnostic = "$name veri döndürdü ancak cihaz alanları tanınmadı"
                 // Some SDK builds wrap the decoder result in another Base64 layer.
                 val nested = runCatching {
                     String(Base64.decode(decoded, Base64.DEFAULT), Charsets.UTF_8).trim()
@@ -146,7 +146,7 @@ object XmeyeFunSdkQrDecoder {
             null
         } catch (e: Throwable) {
             lastDiagnostic = "FunSDK QR çözme hatası: ${e.cause?.javaClass?.simpleName ?: e.javaClass.simpleName}"
-            Log.w(TAG, lastDiagnostic, e)
+            Log.w(TAG, lastDiagnostic)
             null
         }
     }

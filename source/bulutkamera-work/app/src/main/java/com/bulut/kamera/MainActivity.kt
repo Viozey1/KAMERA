@@ -155,8 +155,23 @@ class MainActivity : AppCompatActivity() {
     }
 
 
+    private var xmeyeQrGeneration = 0
+
     private fun handleQrCameraCode(raw: String) {
-        when (val parsed = QrCameraParser.parse(raw, this)) {
+        val generation = ++xmeyeQrGeneration
+        if (QrCameraParser.isXmeyeShare(raw)) {
+            val context = applicationContext
+            Thread {
+                val parsed = QrCameraParser.parse(raw, context)
+                runOnUiThread {
+                    if (generation == xmeyeQrGeneration && !isFinishing && !isDestroyed) handleParsedQr(raw, parsed)
+                }
+            }.start()
+        } else handleParsedQr(raw, QrCameraParser.parse(raw, this))
+    }
+
+    private fun handleParsedQr(raw: String, parsed: QrCamera) {
+        when (parsed) {
             is QrCamera.DahuaSerial -> showAddCameraP2pScreen(
                 initialSerial = parsed.serial, initialName = parsed.serial,
                 initialUser = "admin", autoConnect = true
@@ -2763,6 +2778,16 @@ class MainActivity : AppCompatActivity() {
             },
             onReady = { if (activeProfileId == profile.id) markLive() },
             onDisconnected = { setLive(profile.id, false) },
+            onChannelCount = { count ->
+                val fresh = cameraRepository.all().firstOrNull { it.id == profile.id }
+                if (fresh != null) {
+                    val channels = org.json.JSONArray()
+                    for (number in 1..count) channels.put(org.json.JSONObject().put("number", number).put("name", "Kanal $number"))
+                    cameraRepository.upsert(fresh.copy(channelsJson = channels.toString()))
+                    if (activeProfileId == profile.id) detailTypeValue.text = "XMEye P2P • $count kanal"
+                    renderSavedCameras()
+                }
+            },
             useSubStream = sub,
             reconnectEnabled = autoReconnect(),
             initiallyMuted = playbackMuted
@@ -3059,6 +3084,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStop() {
         super.onStop()
+        ++xmeyeQrGeneration
         xmeyeResumeId = if (xmeyeConnection != null && ::detailOverlay.isInitialized && detailOverlay.visibility == View.VISIBLE) activeProfileId else null
         window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         stopPlayback()

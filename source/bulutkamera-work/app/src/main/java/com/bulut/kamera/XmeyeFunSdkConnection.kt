@@ -33,6 +33,7 @@ class XmeyeFunSdkConnection(
     private val onStatus: (String) -> Unit,
     private val onReady: () -> Unit,
     private val onDisconnected: () -> Unit,
+    private val onChannelCount: (Int) -> Unit,
     private val useSubStream: Boolean = false,
     private val reconnectEnabled: Boolean = true,
     initiallyMuted: Boolean = true
@@ -42,6 +43,8 @@ class XmeyeFunSdkConnection(
     private val callbackHandler = Handler(Looper.getMainLooper())
     private var requestSeq = 0
     private var stateSeq = 0
+    private var channelSeq = 0
+    private var channelMessage: Int? = null
     private var userHandle = -1
     private var playerHandle = -1
     private var loginRequested = false
@@ -79,6 +82,7 @@ class XmeyeFunSdkConnection(
         val currentAttempt = ++attempt
         requestSeq = (System.nanoTime().toInt() and 0x7fffffff).coerceAtLeast(1)
         stateSeq = (requestSeq xor 0x13579BDF).coerceAtLeast(1)
+        channelSeq = (requestSeq xor 0x365A5A5A).coerceAtLeast(1)
         callbackHandler.postDelayed({
             if (isCurrent(currentAttempt) && !loginComplete) retry("Cihaz girişi zaman aşımı")
         }, 20_000L)
@@ -125,6 +129,10 @@ class XmeyeFunSdkConnection(
     private fun handleResult(generation: Int, what: Int, code: Int, seq: Int?, result: Int?) {
         if (!isCurrent(generation)) return
         if (seq == stateSeq) return
+        if (seq == channelSeq && what == channelMessage) {
+            if (code in 1..64) onChannelCount(code)
+            return
+        }
         if (seq != null && seq != 0 && seq != requestSeq) return
         when (what) {
             EUIMSG.DEV_LOGIN -> {
@@ -136,6 +144,7 @@ class XmeyeFunSdkConnection(
                     return
                 }
                 loginComplete = true
+                queryChannelCount()
                 onStatus("XMEye girişi başarılı; canlı yayın açılıyor…")
                 try {
                     playerHandle = FunSDK.MediaRealPlay(
@@ -220,6 +229,18 @@ class XmeyeFunSdkConnection(
         stopped = true
         releaseAttempt()
         if (::videoSurface.isInitialized) runCatching { removeView(videoSurface) }
+    }
+
+    // DEV_GET_CHN_NAME returns the channel count in Message.arg1, not the channel name length.
+    // Resolve the installed wrapper constant and method; absence leaves the count unknown.
+    private fun queryChannelCount() {
+        runCatching {
+            channelMessage = EUIMSG::class.java.getField("DEV_GET_CHN_NAME").getInt(null)
+            val intType = Int::class.javaPrimitiveType!!
+            val method = FunSDK::class.java.getMethod("DevGetChnName", intType, String::class.java,
+                String::class.java, String::class.java, intType)
+            method.invoke(null, userHandle, deviceId, username, password, channelSeq)
+        }
     }
 
     // The documented Android API takes a playback handle, sound value and sequence.
