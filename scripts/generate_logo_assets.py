@@ -130,7 +130,7 @@ def main():
         '    <item android:drawable="@color/logo_splash_background" />\n'
         '    <item><bitmap android:src="@drawable/logo_splash" android:gravity="center" /></item>\n'
         '</layer-list>\n')
-    put("values-v31", "bulut_theme_styles.xml",
+    styles_xml = (
         '<resources>\n'
         '    <style name="AppTheme" parent="@style/NormalAppTheme">\n'
         '        <item name="android:windowBackground">@color/logo_splash_background</item>\n'
@@ -141,6 +141,8 @@ def main():
         f'        <item name="android:navigationBarColor">{SYSTEM_BAR}</item>\n'
         '    </style>\n'
         '</resources>\n')
+    put("values-v31", "bulut_theme_styles.xml", styles_xml)
+    put("values-night-v31", "bulut_theme_styles.xml", styles_xml)
 
     # Eski uretimden kalan cakisan dosyalar
     for old in ("drawable-nodpi/logo_splash.png", "drawable-nodpi/ic_launcher_foreground.png"):
