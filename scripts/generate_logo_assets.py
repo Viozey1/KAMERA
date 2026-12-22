@@ -32,16 +32,17 @@ def transparent_mark(source: Image.Image):
             Image.eval(channels[2], lambda v: 255 if v <= TOLERANCE else 0))
         if similar.getpixel(point) == 255:
             ImageDraw.floodfill(similar, point, 128, thresh=0)
-            combined = ImageChops.lighter(combined, similar)
+            connected = Image.eval(similar, lambda v: 255 if v == 128 else 0)
+            combined = ImageChops.lighter(combined, connected)
 
-    removed = sum(1 for v in combined.getdata() if v == 128)
+    removed = sum(1 for v in combined.getdata() if v == 255)
     ratio = removed / float(width * height)
     if not MIN_REMOVED_RATIO <= ratio <= MAX_REMOVED_RATIO:
         raise RuntimeError(
             f"Arka plan güvenli biçimde ayrılamadı (algılanan alan %{ratio*100:.1f}). "
             "logo.jpg köşelerinde tek renkli/benzer bir dış arka plan olmalı; kaynak değiştirilmedi."
         )
-    alpha = Image.eval(combined, lambda v: 0 if v == 128 else 255)
+    alpha = Image.eval(combined, lambda v: 0 if v == 255 else 255)
     result = rgb.convert("RGBA")
     result.putalpha(alpha)
     bbox = result.getbbox()
