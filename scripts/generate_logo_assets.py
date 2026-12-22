@@ -27,12 +27,12 @@ def transparent_mark(source: Image.Image):
         channels = ImageChops.difference(rgb, Image.new("RGB", rgb.size, corner)).split()
         similar = ImageChops.darker(
             ImageChops.darker(
-                Image.eval(channels[0], lambda v: 255 if v <= TOLERANCE else 0),
-                Image.eval(channels[1], lambda v: 255 if v <= TOLERANCE else 0)),
-            Image.eval(channels[2], lambda v: 255 if v <= TOLERANCE else 0))
+                channels[0].point(lambda v: 255 if v <= TOLERANCE else 0),
+                channels[1].point(lambda v: 255 if v <= TOLERANCE else 0)),
+            channels[2].point(lambda v: 255 if v <= TOLERANCE else 0))
         if similar.getpixel(point) == 255:
             ImageDraw.floodfill(similar, point, 128, thresh=0)
-            connected = Image.eval(similar, lambda v: 255 if v == 128 else 0)
+            connected = similar.point(lambda v: 255 if v == 128 else 0)
             combined = ImageChops.lighter(combined, connected)
 
     removed = sum(1 for v in combined.getdata() if v == 255)
@@ -42,7 +42,7 @@ def transparent_mark(source: Image.Image):
             f"Arka plan güvenli biçimde ayrılamadı (algılanan alan %{ratio*100:.1f}). "
             "logo.jpg köşelerinde tek renkli/benzer bir dış arka plan olmalı; kaynak değiştirilmedi."
         )
-    alpha = Image.eval(combined, lambda v: 0 if v == 255 else 255)
+    alpha = combined.point(lambda v: 0 if v == 255 else 255)
     result = rgb.convert("RGBA")
     result.putalpha(alpha)
     # RGBA.getbbox() checks every channel; transparent pixels can still have RGB values.
