@@ -146,6 +146,7 @@ def main():
     big.save(nd / 'bulut_splash_logo.png')
     big.save(nd / 'app_logo.png')
     big.save(nd / 'ic_cloud_camera_mark.png')  # ana ekran ustundeki logo
+    big.save(nd / 'ic_cloud_camera_outline.png')  # MainActivity kaynak başvurusu
 
     # 5) Android 12+ sistem acilis ekrani: simge gorunmesin, zemin logo rengi olsun
     Image.new('RGBA', (108, 108), (0, 0, 0, 0)).save(nd / 'bulut_splash_transparent.png')
