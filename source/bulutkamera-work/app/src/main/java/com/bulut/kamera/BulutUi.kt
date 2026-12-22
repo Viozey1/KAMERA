@@ -484,8 +484,8 @@ object BulutUi {
             background = null
             backgroundTintList = null
             gravity = Gravity.CENTER_VERTICAL or Gravity.START
-            setPadding(dpi(ctx, 5f), dpi(ctx, 24f), dpi(ctx, 10f), dpi(ctx, 5f))
-            minHeight = dpi(ctx, 60f)
+            setPadding(dpi(ctx, 5f), dpi(ctx, 18f), dpi(ctx, 10f), dpi(ctx, 5f))
+            minHeight = dpi(ctx, 52f)
             ready = true
             addTextChangedListener(object : android.text.TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
@@ -494,6 +494,21 @@ object BulutUi {
                 }
                 override fun afterTextChanged(s: android.text.Editable?) {}
             })
+        }
+
+        override fun onAttachedToWindow() {
+            super.onAttachedToWindow()
+            val container = parent as? LinearLayout ?: return
+            if (container.orientation != LinearLayout.VERTICAL) return
+            val index = container.indexOfChild(this)
+            if (index > 0 && container.getChildAt(index - 1) is FloatingInput) {
+                val params = layoutParams as? LinearLayout.LayoutParams ?: return
+                val spacing = dpi(context, 8f)
+                if (params.topMargin < spacing) {
+                    params.topMargin = spacing
+                    layoutParams = params
+                }
+            }
         }
 
         override fun setInputType(type: Int) {
@@ -567,7 +582,7 @@ object BulutUi {
             ink.typeface = font
             ink.textSize = (18f - 4f * floating) * resources.displayMetrics.scaledDensity
             ink.color = android.animation.ArgbEvaluator().evaluate(floating, Color.rgb(153, 153, 153), accent) as Int
-            val resting = height / 2f + dp(context, 9.5f) - (ink.ascent() + ink.descent()) / 2f
+            val resting = height / 2f + dp(context, 5f) - (ink.ascent() + ink.descent()) / 2f
             val raised = dp(context, 1f) - ink.ascent()
             val label = android.text.TextUtils.ellipsize(fieldLabel, android.text.TextPaint(ink),
                 (right - left - dp(context, 10f)).coerceAtLeast(0f), android.text.TextUtils.TruncateAt.END)
