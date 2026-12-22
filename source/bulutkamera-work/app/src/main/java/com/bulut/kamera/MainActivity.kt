@@ -1355,29 +1355,25 @@ class MainActivity : AppCompatActivity() {
         val body=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(18),dp(12),dp(18),dp(12)) }
         detailBody=body
         detailHeader=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=android.view.Gravity.CENTER_VERTICAL; setPadding(0,dp(3),0,dp(12)) }
-        val back=TextView(this).apply {
-            text="‹"; textSize=31f; gravity=android.view.Gravity.CENTER; setTextColor(Color.WHITE)
-            background=GradientDrawable().apply { setColor(Color.argb(42,255,255,255)); cornerRadius=16f*density; setStroke(dp(1),Color.argb(100,255,255,255)) }
-            setOnClickListener { if(detailFullscreen) setDetailFullscreen(false) else closeCameraDetail() }
-        }
+        val back=BulutUi.chip(this, "‹", size = 31f, padH = 0f, padV = 0f, onClick = {
+            if(detailFullscreen) setDetailFullscreen(false) else closeCameraDetail()
+        })
         detailHeader.addView(back,LinearLayout.LayoutParams(dp(44),dp(44)))
         val titles=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(12),0,0,0) }
         detailTitle=BulutUi.label(this, "Kamera", size = 19f, bold = true).apply { maxLines=1 }
         detailSubtitle=BulutUi.label(this, "Kamera görüntüsü", size = 12f, color = BulutTokens.textDim, padT = 3f)
         titles.addView(detailTitle); titles.addView(detailSubtitle)
         detailHeader.addView(titles,LinearLayout.LayoutParams(0,-2,1f))
-        detailLiveIndicator=TextView(this).apply {
-            text="● ÇEVRİMDIŞI"; textSize=9f; setTextColor(Color.rgb(255,105,105))
-            setPadding(dp(8),dp(7),dp(8),dp(7))
-            background=GradientDrawable().apply { setColor(Color.argb(35,255,255,255)); cornerRadius=14f*density; setStroke(dp(1),Color.rgb(190,215,240)) }
+        detailLiveIndicator=BulutUi.chip(this, "● ÇEVRİMDIŞI", size = 9f, padH = 8f, padV = 7f).apply {
+            setTextColor(BulutTokens.statusOfflineText)
         }
         detailHeader.addView(detailLiveIndicator,LinearLayout.LayoutParams(-2,dp(38)).apply { rightMargin=dp(7) })
         val deleteCameraButton=android.widget.ImageView(this).apply {
             setImageResource(R.drawable.ic_bulut_trash)
-            imageTintList=android.content.res.ColorStateList.valueOf(Color.WHITE)
+            imageTintList=android.content.res.ColorStateList.valueOf(BulutTokens.danger)
             scaleType=android.widget.ImageView.ScaleType.CENTER
             contentDescription="Kamerayı sil"
-            background=GradientDrawable().apply { setColor(Color.argb(48,220,55,65)); cornerRadius=14f*density; setStroke(dp(1),Color.argb(115,255,170,170)) }
+            background=BulutUi.chip(this@MainActivity, "").background
             setOnClickListener {
                 BulutUi.dialog(this@MainActivity)
                     .setTitle("Kamerayı sil")
@@ -1415,11 +1411,9 @@ class MainActivity : AppCompatActivity() {
         }
         detailViewer.addView(playerView,FrameLayout.LayoutParams(-1,-1))
         detailViewer.addView(multiCameraGrid,FrameLayout.LayoutParams(-1,-1))
-        detailExpandButton=TextView(this).apply {
-            text="⛶"; textSize=23f; gravity=android.view.Gravity.CENTER; setTextColor(Color.WHITE)
-            background=GradientDrawable().apply { setColor(Color.rgb(18,62,98)); cornerRadius=14f*density; setStroke(dp(1),Color.argb(110,255,255,255)) }
-            setOnClickListener { setDetailFullscreen(!detailFullscreen) }
-        }
+        detailExpandButton=BulutUi.chip(this, "⛶", size = 23f, padH = 0f, padV = 0f, onClick = {
+            setDetailFullscreen(!detailFullscreen)
+        })
         detailViewer.addView(detailExpandButton,FrameLayout.LayoutParams(dp(44),dp(44),android.view.Gravity.TOP or android.view.Gravity.END).apply { topMargin=dp(10); rightMargin=dp(10) })
         detailViewer.setOnClickListener {
             if(!detailFullscreen) setDetailFullscreen(true)
@@ -1434,14 +1428,13 @@ class MainActivity : AppCompatActivity() {
             else setDetailFullscreen(true,!detailFullscreenControlsVisible)
         }
 
-        statusView.setTextColor(Color.rgb(226,243,255)); statusView.textSize=12f
+        statusView.setTextColor(BulutTokens.textDim); statusView.textSize=12f
         statusView.gravity=android.view.Gravity.CENTER; statusView.setPadding(dp(4),dp(5),dp(4),dp(5))
         detailControls=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=android.view.Gravity.CENTER; setPadding(0,dp(8),0,dp(8)) }
         fun control(glyph:String,label:String,action:()->Unit) {
-            val item=LinearLayout(this).apply {
-                orientation=LinearLayout.VERTICAL; gravity=android.view.Gravity.CENTER
-                background=GradientDrawable().apply { setColor(Color.rgb(15,48,77)); cornerRadius=20f*density; setStroke(dp(1),Color.rgb(190,215,240)) }
-                isClickable=true; isFocusable=true; setOnClickListener { action() }
+            val item=BulutUi.card(this, clickable = true, padH = 0f, padV = 0f).apply {
+                gravity=android.view.Gravity.CENTER
+                isFocusable=true; setOnClickListener { action() }
             }
             item.addView(BulutUi.label(this, glyph, size = 21f, gravity = android.view.Gravity.CENTER))
             item.addView(BulutUi.label(this, label, size = 10f, padT = 3f, gravity = android.view.Gravity.CENTER))
@@ -1463,10 +1456,7 @@ class MainActivity : AppCompatActivity() {
             android.widget.Toast.makeText(this,if(subCheck.isChecked) "Akıcı alt akış" else "Yüksek kaliteli ana akış",android.widget.Toast.LENGTH_SHORT).show()
         }
 
-        detailInfo=LinearLayout(this).apply {
-            orientation=LinearLayout.VERTICAL; setPadding(dp(15),dp(11),dp(15),dp(11))
-            background=GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(Color.rgb(13,31,52),Color.rgb(15,42,68),Color.rgb(17,48,76))).apply { cornerRadius=22f*density; setStroke(dp(1),Color.argb(85,255,255,255)) }
-        }
+        detailInfo=BulutUi.card(this, padH = 15f, padV = 11f)
         detailInfo.addView(BulutUi.label(this, "Bağlantı bilgileri", size = 14f, bold = true, padB = 6f))
         fun infoRow(label:String,value:String):TextView {
             val row=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=android.view.Gravity.CENTER_VERTICAL }
