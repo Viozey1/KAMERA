@@ -333,6 +333,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var emptyHomeView: View
     private lateinit var detailOverlay: FrameLayout
     private lateinit var mainNavBar: LinearLayout
+    private var cameraTab = 0
     private var updateStatusView: TextView? = null
     private lateinit var detailStateValue: TextView
     private var activeProfileId: String? = null
@@ -786,25 +787,30 @@ class MainActivity : AppCompatActivity() {
         fun navItem(iconText:String, label:String, selected:Boolean, action:()->Unit): LinearLayout =
             BulutUi.navItem(this, iconText, label, selected, action)
         lateinit var homeNav: LinearLayout
+        lateinit var favoritesNav: LinearLayout
         lateinit var settingsNav: LinearLayout
-        fun selectNav(home:Boolean) {
-            // Navigation is global: leave the camera detail screen before switching tabs.
+        fun selectNav(tab: Int) {
             if (::detailOverlay.isInitialized && detailOverlay.visibility == View.VISIBLE) {
                 closeCameraDetail()
             }
-            BulutUi.setNavSelected(homeNav, home)
-            BulutUi.setNavSelected(settingsNav, !home)
-            homeScroll.visibility=if(home) View.VISIBLE else View.GONE
-            emptyHomeView.visibility=if(home && cameraRepository.all().isEmpty()) View.VISIBLE else View.GONE
-            scrollThumb.visibility=if(home) View.VISIBLE else View.GONE
-            settingsPanel.visibility=if(home) View.GONE else View.VISIBLE
-            fab.visibility=if(home) View.VISIBLE else View.GONE
+            cameraTab = tab
+            BulutUi.setNavSelected(homeNav, tab == 0)
+            BulutUi.setNavSelected(favoritesNav, tab == 1)
+            BulutUi.setNavSelected(settingsNav, tab == 2)
+            homeScroll.visibility = if (tab != 2) View.VISIBLE else View.GONE
+            scrollThumb.visibility = if (tab != 2) View.VISIBLE else View.GONE
+            settingsPanel.visibility = if (tab == 2) View.VISIBLE else View.GONE
+            fab.visibility = if (tab == 0) View.VISIBLE else View.GONE
+            renderSavedCameras()
+            homeScroll.scrollTo(0, 0)
         }
-        homeNav=navItem("⌂","Ev",true) { selectNav(true) }
-        settingsNav=navItem("⚙","Ayarlar",false) { selectNav(false) }
+        homeNav=navItem("⌂","Ev",true) { selectNav(0) }
+        favoritesNav=navItem("★","Favoriler",false) { selectNav(1) }
+        settingsNav=navItem("⚙","Ayarlar",false) { selectNav(2) }
         mainNavBar.addView(homeNav,LinearLayout.LayoutParams(0,-1,1f))
+        mainNavBar.addView(favoritesNav,LinearLayout.LayoutParams(0,-1,1f))
         mainNavBar.addView(settingsNav,LinearLayout.LayoutParams(0,-1,1f))
-        screen.addView(mainNavBar,FrameLayout.LayoutParams((252*density).toInt(),(66*density).toInt(),android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL).apply {
+        screen.addView(mainNavBar,FrameLayout.LayoutParams((300*density).toInt(),(66*density).toInt(),android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL).apply {
             bottomMargin=(14*density).toInt()
         })
         // Keep the + action above the floating navigation bar.
@@ -1210,8 +1216,13 @@ class MainActivity : AppCompatActivity() {
     private fun renderSavedCameras() {
         if (!::savedCamerasView.isInitialized) return
         savedCamerasView.removeAllViews()
-        val profiles = cameraRepository.all()
-        if (::emptyHomeView.isInitialized) emptyHomeView.visibility = if (profiles.isEmpty()) View.VISIBLE else View.GONE
+        val profiles = cameraRepository.all().filter { cameraTab != 1 || it.isFavorite }
+        if (::emptyHomeView.isInitialized) emptyHomeView.visibility = if (cameraTab == 0 && profiles.isEmpty()) View.VISIBLE else View.GONE
+        if (cameraTab == 1 && profiles.isEmpty()) {
+            savedCamerasView.addView(BulutUi.label(this, "Henüz favori kamera yok", size = 14f,
+                color = BulutTokens.textDim, gravity = android.view.Gravity.CENTER, padT = 24f),
+                LinearLayout.LayoutParams(-1, -2))
+        }
         savedCamerasView.orientation = LinearLayout.VERTICAL
         BulutUi.pad(savedCamerasView, 14f, 8f, 14f, 18f)
         profiles.chunked(2).forEach { pair ->
