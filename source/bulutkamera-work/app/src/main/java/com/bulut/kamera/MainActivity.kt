@@ -114,6 +114,9 @@ class MainActivity : AppCompatActivity() {
     private var remoteUiSettings = RemoteUiSettings()
     private var p2pActive = false
     private var xmeyeConnection: XmeyeFunSdkConnection? = null
+    private var xmeyeResumeId: String? = null
+    private var pendingXmeyeSnapshot: android.graphics.Bitmap? = null
+    private var xmeyeSnapshotPending = false
     private var deferredP2pStop: Runnable? = null
     private var p2pRelayRetried = false
     private var p2pTcpRelayRetried = false
@@ -311,7 +314,7 @@ class MainActivity : AppCompatActivity() {
         override fun run() {
             if (!::detailLiveIndicator.isInitialized || !::detailOverlay.isInitialized || detailOverlay.visibility != View.VISIBLE) return
             val active = xmeyeConnection?.isStreamStarted == true || (player?.isPlaying == true) || multiPlayers.any { it.second.isPlaying }
-            detailLiveIndicator.text = if (active) "● CANLI" else "● ÇEVRİMDIŞI"
+            detailLiveIndicator.text = if (active) "● CANLI" else if (xmeyeConnection?.isConnecting == true) "● BAĞLANIYOR" else "● ÇEVRİMDIŞI"
             BulutUi.setLiveColor(detailLiveIndicator, active)
             if (active) captureLastCameraPreview()
             detailLiveHandler.postDelayed(this, 600)
@@ -612,6 +615,10 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        val resumeXmeye = xmeyeResumeId
+        xmeyeResumeId = null
+        if (resumeXmeye != null && resumeXmeye == activeProfileId && xmeyeConnection == null &&
+            ::detailOverlay.isInitialized && detailOverlay.visibility == View.VISIBLE) startPlayback()
         applyKeepScreenOn()
         UpdateRestartReceiver.markOpened(this)
         if (updatePermissionRequestPending) {
@@ -1641,6 +1648,32 @@ class MainActivity : AppCompatActivity() {
         val interval = prefs.getString("setting_preview_seconds", "3")?.toLongOrNull() ?: 3L
         if (interval <= 0L || now - previewLastCapture < interval * 1000L) return
         if (Build.VERSION.SDK_INT < 33 && prefs.getBoolean("setting_hide_recents", false)) return
+        val xmeye = xmeyeConnection
+        if (xmeye != null) {
+            previewCaptureInFlight = true
+            previewLastCapture = now
+            xmeye.captureFrame(320) { bitmap ->
+                try {
+                    if (bitmap != null && generation == previewGeneration && activeProfileId == id &&
+                        xmeyeConnection === xmeye && cameraRepository.all().any { it.id == id }) {
+                        val file = android.util.AtomicFile(cameraPreviewFile(id))
+                        val output = file.startWrite()
+                        try {
+                            if (!bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 82, output)) {
+                                throw java.io.IOException("Preview JPEG")
+                            }
+                            file.finishWrite(output)
+                        } catch (_: Exception) { file.failWrite(output) }
+                    }
+                } catch (_: Exception) {
+                    // A failed preview must not interrupt playback.
+                } finally {
+                    bitmap?.recycle()
+                    previewCaptureInFlight = false
+                }
+            }
+            return
+        }
         val view = detailViewer
         val location = IntArray(2)
         view.getLocationInWindow(location)
@@ -1813,8 +1846,12 @@ class MainActivity : AppCompatActivity() {
             detailControls.addView(item,LinearLayout.LayoutParams(0,dp(60),1f).apply { leftMargin=dp(4); rightMargin=dp(4) })
         }
         control("◖))","Ses") {
-            if (xmeyeConnection != null) {
-                android.widget.Toast.makeText(this, "Bu XMEye yayınında ses kontrolü desteklenmiyor.", android.widget.Toast.LENGTH_SHORT).show()
+            val xmeye = xmeyeConnection
+            if (xmeye != null) {
+                val next = !playbackMuted
+                val accepted = xmeye.setMuted(next)
+                if (accepted) playbackMuted = next
+                android.widget.Toast.makeText(this, if (!accepted) "XMEye ses ayarı şu anda kullanılamıyor." else if (next) "Ses kapatma isteği gönderildi" else "Ses açma isteği gönderildi", android.widget.Toast.LENGTH_SHORT).show()
                 return@control
             }
             playbackMuted = !playbackMuted
@@ -1873,6 +1910,30 @@ class MainActivity : AppCompatActivity() {
             android.widget.Toast.makeText(this, "Görüntü alanı hazır değil.", android.widget.Toast.LENGTH_SHORT).show()
             return
         }
+        val xmeye = xmeyeConnection
+        if (xmeye != null) {
+            if (xmeyeSnapshotPending) return
+            xmeyeSnapshotPending = true
+            xmeye.captureFrame(1920) { bitmap ->
+                if (bitmap == null || xmeyeConnection !== xmeye || isFinishing || isDestroyed) {
+                    bitmap?.recycle()
+                    xmeyeSnapshotPending = false
+                    if (!isFinishing && !isDestroyed) android.widget.Toast.makeText(this, "XMEye görüntüsü henüz alınamadı.", android.widget.Toast.LENGTH_SHORT).show()
+                } else {
+                    pendingXmeyeSnapshot = bitmap
+                    try { openSnapshotDestination() } catch (_: Exception) {
+                        pendingXmeyeSnapshot?.recycle()
+                        pendingXmeyeSnapshot = null
+                        xmeyeSnapshotPending = false
+                    }
+                }
+            }
+            return
+        }
+        openSnapshotDestination()
+    }
+
+    private fun openSnapshotDestination() {
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "image/jpeg"
@@ -1884,7 +1945,25 @@ class MainActivity : AppCompatActivity() {
     @Deprecated("Compatibility with current app setup")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode != SNAPSHOT_CREATE_REQUEST || resultCode != RESULT_OK) return
+        if (requestCode != SNAPSHOT_CREATE_REQUEST) return
+        if (xmeyeSnapshotPending) {
+            val bitmap = pendingXmeyeSnapshot
+            pendingXmeyeSnapshot = null
+            xmeyeSnapshotPending = false
+            try {
+                if (resultCode == RESULT_OK && bitmap != null) {
+                    val target = data?.data ?: return
+                    contentResolver.openOutputStream(target)?.use { output ->
+                        check(bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 92, output))
+                    } ?: error("Dosya açılamadı")
+                    android.widget.Toast.makeText(this, "Kamera görüntüsü kaydedildi.", android.widget.Toast.LENGTH_LONG).show()
+                }
+            } catch (_: Exception) {
+                android.widget.Toast.makeText(this, "XMEye görüntüsü kaydedilemedi.", android.widget.Toast.LENGTH_LONG).show()
+            } finally { bitmap?.recycle() }
+            return
+        }
+        if (resultCode != RESULT_OK) return
         val uri = data?.data ?: return
         val view = if (::detailViewer.isInitialized) detailViewer else return
         val location = IntArray(2)
@@ -2685,7 +2764,8 @@ class MainActivity : AppCompatActivity() {
             onReady = { if (activeProfileId == profile.id) markLive() },
             onDisconnected = { setLive(profile.id, false) },
             useSubStream = sub,
-            reconnectEnabled = autoReconnect()
+            reconnectEnabled = autoReconnect(),
+            initiallyMuted = playbackMuted
         )
         xmeyeConnection = session
         detailViewer.addView(session, FrameLayout.LayoutParams(-1, -1))
@@ -2979,6 +3059,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStop() {
         super.onStop()
+        xmeyeResumeId = if (xmeyeConnection != null && ::detailOverlay.isInitialized && detailOverlay.visibility == View.VISIBLE) activeProfileId else null
         window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         stopPlayback()
         if (P2pTunnel.status() == P2pTunnel.STATUS_READY) {
@@ -2989,6 +3070,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        xmeyeConnection?.stop()
+        pendingXmeyeSnapshot?.recycle()
+        pendingXmeyeSnapshot = null
         deferredP2pStop?.let(handler::removeCallbacks)
         P2pTunnel.stop()
         super.onDestroy()

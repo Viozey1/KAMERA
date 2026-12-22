@@ -2,6 +2,11 @@ package com.bulut.kamera
 
 import android.content.Context
 import android.graphics.Color
+import android.graphics.Bitmap
+import android.view.PixelCopy
+import android.view.SurfaceView
+import android.view.View
+import android.os.Build
 import android.os.Message
 import android.os.Handler
 import android.os.Looper
@@ -29,7 +34,8 @@ class XmeyeFunSdkConnection(
     private val onReady: () -> Unit,
     private val onDisconnected: () -> Unit,
     private val useSubStream: Boolean = false,
-    private val reconnectEnabled: Boolean = true
+    private val reconnectEnabled: Boolean = true,
+    initiallyMuted: Boolean = true
 ) : FrameLayout(context) {
 
     private val appContext = context.applicationContext
@@ -41,6 +47,9 @@ class XmeyeFunSdkConnection(
     private var loginRequested = false
     private var loginComplete = false
     private var stopped = false
+    private var playAccepted = false
+    private var muted = initiallyMuted
+    val isConnecting: Boolean get() = !stopped && (loginRequested || retryPending) && !isStreamStarted
     private var retryCount = 0
     private var attempt = 0
     private var retryPending = false
@@ -116,13 +125,14 @@ class XmeyeFunSdkConnection(
     private fun handleResult(generation: Int, what: Int, code: Int, seq: Int?, result: Int?) {
         if (!isCurrent(generation)) return
         if (seq == stateSeq) return
-        if (seq != null && seq != requestSeq) return
+        if (seq != null && seq != 0 && seq != requestSeq) return
         when (what) {
             EUIMSG.DEV_LOGIN -> {
                 if (loginComplete || seq != requestSeq || result == null) return
                 if (result < 0) {
                     // Do not repeatedly send rejected credentials; the error-code mapping is SDK-specific.
-                    fail("Cihaz girişi başarısız ($result). UID, kullanıcı adı, şifre ve erişimi kontrol edin.")
+                    val message = XmeyeSessionPolicy.loginError(result)
+                    if (XmeyeSessionPolicy.isTransientLoginFailure(result)) retry(message) else fail(message)
                     return
                 }
                 loginComplete = true
@@ -144,16 +154,27 @@ class XmeyeFunSdkConnection(
                 }
             }
             EUIMSG.START_PLAY -> {
-                if (!loginComplete || isStreamStarted) return
+                if (!loginComplete || playAccepted || isStreamStarted) return
                 if (code == 0) {
-                    isStreamStarted = true
-                    retryCount = 0
-                    onStatus("XMEye yayın isteği kabul edildi.")
-                    onReady()
+                    playAccepted = true
+                    onStatus("XMEye yayın isteği kabul edildi; görüntü bekleniyor…")
+                    setMuted(muted)
                 } else if (code < 0) {
                     retry("Yayın başlatılamadı ($code)")
                 }
                 // An unexpected positive code does not disable the timeout.
+            }
+            XmeyeSessionPolicy.BUFFER_END -> {
+                if (!loginComplete || playerHandle < 0 || isStreamStarted) return
+                playAccepted = true
+                isStreamStarted = true
+                retryCount = 0
+                setMuted(muted)
+                onStatus("XMEye yayın verisi hazır.")
+                onReady()
+            }
+            XmeyeSessionPolicy.NET_DISCONNECT, XmeyeSessionPolicy.PLAY_ERROR -> {
+                if (loginComplete && playerHandle >= 0) retry("Yayın bağlantısı kesildi ($code)")
             }
         }
     }
@@ -171,6 +192,7 @@ class XmeyeFunSdkConnection(
         sdkCallback = null
         loginRequested = false
         loginComplete = false
+        playAccepted = false
         retryPending = false
         if (wasStarted) onDisconnected()
     }
@@ -198,6 +220,50 @@ class XmeyeFunSdkConnection(
         stopped = true
         releaseAttempt()
         if (::videoSurface.isInitialized) runCatching { removeView(videoSurface) }
+    }
+
+    // The documented Android API takes a playback handle, sound value and sequence.
+    // Resolve at runtime because the actual bundled 2.1 wrapper may omit this method.
+    fun setMuted(value: Boolean): Boolean {
+        if (playerHandle < 0 || !playAccepted) return false
+        return runCatching {
+            val intType = Int::class.javaPrimitiveType!!
+            val method = FunSDK::class.java.getMethod("MediaSetSound", intType, intType, intType)
+            val result = method.invoke(null, playerHandle, if (value) 0 else 1, requestSeq)
+            if (result is Number && result.toInt() < 0) return false
+            muted = value
+            true
+        }.getOrDefault(false)
+    }
+
+    // Copy the video surface itself, excluding all UI overlays.
+    fun captureFrame(maxWidth: Int, callback: (Bitmap?) -> Unit) {
+        if (Build.VERSION.SDK_INT < 24 || !isStreamStarted || !::videoSurface.isInitialized) {
+            callback(null)
+            return
+        }
+        val view: View = videoSurface
+        val surface = view as? SurfaceView
+        if (surface == null || !surface.holder.surface.isValid || surface.width <= 0 || surface.height <= 0) {
+            callback(null)
+            return
+        }
+        val generation = attempt
+        val width = surface.width.coerceAtMost(maxWidth.coerceAtLeast(1))
+        val height = (surface.height.toLong() * width / surface.width).toInt().coerceIn(1, 2160)
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        try {
+            PixelCopy.request(surface, bitmap, { result ->
+                if (result == PixelCopy.SUCCESS && isCurrent(generation) && isStreamStarted) callback(bitmap)
+                else {
+                    bitmap.recycle()
+                    callback(null)
+                }
+            }, Handler(Looper.getMainLooper()))
+        } catch (_: Exception) {
+            bitmap.recycle()
+            callback(null)
+        }
     }
 
     private fun ensureLocalSdk() {
