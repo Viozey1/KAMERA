@@ -1348,11 +1348,9 @@ class MainActivity : AppCompatActivity() {
         }
         playerView.layoutParams=FrameLayout.LayoutParams(-1,-1)
         multiCameraGrid.layoutParams=FrameLayout.LayoutParams(-1,-1)
-        detailOverlay=FrameLayout(this).apply {
+        detailOverlay=BulutUi.mainScreen(this).apply {
             tag = "bulut-video-overlay"
             visibility=View.GONE
-            background=GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(6,17,32),Color.rgb(8,25,45),Color.rgb(10,35,61)))
         }
         val body=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(18),dp(12),dp(18),dp(12)) }
         detailBody=body
