@@ -334,6 +334,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var detailOverlay: FrameLayout
     private lateinit var mainNavBar: LinearLayout
     private var cameraTab = 0
+    private lateinit var favoritesCards: LinearLayout
+    private lateinit var emptyFavoritesView: View
     private var updateStatusView: TextView? = null
     private lateinit var detailStateValue: TextView
     private var activeProfileId: String? = null
@@ -758,6 +760,28 @@ class MainActivity : AppCompatActivity() {
             addView(BulutUi.label(this@MainActivity, "Kameralarını eklemek için sağ alttaki + düğmesine dokun.", size = 14f, padL = 18f, padT = 8f, padR = 18f, gravity = android.view.Gravity.CENTER))
         }
         screen.addView(emptyHomeView, FrameLayout.LayoutParams((270*density).toInt(),-2,android.view.Gravity.CENTER).apply { topMargin=(78*density).toInt(); bottomMargin=(102*density).toInt() })
+        val favoritesScreen = FrameLayout(this).apply { visibility = View.GONE }
+        favoritesCards = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val favoritesScroll = ScrollView(this).apply {
+            isVerticalScrollBarEnabled = false
+            addView(LinearLayout(this@MainActivity).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(BulutUi.label(this@MainActivity, "Favoriler", size = 20f, bold = true,
+                    padL = 14f, padT = 8f, padB = 8f))
+                addView(favoritesCards, LinearLayout.LayoutParams(-1, -2))
+            })
+        }
+        favoritesScreen.addView(favoritesScroll, FrameLayout.LayoutParams(-1, -1))
+        emptyFavoritesView = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = android.view.Gravity.CENTER
+            addView(BulutUi.logo(this@MainActivity), LinearLayout.LayoutParams((100*density).toInt(), (64*density).toInt()).apply { bottomMargin=(16*density).toInt() })
+            addView(BulutUi.label(this@MainActivity, "Henüz favori kamera yok", size = 18f, bold = true, gravity = android.view.Gravity.CENTER))
+        }
+        favoritesScreen.addView(emptyFavoritesView, FrameLayout.LayoutParams((270*density).toInt(), -2, android.view.Gravity.CENTER))
+        screen.addView(favoritesScreen, FrameLayout.LayoutParams(-1, -1).apply {
+            topMargin=(78*density).toInt(); bottomMargin=(102*density).toInt()
+        })
         val fab = BulutUi.fab(this, size = 46f).apply { elevation = 10f * density }
         fab.setOnClickListener { showBulutAddMenu(fab) }
         val size=(72*density).toInt()
@@ -797,8 +821,9 @@ class MainActivity : AppCompatActivity() {
             BulutUi.setNavSelected(homeNav, tab == 0)
             BulutUi.setNavSelected(favoritesNav, tab == 1)
             BulutUi.setNavSelected(settingsNav, tab == 2)
-            homeScroll.visibility = if (tab != 2) View.VISIBLE else View.GONE
-            scrollThumb.visibility = if (tab != 2) View.VISIBLE else View.GONE
+            homeScroll.visibility = if (tab == 0) View.VISIBLE else View.GONE
+            favoritesScreen.visibility = if (tab == 1) View.VISIBLE else View.GONE
+            scrollThumb.visibility = if (tab == 0) View.VISIBLE else View.GONE
             settingsPanel.visibility = if (tab == 2) View.VISIBLE else View.GONE
             fab.visibility = if (tab == 0) View.VISIBLE else View.GONE
             renderSavedCameras()
@@ -1215,16 +1240,20 @@ class MainActivity : AppCompatActivity() {
 
     private fun renderSavedCameras() {
         if (!::savedCamerasView.isInitialized) return
-        savedCamerasView.removeAllViews()
-        val profiles = cameraRepository.all().filter { cameraTab != 1 || it.isFavorite }
+        val profiles = cameraRepository.all()
         if (::emptyHomeView.isInitialized) emptyHomeView.visibility = if (cameraTab == 0 && profiles.isEmpty()) View.VISIBLE else View.GONE
-        if (cameraTab == 1 && profiles.isEmpty()) {
-            savedCamerasView.addView(BulutUi.label(this, "Henüz favori kamera yok", size = 14f,
-                color = BulutTokens.textDim, gravity = android.view.Gravity.CENTER, padT = 24f),
-                LinearLayout.LayoutParams(-1, -2))
+        renderCameraGrid(savedCamerasView, profiles)
+        if (::favoritesCards.isInitialized) {
+            val favorites = profiles.filter { it.isFavorite }
+            emptyFavoritesView.visibility = if (favorites.isEmpty()) View.VISIBLE else View.GONE
+            renderCameraGrid(favoritesCards, favorites)
         }
-        savedCamerasView.orientation = LinearLayout.VERTICAL
-        BulutUi.pad(savedCamerasView, 14f, 8f, 14f, 18f)
+    }
+
+    private fun renderCameraGrid(target: LinearLayout, profiles: List<CameraProfile>) {
+        target.removeAllViews()
+        target.orientation = LinearLayout.VERTICAL
+        BulutUi.pad(target, 14f, 8f, 14f, 18f)
         profiles.chunked(2).forEach { pair ->
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             pair.forEachIndexed { index, profile ->
@@ -1233,7 +1262,7 @@ class MainActivity : AppCompatActivity() {
                 })
             }
             if (pair.size == 1) row.addView(View(this), LinearLayout.LayoutParams(0, 0, 1f))
-            savedCamerasView.addView(row, LinearLayout.LayoutParams(-1, -2).apply {
+            target.addView(row, LinearLayout.LayoutParams(-1, -2).apply {
                 bottomMargin = BulutUi.dpi(this@MainActivity, 10f)
             })
         }
