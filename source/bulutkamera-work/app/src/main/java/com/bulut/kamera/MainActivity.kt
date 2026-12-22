@@ -580,16 +580,6 @@ class MainActivity : AppCompatActivity() {
             BulutUi.pad(this, 16f, 16f, 16f, 16f)
         }
 
-        // Uygulama ici logo gorunumu BulutUI tarafindan yonetilir.
-        val homeLogo = BulutUi.logo(this)
-        root.addView(homeLogo, LinearLayout.LayoutParams(
-            (96 * resources.displayMetrics.density).toInt(),
-            (56 * resources.displayMetrics.density).toInt()
-        ).apply {
-            gravity = android.view.Gravity.START
-            bottomMargin = (8 * resources.displayMetrics.density).toInt()
-        })
-
         modeDirect = BulutUi.radio(this, "Dogrudan (IP / alan adi)").apply {
             id = View.generateViewId()
         }
@@ -698,6 +688,7 @@ class MainActivity : AppCompatActivity() {
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = android.view.Gravity.CENTER_VERTICAL
+            addView(BulutUi.logo(this@MainActivity), LinearLayout.LayoutParams((64*density).toInt(), (44*density).toInt()))
             val labels = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.VERTICAL; BulutUi.pad(this, 12f, 0f, 0f, 0f) }
             labels.addView(BulutUi.label(this@MainActivity, "Bulut Kamera", size = 21f, bold = true))
             labels.addView(BulutUi.label(this@MainActivity, "AKILLI GÖZETİM MERKEZİ", size = 10f, color = BulutTokens.accentSoft, letterSpacing = 0.10f))
@@ -750,6 +741,7 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             gravity = android.view.Gravity.CENTER
             isClickable = false
+            addView(BulutUi.logo(this@MainActivity), LinearLayout.LayoutParams((160*density).toInt(), (104*density).toInt()).apply { bottomMargin=(16*density).toInt() })
             addView(BulutUi.label(this@MainActivity, "Henüz kamera eklenmedi", size = 18f, bold = true, gravity = android.view.Gravity.CENTER))
             addView(BulutUi.label(this@MainActivity, "Kameralarını eklemek için sağ alttaki + düğmesine dokun.", size = 14f, padL = 18f, padT = 8f, padR = 18f, gravity = android.view.Gravity.CENTER))
         }
