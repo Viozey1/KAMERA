@@ -728,7 +728,7 @@ object BulutUi {
 
     /** Dialog gorunumu bulut_dialog.xml (R.style.BulutDialog) uzerinden gelir. */
     fun dialog(ctx: Context): AlertDialog.Builder = AlertDialog.Builder(ctx,
-        if (BulutTokens.dark) android.R.style.Theme_Material_Dialog_Alert else R.style.BulutDialog)
+        if (BulutTokens.dark) R.style.BulutDialogDark else R.style.BulutDialog)
 
     fun applyContentTheme(activity: Activity) {
         if (BulutTokens.dark) activity.findViewById<View>(android.R.id.content)?.setBackgroundColor(BulutTokens.bg)
