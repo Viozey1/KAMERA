@@ -323,6 +323,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var detailTypeValue: TextView
     private lateinit var detailXmeyePtzValue: TextView
     private lateinit var detailXmeyeRouteValue: TextView
+    private lateinit var detailXmeyeDiagnostics: View
     private lateinit var detailExpandButton: TextView
     private lateinit var detailLiveIndicator: TextView
     private var detailCameraId: String = ""
@@ -1768,6 +1769,7 @@ class MainActivity : AppCompatActivity() {
         detailSubtitle.text=if(profile.isP2p) "P2P kamera" else "IP kamera"
         detailTypeValue.text=if(profile.isP2p) "P2P" else "IP"
         val showXmeyeInfo = profile.isP2p && profile.brand.equals("XMEye", true)
+        detailXmeyeDiagnostics.visibility = if (showXmeyeInfo) View.VISIBLE else View.GONE
         listOf(detailXmeyePtzValue, detailXmeyeRouteValue).forEach {
             (it.parent as? View)?.visibility = if (showXmeyeInfo) View.VISIBLE else View.GONE
             it.text = "Sorgulanıyor"
@@ -1918,6 +1920,20 @@ class MainActivity : AppCompatActivity() {
             (it.parent as? View)?.visibility = View.GONE
         }
         infoRow("Görüntü","Canlı yayın alanı")
+        detailXmeyeDiagnostics = BulutUi.button(this, "XMEye tanılama").apply {
+            visibility = View.GONE
+            setOnClickListener {
+                val report = xmeyeConnection?.diagnosticReport()
+                if (report != null) {
+                    BulutUi.dialog(this@MainActivity).setTitle("XMEye tanılama")
+                        .setMessage(report).setPositiveButton("Kopyala") { _, _ ->
+                            val clipboard = getSystemService(android.content.Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
+                            clipboard?.setPrimaryClip(android.content.ClipData.newPlainText("XMEye tanılama", report))
+                        }.setNegativeButton("Kapat", null).show()
+                } else android.widget.Toast.makeText(this@MainActivity, "XMEye oturumu açık değil.", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
+        detailInfo.addView(detailXmeyeDiagnostics)
 
         body.addView(detailHeader)
         // Height is measured by detailViewer itself from its actual available width.

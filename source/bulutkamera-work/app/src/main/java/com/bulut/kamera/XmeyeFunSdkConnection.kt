@@ -49,6 +49,7 @@ class XmeyeFunSdkConnection(
 ) : FrameLayout(context) {
 
     private val appContext = context.applicationContext
+    private val diagnostics = XmeyeSessionDiagnostics(appContext)
     private val callbackHandler = Handler(Looper.getMainLooper())
     private val nativeRecording = XmeyeNativeRecording(appContext) { nextSequence() }
     private val nativeSnapshot = XmeyeNativeSnapshot(appContext) { nextSequence() }
@@ -236,6 +237,7 @@ class XmeyeFunSdkConnection(
         }, 20_000L)
         onStatus("XMEye oturumu başlatılıyor…")
         try {
+            diagnostics.beginAttempt()
             ensureLocalSdk()
             val receiver = object : IFunSDKResult {
                 override fun OnFunSDKResult(msg: Message, msgContent: MsgContent?): Int {
@@ -474,6 +476,7 @@ class XmeyeFunSdkConnection(
         val waiting = streams.size - ready - failed
         if (ready > 0 && !isStreamStarted) {
             isStreamStarted = true
+            diagnostics.ready()
             retryCount = 0
             onReady()
         } else if (ready == 0 && isStreamStarted) {
@@ -529,6 +532,7 @@ class XmeyeFunSdkConnection(
         loginComplete = false
         retryPending = false
         gridRebuilt = false
+        diagnostics.endAttempt()
     }
 
     private fun showStatus(reason: String) {
@@ -643,6 +647,14 @@ class XmeyeFunSdkConnection(
         streams.values.filter { it !== selected }.forEach { applySound(it) }
         return accepted
     }
+
+    fun diagnosticReport(): String = diagnostics.report(
+        ready = streams.values.count { it.phase == Phase.READY },
+        queued = streams.values.count { it.phase == Phase.QUEUED },
+        opening = streams.values.count { it.phase == Phase.OPENING || it.phase == Phase.ACCEPTED },
+        failed = streams.values.count { it.phase == Phase.FAILED },
+        total = knownChannelCount
+    )
 
     fun showRemoteArchive(): Boolean {
         if (!loginComplete || stopped || activePlan == null) return false

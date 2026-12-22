@@ -1,5 +1,5 @@
 import unittest
-from verify_xmeye_branch_scope import MAIN, TEST, unexpected
+from verify_xmeye_branch_scope import MAIN, TEST, changed_methods, unexpected
 
 
 class ScopeTest(unittest.TestCase):
@@ -9,6 +9,13 @@ class ScopeTest(unittest.TestCase):
             MAIN + "MainActivity.kt", MAIN + "QrCameraParser.kt",
             "docs/XMEYE_VALIDATION_CHECKLIST.md", ".github/workflows/build-apk.yml",
         ]))
+
+    def test_protected_methods_missing_or_changed_are_rejected(self):
+        base = "    private fun original() = 1\n    private fun xmeye() = 2\n"
+        self.assertEqual([], changed_methods(base, base.replace("xmeye() = 2", "xmeye() = 3"), ["original"]))
+        self.assertEqual(["original"], changed_methods(base, base.replace("original() = 1", "original() = 3"), ["original"]))
+        self.assertEqual(["missing"], changed_methods(base, base, ["missing"]))
+        self.assertEqual(["original"], changed_methods(base, base.replace("original()", "renamed()"), ["original"]))
 
     def test_rejects_other_engines_logo_theme_and_resources(self):
         protected = [

@@ -30,16 +30,16 @@ Bu dal deneyseldir. main ile birleştirilmemiştir. "Kod" işaretli maddeler uyg
 | 24 | PTZ | Kısmi: cihaz düzeyinde SystemFunction/OtherFunction üzerinden bildirilen PTZ yeteneği okunur; eksik/yanlış biçimli alan destek yok sayılmaz. EPTZCMD yön sabitleri bulundu; SDK 2.1 hareket/durdurma davranışı ve seçili kanalın fiziksel yeteneği doğrulanmadan hareket komutu gönderilmez. |
 | 25 | Geçmiş kayıtlar | Kod: seçili kanal ve cihazın yerel tarihiyle DevFindFile sorgusu (en fazla 128 sonuç), SDK kendi struct serileştiricisi ile doğrulama ve MediaNetRecordPlay ile uzaktan oynatma. Canlı yayın geçici kapatılır, diyalog kapanınca yeniden açılır; aktif MP4 kayıt kesilmez. SDK 2.1 wrapper, cihaz tarihi, sonuç yapısı ve gerçek oynatma testi gerekli. |
 | 26 | Cihaz / kanal bilgisi | Kod: DevGetChnName dönüşünden kanal sayısı; SystemInfo callback NetType üzerinden P2P/aktarım/doğrudan IP bilgisi; kanal adları varsayılan, 1/4/8/16/32 otomatik grid kodu; 64 kanallı cihazda ilk 32 gösterilir. |
-| 27 | Native çökme koruması | QR ayrı süreci korundu; canlı yayın JNI çökmesi ayrı süreçte izole değil. |
+| 27 | Native çökme koruması | Kısmi: QR ayrı süreci korundu; Android 11+ işlem durum işareti ve geçmiş işlem çıkışı üzerinden XMEye açıkken oluşan native çökme/ANR/düşük bellek raporlanabilir. Canlı JNI ayrı süreçte izole değil ve çökme nedeni kesinleşmiş sayılmaz. |
 | 28 | Gizli veri günlüğü | Kod: XMEye günlüklerinde ham QR, kimlik bilgisi ve hata metni azaltıldı; SDK'nın kendi logları açık. |
 | 29 | Kaynak sızıntısı | Kod: tek oturum temizliği, callback iptali, görüntü bitmap geri dönüşümü; uzun süreli test gerekli. |
 | 30 | Arka plan ve geri dönüş | Kod: onStop temizliği, görünür detay aynıysa onResume yeniden bağlanır. |
-| 31 | Pil ve ağ | Kısmi: kademeli açılış 350 ms aralık ve en fazla 3 eşzamanlı açılış/decoder handshake ile sınırlandı; canlı kanal kapasitesi 32 olarak korundu. Pil, RAM, ağ ve 32 kanal uzun süreli ölçümleri açık. |
+| 31 | Pil ve ağ | Kısmi: kademeli açılış 350 ms aralık ve en fazla 3 eşzamanlı açılış/decoder handshake ile sınırlandı; canlı kanal kapasitesi 32 olarak korundu. XMEye tanılama ekranı ilk hazır kanal süresini, giriş sayısını, kanal durumlarını, uygulama UID ağ sayaçlarını ve anlık PSS belleğini gösterir. Pil, 32 kanal, Wi-Fi/hücresel uzun süreli ölçümleri açık. |
 | 32 | Tema kapısı | Değiştirilmedi; tüm ilgili depodaki kaynaklarda strict kontrol başarılı; Android derlemesi gerekli. |
 | 33 | Android derlemesi | Açık: testDebugUnitTest ve assembleDebug. |
 | 34 | Gerçek XMEye/iCSee | Açık: her iki markadan en az bir cihaz. |
 | 35 | Wi-Fi / mobil veri | Kod: Android 24+ varsayılan ağ değişimi izlenir; ağ yoksa beklenir, yeni ağ geldiğinde oturum tek sefer yenilenir. Otomatik bağlantı kapalıysa veya giriş hatası kalıcıysa uygulanmaz. Wi-Fi/mobil geçişi ve gerçek cihazda kayıt kesintisi testi gerekli. |
-| 36 | Dahua, RTSP, diğer QR regresyonları | Kısmi: main referansına karşı deney dalının değişen dosya izin listesi kontrolü ve otomatik testler eklendi. Ortak MainActivity/QR kodu ve gerçek Dahua/RTSP/QR cihaz regresyon testleri açık. |
+| 36 | Dahua, RTSP, diğer QR regresyonları | Kısmi: main referansına karşı deney dalının değişen dosya izin listesi kontrolü ve otomatik testler eklendi. MainActivity içindeki sekiz mevcut P2P/Dahua/RTSP yordamı ile Wi-Fi/RTSP/Dahua/UID QR ayrıştırma bölümü ayrıca birebir karşılaştırılır. Diğer ortak entegrasyon ve gerçek Dahua/RTSP/QR cihaz regresyon testleri açık. |
 
 ## SDK kaynakları
 - https://github.com/xmeye/openplatform-docs/tree/master/docs/FunSDKAndroidInterfacedescription
@@ -52,3 +52,18 @@ Bu dal deneyseldir. main ile birleştirilmemiştir. "Kod" işaretli maddeler uyg
 - https://github.com/xmeye-team/FunSDKDemo_iOS/blob/master/FunSDKDemo/XMFunSDKDemo/DeviceConfigManager/SystemFunctionConfig/SystemFunctionConfig.mm
 
 Her cihaz testinde cihaz modeli, Android sürümü, beklenen ve gerçek sonucu not edin. QR metni, UID, parola ve erişim anahtarlarını test günlüğüne koymayın. Deneme dalındaki APK iş akışı elle çalıştırılır; bu dalda delta ve GitHub Release yayın adımları atlanır. APK yalnız Actions artifact olarak kalır. APK kimliği ve imzası değişmediği için telefondaki uygulamayı güncelleyebilir; test kurulumu öncesinde yedek alın.
+
+## Telefon test sırası (APK başarılı derlendikten sonra)
+
+1. RedMagic 10 Pro / Android 16: APK'yı güncelleme olarak kur; açılış, launcher, ayarlar ve kamera listesi aynı kalmalı. APK imzası/paket kimliği korunmalı.
+2. XMEye DVR: gerçek UID ve cihaz hesabıyla ekle; doğru şifrede yayın, yanlış şifrede sınırlı/terminal hata. QR paylaşımını ayrı dene (geçerli ve süresi dolmuş kod; geçerlilik kontrolü üretici davranışıyla karşılaştırılır).
+3. iCSee IP kamera: tek kanal, ses aç/kapat, kaliteli/akıcı akış, fotoğraf ve MP4. Kayıt dosyasının telefonda gerçekten açıldığını doğrula.
+4. Çok kanallı DVR: 4/8/16/32 kanal düzeni, hazır/başarısız kanal sayısı, yeniden deneme ve tam ekran. 32 kanal testi ancak böyle bir cihazla geçer.
+5. Kayıt cihazındaki geçmiş görüntüler: tarih seç, kayıtlı ve kayıtsız tarihleri dene, bir kayıt oynat; kapatınca canlı yayına dönmeli. Aktif MP4 kaydı arşiv açılırken kesilmemeli.
+6. Önizleme: yeni kare eski dosyanın üstüne yazılmalı; büyütme ve diğer arayüz düğmeleri görüntüde olmamalı.
+7. Wi-Fi → mobil veri → Wi-Fi, tamamen ağsız durum, geri dönüş, ekranı kilitle/aç. Kayıt kesilirse arşivdeki dosya geçerli ve kesilmiş olarak işaretlenmeli.
+8. XMEye tanılama: başta ve 15 dakika sonra raporu kopyala; kanal durumları, ağ sayaçları ve bellek ölçümlerini karşılaştır. Bu ölçüm tüm uygulamaya aittir. Android pil tüketimi ayrıca sistem ayarlarından ölçülmeli.
+9. Mevcut Dahua P2P, DMSS, RTSP, ONVIF ve diğer QR ekleme/oynatma akışlarını aynı cihazlarla önceki sürüme karşı dene.
+10. PTZ: yalnız hareket/durdurma semantiği gerçek SDK 2.1 üzerinden doğrulandıktan ve kontrol kodu etkinleştirildikten sonra hareket testi yapılır. Cihazın yetenek bildirimi tek başına fiziksel hareketi kanıtlamaz.
+
+Her adım için geçti/kaldı ve gözlenen hata not edilir. Donanım veya SDK davranışı test edilmeden 36/36 yazılmaz.
