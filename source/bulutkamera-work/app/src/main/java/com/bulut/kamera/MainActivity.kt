@@ -687,13 +687,6 @@ class MainActivity : AppCompatActivity() {
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = android.view.Gravity.CENTER_VERTICAL
-            val logo = BulutUi.tile(this@MainActivity, 15f).apply {
-                addView(android.widget.ImageView(this@MainActivity).apply {
-                    setImageResource(R.drawable.ic_cloud_camera_mark)
-                    scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-                }, FrameLayout.LayoutParams((29*density).toInt(), (29*density).toInt(), android.view.Gravity.CENTER))
-            }
-            addView(logo, LinearLayout.LayoutParams((42*density).toInt(), (42*density).toInt()))
             val labels = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.VERTICAL; BulutUi.pad(this, 12f, 0f, 0f, 0f) }
             labels.addView(BulutUi.label(this@MainActivity, "Bulut Kamera", size = 21f, bold = true))
             labels.addView(BulutUi.label(this@MainActivity, "AKILLI GÖZETİM MERKEZİ", size = 10f, color = BulutTokens.accentSoft, letterSpacing = 0.10f))
