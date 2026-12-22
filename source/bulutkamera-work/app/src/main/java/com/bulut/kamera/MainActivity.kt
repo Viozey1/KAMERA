@@ -588,10 +588,10 @@ class MainActivity : AppCompatActivity() {
             contentDescription = "Bulut Kamera"
         }
         root.addView(homeLogo, LinearLayout.LayoutParams(
-            (124 * resources.displayMetrics.density).toInt(),
-            (64 * resources.displayMetrics.density).toInt()
+            (96 * resources.displayMetrics.density).toInt(),
+            (56 * resources.displayMetrics.density).toInt()
         ).apply {
-            gravity = android.view.Gravity.CENTER_HORIZONTAL
+            gravity = android.view.Gravity.START
             bottomMargin = (8 * resources.displayMetrics.density).toInt()
         })
 
