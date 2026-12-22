@@ -756,7 +756,7 @@ class MainActivity : AppCompatActivity() {
         val cameraSectionHeader = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             BulutUi.pad(this, 22f, 18f, 0f, 8f)
-            addView(BulutUi.label(this@MainActivity, "MONİTÖR MERKEZİ", size = 16f, color = BulutTokens.accentText, bold = true, letterSpacing = 0.12f))
+            addView(BulutUi.label(this@MainActivity, "MONİTÖR MERKEZİ", size = 15f, color = BulutTokens.accentText, bold = true, letterSpacing = 0.12f))
         }
         root.addView(cameraSectionHeader, root.indexOfChild(savedCamerasView))
         val cameraSearch = BulutUi.cameraSearch(this) { query ->

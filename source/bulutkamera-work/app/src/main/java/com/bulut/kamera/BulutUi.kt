@@ -496,7 +496,8 @@ object BulutUi {
                 visibility = View.GONE
                 contentDescription = "Aramayı temizle"
             }
-            val field = input(ctx, "Kamera ara...").apply {
+            val field = FloatingInput(ctx, "Kamera ara...", showUnderline = false).apply {
+                translationY = -1f
                 isSingleLine = true
                 imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
                 addTextChangedListener(object : android.text.TextWatcher {
@@ -516,7 +517,7 @@ object BulutUi {
             isFocusableInTouchMode = true
         }
 
-    private class FloatingInput(ctx: Context, private val fieldLabel: String) : EditText(ctx) {
+    private class FloatingInput(ctx: Context, private val fieldLabel: String, private val showUnderline: Boolean = true) : EditText(ctx) {
         private val ink = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
         private val accent = BulutTokens.accentBlue
         private val font = Typeface.create("sans-serif", Typeface.NORMAL)
@@ -625,12 +626,14 @@ object BulutUi {
             super.onDraw(canvas)
             canvas.save()
             canvas.translate(scrollX.toFloat(), scrollY.toFloat())
-            ink.color = Color.rgb(81, 81, 81)
-            ink.strokeWidth = dp(context, 1f)
-            canvas.drawLine(0f, bottom, right, bottom, ink)
-            ink.color = accent
-            ink.strokeWidth = dp(context, 2f)
-            canvas.drawLine(right * (1f - underline) / 2f, bottom, right * (1f + underline) / 2f, bottom, ink)
+            if (showUnderline) {
+                ink.color = Color.rgb(81, 81, 81)
+                ink.strokeWidth = dp(context, 1f)
+                canvas.drawLine(0f, bottom, right, bottom, ink)
+                ink.color = accent
+                ink.strokeWidth = dp(context, 2f)
+                canvas.drawLine(right * (1f - underline) / 2f, bottom, right * (1f + underline) / 2f, bottom, ink)
+            }
             ink.typeface = font
             ink.textSize = (18f - 4f * floating) * resources.displayMetrics.scaledDensity
             ink.color = android.animation.ArgbEvaluator().evaluate(floating, Color.rgb(153, 153, 153), accent) as Int
