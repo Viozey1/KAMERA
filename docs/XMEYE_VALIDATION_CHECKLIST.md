@@ -15,21 +15,21 @@ Bu dal deneyseldir. main ile birleştirilmemiştir. "Kod" işaretli maddeler uyg
 | 9 | Yeniden bağlanma | Kod: 2/4/6 sn, en fazla 3; Wi-Fi kaybı testi. |
 | 10 | MediaRealPlay | Kod: ayrı kanal ve akış parametreleri; gerçek yayın test edilmeli. |
 | 11 | İlk görüntü | Kod: buffer-end bekleniyor; gerçek sahnenin ekranda görünmesi fiziksel olarak doğrulanmalı. |
-| 12 | Görüntü kalitesi | Kod: akış değişince XMEye oturumu yeniden başlar. |
+| 12 | Görüntü kalitesi | Kod: akış değişince XMEye oturumu yeniden başlar, seçilen kalite tüm kanallara uygulanır. |
 | 13 | Ses | Kod: belgelenmiş MediaSetSound API çağrısı; wrapper ve ses seviyesi cihazda doğrulanmalı. |
-| 14 | Çok kanallı kayıt cihazı | Açık: tek girişte çoklu yayın ve stabilite. |
-| 15 | Tam ekran / çoklu kamera | Tam ekran mevcut yol korunuyor; çoklu XMEye izleme açık. |
+| 14 | Çok kanallı kayıt cihazı | Kod: tek cihaz girişi, kanal başına ayrı yayın handle/sequence, kademeli açılış ve kanal bazında hata/yeniden bağlantı; fiziksel cihaz ve 32 kanal yük testi gerekli. |
+| 15 | Tam ekran / çoklu kamera | Kod: aynı kayıt cihazındaki kanallar otomatik grid ile gösterilir, mevcut büyütme düğmesi korunur. Birden fazla bağımsız XMEye cihazını aynı anda izleme açık. |
 | 16 | QR yönlendirme | Kod: tanınan paylaşım adresi yalnız XMEye yoluna gider; diğer QR akışlarını test et. |
 | 17 | QR paylaşım süresi | Açık: infoTime alanının anlamı / üreticinin gerçek yetkilendirme davranışı; süre atlatılmamalı. |
 | 18 | Ekleme formu | Kod: kamera adı, UID, cihaz kullanıcı adı, cihaz şifresi. |
 | 19 | Elle UID ekleme | Kod: kamera ekleme menüsünde ayrı XMEye / iCSee seçeneği. |
 | 20 | Yinelenen UID | Kod: aynı UID için ikinci XMEye profili oluşturulmaz. |
-| 21 | Son görüntü önizlemesi | Kod: video yüzeyinden PixelCopy, AtomicFile; eski kare üstüne yazılır. SurfaceView uyumu açık. |
-| 22 | Fotoğraf | Kod: dosya seçiciden önce video karesi alınır; iptal ve kayıt testi gerekli. |
+| 21 | Son görüntü önizlemesi | Kod: seçili veya ilk hazır kanalın video yüzeyinden PixelCopy, AtomicFile; eski kare üstüne yazılır. SurfaceView uyumu açık. |
+| 22 | Fotoğraf | Kod: dosya seçiciden önce seçili kanalın video karesi alınır; iptal ve kayıt testi gerekli. |
 | 23 | Video kaydı | Açık: mevcut ekran kaydı, cihazın yerel medya dosyasıyla eşdeğer değildir. |
 | 24 | PTZ | Açık: üretici komut değerleri, hareket/stop ve cihaz yetenek kontrolü. |
 | 25 | Geçmiş kayıtlar | Açık: kayıt arama ve cihazdan oynatma. |
-| 26 | Cihaz / kanal bilgisi | Kod: DevGetChnName dönüşünden kanal sayısı; kanal adları varsayılan, otomatik grid açık. |
+| 26 | Cihaz / kanal bilgisi | Kod: DevGetChnName dönüşünden kanal sayısı; kanal adları varsayılan, 1/4/8/16/32 otomatik grid kodu; 64 kanallı cihazda ilk 32 gösterilir. |
 | 27 | Native çökme koruması | QR ayrı süreci korundu; canlı yayın JNI çökmesi ayrı süreçte izole değil. |
 | 28 | Gizli veri günlüğü | Kod: XMEye günlüklerinde ham QR, kimlik bilgisi ve hata metni azaltıldı; SDK'nın kendi logları açık. |
 | 29 | Kaynak sızıntısı | Kod: tek oturum temizliği, callback iptali, görüntü bitmap geri dönüşümü; uzun süreli test gerekli. |

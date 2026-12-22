@@ -14,6 +14,8 @@ import android.util.Log
 import com.video.opengl.GLSurfaceView20
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import android.widget.GridLayout
+import java.util.concurrent.atomic.AtomicInteger
 import android.widget.TextView
 import com.basic.G
 import com.lib.EFUN_ATTR
@@ -36,7 +38,8 @@ class XmeyeFunSdkConnection(
     private val onChannelCount: (Int) -> Unit,
     private val useSubStream: Boolean = false,
     private val reconnectEnabled: Boolean = true,
-    initiallyMuted: Boolean = true
+    initiallyMuted: Boolean = true,
+    private val cachedChannelCount: Int? = null
 ) : FrameLayout(context) {
 
     private val appContext = context.applicationContext
@@ -46,20 +49,34 @@ class XmeyeFunSdkConnection(
     private var channelSeq = 0
     private var channelMessage: Int? = null
     private var userHandle = -1
-    private var playerHandle = -1
     private var loginRequested = false
     private var loginComplete = false
     private var stopped = false
-    private var playAccepted = false
     private var muted = initiallyMuted
-    val isConnecting: Boolean get() = !stopped && (loginRequested || retryPending) && !isStreamStarted
     private var retryCount = 0
     private var attempt = 0
     private var retryPending = false
     private var sdkCallback: IFunSDKResult? = null
+    private var knownChannelCount = cachedChannelCount?.takeIf { it in 1..64 }
+    private var selectedChannel = channelIndex.coerceAtLeast(0)
+    private var gridEpoch = 0
+    private var gridRebuilt = false
+    private var activePlan: XmeyeGridPlan? = null
+
+    private enum class Phase { QUEUED, OPENING, ACCEPTED, READY, FAILED }
+    private class Stream(val channel: Int, var sequence: Int, val tile: FrameLayout, val label: TextView) {
+        var retries = 0
+        var handle = -1
+        var surface: GLSurfaceView20? = null
+        var phase = Phase.QUEUED
+    }
+
+    private val streams = linkedMapOf<Int, Stream>()
     var isStreamStarted = false
         private set
-    private lateinit var videoSurface: GLSurfaceView20
+    val isConnecting: Boolean
+        get() = !stopped && (loginRequested || retryPending) && !isStreamStarted
+
     // bulut:video-begin (video yuzeyi; tema kapisi disi)
     private val background = TextView(context).apply {
         text = "XMEye FunSDK hazırlanıyor…"
@@ -73,6 +90,55 @@ class XmeyeFunSdkConnection(
         setBackgroundColor(Color.BLACK)
         addView(background, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
     }
+
+    // Only the camera video layout is created here. The rest of the UI remains in BulutUi.
+    private fun createGrid(plan: XmeyeGridPlan) {
+        removeAllViews()
+        val grid = GridLayout(context).apply {
+            columnCount = plan.columns
+            rowCount = plan.rows
+            setBackgroundColor(Color.BLACK)
+        }
+        for (index in 0 until plan.capacity) {
+            val channel = plan.channels.getOrNull(index)
+            val tile = FrameLayout(context).apply { setBackgroundColor(Color.BLACK) }
+            val params = GridLayout.LayoutParams(
+                GridLayout.spec(index / plan.columns, 1f), GridLayout.spec(index % plan.columns, 1f)
+            ).apply {
+                width = 0
+                height = 0
+                setMargins(1, 1, 1, 1)
+            }
+            if (channel != null) {
+                val label = TextView(context).apply {
+                    text = "Kanal ${channel + 1} • Bekleniyor"
+                    setTextColor(Color.WHITE)
+                    textSize = if (plan.capacity >= 16) 9f else 11f
+                    setBackgroundColor(0x88000000.toInt())
+                    gravity = android.view.Gravity.CENTER
+                    maxLines = 2
+                }
+                tile.addView(label, LayoutParams(-1, -2, android.view.Gravity.CENTER))
+                val stream = Stream(channel, nextSequence(), tile, label)
+                streams[stream.sequence] = stream
+                tile.setOnClickListener {
+                    selectChannel(stream.channel)
+                    if (stream.phase == Phase.FAILED && loginComplete) reopenStream(stream, manual = true)
+                }
+            }
+            grid.addView(tile, params)
+        }
+        addView(grid, LayoutParams(-1, -1))
+    }
+
+    private fun attachSurface(stream: Stream): GLSurfaceView20 {
+        val surface = GLSurfaceView20(context)
+        surface.setBackgroundColor(Color.BLACK)
+        stream.tile.addView(surface, 0, LayoutParams(-1, -1))
+        surface.setOnClickListener { selectChannel(stream.channel) }
+        stream.surface = surface
+        return surface
+    }
     // bulut:video-end
 
     fun start() {
@@ -80,32 +146,23 @@ class XmeyeFunSdkConnection(
         loginRequested = true
         retryPending = false
         val currentAttempt = ++attempt
-        requestSeq = (System.nanoTime().toInt() and 0x7fffffff).coerceAtLeast(1)
-        stateSeq = (requestSeq xor 0x13579BDF).coerceAtLeast(1)
-        channelSeq = (requestSeq xor 0x365A5A5A).coerceAtLeast(1)
+        requestSeq = nextSequence()
+        stateSeq = nextSequence()
+        channelSeq = nextSequence()
         callbackHandler.postDelayed({
             if (isCurrent(currentAttempt) && !loginComplete) retry("Cihaz girişi zaman aşımı")
         }, 20_000L)
         onStatus("XMEye oturumu başlatılıyor…")
         try {
             ensureLocalSdk()
-            if (!::videoSurface.isInitialized) {
-                videoSurface = GLSurfaceView20(context)
-                // bulut:video-begin
-                videoSurface.setBackgroundColor(Color.BLACK)
-                // bulut:video-end
-                removeView(background)
-                addView(videoSurface, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-            }
-
-            // Each registration owns its generation, including callbacks with no sequence.
             val receiver = object : IFunSDKResult {
                 override fun OnFunSDKResult(msg: Message, msgContent: MsgContent?): Int {
                     val what = msg.what
                     val code = msg.arg1
                     val seq = msgContent?.seq
                     val result = msgContent?.arg3
-                    callbackHandler.post { handleResult(currentAttempt, what, code, seq, result) }
+                    val sender = msgContent?.sender
+                    callbackHandler.post { handleResult(currentAttempt, what, code, seq, result, sender) }
                     return 0
                 }
             }
@@ -113,11 +170,13 @@ class XmeyeFunSdkConnection(
             userHandle = FunSDK.RegUser(receiver)
             if (userHandle < 0) throw IllegalStateException("SDK registration: $userHandle")
             FunSDK.SetFunIntAttr(EFUN_ATTR.FUN_MSG_HANDLE, userHandle)
-            // State lookup is informational; failure must not block an actual login.
             runCatching { FunSDK.SysGetDevState(userHandle, deviceId, stateSeq) }
             onStatus("XMEye cihazına giriş yapılıyor…")
             val result = FunSDK.DevLogin(userHandle, deviceId, username, password, requestSeq)
-            if (result != 0) fail("Cihaz giriş isteği reddedildi: $result")
+            if (result != 0) {
+                val message = XmeyeSessionPolicy.loginError(result)
+                if (XmeyeSessionPolicy.isTransientLoginFailure(result)) retry(message) else fail(message)
+            }
         } catch (error: Throwable) {
             retry("SDK başlatma hatası: ${error.javaClass.simpleName}")
         }
@@ -126,101 +185,223 @@ class XmeyeFunSdkConnection(
     private fun isCurrent(generation: Int) =
         !stopped && loginRequested && generation == attempt
 
-    private fun handleResult(generation: Int, what: Int, code: Int, seq: Int?, result: Int?) {
+    private fun handleResult(generation: Int, what: Int, code: Int, seq: Int?, result: Int?, sender: Int?) {
         if (!isCurrent(generation)) return
         if (seq == stateSeq) return
-        if (seq == channelSeq && what == channelMessage) {
-            if (code in 1..64) onChannelCount(code)
+        if (what == channelMessage && seq == channelSeq) {
+            if (code in 1..64 && loginComplete) {
+                knownChannelCount = code
+                onChannelCount(code)
+                val discovered = XmeyeGridPlan.forDevice(code, channelIndex)
+                val current = activePlan
+                if (current == null || current != discovered) {
+                    if (current != null) gridRebuilt = true
+                    beginGrid(discovered)
+                }
+            }
             return
         }
-        if (seq != null && seq != 0 && seq != requestSeq) return
-        when (what) {
-            EUIMSG.DEV_LOGIN -> {
-                if (loginComplete || seq != requestSeq || result == null) return
-                if (result < 0) {
-                    // Do not repeatedly send rejected credentials; the error-code mapping is SDK-specific.
-                    val message = XmeyeSessionPolicy.loginError(result)
-                    if (XmeyeSessionPolicy.isTransientLoginFailure(result)) retry(message) else fail(message)
-                    return
-                }
-                loginComplete = true
-                queryChannelCount()
-                onStatus("XMEye girişi başarılı; canlı yayın açılıyor…")
-                try {
-                    playerHandle = FunSDK.MediaRealPlay(
-                        userHandle, deviceId, channelIndex.coerceAtLeast(0),
-                        if (useSubStream) 1 else 0, videoSurface, requestSeq
-                    )
-                    if (playerHandle < 0) {
-                        retry("Yayın isteği reddedildi: $playerHandle")
-                        return
-                    }
-                    callbackHandler.postDelayed({
-                        if (isCurrent(generation) && !isStreamStarted) retry("Yayın zaman aşımı")
-                    }, 15_000L)
-                } catch (error: Throwable) {
-                    retry("Yayın başlatılamadı: ${error.javaClass.simpleName}")
-                }
+        if (what == EUIMSG.DEV_LOGIN) {
+            if (loginComplete || seq != requestSeq || result == null) return
+            if (result < 0) {
+                val message = XmeyeSessionPolicy.loginError(result)
+                if (XmeyeSessionPolicy.isTransientLoginFailure(result)) retry(message) else fail(message)
+                return
             }
-            EUIMSG.START_PLAY -> {
-                if (!loginComplete || playAccepted || isStreamStarted) return
-                if (code == 0) {
-                    playAccepted = true
-                    onStatus("XMEye yayın isteği kabul edildi; görüntü bekleniyor…")
-                    setMuted(muted)
-                } else if (code < 0) {
-                    retry("Yayın başlatılamadı ($code)")
+            loginComplete = true
+            onStatus("XMEye girişi başarılı; kanal sayısı sorgulanıyor…")
+            if (queryChannelCount()) {
+                callbackHandler.postDelayed({
+                    if (isCurrent(generation) && activePlan == null) beginGrid(XmeyeGridPlan.forDevice(knownChannelCount, channelIndex))
+                }, 2_500L)
+            } else beginGrid(XmeyeGridPlan.forDevice(knownChannelCount, channelIndex))
+            return
+        }
+
+        if (!loginComplete || what !in setOf(EUIMSG.START_PLAY, XmeyeSessionPolicy.BUFFER_END,
+                XmeyeSessionPolicy.NET_DISCONNECT, XmeyeSessionPolicy.PLAY_ERROR)) return
+        val candidates = streams.values.filter { it.phase != Phase.QUEUED && it.phase != Phase.FAILED }
+        val target = XmeyeMediaRoute.resolve(
+            candidates.map { XmeyeMediaRoute.Target(it.sequence, it.handle) },
+            seq, if (sender == userHandle || sender == 0) null else sender,
+            allowSingleFallback = activePlan?.channels?.size == 1 && !gridRebuilt
+        ) ?: return
+        val stream = streams[target.sequence] ?: return
+        when (what) {
+            EUIMSG.START_PLAY -> when {
+                code == 0 && stream.phase == Phase.OPENING -> {
+                    stream.phase = Phase.ACCEPTED
+                    stream.label.text = "Kanal ${stream.channel + 1} • Görüntü bekleniyor"
+                    applySound(stream)
                 }
-                // An unexpected positive code does not disable the timeout.
+                code < 0 && stream.phase != Phase.READY -> failStream(stream, "Yayın reddedildi ($code)")
             }
             XmeyeSessionPolicy.BUFFER_END -> {
-                if (!loginComplete || playerHandle < 0 || isStreamStarted) return
-                playAccepted = true
-                isStreamStarted = true
-                retryCount = 0
-                setMuted(muted)
-                onStatus("XMEye yayın verisi hazır.")
-                onReady()
+                if (stream.phase == Phase.OPENING || stream.phase == Phase.ACCEPTED) {
+                    stream.phase = Phase.READY
+                    stream.retries = 0
+                    stream.label.text = "Kanal ${stream.channel + 1}"
+                    stream.label.gravity = android.view.Gravity.CENTER
+                    (stream.label.layoutParams as? FrameLayout.LayoutParams)?.let { lp ->
+                        lp.gravity = android.view.Gravity.BOTTOM
+                        stream.label.layoutParams = lp
+                    }
+                    applySound(stream)
+                    updateGridState()
+                }
             }
-            XmeyeSessionPolicy.NET_DISCONNECT, XmeyeSessionPolicy.PLAY_ERROR -> {
-                if (loginComplete && playerHandle >= 0) retry("Yayın bağlantısı kesildi ($code)")
-            }
+            XmeyeSessionPolicy.NET_DISCONNECT, XmeyeSessionPolicy.PLAY_ERROR ->
+                failStream(stream, "Bağlantı kesildi ($code)")
         }
+    }
+
+    private fun beginGrid(plan: XmeyeGridPlan) {
+        releaseStreams()
+        activePlan = plan
+        selectedChannel = if (selectedChannel in plan.channels) selectedChannel else plan.channels.first()
+        createGrid(plan)
+        val generation = attempt
+        val epoch = gridEpoch
+        // Spread native decoder initialization over time instead of creating every surface at once.
+        streams.values.toList().forEachIndexed { index, stream ->
+            callbackHandler.postDelayed({
+                if (isCurrent(generation) && gridEpoch == epoch && stream.phase == Phase.QUEUED) {
+                    openStream(stream, generation, epoch)
+                }
+            }, index * 350L)
+        }
+        updateGridState()
+    }
+
+    private fun openStream(stream: Stream, generation: Int, epoch: Int) {
+        stream.phase = Phase.OPENING
+        stream.label.text = "Kanal ${stream.channel + 1} • Bağlanıyor"
+        try {
+            val surface = attachSurface(stream)
+            // Preserve the chosen quality for every channel (saved profiles default to substream).
+            val sub = useSubStream
+            stream.handle = FunSDK.MediaRealPlay(
+                userHandle, deviceId, stream.channel, if (sub) 1 else 0, surface, stream.sequence
+            )
+            if (stream.handle < 0) {
+                failStream(stream, "Yayın isteği reddedildi (${stream.handle})")
+                return
+            }
+            callbackHandler.postDelayed({
+                if (isCurrent(generation) && gridEpoch == epoch &&
+                    (stream.phase == Phase.OPENING || stream.phase == Phase.ACCEPTED)) {
+                    failStream(stream, "Yayın zaman aşımı")
+                }
+            }, 15_000L)
+        } catch (error: Throwable) {
+            failStream(stream, "Yayın açılamadı: ${error.javaClass.simpleName}")
+        }
+    }
+
+    private fun failStream(stream: Stream, reason: String) {
+        if (stream.phase == Phase.FAILED) return
+        stream.phase = Phase.FAILED
+        if (stream.handle >= 0) runCatching { FunSDK.MediaStop(stream.handle) }
+        stream.handle = -1
+        stream.surface?.let { runCatching { stream.tile.removeView(it) } }
+        stream.surface = null
+        stream.label.text = "Kanal ${stream.channel + 1} • $reason"
+        if (reconnectEnabled && stream.retries < 3 && streams.values.any { it.phase == Phase.READY }) {
+            reopenStream(stream, manual = false)
+        }
+        updateGridState()
+    }
+
+    private fun reopenStream(stream: Stream, manual: Boolean) {
+        if (stopped || !loginComplete || stream.phase != Phase.FAILED) return
+        if (manual) stream.retries = 0 else stream.retries++
+        streams.remove(stream.sequence)
+        stream.sequence = nextSequence()
+        streams[stream.sequence] = stream
+        stream.phase = Phase.QUEUED
+        stream.label.text = "Kanal ${stream.channel + 1} • Tekrar bağlanıyor"
+        val generation = attempt
+        val epoch = gridEpoch
+        val delay = if (manual) 0L else stream.retries * 2000L
+        callbackHandler.postDelayed({
+            if (isCurrent(generation) && gridEpoch == epoch && stream.phase == Phase.QUEUED) {
+                openStream(stream, generation, epoch)
+            }
+        }, delay)
+    }
+
+    private fun updateGridState() {
+        if (streams.isEmpty()) return
+        val ready = streams.values.count { it.phase == Phase.READY }
+        val failed = streams.values.count { it.phase == Phase.FAILED }
+        val waiting = streams.size - ready - failed
+        if (ready > 0 && !isStreamStarted) {
+            isStreamStarted = true
+            retryCount = 0
+            onReady()
+        } else if (ready == 0 && isStreamStarted) {
+            isStreamStarted = false
+            onDisconnected()
+        }
+        if (ready == 0 && waiting == 0) {
+            retry("Hiçbir kanalın yayını açılamadı")
+            return
+        }
+        val count = knownChannelCount ?: streams.size
+        val capped = if (count > streams.size) " • Cihaz $count kanal" else ""
+        onStatus("XMEye: $ready/${streams.size} canlı • $waiting bekliyor • $failed açılamadı$capped")
+    }
+
+    private fun releaseStreams() {
+        ++gridEpoch
+        val wasStarted = isStreamStarted
+        isStreamStarted = false
+        streams.values.forEach { stream ->
+            if (stream.handle >= 0) runCatching { FunSDK.MediaStop(stream.handle) }
+            stream.handle = -1
+            stream.phase = Phase.FAILED
+        }
+        streams.clear()
+        activePlan = null
+        removeAllViews()
+        if (wasStarted) onDisconnected()
     }
 
     private fun releaseAttempt() {
         ++attempt
         callbackHandler.removeCallbacksAndMessages(null)
-        val wasStarted = isStreamStarted
-        isStreamStarted = false
-        if (playerHandle >= 0) runCatching { FunSDK.MediaStop(playerHandle) }
-        playerHandle = -1
+        releaseStreams()
         if (loginComplete && userHandle >= 0) runCatching { FunSDK.DevLogout(userHandle, deviceId, requestSeq) }
         if (userHandle >= 0) runCatching { FunSDK.UnRegUser(userHandle) }
         userHandle = -1
         sdkCallback = null
         loginRequested = false
         loginComplete = false
-        playAccepted = false
         retryPending = false
-        if (wasStarted) onDisconnected()
+        gridRebuilt = false
+    }
+
+    private fun showStatus(reason: String) {
+        background.text = reason
+        if (background.parent == null) addView(background, LayoutParams(-1, -1))
+        onStatus(reason)
     }
 
     private fun fail(reason: String) {
         releaseAttempt()
-        onStatus("XMEye: $reason")
+        showStatus("XMEye: $reason")
     }
 
     private fun retry(reason: String) {
         if (stopped || retryPending) return
         releaseAttempt()
         if (!reconnectEnabled || retryCount >= 3) {
-            onStatus("XMEye: $reason")
+            showStatus("XMEye: $reason")
             return
         }
         retryPending = true
         val delay = (++retryCount * 2000L)
-        onStatus("XMEye: $reason. Yeniden bağlanılıyor ($retryCount/3)…")
+        showStatus("XMEye: $reason. Yeniden bağlanılıyor ($retryCount/3)…")
         callbackHandler.postDelayed({ if (!stopped && retryPending) start() }, delay)
     }
 
@@ -228,54 +409,66 @@ class XmeyeFunSdkConnection(
         if (stopped) return
         stopped = true
         releaseAttempt()
-        if (::videoSurface.isInitialized) runCatching { removeView(videoSurface) }
     }
 
-    // DEV_GET_CHN_NAME returns the channel count in Message.arg1, not the channel name length.
-    // Resolve the installed wrapper constant and method; absence leaves the count unknown.
-    private fun queryChannelCount() {
-        runCatching {
-            channelMessage = EUIMSG::class.java.getField("DEV_GET_CHN_NAME").getInt(null)
-            val intType = Int::class.javaPrimitiveType!!
-            val method = FunSDK::class.java.getMethod("DevGetChnName", intType, String::class.java,
-                String::class.java, String::class.java, intType)
-            method.invoke(null, userHandle, deviceId, username, password, channelSeq)
-        }
+    private fun queryChannelCount(): Boolean = runCatching {
+        channelMessage = EUIMSG::class.java.getField("DEV_GET_CHN_NAME").getInt(null)
+        val intType = Int::class.javaPrimitiveType!!
+        val method = FunSDK::class.java.getMethod("DevGetChnName", intType, String::class.java,
+            String::class.java, String::class.java, intType)
+        val result = method.invoke(null, userHandle, deviceId, username, password, channelSeq)
+        result !is Number || result.toInt() >= 0
+    }.getOrDefault(false)
+
+    private fun selectChannel(channel: Int) {
+        selectedChannel = channel
+        streams.values.forEach { applySound(it) }
+        onStatus("Kanal ${channel + 1} seçildi • Ses ve fotoğraf bu kanalı kullanır")
     }
 
-    // The documented Android API takes a playback handle, sound value and sequence.
-    // Resolve at runtime because the actual bundled 2.1 wrapper may omit this method.
-    fun setMuted(value: Boolean): Boolean {
-        if (playerHandle < 0 || !playAccepted) return false
+    private fun applySound(stream: Stream): Boolean {
+        if (stream.handle < 0 || stream.phase !in setOf(Phase.ACCEPTED, Phase.READY)) return false
         return runCatching {
             val intType = Int::class.javaPrimitiveType!!
             val method = FunSDK::class.java.getMethod("MediaSetSound", intType, intType, intType)
-            val result = method.invoke(null, playerHandle, if (value) 0 else 1, requestSeq)
-            if (result is Number && result.toInt() < 0) return false
-            muted = value
-            true
+            val value = if (muted || stream.channel != selectedChannel) 0 else 1
+            val result = method.invoke(null, stream.handle, value, nextSequence())
+            result !is Number || result.toInt() >= 0
         }.getOrDefault(false)
     }
 
-    // Copy the video surface itself, excluding all UI overlays.
-    fun captureFrame(maxWidth: Int, callback: (Bitmap?) -> Unit) {
-        if (Build.VERSION.SDK_INT < 24 || !isStreamStarted || !::videoSurface.isInitialized) {
+    fun setMuted(value: Boolean): Boolean {
+        val selected = streams.values.firstOrNull { it.channel == selectedChannel } ?: return false
+        val previous = muted
+        muted = value
+        val accepted = applySound(selected)
+        if (!accepted) muted = previous
+        streams.values.filter { it !== selected }.forEach { applySound(it) }
+        return accepted
+    }
+
+    // Copy only the selected (or first ready) video surface, not the surrounding UI.
+    fun captureFrame(maxWidth: Int, requireSelected: Boolean = false, callback: (Bitmap?) -> Unit) {
+        if (Build.VERSION.SDK_INT < 24 || !isStreamStarted) {
             callback(null)
             return
         }
-        val view: View = videoSurface
+        val stream = streams.values.firstOrNull { it.channel == selectedChannel && it.phase == Phase.READY }
+            ?: if (requireSelected) null else streams.values.firstOrNull { it.phase == Phase.READY }
+        val view: View? = stream?.surface
         val surface = view as? SurfaceView
-        if (surface == null || !surface.holder.surface.isValid || surface.width <= 0 || surface.height <= 0) {
+        if (stream == null || surface == null || !surface.holder.surface.isValid || surface.width <= 0 || surface.height <= 0) {
             callback(null)
             return
         }
         val generation = attempt
+        val epoch = gridEpoch
         val width = surface.width.coerceAtMost(maxWidth.coerceAtLeast(1))
         val height = (surface.height.toLong() * width / surface.width).toInt().coerceIn(1, 2160)
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         try {
             PixelCopy.request(surface, bitmap, { result ->
-                if (result == PixelCopy.SUCCESS && isCurrent(generation) && isStreamStarted) callback(bitmap)
+                if (result == PixelCopy.SUCCESS && isCurrent(generation) && gridEpoch == epoch && stream.phase == Phase.READY) callback(bitmap)
                 else {
                     bitmap.recycle()
                     callback(null)
@@ -324,6 +517,11 @@ class XmeyeFunSdkConnection(
 
     companion object {
         private val SDK_LOCK = Any()
+        private val sequenceCounter = AtomicInteger(100)
+        private fun nextSequence(): Int = synchronized(sequenceCounter) {
+            if (sequenceCounter.get() == Int.MAX_VALUE) sequenceCounter.set(100)
+            sequenceCounter.incrementAndGet()
+        }
         @Volatile private var sdkInitialized = false
     }
 }

@@ -1929,7 +1929,7 @@ class MainActivity : AppCompatActivity() {
         if (xmeye != null) {
             if (xmeyeSnapshotPending) return
             xmeyeSnapshotPending = true
-            xmeye.captureFrame(1920) { bitmap ->
+            xmeye.captureFrame(1920, requireSelected = true) { bitmap ->
                 if (bitmap == null || xmeyeConnection !== xmeye || isFinishing || isDestroyed) {
                     bitmap?.recycle()
                     xmeyeSnapshotPending = false
@@ -2767,6 +2767,8 @@ class MainActivity : AppCompatActivity() {
         playerView.player = null
         playerView.visibility = View.GONE
         multiCameraGrid.visibility = View.GONE
+        val cachedCount = decodeSavedChannels(profile.channelsJson).size.takeIf { it in 1..64 }
+        if (cachedCount != null) detailTypeValue.text = "XMEye P2P • $cachedCount kanal"
         val session = XmeyeFunSdkConnection(
             this, profile.serialNumber, profile.username, password,
             (profile.channel - 1).coerceAtLeast(0),
@@ -2783,14 +2785,15 @@ class MainActivity : AppCompatActivity() {
                 if (fresh != null) {
                     val channels = org.json.JSONArray()
                     for (number in 1..count) channels.put(org.json.JSONObject().put("number", number).put("name", "Kanal $number"))
-                    cameraRepository.upsert(fresh.copy(channelsJson = channels.toString()))
+                    runCatching { cameraRepository.upsert(fresh.copy(channelsJson = channels.toString())) }
                     if (activeProfileId == profile.id) detailTypeValue.text = "XMEye P2P • $count kanal"
                     renderSavedCameras()
                 }
             },
             useSubStream = sub,
             reconnectEnabled = autoReconnect(),
-            initiallyMuted = playbackMuted
+            initiallyMuted = playbackMuted,
+            cachedChannelCount = cachedCount
         )
         xmeyeConnection = session
         detailViewer.addView(session, FrameLayout.LayoutParams(-1, -1))
