@@ -270,23 +270,6 @@ object BulutUi {
             setOnClickListener { onMore(it) }
         }, LinearLayout.LayoutParams(dpi(ctx, 22f), dpi(ctx, 40f)))
         card.addView(titleRow, LinearLayout.LayoutParams(-1, -2))
-        card.addView(View(ctx).apply { setBackgroundColor(BulutTokens.cardStroke) },
-            LinearLayout.LayoutParams(-1, dpi(ctx, 1f)))
-        val footer = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            pad(this, 0f, 6f, 0f, 0f)
-            addView(statusDot(ctx, isLive, tinted = true),
-                LinearLayout.LayoutParams(dpi(ctx, 6f), dpi(ctx, 6f)).apply {
-                    marginEnd = dpi(ctx, 3f)
-                })
-            addView(label(ctx, if (isLive) "Yayın aktif" else "Yayın kapalı", size = 10f,
-                color = if (isLive) BulutTokens.statusOnlineText else BulutTokens.offline),
-                LinearLayout.LayoutParams(0, -2, 1f))
-            addView(label(ctx, "Canlı izle >", size = 10f, color = BulutTokens.accentBlue,
-                bold = true, gravity = Gravity.END).apply { setOnClickListener { onOpen() } })
-        }
-        card.addView(footer, LinearLayout.LayoutParams(-1, -2))
         return card
     }
 
