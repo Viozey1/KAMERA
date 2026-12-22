@@ -70,7 +70,7 @@ def splash_canvas(mark, size):
     cx, cy = mark.width / 2, mark.height / 2
     radius = max(((x - cx) ** 2 + (y - cy) ** 2) ** 0.5
                  for y in range(0, mark.height, 2) for x in range(0, mark.width, 2) if a[x, y] > 20)
-    scale = min(1.0, (size / 3) * 0.96 / radius)   # asla buyutme
+    scale = min(1.0, (size / 3) * 0.65 / radius)   # asla buyutme
     small = mark.resize((round(mark.width * scale), round(mark.height * scale)), Image.Resampling.LANCZOS)
     canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     canvas.alpha_composite(small, ((size - small.width) // 2, (size - small.height) // 2))
@@ -136,6 +136,7 @@ def main():
         '        <item name="android:windowBackground">@color/logo_splash_background</item>\n'
         '        <item name="android:windowSplashScreenBackground">@color/logo_splash_background</item>\n'
         '        <item name="android:windowSplashScreenAnimatedIcon">@drawable/logo_splash</item>\n'
+        '        <item name="android:forceDarkAllowed">false</item>\n'
         f'        <item name="android:statusBarColor">{SYSTEM_BAR}</item>\n'
         f'        <item name="android:navigationBarColor">{SYSTEM_BAR}</item>\n'
         '    </style>\n'
