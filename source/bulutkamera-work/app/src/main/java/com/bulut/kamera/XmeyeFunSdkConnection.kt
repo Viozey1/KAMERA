@@ -3,6 +3,8 @@ package com.bulut.kamera
 import android.content.Context
 import android.graphics.Color
 import android.os.Message
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import com.video.opengl.GLSurfaceView20
 import android.view.ViewGroup
@@ -25,22 +27,26 @@ class XmeyeFunSdkConnection(
     private val channelIndex: Int,
     private val onStatus: (String) -> Unit,
     private val onReady: () -> Unit,
+    private val onDisconnected: () -> Unit,
     private val useSubStream: Boolean = false,
     private val reconnectEnabled: Boolean = true
-) : FrameLayout(context), IFunSDKResult {
+) : FrameLayout(context) {
 
     private val appContext = context.applicationContext
-    private var requestSeq = (System.nanoTime().toInt() and 0x7fffffff).coerceAtLeast(1)
-    private var stateSeq = (requestSeq xor 0x13579BDF).coerceAtLeast(1)
+    private val callbackHandler = Handler(Looper.getMainLooper())
+    private var requestSeq = 0
+    private var stateSeq = 0
     private var userHandle = -1
-    private var playerHandle = 0
+    private var playerHandle = -1
     private var loginRequested = false
     private var loginComplete = false
-    private var startPlayCallbackReceived = false
     private var stopped = false
     private var retryCount = 0
     private var attempt = 0
     private var retryPending = false
+    private var sdkCallback: IFunSDKResult? = null
+    var isStreamStarted = false
+        private set
     private lateinit var videoSurface: GLSurfaceView20
     // bulut:video-begin (video yuzeyi; tema kapisi disi)
     private val background = TextView(context).apply {
@@ -64,131 +70,119 @@ class XmeyeFunSdkConnection(
         val currentAttempt = ++attempt
         requestSeq = (System.nanoTime().toInt() and 0x7fffffff).coerceAtLeast(1)
         stateSeq = (requestSeq xor 0x13579BDF).coerceAtLeast(1)
-        postDelayed({ if (!stopped && attempt == currentAttempt && !loginComplete) retry("Cihaz girişi zaman aşımı") }, 20_000L)
-        Log.i("XmeyeFunSDK", "DIAG_V298 start channel=$channelIndex")
-        onStatus("XMEye tanılama v298: FunSDK oturumu başlatılıyor…")
+        callbackHandler.postDelayed({
+            if (isCurrent(currentAttempt) && !loginComplete) retry("Cihaz girişi zaman aşımı")
+        }, 20_000L)
+        onStatus("XMEye oturumu başlatılıyor…")
         try {
             ensureLocalSdk()
-            if (::videoSurface.isInitialized) removeView(videoSurface)
-            videoSurface = GLSurfaceView20(context)
-            // bulut:video-begin
-            videoSurface.setBackgroundColor(Color.BLACK)
-            // bulut:video-end
-            removeView(background)
-            addView(videoSurface, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            if (!::videoSurface.isInitialized) {
+                videoSurface = GLSurfaceView20(context)
+                // bulut:video-begin
+                videoSurface.setBackgroundColor(Color.BLACK)
+                // bulut:video-end
+                removeView(background)
+                addView(videoSurface, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            }
 
-            userHandle = FunSDK.RegUser(this)
-            if (userHandle < 0) throw IllegalStateException("FunSDK kullanıcı oturumu açılamadı: $userHandle")
+            // Each registration owns its generation, including callbacks with no sequence.
+            val receiver = object : IFunSDKResult {
+                override fun OnFunSDKResult(msg: Message, msgContent: MsgContent?): Int {
+                    val what = msg.what
+                    val code = msg.arg1
+                    val seq = msgContent?.seq
+                    val result = msgContent?.arg3
+                    callbackHandler.post { handleResult(currentAttempt, what, code, seq, result) }
+                    return 0
+                }
+            }
+            sdkCallback = receiver
+            userHandle = FunSDK.RegUser(receiver)
+            if (userHandle < 0) throw IllegalStateException("SDK registration: $userHandle")
             FunSDK.SetFunIntAttr(EFUN_ATTR.FUN_MSG_HANDLE, userHandle)
-
-            // Vendor API: device state can be queried by UID without DevLogin.
-            val stateRequest = FunSDK.SysGetDevState(userHandle, deviceId, stateSeq)
-            Log.i("XmeyeFunSDK", "DIAG_DEVICE_STATE request=$stateRequest seq=$stateSeq")
-            onStatus("XMEye cihaz durumu sorgulanıyor; durum isteği=$stateRequest. Ardından cihaz girişi başlatılıyor…")
-
+            // State lookup is informational; failure must not block an actual login.
+            runCatching { FunSDK.SysGetDevState(userHandle, deviceId, stateSeq) }
             onStatus("XMEye cihazına giriş yapılıyor…")
             val result = FunSDK.DevLogin(userHandle, deviceId, username, password, requestSeq)
-            if (result != 0) throw IllegalStateException("DevLogin isteği reddedildi: $result")
+            if (result != 0) fail("Cihaz giriş isteği reddedildi: $result")
         } catch (error: Throwable) {
-            onStatus("XMEye başlatılamadı: ${error.cause?.message ?: error.message ?: error.javaClass.simpleName}")
-            retry("SDK başlatma hatası")
+            retry("SDK başlatma hatası: ${error.javaClass.simpleName}")
         }
     }
 
-    override fun OnFunSDKResult(msg: Message, msgContent: MsgContent?): Int {
-        if (stopped) return 0
-        val diagnostic = "what=${msg.what}, arg1=${msg.arg1}, arg2=${msg.arg2}, seq=${msgContent?.seq}, arg3=${msgContent?.arg3}, playerHandle=${playerHandle}, requestSeq=${requestSeq}"
-        Log.i("XmeyeFunSDK", "DIAG_CALLBACK $diagnostic")
-        if (msg.what != EUIMSG.DEV_LOGIN && msg.what != EUIMSG.START_PLAY &&
-            (msg.arg1 < 0 || (msgContent?.arg3 ?: 0) < 0)) {
-            post {
-                if (!stopped) onStatus("XMEye FunSDK hata/yanıtı: $diagnostic")
-            }
-        }
-        if (msgContent?.seq == stateSeq) {
-            val stateInfo = "cihaz durumu yanıtı alındı: what=${msg.what}, arg1=${msg.arg1}, arg2=${msg.arg2}, sonuç=${msgContent.arg3}, veriBayt=${msgContent.pData?.size}, seq=${msgContent.seq}"
-            Log.i("XmeyeFunSDK", "DIAG_DEVICE_STATE $stateInfo")
-            post { if (!stopped) onStatus("XMEye $stateInfo") }
-        }
-        when (msg.what) {
+    private fun isCurrent(generation: Int) =
+        !stopped && loginRequested && generation == attempt
+
+    private fun handleResult(generation: Int, what: Int, code: Int, seq: Int?, result: Int?) {
+        if (!isCurrent(generation)) return
+        if (seq == stateSeq) return
+        if (seq != null && seq != requestSeq) return
+        when (what) {
             EUIMSG.DEV_LOGIN -> {
-                if (msgContent?.seq != requestSeq) return 0
-                // FunSDK MsgContent.arg3 is the documented operation result; Message.arg1 is not the login result.
-                val loginResult = msgContent.arg3
-                if (loginResult >= 0) {
-                    loginComplete = true
-                    post {
-                        if (stopped) return@post
-                        onStatus("XMEye girişi başarılı; canlı yayın açılıyor…")
-                        try {
-                            // Official FunSDK API: MediaRealPlay(hUser, devId, channel, stream, hWnd, seq).
-                            playerHandle = FunSDK.MediaRealPlay(
-                                userHandle,
-                                deviceId,
-                                channelIndex.coerceAtLeast(0),
-                                if (useSubStream) 1 else 0,
-                                videoSurface,
-                                requestSeq
-                            )
-                            Log.i("XmeyeFunSDK", "DIAG_V298 MediaRealPlay returned playerHandle=$playerHandle userHandle=$userHandle channel=$channelIndex seq=$requestSeq")
-                            onStatus("XMEye tanılama v298: MediaRealPlay dönüşü=$playerHandle; START_PLAY bekleniyor…")
-                            val playAttempt = attempt
-                            postDelayed({
-                                if (!stopped && attempt == playAttempt && !startPlayCallbackReceived) {
-                                    onStatus("XMEye tanılama: MediaRealPlay çağrısından 15 saniye geçti ancak START_PLAY cevabı gelmedi. playerHandle=$playerHandle, userHandle=$userHandle, kanal=$channelIndex, stream=${if (useSubStream) 1 else 0}, seq=$requestSeq. FunSDK callback akışında yayın yanıtı yok.")
-                                    retry("Yayın zaman aşımı")
-                                }
-                            }, 15_000L)
-                            if (playerHandle < 0) {
-                                retry("MediaRealPlay isteği reddedildi: $playerHandle")
-                            }
-                        } catch (error: Throwable) {
-                            retry("Yayın başlatılamadı: ${error.javaClass.simpleName}")
-                        }
+                if (loginComplete || seq != requestSeq || result == null) return
+                if (result < 0) {
+                    // Do not repeatedly send rejected credentials; the error-code mapping is SDK-specific.
+                    fail("Cihaz girişi başarısız ($result). UID, kullanıcı adı, şifre ve erişimi kontrol edin.")
+                    return
+                }
+                loginComplete = true
+                onStatus("XMEye girişi başarılı; canlı yayın açılıyor…")
+                try {
+                    playerHandle = FunSDK.MediaRealPlay(
+                        userHandle, deviceId, channelIndex.coerceAtLeast(0),
+                        if (useSubStream) 1 else 0, videoSurface, requestSeq
+                    )
+                    if (playerHandle < 0) {
+                        retry("Yayın isteği reddedildi: $playerHandle")
+                        return
                     }
-                } else {
-                    post {
-                        if (!stopped) onStatus("XMEye cihaz girişi başarısız (sonuç $loginResult, mesaj arg1=${msg.arg1}, arg2=${msg.arg2}, seq=${msgContent?.seq}). UID/kullanıcı/şifre ve P2P erişimini kontrol edin.")
-                    }
+                    callbackHandler.postDelayed({
+                        if (isCurrent(generation) && !isStreamStarted) retry("Yayın zaman aşımı")
+                    }, 15_000L)
+                } catch (error: Throwable) {
+                    retry("Yayın başlatılamadı: ${error.javaClass.simpleName}")
                 }
             }
             EUIMSG.START_PLAY -> {
-                if (msgContent?.seq != null && msgContent.seq != requestSeq) return 0
-                startPlayCallbackReceived = true
-                val callbackInfo = "what=${msg.what}, arg1=${msg.arg1}, arg2=${msg.arg2}, seq=${msgContent?.seq}, playerHandle=$playerHandle, requestSeq=$requestSeq"
-                Log.i("XmeyeFunSDK", "DIAG_V298 START_PLAY $callbackInfo")
-                if (msg.arg1 == 0) {
-                    post {
-                        if (!stopped) {
-                            onStatus("XMEye START_PLAY başarılı (0). $callbackInfo")
-                            retryCount = 0
-                            onReady()
-                        }
-                    }
-                } else if (msg.arg1 < 0) {
-                    post {
-                        if (!stopped) retry("START_PLAY başarısız: ${msg.arg1}")
-                    }
-                } else {
-                    post {
-                        if (!stopped) onStatus("XMEye START_PLAY beklenmeyen pozitif sonuç. $callbackInfo")
-                    }
+                if (!loginComplete || isStreamStarted) return
+                if (code == 0) {
+                    isStreamStarted = true
+                    retryCount = 0
+                    onStatus("XMEye yayın isteği kabul edildi.")
+                    onReady()
+                } else if (code < 0) {
+                    retry("Yayın başlatılamadı ($code)")
                 }
+                // An unexpected positive code does not disable the timeout.
             }
         }
-        return 0
+    }
+
+    private fun releaseAttempt() {
+        ++attempt
+        callbackHandler.removeCallbacksAndMessages(null)
+        val wasStarted = isStreamStarted
+        isStreamStarted = false
+        if (playerHandle >= 0) runCatching { FunSDK.MediaStop(playerHandle) }
+        playerHandle = -1
+        if (loginComplete && userHandle >= 0) runCatching { FunSDK.DevLogout(userHandle, deviceId, requestSeq) }
+        if (userHandle >= 0) runCatching { FunSDK.UnRegUser(userHandle) }
+        userHandle = -1
+        sdkCallback = null
+        loginRequested = false
+        loginComplete = false
+        retryPending = false
+        if (wasStarted) onDisconnected()
+    }
+
+    private fun fail(reason: String) {
+        releaseAttempt()
+        onStatus("XMEye: $reason")
     }
 
     private fun retry(reason: String) {
         if (stopped || retryPending) return
-        attempt++
-        if (playerHandle > 0) runCatching { FunSDK.MediaStop(playerHandle) }
-        playerHandle = 0
-        if (loginComplete && userHandle >= 0) runCatching { FunSDK.DevLogout(userHandle, deviceId, requestSeq) }
-        releaseSdkUser()
-        loginRequested = false
-        loginComplete = false
-        startPlayCallbackReceived = false
+        releaseAttempt()
         if (!reconnectEnabled || retryCount >= 3) {
             onStatus("XMEye: $reason")
             return
@@ -196,28 +190,14 @@ class XmeyeFunSdkConnection(
         retryPending = true
         val delay = (++retryCount * 2000L)
         onStatus("XMEye: $reason. Yeniden bağlanılıyor ($retryCount/3)…")
-        postDelayed({ if (!stopped && retryPending) start() }, delay)
+        callbackHandler.postDelayed({ if (!stopped && retryPending) start() }, delay)
     }
 
     fun stop() {
         if (stopped) return
         stopped = true
-        if (playerHandle > 0) {
-            runCatching { FunSDK.MediaStop(playerHandle) }
-            playerHandle = 0
-        }
-        if (loginComplete && userHandle >= 0) {
-            runCatching { FunSDK.DevLogout(userHandle, deviceId, requestSeq) }
-        }
-        releaseSdkUser()
+        releaseAttempt()
         if (::videoSurface.isInitialized) runCatching { removeView(videoSurface) }
-    }
-
-    private fun releaseSdkUser() {
-        if (userHandle >= 0) {
-            runCatching { FunSDK.UnRegUser(userHandle) }
-            userHandle = -1
-        }
     }
 
     private fun ensureLocalSdk() {

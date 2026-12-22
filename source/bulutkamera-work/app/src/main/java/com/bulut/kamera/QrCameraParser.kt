@@ -7,6 +7,7 @@ import org.json.JSONObject
 sealed class QrCamera {
     data class Did(val did: String) : QrCamera()
     data class Xmeye(val userId: String, val deviceId: String, val username: String, val password: String, val deviceType: Int, val infoTime: Int) : QrCamera()
+    object XmeyeShareError : QrCamera()
     data class DahuaSerial(val serial: String) : QrCamera()
     data class Rtsp(val host: String, val port: Int, val user: String, val pass: String, val path: String) : QrCamera()
     data class Wifi(val ssid: String, val security: String) : QrCamera()
@@ -30,7 +31,7 @@ object QrCameraParser {
             XmeyeFunSdkQrDecoder.decode(context, rawInput)?.let { decoded ->
                 QrCamera.Xmeye(decoded.userId, decoded.deviceId, decoded.username, decoded.password, decoded.deviceType, decoded.infoTime)
             }
-        if (isXmeyeShare) return decodeXmeye() ?: QrCamera.Unknown(rawInput)
+        if (isXmeyeShare) return decodeXmeye() ?: QrCamera.XmeyeShareError
         if (raw.isEmpty()) return QrCamera.Unknown(rawInput)
         parseWifi(raw)?.let { return it }
 

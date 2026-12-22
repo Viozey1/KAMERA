@@ -159,86 +159,12 @@ class MainActivity : AppCompatActivity() {
                 initialUser = "admin", autoConnect = true
             )
             is QrCamera.Rtsp -> addRtspCameraFromQr(parsed)
-            is QrCamera.Xmeye -> {
-                val fields = android.widget.LinearLayout(this).apply {
-                    orientation = android.widget.LinearLayout.VERTICAL
-                    BulutUi.padPx(this, 24, 8, 24, 8)
-                }
-                fun field(label: String, value: String, secret: Boolean = false): android.widget.EditText {
-                    val edit = BulutUi.input(this, label).apply {
-                        setText(value)
-                        isSingleLine = true
-                        if (secret) inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
-                    }
-                    fields.addView(edit)
-                    return edit
-                }
-                val userId = field("XMEye userId (bilgi)", parsed.userId)
-                val deviceId = field("Kayıt cihazı UID / seri numarası", parsed.deviceId)
-                val username = field("Kamera kullanıcı adı", parsed.username)
-                val password = field("Kamera şifresi", parsed.password, true)
-                val dialog = BulutUi.dialog(this)
-                    .setTitle("XMEye QR kodu çözüldü")
-                    .setMessage("Bilgileri kontrol et. Ekle dediğinde XMEye ayrı cihaz profili olarak kaydedilir; Dahua P2P motoru kullanılmaz. Cihaz türü: ${parsed.deviceType}")
-                    .setView(fields)
-                    .setPositiveButton("Ekle", null)
-                    .setNeutralButton("Bilgileri kopyala", null)
-                    .setNegativeButton("Kapat", null)
-                    .create()
-                dialog.setOnShowListener {
-                    dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                        val uid = deviceId.text.toString().trim()
-                        val login = username.text.toString().trim()
-                        val secret = password.text.toString()
-                        if (uid.isBlank() || login.isBlank() || secret.isBlank()) {
-                            android.widget.Toast.makeText(this, "UID, kullanıcı adı ve şifre zorunlu.", android.widget.Toast.LENGTH_LONG).show()
-                            return@setOnClickListener
-                        }
-                        val duplicate = cameraRepository.all().firstOrNull {
-                            it.brand.equals("XMEye", true) && it.serialNumber.equals(uid, true)
-                        }
-                        if (duplicate != null) {
-                            dialog.dismiss()
-                            renderSavedCameras()
-                            statusView.text = "${duplicate.name}: bu XMEye cihazı zaten kayıtlı."
-                            return@setOnClickListener
-                        }
-                        val profile = runCatching {
-                            CameraProfile(
-                                id = java.util.UUID.randomUUID().toString(),
-                                name = uid,
-                                brand = "XMEye",
-                                host = "XMEye-P2P",
-                                username = login,
-                                isP2p = true,
-                                serialNumber = uid,
-                                deviceUserId = userId.text.toString().trim(),
-                                deviceType = parsed.deviceType
-                            )
-                        }.getOrElse {
-                            android.widget.Toast.makeText(this, "Cihaz profili oluşturulamadı: ${it.message}", android.widget.Toast.LENGTH_LONG).show()
-                            return@setOnClickListener
-                        }
-                        runCatching { cameraRepository.upsert(profile, secret) }
-                            .onSuccess {
-                                dialog.dismiss()
-                                renderSavedCameras()
-                                statusView.text = "XMEye cihazı kaydedildi. Canlı görüntüyü açarak bağlantıyı kontrol edin."
-                                android.widget.Toast.makeText(this, "XMEye cihazı eklendi.", android.widget.Toast.LENGTH_SHORT).show()
-                            }
-                            .onFailure {
-                                android.widget.Toast.makeText(this, "Kayıt başarısız: ${it.message}", android.widget.Toast.LENGTH_LONG).show()
-                            }
-                    }
-                    dialog.getButton(android.app.AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
-                        val text = "userId: ${userId.text}\\nKayıt cihazı UID: ${deviceId.text}\\nCihaz kullanıcı adı: ${username.text}\\nKayıt cihazı şifresi: ${password.text}"
-                        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("XMEye cihaz bilgileri", text))
-                        android.widget.Toast.makeText(this, "XMEye bilgileri kopyalandı", android.widget.Toast.LENGTH_SHORT).show()
-                    }
-                }
-                dialog.show()
-            }
+            is QrCamera.Xmeye -> showAddXmeyeScreen(parsed)
+            is QrCamera.XmeyeShareError -> BulutUi.dialog(this)
+                .setTitle("XMEye paylaşımı okunamadı")
+                .setMessage("Geçerli bir paylaşım kodu ile tekrar dene veya cihazın kendi UID ve giriş bilgileriyle ekle.")
+                .setPositiveButton("UID ile ekle") { _, _ -> showAddXmeyeScreen() }
+                .setNegativeButton("Kapat", null).show()
             is QrCamera.Did -> {
                 BulutUi.dialog(this)
                     .setTitle("Genel P2P cihaz kimliği tanındı")
@@ -384,12 +310,10 @@ class MainActivity : AppCompatActivity() {
     private val detailLivePoll = object : Runnable {
         override fun run() {
             if (!::detailLiveIndicator.isInitialized || !::detailOverlay.isInitialized || detailOverlay.visibility != View.VISIBLE) return
-            val active = (player?.isPlaying == true) || multiPlayers.any { it.second.isPlaying }
+            val active = xmeyeConnection?.isStreamStarted == true || (player?.isPlaying == true) || multiPlayers.any { it.second.isPlaying }
             detailLiveIndicator.text = if (active) "● CANLI" else "● ÇEVRİMDIŞI"
             BulutUi.setLiveColor(detailLiveIndicator, active)
-            if (active || (xmeyeConnection != null && activeProfileId?.let {
-                    getSharedPreferences("bulut_live", 0).getBoolean(it, false)
-                } == true)) captureLastCameraPreview()
+            if (active) captureLastCameraPreview()
             detailLiveHandler.postDelayed(this, 600)
         }
     }
@@ -1140,6 +1064,7 @@ class MainActivity : AppCompatActivity() {
         menuButton("Wi-Fi ağında kamera ara", "Aynı yerel ağa bağlı ONVIF kameraları bul") { discoverBtn.performClick() }
         menuButton("IP ile ekle", "Yerel ağ veya RTSP bağlantısı") { showAddCameraIpScreen() }
         menuButton("P2P ile ekle", "Seri numarasıyla uzaktan bağlantı") { showAddCameraP2pScreen() }
+        menuButton("XMEye / iCSee ile ekle", "UID ile uzaktan bağlantı") { showAddXmeyeScreen() }
         menuButton("QR Kod ile Ekle", "Cihaz üzerindeki QR kodu tara") { startQrCameraScan() }
         menuButton("RTSP bağlantı testi", "IP kameranın RTSP yanıtını ve codec bilgisini ölç") { startActivity(android.content.Intent(this, RtspDiagnosticsActivity::class.java)) }
         menuButton("ONVIF PTZ kontrolü", "Destekleyen kameraları yön ve zoom ile yönet") { startActivity(android.content.Intent(this, OnvifPtzActivity::class.java)) }
@@ -1153,11 +1078,89 @@ class MainActivity : AppCompatActivity() {
         d.window?.attributes = d.window?.attributes?.apply { y=(18*resources.displayMetrics.density).toInt() }
     }
 
+    private fun showAddXmeyeScreen(parsed: QrCamera.Xmeye? = null) {
+        val fields = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            BulutUi.padPx(this, 24, 8, 24, 8)
+        }
+        fun field(label: String, value: String, secret: Boolean = false): android.widget.EditText {
+            val edit = BulutUi.input(this, label).apply {
+                setText(value)
+                isSingleLine = true
+                if (secret) inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+            }
+            fields.addView(edit)
+            return edit
+        }
+        val name = field("Kamera adı", "")
+        val deviceId = field("Kayıt cihazı UID / seri numarası", parsed?.deviceId.orEmpty())
+        val username = field("Kamera kullanıcı adı", parsed?.username ?: "admin")
+        val password = field("Kamera şifresi", parsed?.password.orEmpty(), true)
+        val dialog = BulutUi.dialog(this)
+            .setTitle(if (parsed == null) "XMEye / iCSee ekle" else "XMEye QR kodu çözüldü")
+            .setMessage("Cihazın kendi UID ve kullanıcı bilgilerini gir. Uygulama hesabı gerekmez. Şifre yalnızca cihazda gerçekten boşsa boş bırakılabilir.")
+            .setView(fields)
+            .setPositiveButton("Ekle", null)
+            .setNegativeButton("Kapat", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val uid = deviceId.text.toString().trim()
+                val login = username.text.toString().trim()
+                val secret = password.text.toString()
+                if (uid.length !in 5..64 || uid.any { !it.isLetterOrDigit() && it !in "-_." } || login.isBlank()) {
+                    android.widget.Toast.makeText(this, "Geçerli UID ve kamera kullanıcı adı gerekli.", android.widget.Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+                val duplicate = cameraRepository.all().firstOrNull {
+                    it.brand.equals("XMEye", true) && it.serialNumber.equals(uid, true)
+                }
+                if (duplicate != null) {
+                    dialog.dismiss()
+                    renderSavedCameras()
+                    statusView.text = "${duplicate.name}: bu XMEye cihazı zaten kayıtlı."
+                    return@setOnClickListener
+                }
+                val profile = runCatching {
+                    CameraProfile(
+                        id = java.util.UUID.randomUUID().toString(),
+                        name = name.text.toString().trim().ifBlank { uid },
+                        brand = "XMEye",
+                        host = "XMEye-P2P",
+                        username = login,
+                        isP2p = true,
+                        serialNumber = uid,
+                        deviceUserId = parsed?.userId.orEmpty(),
+                        deviceType = parsed?.deviceType ?: 0
+                    )
+                }.getOrElse {
+                    android.widget.Toast.makeText(this, "Cihaz profili oluşturulamadı: ${it.message}", android.widget.Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+                runCatching { cameraRepository.upsert(profile, secret) }
+                    .onSuccess {
+                        dialog.dismiss()
+                        renderSavedCameras()
+                        statusView.text = "XMEye cihazı kaydedildi. Canlı görüntüyü açarak bağlantıyı kontrol edin."
+                        android.widget.Toast.makeText(this, "XMEye cihazı eklendi.", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                    .onFailure {
+                        android.widget.Toast.makeText(this, "Kayıt başarısız: ${it.message}", android.widget.Toast.LENGTH_LONG).show()
+                    }
+            }
+        }
+        dialog.show()
+    }
+
     private fun showAddCameraScreen() {
         BulutUi.dialog(this)
             .setTitle("Kamera türünü seç")
-            .setItems(arrayOf("IP ile ekle", "P2P ile ekle")) { _, which ->
-                if (which == 0) showAddCameraIpScreen() else showAddCameraP2pScreen()
+            .setItems(arrayOf("IP ile ekle", "P2P ile ekle", "XMEye / iCSee ile ekle")) { _, which ->
+                when (which) {
+                    0 -> showAddCameraIpScreen()
+                    1 -> showAddCameraP2pScreen()
+                    2 -> showAddXmeyeScreen()
+                }
             }
             .setNegativeButton("İptal", null)
             .show()
@@ -1825,7 +1828,8 @@ class MainActivity : AppCompatActivity() {
         control("▤","Kayıtlar") { startActivity(Intent(this, RecordingLibraryActivity::class.java)) }
         control("HD","Kalite") {
             subCheck.isChecked=!subCheck.isChecked
-            if(player!=null || multiPlayers.isNotEmpty() || p2pActive) { stopPlayback(); startPlayback() }
+            if (xmeyeConnection != null) startPlayback()
+            else if(player!=null || multiPlayers.isNotEmpty() || p2pActive) { stopPlayback(); startPlayback() }
             android.widget.Toast.makeText(this,if(subCheck.isChecked) "Akıcı alt akış" else "Yüksek kaliteli ana akış",android.widget.Toast.LENGTH_SHORT).show()
         }
 
@@ -2660,6 +2664,36 @@ class MainActivity : AppCompatActivity() {
     private fun encodeChannels(channels: List<DahuaChannelDiscovery.Channel>): String =
         org.json.JSONArray().apply { channels.forEach { put(org.json.JSONObject().put("number", it.number).put("name", it.name)) } }.toString()
 
+    private fun startXmeyePlayback(profile: CameraProfile, password: String, sub: Boolean) {
+        xmeyeConnection?.let { old ->
+            old.stop()
+            (old.parent as? ViewGroup)?.removeView(old)
+        }
+        setLive(profile.id, false)
+        playerView.player = null
+        playerView.visibility = View.GONE
+        multiCameraGrid.visibility = View.GONE
+        val session = XmeyeFunSdkConnection(
+            this, profile.serialNumber, profile.username, password,
+            (profile.channel - 1).coerceAtLeast(0),
+            onStatus = { message ->
+                if (activeProfileId == profile.id) {
+                    statusView.text = message
+                    if (::detailStateValue.isInitialized) detailStateValue.text = message
+                }
+            },
+            onReady = { if (activeProfileId == profile.id) markLive() },
+            onDisconnected = { setLive(profile.id, false) },
+            useSubStream = sub,
+            reconnectEnabled = autoReconnect()
+        )
+        xmeyeConnection = session
+        detailViewer.addView(session, FrameLayout.LayoutParams(-1, -1))
+        detailExpandButton.bringToFront()
+        connectBtn.text = "Durdur"
+        session.start()
+    }
+
     // P2P_SPEED_RELIABILITY_V2
     private fun startPlayback() {
         deferredP2pStop?.let(handler::removeCallbacks)
@@ -2674,6 +2708,12 @@ class MainActivity : AppCompatActivity() {
         val pass = passInput.text.toString()
         val sub = subCheck.isChecked
         val relay = relayCheck.isChecked
+
+        val selectedXmeye = savedActiveProfile()?.takeIf { it.isP2p && it.brand.equals("XMEye", true) }
+        if (selectedXmeye != null) {
+            startXmeyePlayback(selectedXmeye, pass, sub)
+            return
+        }
 
         if (user.isEmpty() || (p2p && pass.isEmpty()) || (p2p && serial.isEmpty()) || (!p2p && host.isEmpty())) {
             statusView.text = if (p2p) "Durum: Seri no, kullanici adi ve sifre gerekli"
@@ -2705,40 +2745,6 @@ class MainActivity : AppCompatActivity() {
             } else discoverDahuaChannels(host, savedProfile?.httpPort ?: 80, user, pass) {
                 startDahuaChannelGrid(host, port, user, pass, discoveredDahuaChannels, sub, rtspPath, p2p = false)
             }
-            return
-        }
-
-        if (savedProfile?.brand.equals("XMEye", true)) {
-            val xmeyeProfile = savedProfile ?: run {
-                statusView.text = "XMEye cihaz profili bulunamadı."
-                connectBtn.text = "Bağlan"
-                return
-            }
-            xmeyeConnection?.let { old ->
-                old.stop()
-                (old.parent as? ViewGroup)?.removeView(old)
-            }
-            playerView.player = null
-            playerView.visibility = View.GONE
-            multiCameraGrid.visibility = View.GONE
-            val session = XmeyeFunSdkConnection(
-                this,
-                xmeyeProfile.serialNumber,
-                xmeyeProfile.username,
-                pass,
-                (channel - 1).coerceAtLeast(0),
-                onStatus = { message ->
-                    statusView.text = message
-                    if (::detailStateValue.isInitialized) detailStateValue.text = message
-                },
-                onReady = { markLive() },
-                useSubStream = sub,
-                reconnectEnabled = autoReconnect()
-            )
-            xmeyeConnection = session
-            detailViewer.addView(session, FrameLayout.LayoutParams(-1, -1))
-            connectBtn.text = "Durdur"
-            session.start()
             return
         }
 
