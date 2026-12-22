@@ -113,6 +113,15 @@ object BulutUi {
             if (onClick != null) setOnClickListener { onClick() }
         }
 
+    /** Uygulama ici logonun tek giris noktasi. Kaynak PNG, logo uretim betigi tarafindan olusturulur. */
+    fun logo(ctx: Context, description: String = "Bulut Kamera"): ImageView =
+        ImageView(ctx).apply {
+            setImageResource(R.drawable.logo_inapp)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            adjustViewBounds = true
+            contentDescription = description
+        }
+
     fun text(ctx: Context, value: String, style: BulutTextStyle = BulutTextStyle.BODY): TextView =
         TextView(ctx).apply {
             text = value
