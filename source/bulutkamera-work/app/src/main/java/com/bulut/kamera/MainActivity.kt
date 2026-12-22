@@ -739,12 +739,6 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             gravity = android.view.Gravity.CENTER
             isClickable = false
-            val icon = android.widget.ImageView(this@MainActivity).apply {
-                setImageResource(R.drawable.ic_cloud_camera_outline)
-                scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-                alpha = 0.92f
-            }
-            addView(icon, LinearLayout.LayoutParams((78*density).toInt(), (62*density).toInt()).apply { bottomMargin=(18*density).toInt() })
             addView(BulutUi.label(this@MainActivity, "Henüz kamera eklenmedi", size = 18f, bold = true, gravity = android.view.Gravity.CENTER))
             addView(BulutUi.label(this@MainActivity, "Kameralarını eklemek için sağ alttaki + düğmesine dokun.", size = 14f, padL = 18f, padT = 8f, padR = 18f, gravity = android.view.Gravity.CENTER))
         }
