@@ -212,7 +212,7 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: gradle assembleDebug -I "$RUNNER_TEMP/signing.init.gradle"
       - name: Logo gate (final APK contents)
-        run: python3 scripts/check_logo_gate.py --phase apk --apk app/build/outputs/apk/debug/app-debug.apk
+        run: python3 scripts/check_logo_gate.py --phase apk --apk source/bulutkamera-work/app/build/outputs/apk/debug/app-debug.apk
 
       - name: Inspect FunSDK QR API (diagnostic, never fails the build)
         continue-on-error: true
