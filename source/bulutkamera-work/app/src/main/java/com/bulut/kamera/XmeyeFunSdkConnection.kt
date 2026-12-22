@@ -25,18 +25,22 @@ class XmeyeFunSdkConnection(
     private val channelIndex: Int,
     private val onStatus: (String) -> Unit,
     private val onReady: () -> Unit,
-    private val useSubStream: Boolean = false
+    private val useSubStream: Boolean = false,
+    private val reconnectEnabled: Boolean = true
 ) : FrameLayout(context), IFunSDKResult {
 
     private val appContext = context.applicationContext
-    private val requestSeq = (System.nanoTime().toInt() and 0x7fffffff).coerceAtLeast(1)
-    private val stateSeq = (requestSeq xor 0x13579BDF).coerceAtLeast(1)
+    private var requestSeq = (System.nanoTime().toInt() and 0x7fffffff).coerceAtLeast(1)
+    private var stateSeq = (requestSeq xor 0x13579BDF).coerceAtLeast(1)
     private var userHandle = -1
     private var playerHandle = 0
     private var loginRequested = false
     private var loginComplete = false
     private var startPlayCallbackReceived = false
     private var stopped = false
+    private var retryCount = 0
+    private var attempt = 0
+    private var retryPending = false
     private lateinit var videoSurface: GLSurfaceView20
     // bulut:video-begin (video yuzeyi; tema kapisi disi)
     private val background = TextView(context).apply {
@@ -56,10 +60,16 @@ class XmeyeFunSdkConnection(
     fun start() {
         if (loginRequested || stopped) return
         loginRequested = true
+        retryPending = false
+        val currentAttempt = ++attempt
+        requestSeq = (System.nanoTime().toInt() and 0x7fffffff).coerceAtLeast(1)
+        stateSeq = (requestSeq xor 0x13579BDF).coerceAtLeast(1)
+        postDelayed({ if (!stopped && attempt == currentAttempt && !loginComplete) retry("Cihaz girişi zaman aşımı") }, 20_000L)
         Log.i("XmeyeFunSDK", "DIAG_V298 start channel=$channelIndex")
         onStatus("XMEye tanılama v298: FunSDK oturumu başlatılıyor…")
         try {
             ensureLocalSdk()
+            if (::videoSurface.isInitialized) removeView(videoSurface)
             videoSurface = GLSurfaceView20(context)
             // bulut:video-begin
             videoSurface.setBackgroundColor(Color.BLACK)
@@ -81,7 +91,7 @@ class XmeyeFunSdkConnection(
             if (result != 0) throw IllegalStateException("DevLogin isteği reddedildi: $result")
         } catch (error: Throwable) {
             onStatus("XMEye başlatılamadı: ${error.cause?.message ?: error.message ?: error.javaClass.simpleName}")
-            releaseSdkUser()
+            retry("SDK başlatma hatası")
         }
     }
 
@@ -122,16 +132,18 @@ class XmeyeFunSdkConnection(
                             )
                             Log.i("XmeyeFunSDK", "DIAG_V298 MediaRealPlay returned playerHandle=$playerHandle userHandle=$userHandle channel=$channelIndex seq=$requestSeq")
                             onStatus("XMEye tanılama v298: MediaRealPlay dönüşü=$playerHandle; START_PLAY bekleniyor…")
+                            val playAttempt = attempt
                             postDelayed({
-                                if (!stopped && !startPlayCallbackReceived) {
+                                if (!stopped && attempt == playAttempt && !startPlayCallbackReceived) {
                                     onStatus("XMEye tanılama: MediaRealPlay çağrısından 15 saniye geçti ancak START_PLAY cevabı gelmedi. playerHandle=$playerHandle, userHandle=$userHandle, kanal=$channelIndex, stream=${if (useSubStream) 1 else 0}, seq=$requestSeq. FunSDK callback akışında yayın yanıtı yok.")
+                                    retry("Yayın zaman aşımı")
                                 }
                             }, 15_000L)
                             if (playerHandle < 0) {
-                                onStatus("XMEye MediaRealPlay isteği reddedildi: dönüş=$playerHandle")
+                                retry("MediaRealPlay isteği reddedildi: $playerHandle")
                             }
                         } catch (error: Throwable) {
-                            onStatus("XMEye yayın başlatılamadı: ${error.message ?: error.javaClass.simpleName}")
+                            retry("Yayın başlatılamadı: ${error.javaClass.simpleName}")
                         }
                     }
                 } else {
@@ -149,12 +161,13 @@ class XmeyeFunSdkConnection(
                     post {
                         if (!stopped) {
                             onStatus("XMEye START_PLAY başarılı (0). $callbackInfo")
+                            retryCount = 0
                             onReady()
                         }
                     }
                 } else if (msg.arg1 < 0) {
                     post {
-                        if (!stopped) onStatus("XMEye START_PLAY başarısız. $callbackInfo")
+                        if (!stopped) retry("START_PLAY başarısız: ${msg.arg1}")
                     }
                 } else {
                     post {
@@ -164,6 +177,26 @@ class XmeyeFunSdkConnection(
             }
         }
         return 0
+    }
+
+    private fun retry(reason: String) {
+        if (stopped || retryPending) return
+        attempt++
+        if (playerHandle > 0) runCatching { FunSDK.MediaStop(playerHandle) }
+        playerHandle = 0
+        if (loginComplete && userHandle >= 0) runCatching { FunSDK.DevLogout(userHandle, deviceId, requestSeq) }
+        releaseSdkUser()
+        loginRequested = false
+        loginComplete = false
+        startPlayCallbackReceived = false
+        if (!reconnectEnabled || retryCount >= 3) {
+            onStatus("XMEye: $reason")
+            return
+        }
+        retryPending = true
+        val delay = (++retryCount * 2000L)
+        onStatus("XMEye: $reason. Yeniden bağlanılıyor ($retryCount/3)…")
+        postDelayed({ if (!stopped && retryPending) start() }, delay)
     }
 
     fun stop() {

@@ -2732,7 +2732,8 @@ class MainActivity : AppCompatActivity() {
                     if (::detailStateValue.isInitialized) detailStateValue.text = message
                 },
                 onReady = { markLive() },
-                useSubStream = sub
+                useSubStream = sub,
+                reconnectEnabled = autoReconnect()
             )
             xmeyeConnection = session
             detailViewer.addView(session, FrameLayout.LayoutParams(-1, -1))
