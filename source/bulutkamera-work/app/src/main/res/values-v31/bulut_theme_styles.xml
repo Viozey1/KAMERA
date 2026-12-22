@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="AppTheme" parent="@style/NormalAppTheme">
+        <item name="android:windowSplashScreenBackground">#0B3E91</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/logo_splash</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">#0B3E91</item>
+        <item name="android:postSplashScreenTheme">@style/NormalAppTheme</item>
+    </style>
+</resources>
