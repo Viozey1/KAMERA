@@ -1525,7 +1525,7 @@ class MainActivity : AppCompatActivity() {
         add(BulutUi.label(this, "Ayarlar", size = 25f, bold = true))
         section("Görüntü ve yayın")
         choice("Varsayılan görüntü kalitesi", "setting_quality", "profile",
-            listOf("profile" to "Kamera ayarı", "hd" to "HD (ana akış)", "sd" to "SD (alt akış)"))
+            listOf("profile" to "Kamera ayarı", "hd" to "HD", "sd" to "SD"))
         choice("Varsayılan kamera düzeni", "setting_columns", "auto",
             listOf("auto" to "Otomatik", "2" to "2 sütun", "4" to "4 sütun"))
         toggle("Otomatik yeniden bağlanma", "setting_reconnect", true)
