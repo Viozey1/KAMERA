@@ -184,7 +184,9 @@ object BulutUi {
                    isLive: Boolean, isFavorite: Boolean, onOpen: () -> Unit,
                    onMore: (View) -> Unit, previewBitmap: android.graphics.Bitmap? = null): LinearLayout {
         val card = card(ctx, padH = 7f, padV = 7f, padB = 7f).apply {
-            elevation = dp(ctx, 1f)
+            elevation = 0f
+            translationZ = 0f
+            stateListAnimator = null
             isFocusable = true
             setOnClickListener { onOpen() }
         }
