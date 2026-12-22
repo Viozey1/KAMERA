@@ -767,7 +767,7 @@ class MainActivity : AppCompatActivity() {
             addView(LinearLayout(this@MainActivity).apply {
                 orientation = LinearLayout.VERTICAL
                 addView(BulutUi.label(this@MainActivity, "Favoriler", size = 20f, bold = true,
-                    padL = 14f, padT = 8f, padB = 8f))
+                    padL = 14f, padT = 20f, padB = 8f))
                 addView(favoritesCards, LinearLayout.LayoutParams(-1, -2))
             })
         }
