@@ -120,6 +120,25 @@ class MainActivity : AppCompatActivity() {
     private var p2pLegacyTypeRetried = false
     private val handler = Handler(Looper.getMainLooper())
     private val prefs by lazy { getSharedPreferences("kamera", Context.MODE_PRIVATE) }
+    private var playbackMuted = true
+    private var tunnelReconnectAttempts = 0
+    private fun defaultSubStream(saved: Boolean): Boolean =
+        when (prefs.getString("setting_quality", "profile")) {
+            "hd" -> false
+            "sd" -> true
+            else -> saved
+        }
+    private fun autoReconnect() = prefs.getBoolean("setting_reconnect", true)
+    private fun preferredColumns(automatic: Int): Int =
+        prefs.getString("setting_columns", "auto")?.toIntOrNull()?.takeIf { it == 2 || it == 4 } ?: automatic
+    private fun applyKeepScreenOn() {
+        val liveDetail = ::detailOverlay.isInitialized && detailOverlay.visibility == View.VISIBLE
+        if (liveDetail && prefs.getBoolean("setting_keep_screen", true)) {
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        } else {
+            window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+    }
     private val qrScanLauncher = registerForActivityResult(ScanContract()) { result ->
         val contents = result.contents?.trim().orEmpty()
         if (contents.isNotBlank()) {
@@ -619,6 +638,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        applyKeepScreenOn()
         UpdateRestartReceiver.markOpened(this)
         if (updatePermissionRequestPending) {
             updatePermissionRequestPending = false
@@ -713,13 +733,13 @@ class MainActivity : AppCompatActivity() {
             inputType = InputType.TYPE_CLASS_TEXT
             setText(prefs.getString("rtsp_path", ""))
         }
-        brandSpinner = Spinner(this).apply {
-            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, CAMERA_BRANDS)
+        brandSpinner = Spinner(BulutUi.spinnerContext(this)).apply {
+            adapter = ArrayAdapter(BulutUi.spinnerContext(this@MainActivity), android.R.layout.simple_spinner_dropdown_item, CAMERA_BRANDS)
         }
         cameraNameInput = BulutUi.input(this, "Kamera adı").apply {
         }
-        channelSpinner = Spinner(this).apply {
-            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, listOf("Kanal 1"))
+        channelSpinner = Spinner(BulutUi.spinnerContext(this)).apply {
+            adapter = ArrayAdapter(BulutUi.spinnerContext(this@MainActivity), android.R.layout.simple_spinner_dropdown_item, listOf("Kanal 1"))
             onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
                 override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
                 override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
@@ -893,23 +913,11 @@ class MainActivity : AppCompatActivity() {
             val m=(22*density).toInt(); setMargins(m,m,(22*density).toInt(),(26*density).toInt())
         })
         // Bulut floating bottom navigation
-        val settingsPanel = BulutUi.card(this, padH = 24f, padV = 26f, padB = 20f, radius = 28f).apply {
+        val settingsPanel = ScrollView(this).apply {
             visibility = View.GONE
+            isFillViewport = true
+            addView(buildSettingsContent(), FrameLayout.LayoutParams(-1, -2))
         }
-        settingsPanel.addView(BulutUi.label(this, "Ayarlar", size = 25f, bold = true))
-        settingsPanel.addView(BulutUi.label(this, "Bulut Kamera uygulama ayarları", size = 13f, color = BulutTokens.textDim, padT = 7f, padB = 24f))
-        val updateSetting = BulutUi.chip(this, "↻   Güncellemeleri kontrol et", { checkForAppUpdate() }, size = 16f, padH = 16f, padV = 17f, center = false)
-        settingsUpdateButton = updateSetting
-        settingsPanel.addView(updateSetting)
-        val backupSetting = BulutUi.chip(this, "⇄   Kamera yedeği oluştur / geri yükle", { startActivity(Intent(this@MainActivity, CameraBackupActivity::class.java)) },
-            size = 16f, padH = 16f, padV = 17f, center = false)
-        settingsPanel.addView(backupSetting, LinearLayout.LayoutParams(-1, -2).apply {
-            topMargin = BulutUi.dpi(this@MainActivity, 12f)
-        })
-        val updateStatus = BulutUi.label(this, "Henüz güncelleme kontrolü yapılmadı", size = 13f, color = BulutTokens.textDim, padL = 4f, padT = 10f, padR = 4f)
-        updateStatusView = updateStatus
-        settingsPanel.addView(updateStatus)
-        settingsPanel.addView(BulutUi.label(this, packageManager.getPackageInfo(packageName, 0).versionName.orEmpty(), size = 13f, color = BulutTokens.textDim, padL = 4f, padT = 22f))
         screen.addView(settingsPanel, FrameLayout.LayoutParams(-1,-1).apply {
             leftMargin=(18*density).toInt(); rightMargin=(18*density).toInt()
             topMargin=(78*density).toInt(); bottomMargin=(102*density).toInt()
@@ -1110,8 +1118,8 @@ class MainActivity : AppCompatActivity() {
         val box=BulutUi.card(this, padH = 22f, padV = 22f, radius = 26f)
         box.addView(BulutUi.label(this, "IP kamera ekle", size = 24f))
         val name=BulutUi.input(this, "Cihaz adı").apply { }
-        val brand=Spinner(this).apply {
-            adapter=ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, CAMERA_BRANDS)
+        val brand=Spinner(BulutUi.spinnerContext(this)).apply {
+            adapter=ArrayAdapter(BulutUi.spinnerContext(this@MainActivity), android.R.layout.simple_spinner_dropdown_item, CAMERA_BRANDS)
             setSelection(CAMERA_BRANDS.indexOf("Dahua / Imou").coerceAtLeast(0))
         }
         val host=BulutUi.input(this, "IP adresi veya alan adı").apply { setText(initialHost); inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS }
@@ -1426,6 +1434,137 @@ class MainActivity : AppCompatActivity() {
         if (::savedCamerasView.isInitialized) renderSavedCameras()
     }
 
+    private fun buildSettingsContent(): LinearLayout {
+        val content = BulutUi.card(this, padH = 18f, padV = 22f, padB = 20f, radius = 28f)
+        fun add(view: View) {
+            content.addView(view, LinearLayout.LayoutParams(-1, -2).apply {
+                topMargin = BulutUi.dpi(this@MainActivity, 7f)
+            })
+        }
+        fun section(title: String) {
+            add(BulutUi.label(this, title, size = 15f, bold = true, color = BulutTokens.textDim, padT = 13f, padB = 4f))
+        }
+        fun action(title: String, callback: () -> Unit): TextView =
+            BulutUi.chip(this, title, callback, size = 15f, padH = 14f, padV = 13f, center = false).also { add(it) }
+        fun toggle(title: String, key: String, default: Boolean, onChange: () -> Unit = {}) {
+            val check = BulutUi.check(this, title).apply {
+                isChecked = prefs.getBoolean(key, default)
+                setOnCheckedChangeListener { _, checked ->
+                    prefs.edit().putBoolean(key, checked).apply()
+                    onChange()
+                }
+            }
+            add(check)
+        }
+        fun choice(title: String, key: String, default: String, choices: List<Pair<String, String>>) {
+            fun selected(): Int = choices.indexOfFirst { it.first == prefs.getString(key, default) }
+                .takeIf { it >= 0 } ?: 0
+            lateinit var row: TextView
+            fun display(): String = "$title: ${choices[selected()].second}"
+            row = action(display()) {
+                BulutUi.dialog(this).setTitle(title)
+                    .setSingleChoiceItems(choices.map { it.second }.toTypedArray(), selected()) { dialog, index ->
+                        prefs.edit().putString(key, choices[index].first).apply()
+                        row.text = display()
+                        dialog.dismiss()
+                    }.setNegativeButton("Vazgeç", null).show()
+            }
+        }
+
+        add(BulutUi.label(this, "Ayarlar", size = 25f, bold = true))
+        section("Görüntü ve yayın")
+        choice("Varsayılan görüntü kalitesi", "setting_quality", "profile",
+            listOf("profile" to "Kamera ayarı", "hd" to "HD (ana akış)", "sd" to "SD (alt akış)"))
+        choice("Varsayılan kamera düzeni", "setting_columns", "auto",
+            listOf("auto" to "Otomatik", "2" to "2 sütun", "4" to "4 sütun"))
+        toggle("Otomatik yeniden bağlanma", "setting_reconnect", true)
+        choice("Önizleme yenileme sıklığı", "setting_preview_seconds", "3",
+            listOf("1" to "1 saniye", "3" to "3 saniye", "5" to "5 saniye", "10" to "10 saniye", "0" to "Kapalı"))
+        toggle("Varsayılan kamera sesi (RTSP)", "setting_audio", false)
+        section("Güvenlik")
+        lateinit var pinRow: TextView
+        lateinit var biometricRow: TextView
+        fun refreshLockRows() {
+            pinRow.text = if (BulutApplication.hasPin(this)) "PIN ile giriş: Açık" else "PIN ile giriş: Kapalı"
+            biometricRow.text = if (BulutApplication.hasBiometric(this)) "Biyometrik kilit: Açık" else "Biyometrik kilit: Kapalı"
+        }
+        pinRow = action("PIN ile giriş") { BulutApplication.editPin(this) { refreshLockRows() } }
+        biometricRow = action("Biyometrik kilit") { BulutApplication.editBiometric(this) { refreshLockRows() } }
+        refreshLockRows()
+        toggle("Son uygulamalarda görüntüyü gizle", "setting_hide_recents", false) {
+            BulutApplication.applyPrivacy(this)
+            if (Build.VERSION.SDK_INT < 33 && prefs.getBoolean("setting_hide_recents", false)) {
+                BulutUi.dialog(this).setMessage("Android 12 ve daha eski sürümlerde bu ayar ekran görüntülerini ve ekran kaydını da engeller.")
+                    .setPositiveButton("Tamam", null).show()
+            }
+        }
+        section("Depolama ve veriler")
+        action("Kamera yedeği oluştur / geri yükle") { startActivity(Intent(this, CameraBackupActivity::class.java)) }
+        action("Önizlemeleri temizle") {
+            BulutUi.dialog(this).setTitle("Önizlemeleri temizle")
+                .setMessage("Yalnızca kaydedilmiş kamera küçük resimleri silinecek. Kameralar ve video kayıtları korunacak.")
+                .setNegativeButton("Vazgeç", null)
+                .setPositiveButton("Temizle") { _, _ ->
+                    previewGeneration++
+                    val directory = File(filesDir, "camera_previews")
+                    val success = !directory.exists() || directory.deleteRecursively()
+                    renderSavedCameras()
+                    android.widget.Toast.makeText(this, if (success) "Önizlemeler temizlendi." else "Bazı önizlemeler silinemedi.", android.widget.Toast.LENGTH_SHORT).show()
+                }.show()
+        }
+        action("Depolama kullanımı") { showStorageUsage() }
+        section("Uygulama tercihleri")
+        action(if (BulutTokens.dark) "Tema: Koyu" else "Tema: Açık") {
+            BulutUi.dialog(this).setTitle("Tema")
+                .setSingleChoiceItems(arrayOf("Açık", "Koyu"), if (BulutTokens.dark) 1 else 0) { dialog, index ->
+                    val dark = index == 1
+                    dialog.dismiss()
+                    if (BulutTokens.dark != dark) {
+                        prefs.edit().putString("setting_theme", if (dark) "dark" else "light").apply()
+                        BulutTokens.dark = dark
+                        recreate()
+                    }
+                }.setNegativeButton("Vazgeç", null).show()
+        }
+        toggle("Canlı görüntüde ekranı açık tut", "setting_keep_screen", true) { applyKeepScreenOn() }
+        action("Bildirim ayarları") {
+            val target = if (Build.VERSION.SDK_INT >= 26) {
+                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+            } else Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+            runCatching { startActivity(target) }.onFailure {
+                startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+            }
+        }
+        section("Sistem")
+        settingsUpdateButton = action("Güncellemeleri kontrol et") { checkForAppUpdate() }
+        updateStatusView = BulutUi.label(this, "Henüz güncelleme kontrolü yapılmadı", size = 13f, color = BulutTokens.textDim, padL = 4f, padT = 5f, padB = 5f).also { add(it) }
+        action("Bağlantı tanılama") { startActivity(Intent(this, RtspDiagnosticsActivity::class.java)) }
+        action("Uygulama hakkında") {
+            val version = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
+            BulutUi.dialog(this).setTitle("Bulut Kamera")
+                .setMessage("Sürüm: $version\nPaket: $packageName\nAndroid: ${Build.VERSION.RELEASE}\nKayıtlı kamera: ${cameraRepository.all().size}")
+                .setPositiveButton("Tamam", null).show()
+        }
+        return content
+    }
+
+    private fun showStorageUsage() {
+        val previewDirectory = File(filesDir, "camera_previews")
+        fun bytes(dir: File?): Long = dir?.walkTopDown()?.filter { it.isFile }?.sumOf { it.length() } ?: 0L
+        Thread {
+            val previews = bytes(previewDirectory)
+            val internal = bytes(filesDir)
+            val cache = bytes(cacheDir)
+            val external = bytes(getExternalFilesDir(null))
+            fun formatted(value: Long) = android.text.format.Formatter.formatFileSize(this, value)
+            val report = "Kamera önizlemeleri: ${formatted(previews)}\nDiğer dahili dosyalar: ${formatted((internal - previews).coerceAtLeast(0L))}\nÖnbellek: ${formatted(cache)}\nUygulamaya özel harici dosyalar: ${formatted(external)}\nToplam (bu alanlar): ${formatted(internal + cache + external)}\nOrtak galeri dosyaları, APK ve Android'in sistem verileri dahil değildir."
+            runOnUiThread {
+                if (!isFinishing && !isDestroyed) BulutUi.dialog(this).setTitle("Depolama kullanımı")
+                    .setMessage(report).setPositiveButton("Tamam", null).show()
+            }
+        }.start()
+    }
+
     private fun cameraPreviewFile(id: String): java.io.File {
         val dir = java.io.File(filesDir, "camera_previews").apply { mkdirs() }
         val key = java.security.MessageDigest.getInstance("SHA-256")
@@ -1433,17 +1572,21 @@ class MainActivity : AppCompatActivity() {
         return java.io.File(dir, "$key.jpg")
     }
 
+    private var previewGeneration = 0L
     private var previewCaptureInFlight = false
     private var previewLastCapture = 0L
 
     private fun captureLastCameraPreview() {
         val id = activeProfileId ?: return
+        val generation = previewGeneration
         if (android.os.Build.VERSION.SDK_INT < 26 || previewCaptureInFlight ||
             !::detailViewer.isInitialized || !::detailOverlay.isInitialized ||
             detailOverlay.visibility != View.VISIBLE || detailViewer.width <= 0 || detailViewer.height <= 0 ||
             !hasWindowFocus()) return
         val now = android.os.SystemClock.elapsedRealtime()
-        if (now - previewLastCapture < 3000L) return
+        val interval = prefs.getString("setting_preview_seconds", "3")?.toLongOrNull() ?: 3L
+        if (interval <= 0L || now - previewLastCapture < interval * 1000L) return
+        if (Build.VERSION.SDK_INT < 33 && prefs.getBoolean("setting_hide_recents", false)) return
         val view = detailViewer
         val location = IntArray(2)
         view.getLocationInWindow(location)
@@ -1467,7 +1610,7 @@ class MainActivity : AppCompatActivity() {
                     android.view.PixelCopy.request(window, rect, bitmap, { result ->
                         expand.alpha = previousAlpha
                 try {
-                    if (result == android.view.PixelCopy.SUCCESS && cameraRepository.all().any { it.id == id }) {
+                    if (result == android.view.PixelCopy.SUCCESS && generation == previewGeneration && cameraRepository.all().any { it.id == id }) {
                         val file = android.util.AtomicFile(cameraPreviewFile(id))
                         val output = file.startWrite()
                         try {
@@ -1505,7 +1648,9 @@ class MainActivity : AppCompatActivity() {
         cameraNameInput.setText(profile.name)
         userInput.setText(profile.username)
         passInput.setText(cameraRepository.readPassword(profile.id))
-        subCheck.isChecked=profile.useSubStream
+        subCheck.isChecked=defaultSubStream(profile.useSubStream)
+        playbackMuted = !prefs.getBoolean("setting_audio", false)
+        tunnelReconnectAttempts = 0
         if(profile.isP2p) {
             modeGroup.check(modeP2p.id); serialInput.setText(profile.serialNumber); relayCheck.isChecked=profile.relay
         } else {
@@ -1520,6 +1665,7 @@ class MainActivity : AppCompatActivity() {
         detailTypeValue.text=if(profile.isP2p) "P2P" else "IP"
         playerView.resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FILL
         detailOverlay.visibility=View.VISIBLE
+        applyKeepScreenOn()
         // The detail overlay is added after the home screen; keep the global
         // bottom navigation above it so its controls remain reachable.
         if (::mainNavBar.isInitialized) mainNavBar.bringToFront()
@@ -1612,11 +1758,15 @@ class MainActivity : AppCompatActivity() {
             item.addView(BulutUi.label(this, label, size = 10f, padT = 3f, gravity = android.view.Gravity.CENTER))
             detailControls.addView(item,LinearLayout.LayoutParams(0,dp(60),1f).apply { leftMargin=dp(4); rightMargin=dp(4) })
         }
-        var muted=false
         control("◖))","Ses") {
-            muted=!muted; player?.volume=if(muted) 0f else 1f
-            multiPlayers.forEach { it.second.volume=if(muted) 0f else 1f }
-            android.widget.Toast.makeText(this,if(muted) "Ses kapatıldı" else "Ses açıldı",android.widget.Toast.LENGTH_SHORT).show()
+            if (xmeyeConnection != null) {
+                android.widget.Toast.makeText(this, "Bu XMEye yayınında ses kontrolü desteklenmiyor.", android.widget.Toast.LENGTH_SHORT).show()
+                return@control
+            }
+            playbackMuted = !playbackMuted
+            player?.volume = if (playbackMuted) 0f else 1f
+            multiPlayers.forEachIndexed { index, pair -> pair.second.volume = if (!playbackMuted && index == 0) 1f else 0f }
+            android.widget.Toast.makeText(this,if(playbackMuted) "Ses kapatıldı" else "Ses açıldı",android.widget.Toast.LENGTH_SHORT).show()
         }
         control("▣","Fotoğraf") { captureCameraSnapshot() }
         control("◉","Hareket") { toggleMotionDetection() }
@@ -1907,6 +2057,7 @@ class MainActivity : AppCompatActivity() {
         activeProfileId=null
         renderSavedCameras()
         detailOverlay.visibility=View.GONE
+        applyKeepScreenOn()
     }
 
     override fun onBackPressed() {
@@ -1926,6 +2077,10 @@ class MainActivity : AppCompatActivity() {
         }
         stopPlayback()
         multiCameraGrid.removeAllViews()
+        val columns = preferredColumns(3)
+        multiCameraGrid.columnCount = columns
+        multiCameraGrid.rowCount = (profiles.size + columns - 1) / columns
+        playbackMuted = !prefs.getBoolean("setting_audio", false)
         multiCameraGrid.visibility = View.VISIBLE
         playerView.visibility = View.GONE
         multiViewBtn.text = "Çoklu görüntülemeyi durdur"
@@ -1947,8 +2102,8 @@ class MainActivity : AppCompatActivity() {
             tile.addView(tileStatus)
             tile.addView(tilePlayerView)
             val params = GridLayout.LayoutParams(
-                GridLayout.spec(index / 3, 1f),
-                GridLayout.spec(index % 3, 1f)
+                GridLayout.spec(index / columns, 1f),
+                GridLayout.spec(index % columns, 1f)
             ).apply {
                 width = 0
                 height = ViewGroup.LayoutParams.WRAP_CONTENT
@@ -1960,7 +2115,8 @@ class MainActivity : AppCompatActivity() {
             val exo = ExoPlayer.Builder(this).build()
             multiPlayers += tilePlayerView to exo
             tilePlayerView.player = exo
-            exo.volume = if (index == 0) 1f else 0f // Avoid mixing several camera microphones.
+            exo.volume = if (!playbackMuted && index == 0) 1f else 0f // Avoid mixing several camera microphones.
+            var retryCount = 0
             exo.addListener(object : Player.Listener {
                 override fun onPlaybackStateChanged(state: Int) {
                     tileStatus.text = "${profile.name}: " + when (state) {
@@ -1973,13 +2129,19 @@ class MainActivity : AppCompatActivity() {
 
                 override fun onPlayerError(error: PlaybackException) {
                     tileStatus.text = "${profile.name}: Hata ${error.errorCodeName}"
+                    if (autoReconnect() && retryCount < 3) {
+                        retryCount++
+                        handler.postDelayed({
+                            if (autoReconnect() && multiPlayers.any { it.second === exo }) exo.prepare()
+                        }, retryCount * 2000L)
+                    }
                 }
             })
             val source = RtspMediaSource.Factory()
                 .setForceUseRtpTcp(true)
                 .createMediaSource(MediaItem.fromUri(buildRtspUrl(
                     profile.host, profile.rtspPort, profile.username, password,
-                    profile.channel, profile.useSubStream, profile.rtspPath, profile.brand
+                    profile.channel, defaultSubStream(profile.useSubStream), profile.rtspPath, profile.brand
                 )))
             exo.setMediaSource(source)
             exo.playWhenReady = true
@@ -2006,19 +2168,21 @@ class MainActivity : AppCompatActivity() {
         releaseMultiPlayers()
         multiCameraGrid.removeAllViews()
         // Fixed DVR layouts: 2x2, 4x2, 4x4 and 8x4.
-        val capacity = when {
+        val automaticCapacity = when {
             streams.size <= 4 -> 4
             streams.size <= 8 -> 8
             streams.size <= 16 -> 16
             else -> 32
         }
-        val columns = when (capacity) {
+        val columns = preferredColumns(when (automaticCapacity) {
             4 -> 2
             8 -> 4
             16 -> 4
             else -> 8
-        }
-        val rows = capacity / columns
+        })
+        val rows = if (prefs.getString("setting_columns", "auto") == "auto") automaticCapacity / columns
+            else (streams.size + columns - 1) / columns
+        val capacity = rows * columns
         multiCameraGrid.setBackgroundColor(android.graphics.Color.BLACK)
         multiCameraGrid.columnCount = columns
         multiCameraGrid.rowCount = rows
@@ -2077,7 +2241,7 @@ class MainActivity : AppCompatActivity() {
             val exo = ExoPlayer.Builder(this).build()
             multiPlayers += tilePlayerView to exo
             tilePlayerView.player = exo
-            exo.volume = if (index == 0) 1f else 0f
+            exo.volume = if (!playbackMuted && index == 0) 1f else 0f
             var alternateStreamTried = false
             var directUdpTried = false // Generic IP/RTSP only; P2P remains TCP.
             var firstStreamError = ""
@@ -2138,7 +2302,7 @@ class MainActivity : AppCompatActivity() {
                         exo.prepare()
                         return
                     }
-                    if (channelRetryCount < 3 && (!p2p || alternateStreamTried)) {
+                    if (autoReconnect() && channelRetryCount < 3 && (!p2p || alternateStreamTried)) {
                         val delay = retryDelays[channelRetryCount]
                         channelRetryCount++
                         loading.visibility = View.VISIBLE
@@ -2565,12 +2729,12 @@ class MainActivity : AppCompatActivity() {
             handler.post {
                 if (channels.isNotEmpty()) {
                     val labels = channels.map { "Kanal ${it.number} - ${it.name}" }
-                    channelSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, labels)
+                    channelSpinner.adapter = ArrayAdapter(BulutUi.spinnerContext(this), android.R.layout.simple_spinner_dropdown_item, labels)
                     channelSpinner.setSelection(0)
                     channelInput.setText(channels.first().number.toString())
                     statusView.text = "Otomatik bulundu: ${channels.size} kanal — ${channels.joinToString { it.name }}"
                 } else {
-                    channelSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, listOf("Kanal 1 (kayıt cihazı listesi alınamadı)"))
+                    channelSpinner.adapter = ArrayAdapter(BulutUi.spinnerContext(this), android.R.layout.simple_spinner_dropdown_item, listOf("Kanal 1 (kayıt cihazı listesi alınamadı)"))
                     channelInput.setText("1")
                     statusView.text = "Kanal listesi okunamadı: ${discovery.exceptionOrNull()?.message ?: "yanıt boş veya kanal adı bulunamadı"}. 1. kanal deneniyor."
                 }
@@ -2663,7 +2827,16 @@ class MainActivity : AppCompatActivity() {
             override fun run() {
                 if (!p2pActive) return
                 if (P2pTunnel.status() == P2pTunnel.STATUS_ERROR) {
+                    val id = activeProfileId
                     failP2p("P2P tuneli koptu: ${P2pTunnel.lastError()}")
+                    if (autoReconnect() && id != null && tunnelReconnectAttempts < 3) {
+                        tunnelReconnectAttempts++
+                        statusView.text = "P2P yeniden bağlanıyor (${tunnelReconnectAttempts}/3)…"
+                        handler.postDelayed({
+                            if (activeProfileId == id && detailOverlay.isShown && autoReconnect() &&
+                                lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) startPlayback()
+                        }, 3000L)
+                    }
                 } else {
                     handler.postDelayed(this, 1000)
                 }
@@ -2686,6 +2859,7 @@ class MainActivity : AppCompatActivity() {
         val url = buildRtspUrl(host, port, user, pass, channel, sub, pathOverride, brandSpinner.selectedItem?.toString() ?: "Genel RTSP")
 
         val exo = ExoPlayer.Builder(this).build()
+        exo.volume = if (playbackMuted) 0f else 1f
         exo.addListener(object : Player.Listener {
             override fun onPlaybackStateChanged(state: Int) {
                 statusView.text = when (state) {
@@ -2746,6 +2920,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStop() {
         super.onStop()
+        window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         stopPlayback()
         if (P2pTunnel.status() == P2pTunnel.STATUS_READY) {
             deferredP2pStop?.let(handler::removeCallbacks)

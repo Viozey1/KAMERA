@@ -28,35 +28,37 @@ import android.widget.TextView
  * gorsel uretimi yasaklar.
  */
 object BulutTokens {
+    // The existing light palette remains the default; dark values are opt-in.
+    var dark = false
     // Renkler (acik mavi tema)
-    val bg = Color.rgb(239, 246, 253)
-    val surface = Color.WHITE
-    val surfaceAlt = Color.rgb(242, 248, 255)
-    val text = Color.rgb(18, 54, 92)
-    val textSoft = Color.rgb(25, 61, 98)
-    val hint = Color.rgb(111, 137, 164)
+    val bg get() = if (dark) Color.rgb(12, 22, 37) else Color.rgb(239, 246, 253)
+    val surface get() = if (dark) Color.rgb(20, 33, 50) else Color.WHITE
+    val surfaceAlt get() = if (dark) Color.rgb(25, 43, 63) else Color.rgb(242, 248, 255)
+    val text get() = if (dark) Color.rgb(231, 241, 251) else Color.rgb(18, 54, 92)
+    val textSoft get() = if (dark) Color.rgb(206, 225, 243) else Color.rgb(25, 61, 98)
+    val hint get() = if (dark) Color.rgb(151, 174, 198) else Color.rgb(111, 137, 164)
     val onPrimary = Color.WHITE
     val primaryTop = Color.rgb(36, 139, 225)
     val primaryBottom = Color.rgb(18, 105, 194)
     val primaryStroke = Color.rgb(91, 169, 231)
-    val secondaryTop = Color.rgb(231, 243, 255)
-    val secondaryBottom = Color.rgb(220, 237, 253)
-    val stroke = Color.rgb(190, 215, 240)
-    val cardStroke = Color.rgb(195, 218, 241)
+    val secondaryTop get() = if (dark) Color.rgb(34, 56, 79) else Color.rgb(231, 243, 255)
+    val secondaryBottom get() = if (dark) Color.rgb(28, 47, 68) else Color.rgb(220, 237, 253)
+    val stroke get() = if (dark) Color.rgb(63, 91, 118) else Color.rgb(190, 215, 240)
+    val cardStroke get() = if (dark) Color.rgb(57, 82, 108) else Color.rgb(195, 218, 241)
     val fabTop = Color.rgb(45, 151, 235)
     val fabBottom = Color.rgb(17, 105, 195)
     val navActive = Color.rgb(34, 132, 218)
     val online = Color.rgb(65, 230, 145)
     val offline = Color.rgb(255, 75, 75)
-    val accentText = Color.rgb(126, 181, 231) // bolum basligi vurgusu
-    val accentSoft = Color.rgb(133, 177, 216) // alt baslik vurgusu
+    val accentText get() = if (dark) Color.rgb(143, 197, 246) else Color.rgb(126, 181, 231) // bolum basligi vurgusu
+    val accentSoft get() = if (dark) Color.rgb(167, 201, 232) else Color.rgb(133, 177, 216) // alt baslik vurgusu
     val systemBar = Color.rgb(5, 15, 29)      // durum/gezinme cubugu
-    val textDim = Color.rgb(91, 116, 145)
-    val textMuted = Color.rgb(64, 91, 121) // 0xff405b79: ikincil yazi (eski ekranlarda sabit)
+    val textDim get() = if (dark) Color.rgb(176, 198, 221) else Color.rgb(91, 116, 145)
+    val textMuted get() = if (dark) Color.rgb(161, 184, 208) else Color.rgb(64, 91, 121) // 0xff405b79: ikincil yazi (eski ekranlarda sabit)
     val danger = Color.rgb(255, 75, 75) // TODO: kullanici onayli "tehlike" rengi; simdilik cevrimdisi kirmizisi
-    val accentBlue = Color.rgb(22, 119, 223)   // kucuk vurgu (rozet, simge)
-    val statusOnlineText = Color.rgb(20, 137, 92)
-    val statusOfflineText = Color.rgb(103, 125, 150)
+    val accentBlue get() = if (dark) Color.rgb(99, 177, 255) else Color.rgb(22, 119, 223)   // kucuk vurgu (rozet, simge)
+    val statusOnlineText get() = if (dark) Color.rgb(102, 222, 165) else Color.rgb(20, 137, 92)
+    val statusOfflineText get() = if (dark) Color.rgb(168, 190, 213) else Color.rgb(103, 125, 150)
     val liveOn = Color.rgb(105, 255, 160)
     val liveOff = Color.rgb(255, 105, 105)
 
@@ -310,8 +312,8 @@ object BulutUi {
                 pad(this, 10f, 10f, 10f, 10f)
                 background = GradientDrawable().apply {
                     cornerRadius = dp(ctx, 9f)
-                    setColor(if (destructive) Color.rgb(255, 242, 242) else BulutTokens.surfaceAlt)
-                    setStroke(stroke(ctx), if (destructive) Color.rgb(250, 215, 215) else BulutTokens.cardStroke)
+                    setColor(if (destructive) (if (BulutTokens.dark) Color.rgb(70, 34, 47) else Color.rgb(255, 242, 242)) else BulutTokens.surfaceAlt)
+                    setStroke(stroke(ctx), if (destructive) (if (BulutTokens.dark) Color.rgb(118, 57, 74) else Color.rgb(250, 215, 215)) else BulutTokens.cardStroke)
                 }
                 val tint = if (destructive) BulutTokens.danger else BulutTokens.accentBlue
                 addView(label(ctx, glyph, size = 18f, color = tint, gravity = Gravity.CENTER),
@@ -653,5 +655,13 @@ object BulutUi {
     }
 
     /** Dialog gorunumu bulut_dialog.xml (R.style.BulutDialog) uzerinden gelir. */
-    fun dialog(ctx: Context): AlertDialog.Builder = AlertDialog.Builder(ctx, R.style.BulutDialog)
+    fun dialog(ctx: Context): AlertDialog.Builder = AlertDialog.Builder(ctx,
+        if (BulutTokens.dark) android.R.style.Theme_Material_Dialog_Alert else R.style.BulutDialog)
+
+    fun applyContentTheme(activity: Activity) {
+        if (BulutTokens.dark) activity.findViewById<View>(android.R.id.content)?.setBackgroundColor(BulutTokens.bg)
+    }
+
+    fun spinnerContext(ctx: Context): Context = if (BulutTokens.dark)
+        android.view.ContextThemeWrapper(ctx, android.R.style.Theme_Material) else ctx
 }
