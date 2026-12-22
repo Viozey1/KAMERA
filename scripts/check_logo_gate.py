@@ -3,6 +3,9 @@
 import argparse
 import importlib.util
 import sys
+import io
+import re
+import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 from PIL import Image, ImageChops, ImageOps
@@ -58,76 +61,82 @@ def load_generator():
     spec.loader.exec_module(mod)
     return mod
 
-def expected_assets():
-    gen = load_generator()
-    source = gen.find_source()
-    with Image.open(source) as opened:
-        rgba = ImageOps.exif_transpose(opened).convert("RGBA")
-    mark = gen.transparent_mark(rgba)
-    return gen, mark
+def assert_image(got, expected, name):
+    got = got.convert("RGBA")
+    expected = expected.convert("RGBA")
+    # Pillow's RGBA getbbox() defaults to alpha only in recent versions.
+    # Check every channel, including RGB, even for fully opaque icons.
+    if got.size != expected.size or any(
+        channel.getbbox() for channel in ImageChops.difference(got, expected).split()
+    ):
+        fail(f"Logo kaynakla eşleşmiyor: {name}")
+
 
 def same_image(actual_path, expected):
     if not actual_path.is_file():
         fail(f"Eksik görsel: {actual_path.relative_to(ROOT)}")
     with Image.open(actual_path) as im:
-        got = im.convert("RGBA")
-    exp = expected.convert("RGBA")
-    if got.size != exp.size or ImageChops.difference(got, exp).getbbox():
-        fail(f"Logo kaynakla eşleşmiyor: {actual_path.relative_to(ROOT)}")
+        assert_image(im, expected, actual_path.relative_to(ROOT))
+
 
 def check_source():
     check_no_legacy_logo_producers()
-    gen, mark = expected_assets()
-    same_image(RES / "drawable-nodpi/logo_inapp.png", mark)
-    for density, scale in gen.DENSITIES:
-        same_image(RES / f"mipmap-{density}/ic_launcher.png",
-                   gen.square_mark(mark, round(48 * scale), round(40 * scale), gen.ICON_BG))
-        same_image(RES / f"mipmap-{density}/ic_launcher_round.png",
-                   gen.square_mark(mark, round(48 * scale), round(40 * scale), gen.ICON_BG))
-        same_image(RES / f"drawable-{density}/ic_launcher_foreground.png",
-                   gen.square_mark(mark, round(108 * scale), round(72 * scale)))
-    for name in ("ic_launcher.xml", "ic_launcher_round.xml"):
-        p = RES / "mipmap-anydpi-v26" / name
-        if not p.is_file():
-            fail(f"Eksik adaptive icon: {p.relative_to(ROOT)}")
-        xml = p.read_text(encoding="utf-8")
-        if '@drawable/ic_launcher_foreground' not in xml or '@color/logo_icon_background' not in xml:
-            fail(f"Adaptive icon yanlış kaynak kullanıyor: {p.relative_to(ROOT)}")
-    manifest = APP / "AndroidManifest.xml"
-    text = manifest.read_text(encoding="utf-8")
-    if 'android:icon="@mipmap/ic_launcher"' not in text or 'android:roundIcon="@mipmap/ic_launcher_round"' not in text:
-        fail("Manifest launcher icon/roundIcon tanımı eksik veya farklı.")
-    if 'android.intent.action.MAIN' not in text or 'android.intent.category.LAUNCHER' not in text:
-        fail("Manifest içinde MAIN/LAUNCHER etkinliği bulunamadı.")
-    print("Logo kapısı (source): logo_inapp, tüm yoğunluklar, adaptive icon ve manifest eşleşti.")
+    gen = load_generator()
+    # Independent check: in-app PNG must contain ALL original JPEG pixels.
+    with Image.open(ROOT / "logo/logo.jpg") as original:
+        same_image(RES / "drawable-nodpi/logo_inapp.png",
+                   ImageOps.exif_transpose(original).convert("RGB"))
+    for relative, expected in gen.expected_images():
+        same_image(RES / relative, expected)
+    for relative, expected in gen.expected_xml():
+        path = RES / relative
+        if not path.is_file() or path.read_text(encoding="utf-8") != (
+            '<?xml version="1.0" encoding="utf-8"?>\n' + expected
+        ):
+            fail(f"Logo XML kaynağı eksik veya farklı: {relative}")
+
+    ns = "{http://schemas.android.com/apk/res/android}"
+    app = ET.parse(APP / "AndroidManifest.xml").getroot().find("application")
+    if app is None or app.get(ns + "theme") != "@style/AppTheme":
+        fail("Uygulamanın açılış teması yanlış.")
+    launchers = [a for a in app.findall("activity") + app.findall("activity-alias")
+                 if any(f.find(f'action[@{ns}name="android.intent.action.MAIN"]') is not None
+                        and f.find(f'category[@{ns}name="android.intent.category.LAUNCHER"]') is not None
+                        for f in a.findall("intent-filter"))]
+    if len(launchers) != 1:
+        fail("Tek bir MAIN/LAUNCHER etkinliği olmalı.")
+    for component in (app, launchers[0]):
+        if component.get(ns + "icon") != "@mipmap/ic_launcher" or component.get(
+                ns + "roundIcon") != "@mipmap/ic_launcher_round":
+            fail("Manifest launcher icon/roundIcon yanlış kaynağı kullanıyor.")
+    if launchers[0].get(ns + "theme", "@style/AppTheme") != "@style/AppTheme":
+        fail("Launcher açılış teması yanlış.")
+    print("Logo kapısı (source): orijinal RGB, tüm PNG'ler, splash ve manifest doğrulandı.")
+
 
 def check_apk(apk):
     check_no_legacy_logo_producers()
-    gen, mark = expected_assets()
-    expected_icon = gen.square_mark(mark, 192, 160, gen.ICON_BG)
-    expected_foreground = gen.square_mark(mark, 432, 288)
+    gen = load_generator()
     try:
         z = zipfile.ZipFile(apk)
     except Exception as e:
         fail(f"APK açılamadı: {e}")
-    names = set(z.namelist())
-    def compare_member(suffix, expected):
-        matches = [n for n in names if n.endswith(suffix)]
-        if not matches:
-            fail(f"APK içinde eksik kaynak: {suffix}")
-        for name in matches:
-            import io
-            with Image.open(io.BytesIO(z.read(name))) as im:
-                got = im.convert("RGBA")
-            exp = expected.convert("RGBA")
-            if got.size != exp.size or ImageChops.difference(got, exp).getbbox():
-                fail(f"APK içindeki logo beklenen kaynakla eşleşmiyor: {name}")
-    compare_member("mipmap-xxxhdpi-v4/ic_launcher.png", expected_icon)
-    compare_member("mipmap-xxxhdpi-v4/ic_launcher_round.png", expected_icon)
-    compare_member("drawable-xxxhdpi-v4/ic_launcher_foreground.png", expected_foreground)
-    if "resources.arsc" not in names or "AndroidManifest.xml" not in names:
-        fail("APK Android kaynak/manifest tabloları eksik.")
-    print(f"Logo kapısı (APK): {Path(apk).name} içindeki launcher görselleri kaynakla eşleşti.")
+    with z:
+        names = set(z.namelist())
+        for relative, expected in gen.expected_images():
+            folder, filename = relative.split("/")
+            # AAPT adds its minimum API qualifier (e.g. -v4) to resource paths.
+            pattern = re.compile(r"^res/" + re.escape(folder) + r"(?:-v[0-9]+)?/" +
+                                 re.escape(filename) + r"$")
+            matches = [name for name in names if pattern.fullmatch(name)]
+            if not matches:
+                fail(f"APK içinde eksik kaynak: {relative}")
+            for name in matches:
+                with Image.open(io.BytesIO(z.read(name))) as im:
+                    assert_image(im, expected, name)
+        if "resources.arsc" not in names or "AndroidManifest.xml" not in names:
+            fail("APK Android kaynak/manifest tabloları eksik.")
+    print(f"Logo kapısı (APK): {Path(apk).name}, tüm yoğunluklar, splash ve uygulama içi logo doğrulandı.")
 
 def main():
     parser = argparse.ArgumentParser()
@@ -143,3 +152,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

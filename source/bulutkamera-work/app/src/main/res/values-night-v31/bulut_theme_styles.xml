@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="AppTheme" parent="@style/NormalAppTheme">
+        <item name="android:windowBackground">@color/logo_splash_background</item>
+        <item name="android:windowSplashScreenBackground">@color/logo_splash_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/logo_splash</item>
+        <item name="android:forceDarkAllowed">false</item>
+        <item name="android:isLightTheme">false</item>
+        <item name="android:statusBarColor">#050F1D</item>
+        <item name="android:navigationBarColor">#050F1D</item>
+    </style>
+</resources>
