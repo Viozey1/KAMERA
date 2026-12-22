@@ -14,7 +14,7 @@
         android:allowBackup="false"
         android:label="Bulut Kamera"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Bulut.App" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round">
+        android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <provider
             android:name=".XmeyeFunSdkQrProvider"
             android:authorities="${applicationId}.funsdkqr"
