@@ -371,20 +371,44 @@ object BulutUi {
         setBackgroundColor(BulutTokens.cardStroke)
     }
 
-    fun settingRow(ctx: Context, title: String, callback: () -> Unit): TextView = TextView(ctx).apply {
-        text = title
-        textSize = 14f
-        setTextColor(BulutTokens.text)
-        gravity = Gravity.CENTER_VERTICAL
-        minHeight = dpi(ctx, 52f)
-        setPadding(dpi(ctx, 4f), dpi(ctx, 9f), dpi(ctx, 4f), dpi(ctx, 9f))
-        compoundDrawablePadding = dpi(ctx, 10f)
-        setCompoundDrawablesWithIntrinsicBounds(settingGlyph(ctx, settingIcon(title), BulutTokens.accentBlue), null,
-            settingGlyph(ctx, "›", BulutTokens.textDim), null)
-        val selectable = android.util.TypedValue()
-        if (ctx.theme.resolveAttribute(android.R.attr.selectableItemBackground, selectable, true)) setBackgroundResource(selectable.resourceId)
-        setOnClickListener { callback() }
+    class SettingsRow(ctx: Context, title: String, value: String, callback: () -> Unit) : LinearLayout(ctx) {
+        private val valueView = TextView(ctx).apply {
+            textSize = 12f
+            setTextColor(BulutTokens.textDim)
+            gravity = Gravity.END or Gravity.CENTER_VERTICAL
+            maxWidth = dpi(ctx, 112f)
+        }
+        fun setValue(value: String) { valueView.text = value; valueView.visibility = if (value.isEmpty()) View.GONE else View.VISIBLE }
+        init {
+            orientation = HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dpi(ctx, 52f)
+            setPadding(dpi(ctx, 4f), dpi(ctx, 9f), dpi(ctx, 4f), dpi(ctx, 9f))
+            val name = TextView(ctx).apply {
+                text = title
+                textSize = 14f
+                setTextColor(BulutTokens.text)
+                gravity = Gravity.CENTER_VERTICAL
+                compoundDrawablePadding = dpi(ctx, 10f)
+                setCompoundDrawablesWithIntrinsicBounds(settingGlyph(ctx, settingIcon(title), BulutTokens.accentBlue), null, null, null)
+            }
+            addView(name, LayoutParams(0, -2, 1f))
+            addView(valueView, LayoutParams(-2, -2).apply { marginStart = dpi(ctx, 8f) })
+            addView(TextView(ctx).apply {
+                text = "›"
+                textSize = 22f
+                setTextColor(BulutTokens.textDim)
+                gravity = Gravity.CENTER
+            }, LayoutParams(dpi(ctx, 20f), -2))
+            setValue(value)
+            val selectable = android.util.TypedValue()
+            if (ctx.theme.resolveAttribute(android.R.attr.selectableItemBackground, selectable, true)) setBackgroundResource(selectable.resourceId)
+            setOnClickListener { callback() }
+        }
     }
+
+    fun settingRow(ctx: Context, title: String, value: String = "", callback: () -> Unit): SettingsRow =
+        SettingsRow(ctx, title, value, callback)
 
     fun settingToggle(ctx: Context, title: String): androidx.appcompat.widget.SwitchCompat =
         androidx.appcompat.widget.SwitchCompat(ctx).apply {

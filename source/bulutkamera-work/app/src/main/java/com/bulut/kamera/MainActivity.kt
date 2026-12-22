@@ -1494,8 +1494,8 @@ class MainActivity : AppCompatActivity() {
         fun section(title: String) {
             add(BulutUi.label(this, title, size = 12f, bold = true, color = BulutTokens.accentBlue, padT = 13f, padB = 4f))
         }
-        fun action(title: String, callback: () -> Unit): TextView =
-            BulutUi.settingRow(this, title, callback).also { add(it); add(BulutUi.settingDivider(this)) }
+        fun action(title: String, value: String = "", callback: () -> Unit): BulutUi.SettingsRow =
+            BulutUi.settingRow(this, title, value, callback).also { add(it); add(BulutUi.settingDivider(this)) }
         fun toggle(title: String, key: String, default: Boolean, onChange: () -> Unit = {}) {
             val check = BulutUi.settingToggle(this, title).apply {
                 isChecked = prefs.getBoolean(key, default)
@@ -1510,13 +1510,13 @@ class MainActivity : AppCompatActivity() {
         fun choice(title: String, key: String, default: String, choices: List<Pair<String, String>>) {
             fun selected(): Int = choices.indexOfFirst { it.first == prefs.getString(key, default) }
                 .takeIf { it >= 0 } ?: 0
-            lateinit var row: TextView
-            fun display(): String = "$title: ${choices[selected()].second}"
-            row = action(display()) {
+            lateinit var row: BulutUi.SettingsRow
+            fun display(): String = choices[selected()].second
+            row = action(title, display()) {
                 BulutUi.dialog(this).setTitle(title)
                     .setSingleChoiceItems(choices.map { it.second }.toTypedArray(), selected()) { dialog, index ->
                         prefs.edit().putString(key, choices[index].first).apply()
-                        row.text = display()
+                        row.setValue(display())
                         dialog.dismiss()
                     }.setNegativeButton("Vazgeç", null).show()
             }
@@ -1533,11 +1533,11 @@ class MainActivity : AppCompatActivity() {
             listOf("1" to "1 saniye", "3" to "3 saniye", "5" to "5 saniye", "10" to "10 saniye", "0" to "Kapalı"))
         toggle("Varsayılan kamera sesi (RTSP)", "setting_audio", false)
         section("Güvenlik")
-        lateinit var pinRow: TextView
-        lateinit var biometricRow: TextView
+        lateinit var pinRow: BulutUi.SettingsRow
+        lateinit var biometricRow: BulutUi.SettingsRow
         fun refreshLockRows() {
-            pinRow.text = if (BulutApplication.hasPin(this)) "PIN ile giriş: Açık" else "PIN ile giriş: Kapalı"
-            biometricRow.text = if (BulutApplication.hasBiometric(this)) "Biyometrik kilit: Açık" else "Biyometrik kilit: Kapalı"
+            pinRow.setValue(if (BulutApplication.hasPin(this)) "Açık" else "Kapalı")
+            biometricRow.setValue(if (BulutApplication.hasBiometric(this)) "Açık" else "Kapalı")
         }
         pinRow = action("PIN ile giriş") { BulutApplication.editPin(this) { refreshLockRows() } }
         biometricRow = action("Biyometrik kilit") { BulutApplication.editBiometric(this) { refreshLockRows() } }
@@ -1565,7 +1565,7 @@ class MainActivity : AppCompatActivity() {
         }
         action("Depolama kullanımı") { showStorageUsage() }
         section("Uygulama tercihleri")
-        action(if (BulutTokens.dark) "Tema: Koyu" else "Tema: Açık") {
+        action("Tema", if (BulutTokens.dark) "Koyu" else "Açık") {
             BulutUi.dialog(this).setTitle("Tema")
                 .setSingleChoiceItems(arrayOf("Açık", "Koyu"), if (BulutTokens.dark) 1 else 0) { dialog, index ->
                     val dark = index == 1
