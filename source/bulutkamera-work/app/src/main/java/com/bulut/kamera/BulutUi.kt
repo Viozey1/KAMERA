@@ -460,16 +460,127 @@ object BulutUi {
     /** Piksel cinsinden ic bosluk (eski sabit degerler icin). */
     fun padPx(v: View, l: Int, t: Int, r: Int, b: Int) { v.setPadding(l, t, r, b) }
 
-    fun input(ctx: Context, hintText: String): EditText =
-        EditText(ctx).apply {
-            hint = hintText
-            setTextColor(BulutTokens.text); setHintTextColor(BulutTokens.hint)
-            background = GradientDrawable().apply {
-                setColor(BulutTokens.surface); cornerRadius = dp(ctx, BulutTokens.rInput)
-                setStroke(stroke(ctx), BulutTokens.stroke)
-            }
+    // From Uiverse.io by dovatgabriel - https://uiverse.io/dovatgabriel/mean-stingray-9
+    // MIT License, Copyright (c) dovatgabriel (Gabriel)
+    fun input(ctx: Context, hintText: String): EditText = FloatingInput(ctx, hintText)
+
+    private class FloatingInput(ctx: Context, private val fieldLabel: String) : EditText(ctx) {
+        private val ink = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        private val accent = Color.rgb(82, 100, 174)
+        private val font = Typeface.create("sans-serif", Typeface.NORMAL)
+        private var floating = 0f
+        private var underline = 0f
+        private var flash = 0f
+        private var motion: android.animation.ValueAnimator? = null
+        private var flashMotion: android.animation.ValueAnimator? = null
+        private var ready = false
+
+        init {
+            hint = fieldLabel
+            setHintTextColor(Color.TRANSPARENT)
+            setTextColor(BulutTokens.text)
+            textSize = 16f
+            typeface = font
+            background = null
             backgroundTintList = null
+            gravity = Gravity.CENTER_VERTICAL or Gravity.START
+            setPadding(dpi(ctx, 5f), dpi(ctx, 18f), dpi(ctx, 10f), dpi(ctx, 5f))
+            minHeight = dpi(ctx, 52f)
+            ready = true
+            addTextChangedListener(object : android.text.TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                    updateMotion(false)
+                }
+                override fun afterTextChanged(s: android.text.Editable?) {}
+            })
         }
+
+        override fun setInputType(type: Int) {
+            super.setInputType(type)
+            if (ready) typeface = font
+        }
+
+        override fun onFocusChanged(focused: Boolean, direction: Int, previouslyFocusedRect: android.graphics.Rect?) {
+            super.onFocusChanged(focused, direction, previouslyFocusedRect)
+            if (!ready) return
+            updateMotion(true)
+            flashMotion?.cancel()
+            flash = 0f
+            if (focused) {
+                flashMotion = android.animation.ValueAnimator.ofFloat(1f, 0f).apply {
+                    duration = 300L
+                    addUpdateListener { flash = it.animatedValue as Float; invalidate() }
+                    start()
+                }
+            }
+        }
+
+        private fun updateMotion(animate: Boolean) {
+            val target = if (hasFocus() || !text.isNullOrEmpty()) 1f else 0f
+            val lineTarget = if (hasFocus()) 1f else 0f
+            motion?.cancel()
+            if (!animate) {
+                floating = target
+                underline = lineTarget
+                invalidate()
+                return
+            }
+            val startLabel = floating
+            val startLine = underline
+            motion = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+                duration = 200L
+                interpolator = android.view.animation.AccelerateDecelerateInterpolator()
+                addUpdateListener {
+                    val t = it.animatedValue as Float
+                    floating = startLabel + (target - startLabel) * t
+                    underline = startLine + (lineTarget - startLine) * t
+                    invalidate()
+                }
+                start()
+            }
+        }
+
+        override fun onDraw(canvas: android.graphics.Canvas) {
+            if (!ready) { super.onDraw(canvas); return }
+            canvas.save()
+            canvas.translate(scrollX.toFloat(), scrollY.toFloat())
+            val left = dp(context, 5f)
+            val right = width.toFloat()
+            val bottom = height - dp(context, 1f)
+            if (flash > 0f) {
+                ink.color = accent
+                ink.alpha = (127 * flash).toInt()
+                canvas.drawRect(left, height * .35f, left + dp(context, 100f) * flash, height * .9f, ink)
+                ink.alpha = 255
+            }
+            canvas.restore()
+            super.onDraw(canvas)
+            canvas.save()
+            canvas.translate(scrollX.toFloat(), scrollY.toFloat())
+            ink.color = Color.rgb(81, 81, 81)
+            ink.strokeWidth = dp(context, 1f)
+            canvas.drawLine(0f, bottom, right, bottom, ink)
+            ink.color = accent
+            ink.strokeWidth = dp(context, 2f)
+            canvas.drawLine(right * (1f - underline) / 2f, bottom, right * (1f + underline) / 2f, bottom, ink)
+            ink.typeface = font
+            ink.textSize = (18f - 4f * floating) * resources.displayMetrics.scaledDensity
+            ink.color = android.animation.ArgbEvaluator().evaluate(floating, Color.rgb(153, 153, 153), accent) as Int
+            val resting = height / 2f + dp(context, 5f) - (ink.ascent() + ink.descent()) / 2f
+            val raised = dp(context, 3f) - ink.ascent()
+            val label = android.text.TextUtils.ellipsize(fieldLabel, android.text.TextPaint(ink),
+                (right - left - dp(context, 10f)).coerceAtLeast(0f), android.text.TextUtils.TruncateAt.END)
+            canvas.drawText(label.toString(), left, resting + (raised - resting) * floating, ink)
+            canvas.restore()
+        }
+
+        override fun onDetachedFromWindow() {
+            motion?.cancel()
+            flashMotion?.cancel()
+            super.onDetachedFromWindow()
+        }
+    }
 
     /** Dialog gorunumu bulut_dialog.xml (R.style.BulutDialog) uzerinden gelir. */
     fun dialog(ctx: Context): AlertDialog.Builder = AlertDialog.Builder(ctx, R.style.BulutDialog)
