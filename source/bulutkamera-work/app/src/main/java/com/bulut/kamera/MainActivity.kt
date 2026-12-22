@@ -34,6 +34,7 @@ import android.view.ViewGroup
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.widget.GridLayout
@@ -579,6 +580,21 @@ class MainActivity : AppCompatActivity() {
             BulutUi.pad(this, 16f, 16f, 16f, 16f)
         }
 
+        // The transparent derivative of logo/logo.jpg is the only in-app logo.
+        val homeLogo = ImageView(this).apply {
+            setImageResource(R.drawable.logo_inapp)
+            scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+            adjustViewBounds = true
+            contentDescription = "Bulut Kamera"
+        }
+        root.addView(homeLogo, LinearLayout.LayoutParams(
+            (96 * resources.displayMetrics.density).toInt(),
+            (56 * resources.displayMetrics.density).toInt()
+        ).apply {
+            gravity = android.view.Gravity.START
+            bottomMargin = (8 * resources.displayMetrics.density).toInt()
+        })
+
         modeDirect = BulutUi.radio(this, "Dogrudan (IP / alan adi)").apply {
             id = View.generateViewId()
         }
@@ -687,13 +703,6 @@ class MainActivity : AppCompatActivity() {
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = android.view.Gravity.CENTER_VERTICAL
-            val logo = BulutUi.tile(this@MainActivity, 15f).apply {
-                addView(android.widget.ImageView(this@MainActivity).apply {
-                    setImageResource(R.drawable.ic_cloud_camera_mark)
-                    scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-                }, FrameLayout.LayoutParams((29*density).toInt(), (29*density).toInt(), android.view.Gravity.CENTER))
-            }
-            addView(logo, LinearLayout.LayoutParams((42*density).toInt(), (42*density).toInt()))
             val labels = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.VERTICAL; BulutUi.pad(this, 12f, 0f, 0f, 0f) }
             labels.addView(BulutUi.label(this@MainActivity, "Bulut Kamera", size = 21f, bold = true))
             labels.addView(BulutUi.label(this@MainActivity, "AKILLI GÖZETİM MERKEZİ", size = 10f, color = BulutTokens.accentSoft, letterSpacing = 0.10f))
@@ -746,12 +755,6 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             gravity = android.view.Gravity.CENTER
             isClickable = false
-            val icon = android.widget.ImageView(this@MainActivity).apply {
-                setImageResource(R.drawable.ic_cloud_camera_outline)
-                scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-                alpha = 0.92f
-            }
-            addView(icon, LinearLayout.LayoutParams((78*density).toInt(), (62*density).toInt()).apply { bottomMargin=(18*density).toInt() })
             addView(BulutUi.label(this@MainActivity, "Henüz kamera eklenmedi", size = 18f, bold = true, gravity = android.view.Gravity.CENTER))
             addView(BulutUi.label(this@MainActivity, "Kameralarını eklemek için sağ alttaki + düğmesine dokun.", size = 14f, padL = 18f, padT = 8f, padR = 18f, gravity = android.view.Gravity.CENTER))
         }
@@ -838,7 +841,6 @@ class MainActivity : AppCompatActivity() {
             }, "scroll-thumb-fade", android.os.SystemClock.uptimeMillis() + 900L)
         }
         setContentView(screen)
-        if (savedInstanceState == null) BulutUi.showSplash(this, R.drawable.bulut_splash_logo)
         handlePackageInstallerResult(intent)
         cameraRepository.all().forEach { getSharedPreferences("bulut_live",0).edit().putBoolean(it.id,false).apply() }
         renderSavedCameras()
