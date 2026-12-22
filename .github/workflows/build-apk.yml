@@ -39,16 +39,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Python for logo generation
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-
-      - name: Generate original launcher and transparent app logos
-        run: |
-          python -m pip install --disable-pip-version-check --only-binary=:all: Pillow==11.1.0
-          python scripts/generate_logo_assets.py
-      - name: Logo gate (generated source assets)
+      - name: Logo gate (static original JPEG)
         run: python3 scripts/check_logo_gate.py --phase source
 
       - name: Protect QR, P2P and XMEye implementation

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@color/logo_splash_background" />
-    <item><bitmap android:src="@drawable/logo_splash" android:gravity="center" /></item>
+    <item android:width="164dp" android:height="164dp" android:gravity="center" android:drawable="@drawable/logo_inapp" />
 </layer-list>
