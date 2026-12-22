@@ -687,6 +687,12 @@ class MainActivity : AppCompatActivity() {
 
         val density = resources.displayMetrics.density
         BulutUi.systemBars(window)
+        window.statusBarColor = BulutTokens.surface
+        window.navigationBarColor = BulutTokens.surfaceAlt
+        androidx.core.view.WindowInsetsControllerCompat(window, window.decorView).apply {
+            isAppearanceLightStatusBars = true
+            isAppearanceLightNavigationBars = true
+        }
         val screen = BulutUi.mainScreen(this)
         BulutUi.pad(root, 22f, 18f, 22f, 110f)
         BulutUi.clearBackground(root)

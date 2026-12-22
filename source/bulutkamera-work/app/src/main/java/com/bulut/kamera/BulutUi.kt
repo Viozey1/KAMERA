@@ -209,9 +209,7 @@ object BulutUi {
 
     /** Durum ve gezinme cubugu rengi. */
     fun systemBars(window: Window) {
-        window.statusBarColor = BulutTokens.bg
-        androidx.core.view.WindowInsetsControllerCompat(window, window.decorView)
-            .isAppearanceLightStatusBars = true
+        window.statusBarColor = BulutTokens.systemBar
         window.navigationBarColor = BulutTokens.systemBar
     }
 

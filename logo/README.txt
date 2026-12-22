@@ -1,12 +1,11 @@
-Tek logo kaynağı: logo/logo.jpg
+Tek logo kaynağı: logo.jpg
 
-Bu dosya kullanıcının seçtiği ORİJİNAL görseldir; hiçbir zaman değiştirilmez.
+logo/logo.jpg dosyasına kullanıcının verdiği ORİJİNAL fotoğraf yüklenir. Bu dosya hiçbir zaman değiştirilmez.
 
-- Uygulama içi logo: orijinal JPEG'in tüm piksellerinin kayıpsız RGB PNG kopyası.
-- Ana ekran simgesi: orijinal görselin yeniden boyutlandırılmış tam kopyası.
-- Android adaptive ikon: aynı orijinal görsel, güvenli alana sığdırılmıştır.
-- Açılış: aynı görsel, önceki küçük logo ölçüsü (yaklaşık 482 px bulut genişliği, 1152 px kaynak tuvali) korunarak ortalanır. Android 12+ gündüz/gece açılış temasında açıkça bu kaynak kullanılır.
+Otomatik üretim:
+- Android ana ekranı / uygulama simgesi: logo.jpg fotoğrafının tamamı; arka planı kaldırılmaz ve görüntü kırpılmaz.
+- Açılış ekranı: aynı fotoğraftan arka planı kaldırılmış şeffaf PNG.
+- Uygulama içi logo: açılış ekranıyla aynı şeffaf PNG.
 
-Bulut, kamera gözü, özgün renkler, zemin ve gölge korunur; arka plan silme, kırpma veya başka bir logo çizme işlemi yoktur. İşletim sisteminin ikon şekli maskesi değişebilir.
-
-Tek üretici scripts/generate_logo_assets.py, Android derlemesinden önce çalışır. scripts/check_logo_gate.py orijinal RGB piksellerini, tüm üretilen PNG'leri, açılış temalarını, manifest bağlantılarını ve APK'deki PNG kaynaklarını doğrular.
+Üretim betiği: scripts/generate_logo_assets.py
+Derleme iş akışı bu betiği Android derlemesinden önce çalıştırır. Kaynak fotoğraf yoksa derleme güvenli biçimde durur. Arka plan köşelerden güvenle ayrılamazsa betik hata verir; orijinal fotoğrafa dokunmaz.
