@@ -1212,50 +1212,32 @@ class MainActivity : AppCompatActivity() {
         savedCamerasView.removeAllViews()
         val profiles = cameraRepository.all()
         if (::emptyHomeView.isInitialized) emptyHomeView.visibility = if (profiles.isEmpty()) View.VISIBLE else View.GONE
-        val density = resources.displayMetrics.density
-        fun dp(v: Int) = (v * density).toInt()
         savedCamerasView.orientation = LinearLayout.VERTICAL
         BulutUi.pad(savedCamerasView, 14f, 8f, 14f, 18f)
-        profiles.chunked(2).forEach { pair ->
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = android.view.Gravity.TOP
-            }
-            pair.forEachIndexed { index, profile ->
-                val card = buildCameraCard(profile)
-                row.addView(card, LinearLayout.LayoutParams(0, dp(154), 1f).apply {
-                    if (index == 0) rightMargin = dp(6) else leftMargin = dp(6)
-                })
-            }
-            if (pair.size == 1) row.addView(View(this), LinearLayout.LayoutParams(0, dp(154), 1f))
-            savedCamerasView.addView(row, LinearLayout.LayoutParams(-1, dp(154)).apply {
-                bottomMargin = dp(10)
+        profiles.forEach { profile ->
+            savedCamerasView.addView(buildCameraCard(profile), LinearLayout.LayoutParams(-1, -2).apply {
+                bottomMargin = BulutUi.dpi(this@MainActivity, 12f)
             })
         }
     }
 
     private fun buildCameraCard(profile: CameraProfile): View {
-        val density = resources.displayMetrics.density
-        fun dp(v: Int) = (v * density).toInt()
         val isConnected = getSharedPreferences("bulut_live", 0).getBoolean(profile.id, false)
-        val card = BulutUi.card(this, clickable = true, padH = 12f, padV = 12f, padB = 10f).apply {
-            gravity = android.view.Gravity.TOP
-            elevation = 2f * density
-            isFocusable = true
-            setOnClickListener { openSavedCamera(profile) }
+        val channels = if (profile.isP2p) decodeSavedChannels(profile.channelsJson) else emptyList()
+        val channelInfo = if (profile.isP2p) {
+            channels.size.takeIf { it > 0 }?.let { "$it kanal" }
+        } else {
+            profile.channel.takeIf { it > 0 }?.let { "CH " + it.toString().padStart(2, '0') }
         }
-        val header = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = android.view.Gravity.CENTER_VERTICAL
-        }
-        val iconTile = BulutUi.tile(this, 14f).apply {
-            addView(BulutUi.label(this@MainActivity, "◉", size = 25f, color = BulutTokens.accentBlue, gravity = android.view.Gravity.CENTER), FrameLayout.LayoutParams(-1, -1))
-        }
-        header.addView(iconTile, LinearLayout.LayoutParams(dp(46), dp(46)))
-        header.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
-        val more = BulutUi.label(this, "⋮", size = 24f, color = BulutTokens.textDim, gravity = android.view.Gravity.CENTER).apply {
-            contentDescription = "${profile.name} seçenekleri"
-            setOnClickListener { anchor ->
+        return BulutUi.cameraCard(
+            ctx = this,
+            name = profile.name,
+            connectionType = if (profile.isP2p) "P2P" else "IP",
+            channelInfo = channelInfo,
+            isLive = isConnected,
+            isFavorite = profile.isFavorite,
+            onOpen = { openSavedCamera(profile) },
+            onMore = { anchor ->
                 PopupMenu(this@MainActivity, anchor).apply {
                     menu.add(if (profile.isFavorite) "Favorilerden çıkar" else "Favorilere ekle")
                     menu.add("Sil")
@@ -1279,21 +1261,7 @@ class MainActivity : AppCompatActivity() {
                     show()
                 }
             }
-        }
-        header.addView(more, LinearLayout.LayoutParams(dp(30), dp(44)))
-        card.addView(header, LinearLayout.LayoutParams(-1, dp(46)))
-        card.addView(BulutUi.label(this, profile.name, size = 14f, bold = true, padT = 11f).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
-        val meta = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = android.view.Gravity.CENTER_VERTICAL
-            BulutUi.pad(this, 0f, 8f, 0f, 0f)
-        }
-        meta.addView(BulutUi.statusDot(this, isConnected), LinearLayout.LayoutParams(dp(7), dp(7)))
-        meta.addView(BulutUi.label(this, if (isConnected) "Bağlı" else "Çevrimdışı", size = 10f,
-            color = if (isConnected) BulutTokens.statusOnlineText else BulutTokens.statusOfflineText, padL = 5f, padR = 5f).apply { maxLines = 1 })
-        meta.addView(BulutUi.badge(this, if (profile.isP2p) "P2P" else "IP"))
-        card.addView(meta)
-        return card
+        )
     }
 
     private fun setLive(id: String, live: Boolean) {
