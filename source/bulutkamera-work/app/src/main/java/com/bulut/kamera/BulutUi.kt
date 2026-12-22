@@ -207,16 +207,29 @@ object BulutUi {
             setOnClickListener { onOpen() }
             contentDescription = "Kamera önizlemesi; canlı izlemek için dokunun"
         }
-        val play = label(ctx, "▶", size = 17f, color = BulutTokens.onPrimary,
-            gravity = Gravity.CENTER).apply {
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(0x33FFFFFF)
+        val play = object : View(ctx) {
+            private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                color = android.graphics.Color.WHITE
+                alpha = 220
+                pathEffect = android.graphics.CornerPathEffect(dp(ctx, 1.5f))
             }
+            override fun onDraw(canvas: android.graphics.Canvas) {
+                super.onDraw(canvas)
+                val w = width.toFloat()
+                val h = height.toFloat()
+                val triangle = android.graphics.Path().apply {
+                    moveTo(w * .32f, h * .22f)
+                    lineTo(w * .78f, h * .50f)
+                    lineTo(w * .32f, h * .78f)
+                    close()
+                }
+                canvas.drawPath(triangle, paint)
+            }
+        }.apply {
             contentDescription = "Canlı izle"
             setOnClickListener { onOpen() }
         }
-        preview.addView(play, FrameLayout.LayoutParams(dpi(ctx, 30f), dpi(ctx, 30f), Gravity.CENTER))
+        preview.addView(play, FrameLayout.LayoutParams(dpi(ctx, 36f), dpi(ctx, 36f), Gravity.CENTER))
         card.addView(preview, LinearLayout.LayoutParams(-1, -2))
 
         val titleRow = LinearLayout(ctx).apply {
