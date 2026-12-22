@@ -22,11 +22,7 @@ object QrCameraParser {
     private val idKeys = setOf("did", "uid", "sn", "serial", "serialnumber", "deviceid", "device_id", "p2puid", "p2pid", "cid", "cameraid", "camera_id")
     private val streamKeys = setOf("rtsp", "rtspurl", "streamurl", "stream_url", "videourl", "video_url")
 
-    fun isXmeyeShare(raw: String): Boolean {
-        val uri = runCatching { Uri.parse(raw.trim()) }.getOrNull()
-        return uri?.host?.equals("d.jfapp.net", true) == true &&
-            uri.path?.trimEnd('/')?.equals("/XMEye", true) == true
-    }
+    fun isXmeyeShare(raw: String): Boolean = XmeyeShareRoute.recognizes(raw)
 
     fun parse(rawInput: String, context: android.content.Context): QrCamera {
         val raw = rawInput.trim().replace('：', ':')

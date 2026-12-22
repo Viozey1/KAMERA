@@ -25,18 +25,16 @@ object XmeyeFunSdkQrDecoder {
             // XMEye share QR is a URL: https://d.jfapp.net/XMEye?shareInfo=...
             // Pass the shareInfo token (not the URL wrapper) to the isolated FunSDK decoder.
             val qrUri = runCatching { android.net.Uri.parse(qr.trim()) }.getOrNull()
-            val shareInfo = if (qrUri != null &&
-                qrUri.scheme in listOf("http", "https") &&
-                qrUri.host?.equals("d.jfapp.net", ignoreCase = true) == true &&
-                qrUri.path?.trimEnd('/')?.equals("/XMEye", ignoreCase = true) == true
-            ) qrUri.getQueryParameter("shareInfo") else null
-            val payload = shareInfo?.takeIf { it.isNotBlank() } ?: qr.trim()
-            val isShareLink = qrUri?.host?.equals("d.jfapp.net", true) == true &&
-                qrUri.path?.trimEnd('/')?.equals("/XMEye", true) == true
-            if (isShareLink && shareInfo.isNullOrBlank()) {
-                lastDiagnostic = "XMEye paylaşım bağlantısında shareInfo boş"
+            val isShareLink = XmeyeShareRoute.recognizes(qr)
+            val shareValues = if (isShareLink) runCatching {
+                qrUri?.getQueryParameters("shareInfo").orEmpty()
+            }.getOrDefault(emptyList()) else emptyList()
+            val shareInfo = shareValues.singleOrNull()?.takeIf { it.isNotBlank() }
+            if (isShareLink && shareInfo == null) {
+                lastDiagnostic = "XMEye paylaşım bağlantısında tek bir geçerli shareInfo gerekli"
                 return null
             }
+            val payload = shareInfo ?: qr.trim()
             val appContext = context.applicationContext
             val authority = "${appContext.packageName}.funsdkqr"
             val uri = android.net.Uri.parse("content://$authority")
