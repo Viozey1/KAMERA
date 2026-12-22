@@ -34,6 +34,7 @@ import android.view.ViewGroup
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.widget.GridLayout
@@ -578,6 +579,21 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             BulutUi.pad(this, 16f, 16f, 16f, 16f)
         }
+
+        // The transparent derivative of logo/logo.jpg is the only in-app logo.
+        val homeLogo = ImageView(this).apply {
+            setImageResource(R.drawable.logo_inapp)
+            scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+            adjustViewBounds = true
+            contentDescription = "Bulut Kamera"
+        }
+        root.addView(homeLogo, LinearLayout.LayoutParams(
+            (124 * resources.displayMetrics.density).toInt(),
+            (64 * resources.displayMetrics.density).toInt()
+        ).apply {
+            gravity = android.view.Gravity.CENTER_HORIZONTAL
+            bottomMargin = (8 * resources.displayMetrics.density).toInt()
+        })
 
         modeDirect = BulutUi.radio(this, "Dogrudan (IP / alan adi)").apply {
             id = View.generateViewId()
