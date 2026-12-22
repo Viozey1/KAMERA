@@ -275,14 +275,17 @@ jobs:
             echo '## XMEye SDK API verification'
             echo '~~~'
             javap -public -classpath "$WORK/classes.jar" com.lib.FunSDK | grep -E 'DevLogin|RegUser|MediaRealPlay|MediaStop|MediaSetSound|DevGetChnName|DevPTZControl|DevFindFile|MediaNetRecordPlay|MediaStartRecord|MediaStopRecord|MediaSnapImage' || true
-            javap -constants -classpath "$WORK/classes.jar" com.lib.EUIMSG | grep -E 'ON_PLAY_BUFFER_END|ON_MEDIA_NET_DISCONNECT|ON_PLAY_ERROR|DEV_GET_CHN_NAME|START_PLAY' || true
+            javap -constants -classpath "$WORK/classes.jar" com.lib.EUIMSG | grep -E 'ON_PLAY_BUFFER_END|ON_MEDIA_NET_DISCONNECT|ON_PLAY_ERROR|DEV_GET_CHN_NAME|DEV_FIND_FILE|ON_PLAY_INFO|ON_PLAY_END|START_PLAY' || true
             javap -public -classpath "$WORK/classes.jar" com.video.opengl.GLSurfaceView20 | head -12 || true
+            echo '### Archive callback and SDK structure serializer'
+            javap -public -classpath "$WORK/classes.jar" com.lib.MsgContent | grep -E 'pData|seq|sender' || true
+            javap -public -classpath "$WORK/classes.jar" com.basic.G | grep -E 'Sizeof|BytesToObj|ObjToBytes' || true
             echo '### PTZ and device recording structs'
             jar tf "$WORK/classes.jar" | grep -Ei '^com/lib/.*(PTZ|FINDINFO|FILE_DATA|RECORD|SYSTEMINFO|DEVSTATE).*\.class$' | head -70 || true
             while read -r CLASS; do
               echo "$CLASS"
               javap -public -constants -classpath "$WORK/classes.jar" "$CLASS" | head -80 || true
-            done < <(jar tf "$WORK/classes.jar" | grep -Ei '^com/lib/.*(EPTZCMD|H264_DVR_FINDINFO|H264_DVR_FILE_DATA|EFunDevState)\.class$' | sed 's|/|.|g;s|\.class$||' | head -20)
+            done < <(jar tf "$WORK/classes.jar" | grep -Ei '^com/lib/.*(EPTZCMD|H264_DVR_FINDINFO|H264_DVR_FILE_DATA|H264_DVR_TIME|SDK_SYSTEM_TIME|EFunDevState)\.class$' | sed 's|/|.|g;s|\.class$||' | head -20)
             echo '~~~'
           } >> "$GITHUB_STEP_SUMMARY"
           rm -rf "$WORK"

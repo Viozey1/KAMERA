@@ -1877,7 +1877,17 @@ class MainActivity : AppCompatActivity() {
         control("▣","Fotoğraf") { captureCameraSnapshot() }
         control("◉","Hareket") { toggleMotionDetection() }
         control("●","Kayıt") { toggleScreenRecording() }
-        control("▤","Kayıtlar") { startActivity(Intent(this, RecordingLibraryActivity::class.java)) }
+        control("▤","Kayıtlar") {
+            val xmeye = xmeyeConnection
+            if (xmeye == null) startActivity(Intent(this, RecordingLibraryActivity::class.java))
+            else BulutUi.dialog(this).setTitle("Kayıtlar")
+                .setItems(arrayOf("Telefondaki kayıtlar", "Kayıt cihazındaki geçmiş görüntüler")) { _, index ->
+                    if (index == 0) startActivity(Intent(this, RecordingLibraryActivity::class.java))
+                    else if (xmeyeConnection !== xmeye || !xmeye.showRemoteArchive()) {
+                        android.widget.Toast.makeText(this, "Önce XMEye cihazına bağlanın.", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                }.setNegativeButton("Kapat", null).show()
+        }
         control("HD","Kalite") {
             subCheck.isChecked=!subCheck.isChecked
             if (xmeyeConnection != null) startPlayback()

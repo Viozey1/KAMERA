@@ -28,7 +28,7 @@ Bu dal deneyseldir. main ile birleştirilmemiştir. "Kod" işaretli maddeler uyg
 | 22 | Fotoğraf | Kod: seçili kanalda MediaSnapImage ile yerel JPEG öncelikli, PixelCopy yedek; dosya seçiciden önce kare alınır. İptal ve kayıt testi gerekli. |
 | 23 | Video kaydı | Kod: seçilen kanal için MediaStartRecord / MediaStopRecord ile MP4; dosya MediaMetadataRetriever ve MediaExtractor ile doğrulanır, sonra MediaStore arşivine alınır. Kesilen kayıt ayrı etiketlenir. SDK ve gerçek kayıt testi gerekli. |
 | 24 | PTZ | Açık: Android EPTZCMD yön sabitleri üreticinin Javadoc'unda bulundu. Eski int bStop dokümanı ile yeni boolean bStop demosunun anlamı farklı; 2.1 wrapper davranışı doğrulanmadan hareket komutu gönderilmez. |
-| 25 | Geçmiş kayıtlar | Açık: kayıt arama ve cihazdan oynatma. |
+| 25 | Geçmiş kayıtlar | Kod: seçili kanal ve cihazın yerel tarihiyle DevFindFile sorgusu (en fazla 128 sonuç), SDK kendi struct serileştiricisi ile doğrulama ve MediaNetRecordPlay ile uzaktan oynatma. Canlı yayın geçici kapatılır, diyalog kapanınca yeniden açılır; aktif MP4 kayıt kesilmez. SDK 2.1 wrapper, cihaz tarihi, sonuç yapısı ve gerçek oynatma testi gerekli. |
 | 26 | Cihaz / kanal bilgisi | Kod: DevGetChnName dönüşünden kanal sayısı; kanal adları varsayılan, 1/4/8/16/32 otomatik grid kodu; 64 kanallı cihazda ilk 32 gösterilir. |
 | 27 | Native çökme koruması | QR ayrı süreci korundu; canlı yayın JNI çökmesi ayrı süreçte izole değil. |
 | 28 | Gizli veri günlüğü | Kod: XMEye günlüklerinde ham QR, kimlik bilgisi ve hata metni azaltıldı; SDK'nın kendi logları açık. |
@@ -46,6 +46,8 @@ Bu dal deneyseldir. main ile birleştirilmemiştir. "Kod" işaretli maddeler uyg
 - https://github.com/xmeye/openplatform-docs/tree/master/docs/FunSDKDevelopmentGuide
 - https://github.com/xmcamera/libxmfunsdk
 - https://github.com/jlinklab/jlink-funsdk-android-demo/blob/main/javadoc/com/lib/EPTZCMD.html
+- https://github.com/jlinklab/jlink-funsdk-android-demo/blob/main/javadoc/com/lib/sdk/struct/H264_DVR_FINDINFO.html
+- https://github.com/jlinklab/jlink-funsdk-android-demo/blob/main/javadoc/com/lib/sdk/struct/H264_DVR_FILE_DATA.html
 - https://github.com/jlinklab/jlink-funsdk-android-demo/blob/main/wikis/EN/Device%20Management/PTZ.md
 
 Her cihaz testinde cihaz modeli, Android sürümü, beklenen ve gerçek sonucu not edin. QR metni, UID, parola ve erişim anahtarlarını test günlüğüne koymayın. Deneme dalındaki APK iş akışı elle çalıştırılır; bu dalda delta ve GitHub Release yayın adımları atlanır. APK yalnız Actions artifact olarak kalır. APK kimliği ve imzası değişmediği için telefondaki uygulamayı güncelleyebilir; test kurulumu öncesinde yedek alın.

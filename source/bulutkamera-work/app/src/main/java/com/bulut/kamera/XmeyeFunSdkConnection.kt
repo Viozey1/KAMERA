@@ -78,6 +78,11 @@ class XmeyeFunSdkConnection(
     private var lastStreamOpenMs = 0L
     private val gridPump = Runnable { pumpGrid() }
     private var activePlan: XmeyeGridPlan? = null
+    private var archivePausedPlan: XmeyeGridPlan? = null
+    private val remoteArchive = XmeyeRemoteArchive(
+        context, deviceId, { if (loginComplete && !stopped) userHandle else -1 }, { nextSequence() },
+        { pauseForArchive() }, { resumeAfterArchive() }
+    )
 
     private enum class Phase { QUEUED, OPENING, ACCEPTED, READY, FAILED }
     private class Stream(val channel: Int, var sequence: Int, val tile: FrameLayout, val label: TextView) {
@@ -236,7 +241,11 @@ class XmeyeFunSdkConnection(
                     val result = msgContent?.arg3
                     val sender = msgContent?.sender
                     val path = msgContent?.str
-                    callbackHandler.post { handleResult(currentAttempt, what, code, seq, result, sender, path) }
+                    val data = if (what == 5101 && msgContent != null) runCatching {
+                        (msgContent.javaClass.getField("pData").get(msgContent) as? ByteArray)
+                            ?.takeIf { it.size <= XmeyeArchiveCodec.MAX_PAYLOAD }?.copyOf()
+                    }.getOrNull() else null
+                    callbackHandler.post { handleResult(currentAttempt, what, code, seq, result, sender, path, data) }
                     return 0
                 }
             }
@@ -262,8 +271,9 @@ class XmeyeFunSdkConnection(
     private fun isCurrent(generation: Int) =
         !stopped && loginRequested && generation == attempt
 
-    private fun handleResult(generation: Int, what: Int, code: Int, seq: Int?, result: Int?, sender: Int?, path: String?) {
+    private fun handleResult(generation: Int, what: Int, code: Int, seq: Int?, result: Int?, sender: Int?, path: String?, data: ByteArray?) {
         if (!isCurrent(generation)) return
+        if (remoteArchive.onEvent(what, code, seq, sender, data)) return
         if (nativeRecording.onSdkEvent(what, code, seq, path) || nativeSnapshot.onSdkEvent(what, code, seq, path)) return
         if (seq == stateSeq) {
             // Vendor documents only positive arg1 as online; zero/negative is not proof of offline.
@@ -276,6 +286,10 @@ class XmeyeFunSdkConnection(
                 onChannelCount(code)
                 val discovered = XmeyeGridPlan.forDevice(code, channelIndex)
                 val current = activePlan
+                if (archivePausedPlan != null) {
+                    archivePausedPlan = discovered
+                    return
+                }
                 if (current == null || current != discovered) {
                     if (current != null) gridRebuilt = true
                     beginGrid(discovered)
@@ -294,7 +308,7 @@ class XmeyeFunSdkConnection(
             onStatus("XMEye girişi başarılı; kanal sayısı sorgulanıyor…")
             if (queryChannelCount()) {
                 callbackHandler.postDelayed({
-                    if (isCurrent(generation) && activePlan == null) beginGrid(XmeyeGridPlan.forDevice(knownChannelCount, channelIndex))
+                    if (isCurrent(generation) && activePlan == null && archivePausedPlan == null) beginGrid(XmeyeGridPlan.forDevice(knownChannelCount, channelIndex))
                 }, 2_500L)
             } else beginGrid(XmeyeGridPlan.forDevice(knownChannelCount, channelIndex))
             return
@@ -477,6 +491,8 @@ class XmeyeFunSdkConnection(
     private fun releaseAttempt() {
         ++attempt
         callbackHandler.removeCallbacksAndMessages(null)
+        remoteArchive.close()
+        archivePausedPlan = null
         releaseStreams()
         if (loginComplete && userHandle >= 0) runCatching { FunSDK.DevLogout(userHandle, deviceId, requestSeq) }
         if (userHandle >= 0) runCatching { FunSDK.UnRegUser(userHandle) }
@@ -564,6 +580,27 @@ class XmeyeFunSdkConnection(
         if (!accepted) muted = previous
         streams.values.filter { it !== selected }.forEach { applySound(it) }
         return accepted
+    }
+
+    fun showRemoteArchive(): Boolean {
+        if (!loginComplete || stopped || activePlan == null) return false
+        remoteArchive.showSearch(selectedChannel)
+        return true
+    }
+
+    private fun pauseForArchive(): Boolean {
+        val plan = activePlan ?: return false
+        if (!loginComplete || stopped || nativeRecording.busy) return false
+        archivePausedPlan = plan
+        releaseStreams()
+        showStatus("XMEye: Geçmiş kayıt görüntüleniyor")
+        return true
+    }
+
+    private fun resumeAfterArchive() {
+        val plan = archivePausedPlan ?: return
+        archivePausedPlan = null
+        if (loginComplete && !stopped) beginGrid(plan)
     }
 
     fun toggleNativeRecording() {
