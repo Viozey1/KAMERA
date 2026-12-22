@@ -223,7 +223,7 @@ class MainActivity : AppCompatActivity() {
                             .onSuccess {
                                 dialog.dismiss()
                                 renderSavedCameras()
-                                statusView.text = "XMEye cihazı ayrı P2P profili olarak kaydedildi. Bağlantı motoru henüz etkin değil."
+                                statusView.text = "XMEye cihazı kaydedildi. Canlı görüntüyü açarak bağlantıyı kontrol edin."
                                 android.widget.Toast.makeText(this, "XMEye cihazı eklendi.", android.widget.Toast.LENGTH_SHORT).show()
                             }
                             .onFailure {
@@ -2731,7 +2731,8 @@ class MainActivity : AppCompatActivity() {
                     statusView.text = message
                     if (::detailStateValue.isInitialized) detailStateValue.text = message
                 },
-                onReady = { markLive() }
+                onReady = { markLive() },
+                useSubStream = sub
             )
             xmeyeConnection = session
             detailViewer.addView(session, FrameLayout.LayoutParams(-1, -1))

@@ -24,7 +24,8 @@ class XmeyeFunSdkConnection(
     private val password: String,
     private val channelIndex: Int,
     private val onStatus: (String) -> Unit,
-    private val onReady: () -> Unit
+    private val onReady: () -> Unit,
+    private val useSubStream: Boolean = false
 ) : FrameLayout(context), IFunSDKResult {
 
     private val appContext = context.applicationContext
@@ -55,7 +56,7 @@ class XmeyeFunSdkConnection(
     fun start() {
         if (loginRequested || stopped) return
         loginRequested = true
-        Log.i("XmeyeFunSDK", "DIAG_V298 start deviceId=$deviceId channel=$channelIndex")
+        Log.i("XmeyeFunSDK", "DIAG_V298 start channel=$channelIndex")
         onStatus("XMEye tanılama v298: FunSDK oturumu başlatılıyor…")
         try {
             ensureLocalSdk()
@@ -72,7 +73,7 @@ class XmeyeFunSdkConnection(
 
             // Vendor API: device state can be queried by UID without DevLogin.
             val stateRequest = FunSDK.SysGetDevState(userHandle, deviceId, stateSeq)
-            Log.i("XmeyeFunSDK", "DIAG_DEVICE_STATE request=$stateRequest uid=$deviceId seq=$stateSeq")
+            Log.i("XmeyeFunSDK", "DIAG_DEVICE_STATE request=$stateRequest seq=$stateSeq")
             onStatus("XMEye cihaz durumu sorgulanıyor; durum isteği=$stateRequest. Ardından cihaz girişi başlatılıyor…")
 
             onStatus("XMEye cihazına giriş yapılıyor…")
@@ -95,7 +96,7 @@ class XmeyeFunSdkConnection(
             }
         }
         if (msgContent?.seq == stateSeq) {
-            val stateInfo = "cihaz durumu yanıtı alındı: what=${msg.what}, arg1=${msg.arg1}, arg2=${msg.arg2}, sonuç=${msgContent.arg3}, str=${msgContent.str}, veriBayt=${msgContent.pData?.size}, seq=${msgContent.seq}"
+            val stateInfo = "cihaz durumu yanıtı alındı: what=${msg.what}, arg1=${msg.arg1}, arg2=${msg.arg2}, sonuç=${msgContent.arg3}, veriBayt=${msgContent.pData?.size}, seq=${msgContent.seq}"
             Log.i("XmeyeFunSDK", "DIAG_DEVICE_STATE $stateInfo")
             post { if (!stopped) onStatus("XMEye $stateInfo") }
         }
@@ -115,15 +116,15 @@ class XmeyeFunSdkConnection(
                                 userHandle,
                                 deviceId,
                                 channelIndex.coerceAtLeast(0),
-                                0,
+                                if (useSubStream) 1 else 0,
                                 videoSurface,
                                 requestSeq
                             )
-                            Log.i("XmeyeFunSDK", "DIAG_V298 MediaRealPlay returned playerHandle=$playerHandle userHandle=$userHandle deviceId=$deviceId channel=$channelIndex seq=$requestSeq")
+                            Log.i("XmeyeFunSDK", "DIAG_V298 MediaRealPlay returned playerHandle=$playerHandle userHandle=$userHandle channel=$channelIndex seq=$requestSeq")
                             onStatus("XMEye tanılama v298: MediaRealPlay dönüşü=$playerHandle; START_PLAY bekleniyor…")
                             postDelayed({
                                 if (!stopped && !startPlayCallbackReceived) {
-                                    onStatus("XMEye tanılama: MediaRealPlay çağrısından 15 saniye geçti ancak START_PLAY cevabı gelmedi. playerHandle=$playerHandle, userHandle=$userHandle, kanal=$channelIndex, stream=0, seq=$requestSeq. FunSDK callback akışında yayın yanıtı yok.")
+                                    onStatus("XMEye tanılama: MediaRealPlay çağrısından 15 saniye geçti ancak START_PLAY cevabı gelmedi. playerHandle=$playerHandle, userHandle=$userHandle, kanal=$channelIndex, stream=${if (useSubStream) 1 else 0}, seq=$requestSeq. FunSDK callback akışında yayın yanıtı yok.")
                                 }
                             }, 15_000L)
                             if (playerHandle < 0) {
@@ -140,6 +141,7 @@ class XmeyeFunSdkConnection(
                 }
             }
             EUIMSG.START_PLAY -> {
+                if (msgContent?.seq != null && msgContent.seq != requestSeq) return 0
                 startPlayCallbackReceived = true
                 val callbackInfo = "what=${msg.what}, arg1=${msg.arg1}, arg2=${msg.arg2}, seq=${msgContent?.seq}, playerHandle=$playerHandle, requestSeq=$requestSeq"
                 Log.i("XmeyeFunSDK", "DIAG_V298 START_PLAY $callbackInfo")
