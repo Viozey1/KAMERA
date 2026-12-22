@@ -1451,8 +1451,21 @@ class MainActivity : AppCompatActivity() {
         val bitmap = android.graphics.Bitmap.createBitmap(320, (320f * view.height / view.width).toInt().coerceIn(1, 320), android.graphics.Bitmap.Config.ARGB_8888)
         previewCaptureInFlight = true
         previewLastCapture = now
-        try {
-            android.view.PixelCopy.request(window, rect, bitmap, { result ->
+        val expand = detailExpandButton
+        val previousAlpha = expand.alpha
+        expand.alpha = 0f
+        // Wait for the overlay-free frame to reach the window before copying.
+        view.postOnAnimation {
+            view.postOnAnimation capture@{
+                try {
+                    if (activeProfileId != id || !view.isShown) {
+                        expand.alpha = previousAlpha
+                        bitmap.recycle()
+                        previewCaptureInFlight = false
+                        return@capture
+                    }
+                    android.view.PixelCopy.request(window, rect, bitmap, { result ->
+                        expand.alpha = previousAlpha
                 try {
                     if (result == android.view.PixelCopy.SUCCESS && cameraRepository.all().any { it.id == id }) {
                         val file = android.util.AtomicFile(cameraPreviewFile(id))
@@ -1474,9 +1487,12 @@ class MainActivity : AppCompatActivity() {
                     previewCaptureInFlight = false
                 }
             }, Handler(Looper.getMainLooper()))
-        } catch (_: Exception) {
-            bitmap.recycle()
-            previewCaptureInFlight = false
+                } catch (_: Exception) {
+                    expand.alpha = previousAlpha
+                    bitmap.recycle()
+                    previewCaptureInFlight = false
+                }
+            }
         }
     }
 
