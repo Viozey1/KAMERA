@@ -64,7 +64,7 @@ def original_launcher(source: Image.Image, size: int):
     rgb = ImageOps.exif_transpose(source).convert("RGB")
     canvas = Image.new("RGB", (size, size), BLUE)
     photo = rgb.copy()
-    photo.thumbnail((size, size), Image.Resampling.LANCZOS)
+    photo.thumbnail((int(size * 0.76), int(size * 0.76)), Image.Resampling.LANCZOS)
     canvas.paste(photo, ((size-photo.width)//2, (size-photo.height)//2))
     return canvas
 
