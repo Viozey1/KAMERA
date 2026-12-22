@@ -11,9 +11,46 @@ ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / "source/bulutkamera-work/app/src/main"
 RES = APP / "res"
 
+# These legacy generators/assets must never return as a second logo source.
+LEGACY_LOGO_NAMES = (
+    "patch_app_icon.py",
+    "patch_splash_screen.py",
+    "bulut_kamera_app_icon.xml",
+    "bulut_kamera_app_icon.png",
+)
+LEGACY_LOGO_REFERENCES = (
+    "patch_app_icon.py",
+    "patch_splash_screen.py",
+    "bulut_kamera_app_icon",
+)
+
 def fail(message):
     print("LOGO KAPISI BASARISIZ: " + message)
     sys.exit(1)
+
+def check_no_legacy_logo_producers():
+    for relative in LEGACY_LOGO_NAMES:
+        matches = [p for p in ROOT.rglob(relative)
+                   if ".git" not in p.parts and "build" not in p.parts]
+        if matches:
+            fail("Eski logo üreticisi/kaynağı bulundu: " +
+                 ", ".join(str(p.relative_to(ROOT)) for p in matches))
+
+    suffixes = {".py", ".yml", ".yaml", ".kt", ".java", ".xml", ".gradle", ".kts"}
+    ignored = {".git", ".gradle", "build", ".idea"}
+    for path in ROOT.rglob("*"):
+        if not path.is_file() or path == Path(__file__) or path.suffix.lower() not in suffixes:
+            continue
+        if any(part in ignored for part in path.parts):
+            continue
+        try:
+            content = path.read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            continue
+        for legacy in LEGACY_LOGO_REFERENCES:
+            if legacy in content:
+                fail(f"Eski logo üreticisine/kaynağına referans bulundu: {path.relative_to(ROOT)}")
+    print("Logo kapısı: eski vektör ikon ve alternatif logo üreticisi bulunamadı.")
 
 def load_generator():
     spec = importlib.util.spec_from_file_location("logo_generator", ROOT / "scripts/generate_logo_assets.py")
@@ -39,6 +76,7 @@ def same_image(actual_path, expected):
         fail(f"Logo kaynakla eşleşmiyor: {actual_path.relative_to(ROOT)}")
 
 def check_source():
+    check_no_legacy_logo_producers()
     gen, mark = expected_assets()
     same_image(RES / "drawable-nodpi/logo_inapp.png", mark)
     for density, scale in gen.DENSITIES:
@@ -64,6 +102,7 @@ def check_source():
     print("Logo kapısı (source): logo_inapp, tüm yoğunluklar, adaptive icon ve manifest eşleşti.")
 
 def check_apk(apk):
+    check_no_legacy_logo_producers()
     gen, mark = expected_assets()
     expected_icon = gen.square_mark(mark, 192, 160, gen.ICON_BG)
     expected_foreground = gen.square_mark(mark, 432, 288)
