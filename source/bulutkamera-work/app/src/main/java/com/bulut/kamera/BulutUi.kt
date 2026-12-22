@@ -477,11 +477,6 @@ object BulutUi {
         LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            background = GradientDrawable().apply {
-                setColor(BulutTokens.surface)
-                cornerRadius = dp(ctx, BulutTokens.rInput)
-                setStroke(stroke(ctx), BulutTokens.stroke)
-            }
             pad(this, 12f, 0f, 10f, 0f)
             val searchIcon = object : View(ctx) {
                 private val ink = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
@@ -497,12 +492,17 @@ object BulutUi {
                 }
             }
             addView(searchIcon, LinearLayout.LayoutParams(dpi(ctx, 22f), dpi(ctx, 22f)))
+            val clear = label(ctx, "×", size = 22f, color = BulutTokens.accentBlue, gravity = Gravity.CENTER).apply {
+                visibility = View.GONE
+                contentDescription = "Aramayı temizle"
+            }
             val field = input(ctx, "Kamera ara...").apply {
                 isSingleLine = true
                 imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
                 addTextChangedListener(object : android.text.TextWatcher {
                     override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
                     override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                        clear.visibility = if (s.isNullOrEmpty()) View.GONE else View.VISIBLE
                         onQuery(s?.toString().orEmpty())
                     }
                     override fun afterTextChanged(s: android.text.Editable?) {}
@@ -511,9 +511,8 @@ object BulutUi {
             addView(field, LinearLayout.LayoutParams(0, dpi(ctx, 52f), 1f).apply {
                 marginStart = dpi(ctx, 8f)
             })
-            addView(chip(ctx, "×", size = 18f, padH = 8f, padV = 4f, onClick = {
-                field.text.clear()
-            }))
+            clear.setOnClickListener { field.text.clear() }
+            addView(clear, LinearLayout.LayoutParams(dpi(ctx, 40f), dpi(ctx, 48f)))
             isFocusableInTouchMode = true
         }
 
