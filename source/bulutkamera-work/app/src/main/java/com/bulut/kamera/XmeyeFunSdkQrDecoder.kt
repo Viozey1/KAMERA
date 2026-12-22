@@ -31,7 +31,9 @@ object XmeyeFunSdkQrDecoder {
                 qrUri.path?.trimEnd('/')?.equals("/XMEye", ignoreCase = true) == true
             ) qrUri.getQueryParameter("shareInfo") else null
             val payload = shareInfo?.takeIf { it.isNotBlank() } ?: qr.trim()
-            if (shareInfo != null && shareInfo.isBlank()) {
+            val isShareLink = qrUri?.host?.equals("d.jfapp.net", true) == true &&
+                qrUri.path?.trimEnd('/')?.equals("/XMEye", true) == true
+            if (isShareLink && shareInfo.isNullOrBlank()) {
                 lastDiagnostic = "XMEye paylaşım bağlantısında shareInfo boş"
                 return null
             }
@@ -252,6 +254,7 @@ class XmeyeFunSdkQrProvider : android.content.ContentProvider() {
         selectionArgs: Array<out String>?
     ): Int = 0
 
+    @Synchronized
     override fun call(method: String, arg: String?, extras: android.os.Bundle?): android.os.Bundle {
         val out = android.os.Bundle()
         if (method != "decode") {

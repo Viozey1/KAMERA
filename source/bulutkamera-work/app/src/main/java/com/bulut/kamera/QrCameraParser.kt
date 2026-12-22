@@ -22,10 +22,15 @@ object QrCameraParser {
     private val streamKeys = setOf("rtsp", "rtspurl", "streamurl", "stream_url", "videourl", "video_url")
 
     fun parse(rawInput: String, context: android.content.Context): QrCamera {
-        XmeyeFunSdkQrDecoder.decode(context, rawInput)?.let { decoded ->
-            return QrCamera.Xmeye(decoded.userId, decoded.deviceId, decoded.username, decoded.password, decoded.deviceType, decoded.infoTime)
-        }
         val raw = rawInput.trim().replace('：', ':')
+        val uri = runCatching { Uri.parse(raw) }.getOrNull()
+        val isXmeyeShare = uri?.host?.equals("d.jfapp.net", true) == true &&
+            uri.path?.trimEnd('/')?.equals("/XMEye", true) == true
+        fun decodeXmeye(): QrCamera.Xmeye? =
+            XmeyeFunSdkQrDecoder.decode(context, rawInput)?.let { decoded ->
+                QrCamera.Xmeye(decoded.userId, decoded.deviceId, decoded.username, decoded.password, decoded.deviceType, decoded.infoTime)
+            }
+        if (isXmeyeShare) return decodeXmeye() ?: QrCamera.Unknown(rawInput)
         if (raw.isEmpty()) return QrCamera.Unknown(rawInput)
         parseWifi(raw)?.let { return it }
 
@@ -55,7 +60,7 @@ object QrCameraParser {
         return when {
             dahuaPattern.matches(value) -> QrCamera.DahuaSerial(value)
             genericIdPattern.matches(value) || longUidPattern.matches(value) -> QrCamera.Did(value)
-            else -> QrCamera.Unknown(rawInput)
+            else -> decodeXmeye() ?: QrCamera.Unknown(rawInput)
         }
     }
 
