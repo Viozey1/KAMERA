@@ -400,26 +400,53 @@ class MainActivity : AppCompatActivity() {
         updateStatusView?.text = message
     }
 
+    private var updateInProgress = false
+    private var settingsUpdateButton: View? = null
+
+    private fun setUpdateBusy(busy: Boolean) {
+        updateInProgress = busy
+        updateBtn.isEnabled = !busy
+        settingsUpdateButton?.isEnabled = !busy
+    }
+
     private fun checkForAppUpdate() {
-        updateBtn.isEnabled = false
+        if (updateInProgress || updatePermissionRequestPending) return
+        setUpdateBusy(true)
         setUpdateStatus("Güncelleme kontrol ediliyor...")
         Thread {
             try {
-                val connection = (URL("https://api.github.com/repos/Viozey1/KAMERA/releases/latest").openConnection() as HttpURLConnection).apply {
-                    connectTimeout = 10000
-                    readTimeout = 15000
-                    setRequestProperty("Accept", "application/vnd.github+json")
-                    setRequestProperty("User-Agent", "BulutKamera-Android")
+                var fetched: JSONObject? = null
+                var lastError: Exception? = null
+                for (attempt in 0..1) {
+                    try {
+                        val connection = (URL("https://api.github.com/repos/Viozey1/KAMERA/releases/latest").openConnection() as HttpURLConnection).apply {
+                            connectTimeout = 5000
+                            readTimeout = 7000
+                            useCaches = false
+                            setRequestProperty("Accept", "application/vnd.github+json")
+                            setRequestProperty("User-Agent", "BulutKamera-Android")
+                        }
+                        try {
+                            val code = connection.responseCode
+                            if (code != 200) throw java.io.IOException("GitHub HTTP $code")
+                            fetched = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                            break
+                        } finally { connection.disconnect() }
+                    } catch (e: Exception) {
+                        lastError = e
+                        if (attempt == 0) {
+                            runOnUiThread { setUpdateStatus("Bağlantı yeniden deneniyor...") }
+                            Thread.sleep(500)
+                        }
+                    }
                 }
-                val release = try {
-                    JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
-                } finally { connection.disconnect() }
+                val release = fetched ?: throw lastError ?: java.io.IOException("GitHub yanıt vermedi")
                 val tag = release.optString("tag_name")
-                val latestBuild = tag.substringAfterLast("-").toIntOrNull() ?: 0
+                val latestBuild = tag.substringAfterLast("-").toIntOrNull() ?: throw IllegalStateException("Geçersiz sürüm bilgisi")
                 val currentBuild = packageManager.getPackageInfo(packageName, 0).versionCode
                 if (latestBuild <= currentBuild) {
                     runOnUiThread {
-                        updateBtn.isEnabled = true
+                        setUpdateBusy(false)
                         setUpdateStatus("Uygulama güncel. (Derleme $currentBuild)")
                     }
                     return@Thread
@@ -437,14 +464,40 @@ class MainActivity : AppCompatActivity() {
                 }
                 val apkUrl = downloadUrl ?: throw IllegalStateException("Yeni APK yayınında dosya bulunamadı")
                 val apkFile = File(cacheDir, "bulut-kamera-update.apk")
-                (URL(apkUrl).openConnection() as HttpURLConnection).run {
-                    connectTimeout = 15000
-                    readTimeout = 60000
-                    inputStream.use { input -> FileOutputStream(apkFile).use { output -> input.copyTo(output) } }
-                    disconnect()
-                }
+                val partial = File(cacheDir, "bulut-kamera-update.part")
+                runOnUiThread { setUpdateStatus("Yeni sürüm $latestBuild bulundu. İndiriliyor...") }
+                try {
+                    val connection = URL(apkUrl).openConnection() as HttpURLConnection
+                    try {
+                        connection.connectTimeout = 8000
+                        connection.readTimeout = 20000
+                        if (connection.responseCode != 200) throw java.io.IOException("APK HTTP ${connection.responseCode}")
+                        val total = connection.contentLengthLong
+                        var received = 0L
+                        var lastProgress = 0L
+                        connection.inputStream.use { input ->
+                            FileOutputStream(partial).use { output ->
+                                val buffer = ByteArray(65536)
+                                while (true) {
+                                    val count = input.read(buffer)
+                                    if (count < 0) break
+                                    output.write(buffer, 0, count)
+                                    received += count
+                                    val now = android.os.SystemClock.elapsedRealtime()
+                                    if (now - lastProgress >= 300L) {
+                                        lastProgress = now
+                                        val progress = if (total > 0) "%${received * 100 / total}" else "${received / 1048576} MB"
+                                        runOnUiThread { setUpdateStatus("Güncelleme indiriliyor: $progress") }
+                                    }
+                                }
+                            }
+                        }
+                        if (received <= 0 || (total > 0 && received != total)) throw java.io.IOException("APK eksik indirildi")
+                    } finally { connection.disconnect() }
+                    if (!partial.renameTo(apkFile)) throw java.io.IOException("APK kaydedilemedi")
+                } finally { partial.delete() }
                 runOnUiThread {
-                    updateBtn.isEnabled = true
+                    setUpdateBusy(false)
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
                         pendingUpdateApk = apkFile
                         updatePermissionRequestPending = true
@@ -472,7 +525,7 @@ class MainActivity : AppCompatActivity() {
                 }
             } catch (e: Exception) {
                 runOnUiThread {
-                    updateBtn.isEnabled = true
+                    setUpdateBusy(false)
                     setUpdateStatus("Güncelleme kontrolü başarısız: ${e.message ?: e.javaClass.simpleName}")
                 }
             }
@@ -808,6 +861,7 @@ class MainActivity : AppCompatActivity() {
         settingsPanel.addView(BulutUi.label(this, "Ayarlar", size = 25f, bold = true))
         settingsPanel.addView(BulutUi.label(this, "Bulut Kamera uygulama ayarları", size = 13f, color = BulutTokens.textDim, padT = 7f, padB = 24f))
         val updateSetting = BulutUi.chip(this, "↻   Güncellemeleri kontrol et", { checkForAppUpdate() }, size = 16f, padH = 16f, padV = 17f, center = false)
+        settingsUpdateButton = updateSetting
         settingsPanel.addView(updateSetting)
         val backupSetting = BulutUi.chip(this, "⇄   Kamera yedeği oluştur / geri yükle", { startActivity(Intent(this@MainActivity, CameraBackupActivity::class.java)) },
             size = 16f, padH = 16f, padV = 17f, center = false)
