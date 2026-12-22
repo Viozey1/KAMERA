@@ -28,6 +28,7 @@ class XmeyeGridPlanTest {
         assertNull(XmeyeMediaRoute.resolve(targets, 99, 41, false))
         assertNull(XmeyeMediaRoute.resolve(targets, null, null, false))
         assertNull(XmeyeMediaRoute.resolve(targets, null, 99, true))
+        assertNull(XmeyeMediaRoute.resolve(listOf(first), null, 99, true))
         assertEquals(first, XmeyeMediaRoute.resolve(listOf(first), null, null, true))
         assertNull(XmeyeMediaRoute.resolve(listOf(first), null, null, false))
     }

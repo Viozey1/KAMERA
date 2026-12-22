@@ -9,7 +9,7 @@ Bu dal deneyseldir. main ile birleştirilmemiştir. "Kod" işaretli maddeler uyg
 | 3 | Oturum ve callback ayrımı | Kod: nesil/sequence kontrolü; eski callback yeni oturumu etkilememeli. |
 | 4 | Native ABI uyumu | Açık: ARM64 Android 16 üzerinde kurulum ve açılış. |
 | 5 | UID ile bağlantı | Kod: cihaz profili üzerinden login; gerçek cihazla test gerekli. |
-| 6 | Cihaz çevrimiçi durumu | Durum sorgusu var; sonuç eşlemesi ve UI doğrulaması açık. |
+| 6 | Cihaz çevrimiçi durumu | Kod: üretici belgesindeki pozitif cihaz durumu ayrı olarak gösterilir; diğer değerler çevrimdışı varsayılmaz, gerçek cihaz testi gerekli. |
 | 7 | Kimlik doğrulama | Kod: bilinen kimlik hatalarını tekrar deneme; cihaz testi gerekli. |
 | 8 | Zaman aşımı | Kod: giriş 20 sn, yayın 15 sn. |
 | 9 | Yeniden bağlanma | Kod: 2/4/6 sn, en fazla 3; Wi-Fi kaybı testi. |

@@ -2790,6 +2790,11 @@ class MainActivity : AppCompatActivity() {
                     renderSavedCameras()
                 }
             },
+            onDeviceReachability = { online ->
+                if (activeProfileId == profile.id && ::detailSubtitle.isInitialized) {
+                    detailSubtitle.text = if (online == true) "XMEye P2P • Cihaz çevrimiçi" else "XMEye P2P • Cihaz durumu doğrulanamadı"
+                }
+            },
             useSubStream = sub,
             reconnectEnabled = autoReconnect(),
             initiallyMuted = playbackMuted,

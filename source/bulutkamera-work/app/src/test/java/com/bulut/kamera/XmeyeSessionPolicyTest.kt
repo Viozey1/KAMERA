@@ -18,6 +18,13 @@ class XmeyeSessionPolicyTest {
         }
     }
 
+    @Test fun onlineStateRequiresPositiveSdkCode() {
+        assertTrue(XmeyeSessionPolicy.isDeviceOnline(1))
+        assertTrue(XmeyeSessionPolicy.isDeviceOnline(2))
+        assertFalse(XmeyeSessionPolicy.isDeviceOnline(0))
+        assertFalse(XmeyeSessionPolicy.isDeviceOnline(-1))
+    }
+
     @Test fun vendorMediaEventsAreDistinct() {
         assertEquals(5513, XmeyeSessionPolicy.NET_DISCONNECT)
         assertEquals(5517, XmeyeSessionPolicy.BUFFER_END)

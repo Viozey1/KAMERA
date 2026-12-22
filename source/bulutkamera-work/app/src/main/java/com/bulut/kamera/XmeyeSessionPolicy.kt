@@ -13,6 +13,9 @@ internal object XmeyeSessionPolicy {
 
     fun isTransientLoginFailure(code: Int) = code in transientLogin
 
+    /** SysGetDevState documents arg1 > 0 as online; all other states remain unconfirmed. */
+    fun isDeviceOnline(code: Int) = code > 0
+
     fun loginError(code: Int): String = when (code) {
         -11301, -11314, -11318, -200003 -> "Kamera şifresi hatalı ($code)"
         -11302, -70113 -> "Kamera kullanıcısı bulunamadı ($code)"

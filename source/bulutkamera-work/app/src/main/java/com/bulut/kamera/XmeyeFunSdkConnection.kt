@@ -36,6 +36,7 @@ class XmeyeFunSdkConnection(
     private val onReady: () -> Unit,
     private val onDisconnected: () -> Unit,
     private val onChannelCount: (Int) -> Unit,
+    private val onDeviceReachability: (Boolean?) -> Unit,
     private val useSubStream: Boolean = false,
     private val reconnectEnabled: Boolean = true,
     initiallyMuted: Boolean = true,
@@ -48,6 +49,7 @@ class XmeyeFunSdkConnection(
     private var stateSeq = 0
     private var channelSeq = 0
     private var channelMessage: Int? = null
+    private var stateMessage: Int? = null
     private var userHandle = -1
     private var loginRequested = false
     private var loginComplete = false
@@ -170,6 +172,7 @@ class XmeyeFunSdkConnection(
             userHandle = FunSDK.RegUser(receiver)
             if (userHandle < 0) throw IllegalStateException("SDK registration: $userHandle")
             FunSDK.SetFunIntAttr(EFUN_ATTR.FUN_MSG_HANDLE, userHandle)
+            stateMessage = runCatching { EUIMSG::class.java.getField("SYS_GET_DEV_STATE").getInt(null) }.getOrNull()
             runCatching { FunSDK.SysGetDevState(userHandle, deviceId, stateSeq) }
             onStatus("XMEye cihazına giriş yapılıyor…")
             val result = FunSDK.DevLogin(userHandle, deviceId, username, password, requestSeq)
@@ -187,7 +190,11 @@ class XmeyeFunSdkConnection(
 
     private fun handleResult(generation: Int, what: Int, code: Int, seq: Int?, result: Int?, sender: Int?) {
         if (!isCurrent(generation)) return
-        if (seq == stateSeq) return
+        if (seq == stateSeq) {
+            // Vendor documents only positive arg1 as online; zero/negative is not proof of offline.
+            if (what == stateMessage) onDeviceReachability(if (XmeyeSessionPolicy.isDeviceOnline(code)) true else null)
+            return
+        }
         if (what == channelMessage && seq == channelSeq) {
             if (code in 1..64 && loginComplete) {
                 knownChannelCount = code
@@ -235,6 +242,7 @@ class XmeyeFunSdkConnection(
                     applySound(stream)
                 }
                 code < 0 && stream.phase != Phase.READY -> failStream(stream, "Yayın reddedildi ($code)")
+                else -> Unit
             }
             XmeyeSessionPolicy.BUFFER_END -> {
                 if (stream.phase == Phase.OPENING || stream.phase == Phase.ACCEPTED) {
