@@ -24,9 +24,9 @@ Bu dal deneyseldir. main ile birleştirilmemiştir. "Kod" işaretli maddeler uyg
 | 18 | Ekleme formu | Kod: kamera adı, UID, cihaz kullanıcı adı, cihaz şifresi. |
 | 19 | Elle UID ekleme | Kod: kamera ekleme menüsünde ayrı XMEye / iCSee seçeneği. |
 | 20 | Yinelenen UID | Kod: aynı UID için ikinci XMEye profili oluşturulmaz. |
-| 21 | Son görüntü önizlemesi | Kod: seçili veya ilk hazır kanalın video yüzeyinden PixelCopy, AtomicFile; eski kare üstüne yazılır. SurfaceView uyumu açık. |
-| 22 | Fotoğraf | Kod: dosya seçiciden önce seçili kanalın video karesi alınır; iptal ve kayıt testi gerekli. |
-| 23 | Video kaydı | Açık: mevcut ekran kaydı, cihazın yerel medya dosyasıyla eşdeğer değildir. |
+| 21 | Son görüntü önizlemesi | Kod: seçili veya ilk hazır kanalın video yüzeyinden PixelCopy, AtomicFile; eski kare üstüne yazılır. PixelCopy olmazsa SDK MediaSnapImage ile geçici JPEG kullanılır, temizlenir. SDK ve SurfaceView uyumu açık. |
+| 22 | Fotoğraf | Kod: seçili kanalda MediaSnapImage ile yerel JPEG öncelikli, PixelCopy yedek; dosya seçiciden önce kare alınır. İptal ve kayıt testi gerekli. |
+| 23 | Video kaydı | Kod: seçilen kanal için MediaStartRecord / MediaStopRecord ile MP4; dosya MediaMetadataRetriever ve MediaExtractor ile doğrulanır, sonra MediaStore arşivine alınır. Kesilen kayıt ayrı etiketlenir. SDK ve gerçek kayıt testi gerekli. |
 | 24 | PTZ | Açık: üretici komut değerleri, hareket/stop ve cihaz yetenek kontrolü. |
 | 25 | Geçmiş kayıtlar | Açık: kayıt arama ve cihazdan oynatma. |
 | 26 | Cihaz / kanal bilgisi | Kod: DevGetChnName dönüşünden kanal sayısı; kanal adları varsayılan, 1/4/8/16/32 otomatik grid kodu; 64 kanallı cihazda ilk 32 gösterilir. |

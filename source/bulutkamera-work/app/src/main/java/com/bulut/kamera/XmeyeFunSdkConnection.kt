@@ -45,6 +45,8 @@ class XmeyeFunSdkConnection(
 
     private val appContext = context.applicationContext
     private val callbackHandler = Handler(Looper.getMainLooper())
+    private val nativeRecording = XmeyeNativeRecording(appContext) { nextSequence() }
+    private val nativeSnapshot = XmeyeNativeSnapshot(appContext) { nextSequence() }
     private var requestSeq = 0
     private var stateSeq = 0
     private var channelSeq = 0
@@ -164,7 +166,8 @@ class XmeyeFunSdkConnection(
                     val seq = msgContent?.seq
                     val result = msgContent?.arg3
                     val sender = msgContent?.sender
-                    callbackHandler.post { handleResult(currentAttempt, what, code, seq, result, sender) }
+                    val path = msgContent?.str
+                    callbackHandler.post { handleResult(currentAttempt, what, code, seq, result, sender, path) }
                     return 0
                 }
             }
@@ -188,8 +191,9 @@ class XmeyeFunSdkConnection(
     private fun isCurrent(generation: Int) =
         !stopped && loginRequested && generation == attempt
 
-    private fun handleResult(generation: Int, what: Int, code: Int, seq: Int?, result: Int?, sender: Int?) {
+    private fun handleResult(generation: Int, what: Int, code: Int, seq: Int?, result: Int?, sender: Int?, path: String?) {
         if (!isCurrent(generation)) return
+        if (nativeRecording.onSdkEvent(what, code, seq, path) || nativeSnapshot.onSdkEvent(what, code, seq, path)) return
         if (seq == stateSeq) {
             // Vendor documents only positive arg1 as online; zero/negative is not proof of offline.
             if (what == stateMessage) onDeviceReachability(if (XmeyeSessionPolicy.isDeviceOnline(code)) true else null)
@@ -309,7 +313,7 @@ class XmeyeFunSdkConnection(
     private fun failStream(stream: Stream, reason: String) {
         if (stream.phase == Phase.FAILED) return
         stream.phase = Phase.FAILED
-        if (stream.handle >= 0) runCatching { FunSDK.MediaStop(stream.handle) }
+        if (stream.handle >= 0) closePlayer(stream.handle)
         stream.handle = -1
         stream.surface?.let { runCatching { stream.tile.removeView(it) } }
         stream.surface = null
@@ -360,12 +364,18 @@ class XmeyeFunSdkConnection(
         onStatus("XMEye: $ready/${streams.size} canlı • $waiting bekliyor • $failed açılamadı$capped")
     }
 
+    private fun closePlayer(handle: Int) {
+        nativeSnapshot.onPlayerClosing(handle)
+        nativeRecording.onPlayerClosing(handle)
+        runCatching { FunSDK.MediaStop(handle) }
+    }
+
     private fun releaseStreams() {
         ++gridEpoch
         val wasStarted = isStreamStarted
         isStreamStarted = false
         streams.values.forEach { stream ->
-            if (stream.handle >= 0) runCatching { FunSDK.MediaStop(stream.handle) }
+            if (stream.handle >= 0) closePlayer(stream.handle)
             stream.handle = -1
             stream.phase = Phase.FAILED
         }
@@ -431,7 +441,7 @@ class XmeyeFunSdkConnection(
     private fun selectChannel(channel: Int) {
         selectedChannel = channel
         streams.values.forEach { applySound(it) }
-        onStatus("Kanal ${channel + 1} seçildi • Ses ve fotoğraf bu kanalı kullanır")
+        onStatus("Kanal ${channel + 1} seçildi • Ses, fotoğraf ve yeni kayıt bu kanalı kullanır")
     }
 
     private fun applySound(stream: Stream): Boolean {
@@ -455,37 +465,71 @@ class XmeyeFunSdkConnection(
         return accepted
     }
 
-    // Copy only the selected (or first ready) video surface, not the surrounding UI.
+    fun toggleNativeRecording() {
+        val selected = streams.values.firstOrNull { it.channel == selectedChannel && it.phase == Phase.READY }
+        nativeRecording.toggle(selected?.handle, selected?.channel)
+    }
+
+    // Explicit photos prefer native camera JPEG. Previews prefer PixelCopy and
+    // use the native still API only if the SDK video surface can't be copied.
     fun captureFrame(maxWidth: Int, requireSelected: Boolean = false, callback: (Bitmap?) -> Unit) {
-        if (Build.VERSION.SDK_INT < 24 || !isStreamStarted) {
+        if (!isStreamStarted) {
             callback(null)
             return
         }
         val stream = streams.values.firstOrNull { it.channel == selectedChannel && it.phase == Phase.READY }
             ?: if (requireSelected) null else streams.values.firstOrNull { it.phase == Phase.READY }
-        val view: View? = stream?.surface
-        val surface = view as? SurfaceView
-        if (stream == null || surface == null || !surface.holder.surface.isValid || surface.width <= 0 || surface.height <= 0) {
+        if (stream == null || stream.handle < 0) {
             callback(null)
             return
         }
         val generation = attempt
         val epoch = gridEpoch
-        val width = surface.width.coerceAtMost(maxWidth.coerceAtLeast(1))
-        val height = (surface.height.toLong() * width / surface.width).toInt().coerceIn(1, 2160)
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        try {
-            PixelCopy.request(surface, bitmap, { result ->
-                if (result == PixelCopy.SUCCESS && isCurrent(generation) && gridEpoch == epoch && stream.phase == Phase.READY) callback(bitmap)
-                else {
-                    bitmap.recycle()
-                    callback(null)
-                }
-            }, Handler(Looper.getMainLooper()))
-        } catch (_: Exception) {
-            bitmap.recycle()
-            callback(null)
+        fun valid() = isCurrent(generation) && gridEpoch == epoch && stream.phase == Phase.READY
+        fun finish(bitmap: Bitmap?) {
+            if (valid()) callback(bitmap)
+            else {
+                bitmap?.recycle()
+                callback(null)
+            }
         }
+        fun nativeFallback() {
+            if (!valid() || !nativeSnapshot.request(stream.handle, maxWidth, ::finish)) finish(null)
+        }
+        fun copySurface(fallbackToNative: Boolean) {
+            fun failed() {
+                if (fallbackToNative && valid()) nativeFallback() else finish(null)
+            }
+            val view: View? = stream.surface
+            val surface = view as? SurfaceView
+            if (!valid() || Build.VERSION.SDK_INT < 24 || surface == null || !surface.holder.surface.isValid ||
+                surface.width <= 0 || surface.height <= 0) {
+                failed()
+                return
+            }
+            val width = surface.width.coerceAtMost(maxWidth.coerceIn(1, 1920))
+            val height = (surface.height.toLong() * width / surface.width).toInt().coerceIn(1, 2160)
+            val bitmap = try { Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888) }
+                catch (_: Exception) { failed(); return }
+            try {
+                PixelCopy.request(surface, bitmap, { result ->
+                    if (result == PixelCopy.SUCCESS) finish(bitmap)
+                    else {
+                        bitmap.recycle()
+                        failed()
+                    }
+                }, Handler(Looper.getMainLooper()))
+            } catch (_: Exception) {
+                bitmap.recycle()
+                failed()
+            }
+        }
+        if (requireSelected) {
+            val requested = nativeSnapshot.request(stream.handle, maxWidth) { bitmap ->
+                if (bitmap != null) finish(bitmap) else copySurface(fallbackToNative = false)
+            }
+            if (!requested) copySurface(fallbackToNative = false)
+        } else copySurface(fallbackToNative = true)
     }
 
     private fun ensureLocalSdk() {

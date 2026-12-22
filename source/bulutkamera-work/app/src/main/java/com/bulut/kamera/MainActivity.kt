@@ -2015,6 +2015,11 @@ class MainActivity : AppCompatActivity() {
             startService(Intent(this,CameraScreenRecordingService::class.java).setAction(CameraScreenRecordingService.ACTION_STOP))
             android.widget.Toast.makeText(this,"Kayıt durduruluyor.",android.widget.Toast.LENGTH_SHORT).show()
         } else {
+            val xmeye = xmeyeConnection
+            if (xmeye != null) {
+                xmeye.toggleNativeRecording()
+                return
+            }
             val manager=getSystemService(android.content.Context.MEDIA_PROJECTION_SERVICE) as android.media.projection.MediaProjectionManager
             screenRecordingLauncher.launch(manager.createScreenCaptureIntent())
         }
