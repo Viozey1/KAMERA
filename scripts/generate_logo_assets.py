@@ -137,6 +137,7 @@ def main():
         '        <item name="android:windowSplashScreenBackground">@color/logo_splash_background</item>\n'
         '        <item name="android:windowSplashScreenAnimatedIcon">@drawable/logo_splash</item>\n'
         '        <item name="android:forceDarkAllowed">false</item>\n'
+        '        <item name="android:isLightTheme">false</item>\n'
         f'        <item name="android:statusBarColor">{SYSTEM_BAR}</item>\n'
         f'        <item name="android:navigationBarColor">{SYSTEM_BAR}</item>\n'
         '    </style>\n'
