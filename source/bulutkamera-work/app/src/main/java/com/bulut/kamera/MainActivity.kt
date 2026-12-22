@@ -559,6 +559,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val splashDeadline = android.os.SystemClock.uptimeMillis() + 1500L
         super.onCreate(savedInstanceState)
         if (android.os.Build.VERSION.SDK_INT >= 31) {
             (getSystemService(android.content.Context.UI_MODE_SERVICE) as android.app.UiModeManager)
@@ -832,6 +833,16 @@ class MainActivity : AppCompatActivity() {
             }, "scroll-thumb-fade", android.os.SystemClock.uptimeMillis() + 900L)
         }
         setContentView(screen)
+        if (savedInstanceState == null) {
+            // Keep the existing launch splash visible until the first frame is allowed.
+            screen.viewTreeObserver.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
+                override fun onPreDraw(): Boolean {
+                    if (android.os.SystemClock.uptimeMillis() < splashDeadline) return false
+                    screen.viewTreeObserver.removeOnPreDrawListener(this)
+                    return true
+                }
+            })
+        }
         handlePackageInstallerResult(intent)
         cameraRepository.all().forEach { getSharedPreferences("bulut_live",0).edit().putBoolean(it.id,false).apply() }
         renderSavedCameras()
