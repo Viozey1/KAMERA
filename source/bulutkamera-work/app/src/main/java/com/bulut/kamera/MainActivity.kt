@@ -1707,7 +1707,7 @@ class MainActivity : AppCompatActivity() {
             statusView.visibility=View.VISIBLE
             connectBtn.visibility=View.VISIBLE
             detailBody.setPadding(dp(18),dp(12),dp(18),dp(12))
-            detailOverlay.setBackground(GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(Color.rgb(11,62,145),Color.rgb(18,101,197),Color.rgb(67,165,238))))
+            detailOverlay.background = BulutUi.mainScreen(this).background
             detailExpandButton.text="⛶"
         } else {
             val visible=if(showControls) View.VISIBLE else View.GONE
