@@ -637,6 +637,25 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
+        if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN) {
+            val field = currentFocus as? EditText
+            if (field != null) {
+                val bounds = android.graphics.Rect()
+                field.getGlobalVisibleRect(bounds)
+                if (!bounds.contains(event.rawX.toInt(), event.rawY.toInt())) {
+                    val content = findViewById<View>(android.R.id.content)
+                    content.isFocusableInTouchMode = true
+                    content.requestFocus()
+                    field.clearFocus()
+                    val keyboard = getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
+                    keyboard.hideSoftInputFromWindow(field.windowToken, 0)
+                }
+            }
+        }
+        return super.dispatchTouchEvent(event)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashDeadline = android.os.SystemClock.uptimeMillis() + 1500L
         super.onCreate(savedInstanceState)
