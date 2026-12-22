@@ -330,6 +330,78 @@ object BulutUi {
         popup.showAsDropDown(anchor, 0, dpi(ctx, 4f), Gravity.END)
     }
 
+    private fun settingIcon(title: String): String = when {
+        title.startsWith("Varsayılan görüntü") -> "▣"
+        title.startsWith("Varsayılan kamera düzeni") -> "⊞"
+        title.startsWith("Otomatik") -> "↻"
+        title.startsWith("Önizleme") -> "▧"
+        title.startsWith("Varsayılan kamera sesi") -> "♫"
+        title.startsWith("PIN") -> "▦"
+        title.startsWith("Biyometrik") -> "◎"
+        title.startsWith("Son uygulamalarda") -> "◈"
+        title.startsWith("Kamera yedeği") -> "⇄"
+        title.startsWith("Depolama") -> "▤"
+        title.startsWith("Tema") -> "◐"
+        title.startsWith("Canlı") -> "▯"
+        title.startsWith("Bildirim") -> "♧"
+        title.startsWith("Güncelleme") -> "↓"
+        title.startsWith("Bağlantı") -> "⌁"
+        else -> "ⓘ"
+    }
+
+    private fun settingGlyph(ctx: Context, glyph: String, tint: Int): android.graphics.drawable.Drawable =
+        object : android.graphics.drawable.Drawable() {
+            private val ink = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                color = tint
+                textAlign = android.graphics.Paint.Align.CENTER
+                textSize = dp(ctx, 22f)
+            }
+            override fun draw(canvas: android.graphics.Canvas) {
+                canvas.drawText(glyph, bounds.exactCenterX(), bounds.exactCenterY() - (ink.ascent() + ink.descent()) / 2f, ink)
+            }
+            override fun setAlpha(alpha: Int) { ink.alpha = alpha }
+            override fun setColorFilter(filter: android.graphics.ColorFilter?) { ink.colorFilter = filter }
+            override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
+            override fun getIntrinsicWidth(): Int = dpi(ctx, 24f)
+            override fun getIntrinsicHeight(): Int = dpi(ctx, 24f)
+        }
+
+    fun settingDivider(ctx: Context): View = View(ctx).apply {
+        minimumHeight = 1
+        setBackgroundColor(BulutTokens.cardStroke)
+    }
+
+    fun settingRow(ctx: Context, title: String, callback: () -> Unit): TextView = TextView(ctx).apply {
+        text = title
+        textSize = 14f
+        setTextColor(BulutTokens.text)
+        gravity = Gravity.CENTER_VERTICAL
+        minHeight = dpi(ctx, 52f)
+        setPadding(dpi(ctx, 4f), dpi(ctx, 9f), dpi(ctx, 4f), dpi(ctx, 9f))
+        compoundDrawablePadding = dpi(ctx, 10f)
+        setCompoundDrawablesWithIntrinsicBounds(settingGlyph(ctx, settingIcon(title), BulutTokens.accentBlue), null,
+            settingGlyph(ctx, "›", BulutTokens.textDim), null)
+        val selectable = android.util.TypedValue()
+        if (ctx.theme.resolveAttribute(android.R.attr.selectableItemBackground, selectable, true)) setBackgroundResource(selectable.resourceId)
+        setOnClickListener { callback() }
+    }
+
+    fun settingToggle(ctx: Context, title: String): androidx.appcompat.widget.SwitchCompat =
+        androidx.appcompat.widget.SwitchCompat(ctx).apply {
+            text = title
+            textSize = 14f
+            setTextColor(BulutTokens.text)
+            minHeight = dpi(ctx, 52f)
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dpi(ctx, 4f), dpi(ctx, 8f), dpi(ctx, 4f), dpi(ctx, 8f))
+            compoundDrawablePadding = dpi(ctx, 10f)
+            setCompoundDrawablesWithIntrinsicBounds(settingGlyph(ctx, settingIcon(title), BulutTokens.accentBlue), null, null, null)
+            val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
+            thumbTintList = ColorStateList(states, intArrayOf(BulutTokens.accentBlue, BulutTokens.textDim))
+            trackTintList = ColorStateList(states, intArrayOf(BulutTokens.primaryStroke, BulutTokens.cardStroke))
+            showText = false
+        }
+
     fun chip(ctx: Context, label: String, onClick: (() -> Unit)? = null,
              size: Float = 13f, padH: Float = 12f, padV: Float = 8f, center: Boolean = true): TextView =
         TextView(ctx).apply {

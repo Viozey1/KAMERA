@@ -1485,19 +1485,19 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun buildSettingsContent(): LinearLayout {
-        val content = BulutUi.card(this, padH = 18f, padV = 22f, padB = 20f, radius = 28f)
+        val content = BulutUi.card(this, padH = 12f, padV = 12f, padB = 12f, radius = 16f)
         fun add(view: View) {
             content.addView(view, LinearLayout.LayoutParams(-1, -2).apply {
-                topMargin = BulutUi.dpi(this@MainActivity, 7f)
+                topMargin = BulutUi.dpi(this@MainActivity, 0f)
             })
         }
         fun section(title: String) {
-            add(BulutUi.label(this, title, size = 15f, bold = true, color = BulutTokens.textDim, padT = 13f, padB = 4f))
+            add(BulutUi.label(this, title, size = 12f, bold = true, color = BulutTokens.accentBlue, padT = 13f, padB = 4f))
         }
         fun action(title: String, callback: () -> Unit): TextView =
-            BulutUi.chip(this, title, callback, size = 15f, padH = 14f, padV = 13f, center = false).also { add(it) }
+            BulutUi.settingRow(this, title, callback).also { add(it); add(BulutUi.settingDivider(this)) }
         fun toggle(title: String, key: String, default: Boolean, onChange: () -> Unit = {}) {
-            val check = BulutUi.check(this, title).apply {
+            val check = BulutUi.settingToggle(this, title).apply {
                 isChecked = prefs.getBoolean(key, default)
                 setOnCheckedChangeListener { _, checked ->
                     prefs.edit().putBoolean(key, checked).apply()
@@ -1505,6 +1505,7 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             add(check)
+            add(BulutUi.settingDivider(this))
         }
         fun choice(title: String, key: String, default: String, choices: List<Pair<String, String>>) {
             fun selected(): Int = choices.indexOfFirst { it.first == prefs.getString(key, default) }
