@@ -85,6 +85,14 @@ class MainActivity : AppCompatActivity() {
     private lateinit var updateBtn: Button
     private var pendingUpdateApk: File? = null
     private var updatePermissionRequestPending = false
+    private val updateNotificationPermission = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    ) {
+        setUpdateBusy(false)
+        val apk = File(cacheDir, "bulut-kamera-update.apk")
+        if (apk.isFile) installDownloadedUpdate(apk)
+        else setUpdateStatus("İndirilen güncelleme dosyası bulunamadı. Yeniden güncelleme kontrolü yap.")
+    }
     private lateinit var connectBtn: Button
     private lateinit var dvripTestBtn: Button
     private lateinit var discoverBtn: Button
@@ -520,7 +528,7 @@ class MainActivity : AppCompatActivity() {
                             }
                         }
                     } else {
-                        installDownloadedUpdate(apkFile)
+                        prepareUpdateInstallation(apkFile)
                     }
                 }
             } catch (e: Exception) {
@@ -530,6 +538,21 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }.start()
+    }
+
+    private fun prepareUpdateInstallation(apkFile: File) {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
+            !prefs.getBoolean("update_restart_notification_asked", false)
+        ) {
+            // Optional fallback if Android blocks automatic reopening after replacement.
+            prefs.edit().putBoolean("update_restart_notification_asked", true).apply()
+            setUpdateBusy(true)
+            setUpdateStatus("Güncelleme sonrası açma bildirimi için izin isteniyor. İzin vermesen de kurulum devam eder.")
+            updateNotificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            return
+        }
+        installDownloadedUpdate(apkFile)
     }
 
     private fun installDownloadedUpdate(apkFile: File) {
@@ -579,14 +602,9 @@ class MainActivity : AppCompatActivity() {
                 setUpdateStatus("Android kurulum onayı alınamadı. Güncellemeyi yeniden başlat.")
             }
         } else if (status == android.content.pm.PackageInstaller.STATUS_SUCCESS) {
-            setUpdateStatus("Güncelleme başarıyla yüklendi. Bulut Kamera yeniden başlatılıyor...")
-            window.decorView.post {
-                val relaunch = Intent(this, MainActivity::class.java).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-                }
-                startActivity(relaunch)
-                finish()
-            }
+            // A package replacement already starts a fresh process. Do not start a
+            // second Activity and remove the splash/task if this callback reached us.
+            setUpdateStatus("Güncelleme başarıyla yüklendi.")
         } else if (status != Int.MIN_VALUE) {
             val message = resultIntent.getStringExtra(android.content.pm.PackageInstaller.EXTRA_STATUS_MESSAGE)
             setUpdateStatus("Android güncellemeyi yükleyemedi: ${message ?: "Bilinmeyen kurulum hatası"}")
@@ -601,6 +619,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        UpdateRestartReceiver.markOpened(this)
         if (updatePermissionRequestPending) {
             updatePermissionRequestPending = false
             val apk = pendingUpdateApk
@@ -608,7 +627,7 @@ class MainActivity : AppCompatActivity() {
                 if (apk != null && apk.isFile) {
                     pendingUpdateApk = null
                     setUpdateStatus("Yükleme izni verildi. Güncelleme kurulumu başlatılıyor...")
-                    installDownloadedUpdate(apk)
+                    prepareUpdateInstallation(apk)
                 } else {
                     setUpdateStatus("İndirilen güncelleme dosyası bulunamadı. Yeniden güncelleme kontrolü yap.")
                 }
@@ -939,7 +958,7 @@ class MainActivity : AppCompatActivity() {
             }, "scroll-thumb-fade", android.os.SystemClock.uptimeMillis() + 900L)
         }
         setContentView(screen)
-        if (savedInstanceState == null) {
+        if (savedInstanceState == null || intent.action == UpdateRestartReceiver.ACTION_REOPEN) {
             // Keep the existing launch splash visible until the first frame is allowed.
             screen.viewTreeObserver.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
                 override fun onPreDraw(): Boolean {
