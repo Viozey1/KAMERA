@@ -43,7 +43,9 @@ object XmeyeFunSdkQrDecoder {
             val client = appContext.contentResolver.acquireContentProviderClient(uri)
                 ?: throw IllegalStateException("FunSDK ayrı süreç sağlayıcısına bağlanılamadı: ${providerInfo.processName}")
             val result = try {
-                client.call("decode", payload, null)
+                client.call("decode", payload, android.os.Bundle().apply {
+                    putBoolean("recognizedShare", isShareLink)
+                })
             } finally {
                 client.close()
             } ?: throw IllegalStateException("FunSDK sağlayıcısı boş yanıt döndürdü: ${providerInfo.processName}")
@@ -64,7 +66,7 @@ object XmeyeFunSdkQrDecoder {
         }
     }
 
-    internal fun decodeNative(qr: String): Result? {
+    internal fun decodeNative(qr: String, recognizedShare: Boolean = false): Result? {
         if (qr.isBlank()) {
             lastDiagnostic = "QR metni boş"
             return null
@@ -105,7 +107,7 @@ object XmeyeFunSdkQrDecoder {
             }
 
             var foundMethod = false
-            for (name in listOf("DecGeneralDevInfo", "DecQRCodeDevInfo", "DecDevInfo")) {
+            for (name in XmeyeSharePolicy.decoderNames(recognizedShare)) {
                 val method = sdk.methods.firstOrNull {
                     it.name.equals(name, true) && Modifier.isStatic(it.modifiers) &&
                         it.parameterTypes.size == 1 && it.parameterTypes[0] == String::class.java &&
@@ -123,6 +125,10 @@ object XmeyeFunSdkQrDecoder {
                     lastDiagnostic = "$name boş sonuç döndürdü"
                     continue
                 }
+                if (recognizedShare && rejectedPayload(decoded)) {
+                    lastDiagnostic = "FunSDK paylaşımı reddetti"
+                    return null
+                }
                 parsePayload(decoded)?.let {
                     lastDiagnostic = "$name ile cihaz bilgileri çözüldü"
                     return it
@@ -133,6 +139,10 @@ object XmeyeFunSdkQrDecoder {
                     String(Base64.decode(decoded, Base64.DEFAULT), Charsets.UTF_8).trim()
                 }.getOrNull()
                 if (!nested.isNullOrBlank()) {
+                    if (recognizedShare && rejectedPayload(nested)) {
+                        lastDiagnostic = "FunSDK paylaşımı reddetti"
+                        return null
+                    }
                     parsePayload(nested)?.let {
                         lastDiagnostic = "$name çift kodlu sonucu çözdü"
                         return it
@@ -146,6 +156,25 @@ object XmeyeFunSdkQrDecoder {
             lastDiagnostic = "FunSDK QR çözme hatası: ${e.cause?.javaClass?.simpleName ?: e.javaClass.simpleName}"
             Log.w(TAG, lastDiagnostic)
             null
+        }
+    }
+
+    private fun rejectedPayload(input: String): Boolean {
+        val variants = listOf(input, runCatching { URLDecoder.decode(input, "UTF-8") }.getOrDefault(input))
+        return variants.any { candidate ->
+            val start = candidate.indexOf('{')
+            val end = candidate.lastIndexOf('}')
+            if (start < 0 || end <= start) {
+                val decision = candidate.trim()
+                decision.toLongOrNull()?.let { it < 0 } == true ||
+                    decision.equals("false", true)
+            } else {
+                val json = runCatching { JSONObject(candidate.substring(start, end + 1)) }.getOrNull()
+                if (json == null) false else {
+                    XmeyeSharePolicy.explicitlyRejected(json.opt("success"), json.opt("result")) ||
+                        XmeyeSharePolicy.explicitlyRejected(json.opt("Success"), json.opt("Ret"))
+                }
+            }
         }
     }
 
@@ -282,7 +311,9 @@ class XmeyeFunSdkQrProvider : android.content.ContentProvider() {
         }
         prefs.edit().putBoolean("pending", true).commit()
         try {
-            val decoded = XmeyeFunSdkQrDecoder.decodeNative(arg.orEmpty())
+            val decoded = XmeyeFunSdkQrDecoder.decodeNative(
+                arg.orEmpty(), extras?.getBoolean("recognizedShare") == true
+            )
             out.putBoolean("ok", decoded != null)
             out.putString("diagnostic", XmeyeFunSdkQrDecoder.lastDiagnostic)
             if (decoded != null) {

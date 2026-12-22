@@ -20,7 +20,7 @@ Bu dal deneyseldir. main ile birleştirilmemiştir. "Kod" işaretli maddeler uyg
 | 14 | Çok kanallı kayıt cihazı | Kod: tek cihaz girişi, kanal başına ayrı yayın handle/sequence, kademeli açılış ve kanal bazında hata/yeniden bağlantı; fiziksel cihaz ve 32 kanal yük testi gerekli. |
 | 15 | Tam ekran / çoklu kamera | Kod: aynı kayıt cihazındaki kanallar otomatik grid ile gösterilir, mevcut büyütme düğmesi korunur. Birden fazla bağımsız XMEye cihazını aynı anda izleme açık. |
 | 16 | QR yönlendirme | Kod: tanınan paylaşım adresi yalnız XMEye yoluna gider; diğer QR akışlarını test et. |
-| 17 | QR paylaşım süresi | Açık: infoTime alanının anlamı / üreticinin gerçek yetkilendirme davranışı; süre atlatılmamalı. |
+| 17 | QR paylaşım süresi | Kısmi: tanınan shareInfo yalnız DecGeneralDevInfo ile çözümlenir; açık SDK başarısızlığı başka decoder ile aşılmaz. Arayüz paylaşım süresinin doğrulanmadığını belirtir. infoTime birimi, geçerlilik ve gerçek cihaz yetkilendirmesi hâlâ doğrulanmalı. |
 | 18 | Ekleme formu | Kod: kamera adı, UID, cihaz kullanıcı adı, cihaz şifresi. |
 | 19 | Elle UID ekleme | Kod: kamera ekleme menüsünde ayrı XMEye / iCSee seçeneği. |
 | 20 | Yinelenen UID | Kod: aynı UID için ikinci XMEye profili oluşturulmaz. |

@@ -1123,7 +1123,9 @@ class MainActivity : AppCompatActivity() {
         val password = field("Kamera şifresi", parsed?.password.orEmpty(), true)
         val dialog = BulutUi.dialog(this)
             .setTitle(if (parsed == null) "XMEye / iCSee ekle" else "XMEye QR kodu çözüldü")
-            .setMessage("Cihazın kendi UID ve kullanıcı bilgilerini gir. Uygulama hesabı gerekmez. Şifre yalnızca cihazda gerçekten boşsa boş bırakılabilir.")
+            .setMessage(if (parsed == null)
+                "Cihazın kendi UID ve kullanıcı bilgilerini gir. Uygulama hesabı gerekmez. Şifre yalnızca cihazda gerçekten boşsa boş bırakılabilir."
+                else "Cihaz bilgileri çözüldü; paylaşım süresi doğrulanmadı. Yalnızca erişim iznin olan cihazı ekle.")
             .setView(fields)
             .setPositiveButton("Ekle", null)
             .setNegativeButton("Kapat", null)
