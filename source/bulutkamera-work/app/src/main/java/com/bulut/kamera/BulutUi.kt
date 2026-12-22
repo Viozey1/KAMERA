@@ -183,8 +183,8 @@ object BulutUi {
     fun cameraCard(ctx: Context, name: String, connectionType: String, channelInfo: String?,
                    isLive: Boolean, isFavorite: Boolean, onOpen: () -> Unit,
                    onMore: (View) -> Unit): LinearLayout {
-        val card = card(ctx, padH = 10f, padV = 10f, padB = 10f).apply {
-            elevation = dp(ctx, 2f)
+        val card = card(ctx, padH = 7f, padV = 7f, padB = 7f).apply {
+            elevation = dp(ctx, 1f)
             isFocusable = true
             setOnClickListener { onOpen() }
         }
@@ -207,72 +207,82 @@ object BulutUi {
             setOnClickListener { onOpen() }
             contentDescription = "Kamera önizlemesi; canlı izlemek için dokunun"
         }
-        val status = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            pad(this, 9f, 5f, 9f, 5f)
+        val play = label(ctx, "▶", size = 17f, color = BulutTokens.onPrimary,
+            gravity = Gravity.CENTER).apply {
             background = GradientDrawable().apply {
-                setColor(BulutTokens.surface)
-                cornerRadius = dp(ctx, BulutTokens.rChip)
+                shape = GradientDrawable.OVAL
+                setColor(0x33FFFFFF)
             }
-            addView(statusDot(ctx, isLive, tinted = true),
-                LinearLayout.LayoutParams(dpi(ctx, 7f), dpi(ctx, 7f)))
-            addView(label(ctx, if (isLive) "YAYIN AÇIK" else "YAYIN KAPALI", size = 10f,
-                color = if (isLive) BulutTokens.statusOnlineText else BulutTokens.statusOfflineText,
-                bold = true, padL = 5f))
+            contentDescription = "Canlı izle"
+            setOnClickListener { onOpen() }
         }
-        preview.addView(status, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.START).apply {
-            topMargin = dpi(ctx, 10f)
-            marginStart = dpi(ctx, 10f)
-        })
-        val play = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            addView(fab(ctx, "▶", onClick = onOpen, size = 22f).apply {
-                contentDescription = "Canlı izle"
-            }, LinearLayout.LayoutParams(dpi(ctx, 48f), dpi(ctx, 48f)))
-            addView(label(ctx, "Önizleme yok", size = 11f, color = BulutTokens.onPrimary,
-                padT = 6f, gravity = Gravity.CENTER))
-        }
-        preview.addView(play, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
+        preview.addView(play, FrameLayout.LayoutParams(dpi(ctx, 30f), dpi(ctx, 30f), Gravity.CENTER))
         card.addView(preview, LinearLayout.LayoutParams(-1, -2))
 
         val titleRow = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            pad(this, 3f, 4f, 0f, 2f)
+            pad(this, 0f, 5f, 0f, 4f)
         }
+        val cameraIcon = object : View(ctx) {
+            private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                color = BulutTokens.accentBlue
+                style = android.graphics.Paint.Style.STROKE
+                strokeWidth = dp(ctx, 1.5f)
+                strokeJoin = android.graphics.Paint.Join.ROUND
+            }
+            override fun onDraw(canvas: android.graphics.Canvas) {
+                super.onDraw(canvas)
+                val w = width.toFloat()
+                val h = height.toFloat()
+                canvas.drawRoundRect(w*.10f,h*.27f,w*.65f,h*.73f,w*.08f,w*.08f,paint)
+                val path = android.graphics.Path().apply {
+                    moveTo(w*.65f,h*.43f); lineTo(w*.90f,h*.28f)
+                    lineTo(w*.90f,h*.72f); lineTo(w*.65f,h*.57f)
+                }
+                canvas.drawPath(path,paint)
+            }
+        }.apply { contentDescription = "Kamera" }
+        titleRow.addView(cameraIcon, LinearLayout.LayoutParams(dpi(ctx, 24f), dpi(ctx, 24f)).apply {
+            marginEnd = dpi(ctx, 4f)
+        })
         val details = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            addView(label(ctx, name, size = 16f, bold = true).apply {
+            addView(label(ctx, name, size = 12f, bold = true).apply {
                 maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.END
             })
             val meta = LinearLayout(ctx).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                pad(this, 0f, 5f, 0f, 0f)
-                addView(badge(ctx, connectionType))
+                addView(label(ctx, connectionType, size = 10f, color = BulutTokens.accentBlue))
                 channelInfo?.let {
-                    addView(label(ctx, it, size = 12f, color = BulutTokens.textDim, padL = 8f))
+                    addView(label(ctx, it, size = 10f, color = BulutTokens.textDim, padL = 4f))
                 }
             }
             addView(meta, LinearLayout.LayoutParams(-1, -2))
         }
         titleRow.addView(details, LinearLayout.LayoutParams(0, -2, 1f))
-        if (isFavorite) {
-            titleRow.addView(label(ctx, "★", size = 18f, color = BulutTokens.accentBlue).apply {
-                contentDescription = "Favori kamera"
-            }, LinearLayout.LayoutParams(-2, -2))
-        }
-        titleRow.addView(label(ctx, "⋮", size = 25f, color = BulutTokens.textDim,
+        if (isFavorite) titleRow.addView(label(ctx, "★", size = 11f, color = BulutTokens.accentBlue))
+        titleRow.addView(label(ctx, "⋮", size = 20f, color = BulutTokens.textDim,
             gravity = Gravity.CENTER).apply {
             contentDescription = "$name seçenekleri"
             setOnClickListener { onMore(it) }
-        }, LinearLayout.LayoutParams(dpi(ctx, 48f), dpi(ctx, 48f)))
+        }, LinearLayout.LayoutParams(dpi(ctx, 22f), dpi(ctx, 40f)))
         card.addView(titleRow, LinearLayout.LayoutParams(-1, -2))
-        card.addView(button(ctx, "Canlı izle", autoTopMargin = false, onClick = onOpen),
-            LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(ctx, 6f) })
+        card.addView(View(ctx).apply { setBackgroundColor(BulutTokens.cardStroke) },
+            LinearLayout.LayoutParams(-1, dpi(ctx, 1f)))
+        val footer = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            pad(this, 0f, 6f, 0f, 0f)
+            addView(label(ctx, if (isLive) "Yayın aktif" else "Yayın kapalı", size = 10f,
+                color = if (isLive) BulutTokens.statusOnlineText else BulutTokens.statusOfflineText),
+                LinearLayout.LayoutParams(0, -2, 1f))
+            addView(label(ctx, "Canlı izle", size = 10f, color = BulutTokens.accentBlue,
+                bold = true, gravity = Gravity.END).apply { setOnClickListener { onOpen() } })
+        }
+        card.addView(footer, LinearLayout.LayoutParams(-1, -2))
         return card
     }
 

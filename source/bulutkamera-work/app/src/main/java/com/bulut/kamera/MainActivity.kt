@@ -1214,9 +1214,16 @@ class MainActivity : AppCompatActivity() {
         if (::emptyHomeView.isInitialized) emptyHomeView.visibility = if (profiles.isEmpty()) View.VISIBLE else View.GONE
         savedCamerasView.orientation = LinearLayout.VERTICAL
         BulutUi.pad(savedCamerasView, 14f, 8f, 14f, 18f)
-        profiles.forEach { profile ->
-            savedCamerasView.addView(buildCameraCard(profile), LinearLayout.LayoutParams(-1, -2).apply {
-                bottomMargin = BulutUi.dpi(this@MainActivity, 12f)
+        profiles.chunked(2).forEach { pair ->
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            pair.forEachIndexed { index, profile ->
+                row.addView(buildCameraCard(profile), LinearLayout.LayoutParams(0, -2, 1f).apply {
+                    if (index == 0) marginEnd = BulutUi.dpi(this@MainActivity, 8f)
+                })
+            }
+            if (pair.size == 1) row.addView(View(this), LinearLayout.LayoutParams(0, 0, 1f))
+            savedCamerasView.addView(row, LinearLayout.LayoutParams(-1, -2).apply {
+                bottomMargin = BulutUi.dpi(this@MainActivity, 10f)
             })
         }
     }
