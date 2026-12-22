@@ -9,7 +9,7 @@ android {
 
     defaultConfig {
         ndk { abiFilters "armeabi-v7a", "arm64-v8a" }
-        applicationId "com.bulut.kamera"
+        applicationId "com.bulut.kamera.app"
         minSdk 24
         targetSdk 34
         versionCode 6
