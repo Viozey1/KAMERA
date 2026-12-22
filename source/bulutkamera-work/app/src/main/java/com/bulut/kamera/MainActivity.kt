@@ -580,13 +580,8 @@ class MainActivity : AppCompatActivity() {
             BulutUi.pad(this, 16f, 16f, 16f, 16f)
         }
 
-        // The transparent derivative of logo/logo.jpg is the only in-app logo.
-        val homeLogo = ImageView(this).apply {
-            setImageResource(R.drawable.logo_inapp)
-            scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-            adjustViewBounds = true
-            contentDescription = "Bulut Kamera"
-        }
+        // Uygulama ici logo gorunumu BulutUI tarafindan yonetilir.
+        val homeLogo = BulutUi.logo(this)
         root.addView(homeLogo, LinearLayout.LayoutParams(
             (96 * resources.displayMetrics.density).toInt(),
             (56 * resources.displayMetrics.density).toInt()
