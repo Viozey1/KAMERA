@@ -46,7 +46,6 @@ jobs:
 
       - name: Generate original launcher and transparent app logos
         run: |
-          test -f logo/logo.jpg || (echo "logo/logo.jpg is missing. Upload the original photo; no substitute logo is generated." && exit 1)
           python -m pip install --disable-pip-version-check --only-binary=:all: Pillow==11.1.0
           python scripts/generate_logo_assets.py
 

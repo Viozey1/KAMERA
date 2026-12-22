@@ -1,107 +1,151 @@
 #!/usr/bin/env python3
-"""Generate Bulut Kamera logo assets without ever modifying logo/logo.jpg.
+"""logo/ klasorundeki TEK jpg/png'den tum Android logo kaynaklarini uretir. Kaynak gorsel degistirilmez.
 
-Launcher resources use the COMPLETE original photograph. Splash and in-app
-resources use a separately generated transparent copy with only corner-connected
-background pixels removed.
+- Ana ekran ikonu: gorsel oldugu gibi (kirpilmaz).
+- Acilis ve uygulama ici: arka plani silinmis seffaf kopya.
 """
 from pathlib import Path
-from PIL import Image, ImageChops, ImageDraw, ImageOps
-import sys
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "logo" / "logo.jpg"
 RES = ROOT / "source" / "bulutkamera-work" / "app" / "src" / "main" / "res"
-BLUE = (11, 62, 145)
-TOLERANCE = 42
-MIN_REMOVED_RATIO = 0.005
-MAX_REMOVED_RATIO = 0.92
+SPLASH_BG = "#F8FBFF"    # ana sayfa gecisinin (beyaz -> #F2F8FF) orta tonu
+SYSTEM_BAR = "#050F1D"   # ana sayfadaki durum/gezinme cubugu rengi
+HARD = 14                # bu kadar yakin renk = kesin arka plan
+SOFT = 110               # golge / kenar gecisi icin ust sinir
+DENSITIES = (("mdpi", 1), ("hdpi", 1.5), ("xhdpi", 2), ("xxhdpi", 3), ("xxxhdpi", 4))
 
 
-def transparent_mark(source: Image.Image):
-    rgb = ImageOps.exif_transpose(source).convert("RGB")
-    width, height = rgb.size
-    combined = Image.new("L", (width, height), 0)
-    for point in ((0, 0), (width - 1, 0), (0, height - 1), (width - 1, height - 1)):
-        corner = rgb.getpixel(point)
-        channels = ImageChops.difference(rgb, Image.new("RGB", rgb.size, corner)).split()
-        similar = ImageChops.darker(
-            ImageChops.darker(
-                channels[0].point(lambda v: 255 if v <= TOLERANCE else 0),
-                channels[1].point(lambda v: 255 if v <= TOLERANCE else 0)),
-            channels[2].point(lambda v: 255 if v <= TOLERANCE else 0))
-        if similar.getpixel(point) == 255:
-            ImageDraw.floodfill(similar, point, 128, thresh=0)
-            connected = similar.point(lambda v: 255 if v == 128 else 0)
-            combined = ImageChops.lighter(combined, connected)
-
-    removed = sum(1 for v in combined.getdata() if v == 255)
-    ratio = removed / float(width * height)
-    if not MIN_REMOVED_RATIO <= ratio <= MAX_REMOVED_RATIO:
-        raise RuntimeError(
-            f"Arka plan güvenli biçimde ayrılamadı (algılanan alan %{ratio*100:.1f}). "
-            "logo.jpg köşelerinde tek renkli/benzer bir dış arka plan olmalı; kaynak değiştirilmedi."
-        )
-    alpha = combined.point(lambda v: 0 if v == 255 else 255)
-    result = rgb.convert("RGBA")
-    result.putalpha(alpha)
-    # RGBA.getbbox() checks every channel; transparent pixels can still have RGB values.
-    # Crop strictly from the alpha channel so the removed background is actually excluded.
-    bbox = alpha.getbbox()
-    if bbox is None:
-        raise RuntimeError("Arka plan temizliği logonun tamamını kaldırdı.")
-    return result.crop(bbox), ratio
+def find_source():
+    files = sorted(p for p in (ROOT / "logo").iterdir() if p.suffix.lower() in (".jpg", ".jpeg", ".png"))
+    if len(files) != 1:
+        raise SystemExit(f"logo/ klasorunde tam 1 adet jpg/png olmali, bulunan: {[p.name for p in files]}")
+    return files[0]
 
 
-def contain(image: Image.Image, size: int, fraction: float = 1.0):
+def transparent_mark(rgba):
+    if rgba.getpixel((0, 0))[3] == 0:          # PNG zaten seffaf
+        return rgba.crop(rgba.getchannel("A").getbbox())
+    rgb = rgba.convert("RGB")
+    bg = rgb.getpixel((0, 0))
+    r, g, b = ImageChops.difference(rgb, Image.new("RGB", rgb.size, bg)).split()
+    diff = ImageChops.lighter(ImageChops.lighter(r, g), b)
+    w, h = rgb.size
+
+    def connected(limit):
+        m = diff.point(lambda v: 255 if v <= limit else 0)
+        for pt in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)):
+            if m.getpixel(pt) == 255:
+                ImageDraw.floodfill(m, pt, 128)
+        return m.point(lambda v: 255 if v == 128 else 0)
+
+    outer = connected(SOFT)                    # arka plan + golge + yumusak kenar
+    # Logo govdesi: dis alanin disinda kalan, en buyuk parca (golge boylece elenir)
+    body = outer.point(lambda v: 0 if v else 255)
+    body = body.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MaxFilter(3))
+    best, best_n, label = None, 0, 1
+    for y in range(0, h, 16):
+        for x in range(0, w, 16):
+            if body.getpixel((x, y)) == 255:
+                ImageDraw.floodfill(body, (x, y), label)
+                n = body.histogram()[label]
+                if n > best_n:
+                    best, best_n = label, n
+                label += 1
+    if best is None:
+        raise SystemExit("Logo arka plandan ayrilamadi.")
+    core = body.point(lambda v: 255 if v == best else 0)
+    # Kenar yumusatma: maskeyi 4x buyutup bulaniklastir, sonra kucult
+    big = core.resize((w * 4, h * 4), Image.Resampling.BICUBIC)
+    big = big.filter(ImageFilter.GaussianBlur(4)).point(lambda v: 255 if v >= 128 else 0)
+    alpha = big.resize((w, h), Image.Resampling.LANCZOS)
+    out = rgb.convert("RGBA")
+    out.putalpha(alpha)
+    return out.crop(alpha.getbbox())
+
+
+def splash_canvas(mark, size):
+    """Android 12+ ikonu dairede gosterir: her piksel dairenin (cap = 2/3) icinde kalmali."""
+    a = mark.getchannel("A").load()
+    cx, cy = mark.width / 2, mark.height / 2
+    radius = max(((x - cx) ** 2 + (y - cy) ** 2) ** 0.5
+                 for y in range(0, mark.height, 2) for x in range(0, mark.width, 2) if a[x, y] > 20)
+    scale = min(1.0, (size / 3) * 0.96 / radius)   # asla buyutme
+    small = mark.resize((round(mark.width * scale), round(mark.height * scale)), Image.Resampling.LANCZOS)
     canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    mark = image.copy()
-    mark.thumbnail((int(size * fraction), int(size * fraction)), Image.Resampling.LANCZOS)
-    canvas.alpha_composite(mark, ((size-mark.width)//2, (size-mark.height)//2))
+    canvas.alpha_composite(small, ((size - small.width) // 2, (size - small.height) // 2))
     return canvas
 
 
-def original_launcher(source: Image.Image, size: int):
-    # Preserve every original JPG pixel; fit the whole photo, never crop/remove BG.
-    rgb = ImageOps.exif_transpose(source).convert("RGB")
-    canvas = Image.new("RGB", (size, size), BLUE)
-    photo = rgb.copy()
-    photo.thumbnail((int(size * 0.76), int(size * 0.76)), Image.Resampling.LANCZOS)
-    canvas.paste(photo, ((size-photo.width)//2, (size-photo.height)//2))
+def square(img, size, inner, fill):
+    canvas = Image.new("RGB", (size, size), fill)
+    pic = ImageOps.contain(img, (inner, inner), Image.Resampling.LANCZOS)
+    canvas.paste(pic, ((size - pic.width) // 2, (size - pic.height) // 2))
     return canvas
+
+
+def put(folder, name, content):
+    d = RES / folder
+    d.mkdir(parents=True, exist_ok=True)
+    if isinstance(content, str):
+        (d / name).write_text('<?xml version="1.0" encoding="utf-8"?>\n' + content, encoding="utf-8")
+    else:
+        content.save(d / name, optimize=True)
 
 
 def main():
-    if not SOURCE.is_file():
-        raise FileNotFoundError("logo/logo.jpg yok. Orijinal fotoğrafı bu yola yükleyin.")
-    with Image.open(SOURCE) as opened:
-        original = ImageOps.exif_transpose(opened).convert("RGB")
-        mark, ratio = transparent_mark(opened)
+    source = find_source()
+    with Image.open(source) as opened:
+        rgba = ImageOps.exif_transpose(opened).convert("RGBA")
+    flat = Image.new("RGBA", rgba.size, (255, 255, 255, 255))
+    flat.alpha_composite(rgba)
+    photo = flat.convert("RGB")
+    corner = photo.getpixel((0, 0))
+    mark = transparent_mark(rgba)
 
-    # Transparent copy is used only inside the app and on the launch screen.
-    drawable = RES / "drawable-nodpi"
-    drawable.mkdir(parents=True, exist_ok=True)
-    contain(mark, 512, 0.78).save(drawable / "logo_splash.png", optimize=True)
-    mark.save(drawable / "logo_inapp.png", optimize=True)
-    # Adaptive launcher foreground contains the ORIGINAL photo, including BG.
-    original_launcher(original, 432).convert("RGBA").save(drawable / "ic_launcher_foreground.png", optimize=True)
+    put("drawable-xxxhdpi", "logo_splash.png", splash_canvas(mark, 1152))
+    put("drawable-nodpi", "logo_inapp.png", mark)
 
-    for density, size in (("mdpi",48),("hdpi",72),("xhdpi",96),("xxhdpi",144),("xxxhdpi",192)):
-        folder = RES / f"mipmap-{density}"
-        folder.mkdir(parents=True, exist_ok=True)
-        icon = original_launcher(original, size)
-        icon.save(folder / "ic_launcher.png", optimize=True)
-        icon.save(folder / "ic_launcher_round.png", optimize=True)
+    # Adaptive ikon: gorunen alan (108'in 72'si) = gorselin tamami
+    for density, k in DENSITIES:
+        put(f"mipmap-{density}", "ic_launcher.png", square(photo, round(48 * k), round(48 * k), corner))
+        put(f"mipmap-{density}", "ic_launcher_round.png", square(photo, round(48 * k), round(48 * k), corner))
+        put(f"drawable-{density}", "ic_launcher_foreground.png",
+            square(photo, round(108 * k), round(72 * k), corner))
 
-    print(f"Original launcher photo preserved: {original.width}x{original.height}")
-    print(f"Transparent splash/in-app mark: {mark.width}x{mark.height}")
-    print(f"Corner-connected background removed: {ratio*100:.1f}%")
-    print("Logo generation completed.")
+    adaptive = ('<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
+                '    <background android:drawable="@color/logo_icon_background" />\n'
+                '    <foreground android:drawable="@drawable/ic_launcher_foreground" />\n'
+                '</adaptive-icon>\n')
+    put("mipmap-anydpi-v26", "ic_launcher.xml", adaptive)
+    put("mipmap-anydpi-v26", "ic_launcher_round.xml", adaptive)
+
+    put("values", "bulut_theme_logo_colors.xml",
+        '<resources>\n'
+        f'    <color name="logo_icon_background">#{corner[0]:02X}{corner[1]:02X}{corner[2]:02X}</color>\n'
+        f'    <color name="logo_splash_background">{SPLASH_BG}</color>\n'
+        '</resources>\n')
+    put("drawable", "logo_launch_background.xml",
+        '<layer-list xmlns:android="http://schemas.android.com/apk/res/android">\n'
+        '    <item android:drawable="@color/logo_splash_background" />\n'
+        '    <item><bitmap android:src="@drawable/logo_splash" android:gravity="center" /></item>\n'
+        '</layer-list>\n')
+    put("values-v31", "bulut_theme_styles.xml",
+        '<resources>\n'
+        '    <style name="AppTheme" parent="@style/NormalAppTheme">\n'
+        '        <item name="android:windowBackground">@color/logo_splash_background</item>\n'
+        '        <item name="android:windowSplashScreenBackground">@color/logo_splash_background</item>\n'
+        '        <item name="android:windowSplashScreenAnimatedIcon">@drawable/logo_splash</item>\n'
+        f'        <item name="android:statusBarColor">{SYSTEM_BAR}</item>\n'
+        f'        <item name="android:navigationBarColor">{SYSTEM_BAR}</item>\n'
+        '    </style>\n'
+        '</resources>\n')
+
+    # Eski uretimden kalan cakisan dosyalar
+    for old in ("drawable-nodpi/logo_splash.png", "drawable-nodpi/ic_launcher_foreground.png"):
+        (RES / old).unlink(missing_ok=True)
+    print(f"Logo uretimi tamam: {source.name}, seffaf isaret {mark.width}x{mark.height}")
 
 
 if __name__ == "__main__":
-    try:
-        main()
-    except Exception as exc:
-        print(f"LOGO GENERATION FAILED: {exc}", file=sys.stderr)
-        raise
+    main()
