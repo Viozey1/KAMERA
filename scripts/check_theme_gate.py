@@ -23,7 +23,7 @@ THEME_FILES = {'BulutUi.kt'}
 #   // bulut:video-begin  ...  // bulut:video-end
 VIDEO_FILES = set()
 # Tema kaynaklari (BulutUi.dialog R.style.BulutDialog icin): kapi disi.
-THEME_RES = {'bulut_dialog.xml', 'bulut_dialog_bg.xml', 'bulut_bubble.xml'}
+THEME_RES = {'bulut_dialog.xml', 'bulut_dialog_bg.xml', 'bulut_bubble.xml', 'bulut_launch.xml'}
 
 KT_RULES = {
     'Button(':            r'\b(?:Material)?Button\s*\(',

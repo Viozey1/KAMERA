@@ -1,18 +1,22 @@
 package com.bulut.kamera
 
+import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
 import android.content.res.ColorStateList
+import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.view.Window
 import android.widget.FrameLayout
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.TextView
@@ -299,6 +303,31 @@ object BulutUi {
 
     fun setLiveColor(tv: TextView, active: Boolean) {
         tv.setTextColor(if (active) BulutTokens.liveOn else BulutTokens.liveOff)
+    }
+
+    /**
+     * Acilis (splash) ekrani: logo ortada, zemin rengi logodan uretilen bulut_launch_bg, sonra solarak kalkar.
+     * Logo logo/ klasorundeki fotodan uretilir (scripts/apply_logo.py).
+     */
+    fun showSplash(activity: Activity, logoRes: Int, holdMs: Long = 1200L, fadeMs: Long = 350L) {
+        val bmp = BitmapFactory.decodeResource(activity.resources, logoRes) ?: return
+        val bg = activity.getColor(R.color.bulut_launch_bg)
+        val metrics = activity.resources.displayMetrics
+        val side = (minOf(metrics.widthPixels, metrics.heightPixels) * 0.62f).toInt()
+        val overlay = FrameLayout(activity).apply {
+            setBackgroundColor(bg)
+            isClickable = true
+            translationZ = dp(activity, 1000f)
+            addView(ImageView(activity).apply {
+                setImageBitmap(bmp); scaleType = ImageView.ScaleType.FIT_CENTER
+            }, FrameLayout.LayoutParams(side, side, Gravity.CENTER))
+        }
+        activity.addContentView(overlay, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        overlay.postDelayed({
+            overlay.animate().alpha(0f).setDuration(fadeMs).withEndAction {
+                (overlay.parent as? ViewGroup)?.removeView(overlay)
+            }.start()
+        }, holdMs)
     }
 
     /** Zemini seffaf yapar (ust kapsayici zemin verecekse). */
