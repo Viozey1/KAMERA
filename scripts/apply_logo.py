@@ -109,7 +109,8 @@ def main():
     for d in res.glob('mipmap-*'):
         for f in list(d.glob('ic_launcher*')):
             f.unlink()
-    for n in ('app_logo.png', 'bulut_splash_logo.png', 'ic_launcher_background.png', 'bulut_splash_transparent.png'):
+    for n in ('app_logo.png', 'bulut_splash_logo.png', 'ic_launcher_background.png', 'bulut_splash_transparent.png',
+              'ic_cloud_camera_mark.png', 'ic_cloud_camera_outline.png', 'bulut_kamera_app_icon.png'):
         f = res / 'drawable-nodpi' / n
         if f.exists(): f.unlink()
 
@@ -144,6 +145,7 @@ def main():
     big = im.resize((1024, 1024), Image.LANCZOS) if im.size[0] > 1024 else im
     big.save(nd / 'bulut_splash_logo.png')
     big.save(nd / 'app_logo.png')
+    big.save(nd / 'ic_cloud_camera_mark.png')  # ana ekran ustundeki logo
 
     # 5) Android 12+ sistem acilis ekrani: simge gorunmesin, zemin logo rengi olsun
     Image.new('RGBA', (108, 108), (0, 0, 0, 0)).save(nd / 'bulut_splash_transparent.png')
