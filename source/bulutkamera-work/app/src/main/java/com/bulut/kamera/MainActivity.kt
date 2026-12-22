@@ -321,6 +321,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var detailTitle: TextView
     private lateinit var detailSubtitle: TextView
     private lateinit var detailTypeValue: TextView
+    private lateinit var detailXmeyePtzValue: TextView
+    private lateinit var detailXmeyeRouteValue: TextView
     private lateinit var detailExpandButton: TextView
     private lateinit var detailLiveIndicator: TextView
     private var detailCameraId: String = ""
@@ -1765,6 +1767,11 @@ class MainActivity : AppCompatActivity() {
         detailTitle.text=profile.name
         detailSubtitle.text=if(profile.isP2p) "P2P kamera" else "IP kamera"
         detailTypeValue.text=if(profile.isP2p) "P2P" else "IP"
+        val showXmeyeInfo = profile.isP2p && profile.brand.equals("XMEye", true)
+        listOf(detailXmeyePtzValue, detailXmeyeRouteValue).forEach {
+            (it.parent as? View)?.visibility = if (showXmeyeInfo) View.VISIBLE else View.GONE
+            it.text = "Sorgulanıyor"
+        }
         playerView.resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FILL
         detailOverlay.visibility=View.VISIBLE
         applyKeepScreenOn()
@@ -1905,6 +1912,11 @@ class MainActivity : AppCompatActivity() {
         }
         detailStateValue=infoRow("Durum","Bağlanıyor")
         detailTypeValue=infoRow("Bağlantı türü","IP")
+        detailXmeyePtzValue=infoRow("Cihaz PTZ desteği","Doğrulanamadı")
+        detailXmeyeRouteValue=infoRow("Bağlantı yolu","Doğrulanamadı")
+        listOf(detailXmeyePtzValue, detailXmeyeRouteValue).forEach {
+            (it.parent as? View)?.visibility = View.GONE
+        }
         infoRow("Görüntü","Canlı yayın alanı")
 
         body.addView(detailHeader)
@@ -2813,7 +2825,22 @@ class MainActivity : AppCompatActivity() {
             useSubStream = sub,
             reconnectEnabled = autoReconnect(),
             initiallyMuted = playbackMuted,
-            cachedChannelCount = cachedCount
+            cachedChannelCount = cachedCount,
+            onPtzCapability = { capability ->
+                if (activeProfileId == profile.id) detailXmeyePtzValue.text = when (capability) {
+                    XmeyeDeviceCapabilities.Ptz.REPORTED -> "Cihaz destek bildiriyor"
+                    XmeyeDeviceCapabilities.Ptz.NOT_REPORTED -> "Destek bildirmiyor"
+                    XmeyeDeviceCapabilities.Ptz.UNKNOWN -> "Doğrulanamadı"
+                }
+            },
+            onNetworkRoute = { route ->
+                if (activeProfileId == profile.id) detailXmeyeRouteValue.text = when (route) {
+                    XmeyeDeviceCapabilities.Route.P2P -> "P2P"
+                    XmeyeDeviceCapabilities.Route.RELAY -> "Aktarım sunucusu"
+                    XmeyeDeviceCapabilities.Route.DIRECT_IP -> "Doğrudan IP"
+                    XmeyeDeviceCapabilities.Route.UNKNOWN -> "Doğrulanamadı"
+                }
+            }
         )
         xmeyeConnection = session
         detailViewer.addView(session, FrameLayout.LayoutParams(-1, -1))

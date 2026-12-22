@@ -39,6 +39,13 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Verify XMEye experimental branch scope
+        if: github.ref == 'refs/heads/feature/xmeye-improvements'
+        run: |
+          git fetch --no-tags --depth=1 origin 976f014c149001cf2a98ec0c9f5d5f68a25c38a0
+          python3 -m unittest discover -s scripts -p test_verify_xmeye_branch_scope.py
+          python3 scripts/verify_xmeye_branch_scope.py
+
       - name: Set up Python for logo generation
         uses: actions/setup-python@v5
         with:
@@ -274,9 +281,11 @@ jobs:
           {
             echo '## XMEye SDK API verification'
             echo '~~~'
-            javap -public -classpath "$WORK/classes.jar" com.lib.FunSDK | grep -E 'DevLogin|RegUser|MediaRealPlay|MediaStop|MediaSetSound|DevGetChnName|DevPTZControl|DevFindFile|MediaNetRecordPlay|MediaStartRecord|MediaStopRecord|MediaSnapImage' || true
-            javap -constants -classpath "$WORK/classes.jar" com.lib.EUIMSG | grep -E 'ON_PLAY_BUFFER_END|ON_MEDIA_NET_DISCONNECT|ON_PLAY_ERROR|DEV_GET_CHN_NAME|DEV_FIND_FILE|ON_PLAY_INFO|ON_PLAY_END|START_PLAY' || true
+            javap -public -classpath "$WORK/classes.jar" com.lib.FunSDK | grep -E 'DevLogin|RegUser|MediaRealPlay|MediaStop|MediaSetSound|DevGetChnName|DevGetConfigByJson|DevPTZControl|DevFindFile|MediaNetRecordPlay|MediaStartRecord|MediaStopRecord|MediaSnapImage' || true
+            javap -constants -classpath "$WORK/classes.jar" com.lib.EUIMSG | grep -E 'ON_PLAY_BUFFER_END|ON_MEDIA_NET_DISCONNECT|ON_PLAY_ERROR|DEV_GET_CHN_NAME|DEV_GET_JSON|DEV_FIND_FILE|ON_PLAY_INFO|ON_PLAY_END|START_PLAY' || true
             javap -public -classpath "$WORK/classes.jar" com.video.opengl.GLSurfaceView20 | head -12 || true
+            echo '### PTZ wrapper bytecode (requires manual interpretation)'
+            javap -c -p -classpath "$WORK/classes.jar" com.lib.FunSDK | grep -A35 -B2 'DevPTZControl(' | head -80 || true
             echo '### Archive callback and SDK structure serializer'
             javap -public -classpath "$WORK/classes.jar" com.lib.MsgContent | grep -E 'pData|seq|sender' || true
             javap -public -classpath "$WORK/classes.jar" com.basic.G | grep -E 'Sizeof|BytesToObj|ObjToBytes' || true

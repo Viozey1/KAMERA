@@ -43,7 +43,9 @@ class XmeyeFunSdkConnection(
     private val useSubStream: Boolean = false,
     private val reconnectEnabled: Boolean = true,
     initiallyMuted: Boolean = true,
-    private val cachedChannelCount: Int? = null
+    private val cachedChannelCount: Int? = null,
+    private val onPtzCapability: (XmeyeDeviceCapabilities.Ptz) -> Unit = {},
+    private val onNetworkRoute: (XmeyeDeviceCapabilities.Route) -> Unit = {}
 ) : FrameLayout(context) {
 
     private val appContext = context.applicationContext
@@ -53,6 +55,8 @@ class XmeyeFunSdkConnection(
     private var requestSeq = 0
     private var stateSeq = 0
     private var channelSeq = 0
+    private var capabilitySeq: Int? = null
+    private var routeSeq: Int? = null
     private var channelMessage: Int? = null
     private var stateMessage: Int? = null
     private var userHandle = -1
@@ -237,15 +241,21 @@ class XmeyeFunSdkConnection(
                 override fun OnFunSDKResult(msg: Message, msgContent: MsgContent?): Int {
                     val what = msg.what
                     val code = msg.arg1
+                    val detail = msg.arg2
                     val seq = msgContent?.seq
                     val result = msgContent?.arg3
                     val sender = msgContent?.sender
                     val path = msgContent?.str
-                    val data = if (what == 5101 && msgContent != null) runCatching {
+                    val limit = when (what) {
+                        5101 -> XmeyeArchiveCodec.MAX_PAYLOAD
+                        XmeyeDeviceCapabilities.GET_CONFIG_JSON -> XmeyeDeviceCapabilities.MAX_PAYLOAD
+                        else -> 0
+                    }
+                    val data = if (limit > 0 && msgContent != null) runCatching {
                         (msgContent.javaClass.getField("pData").get(msgContent) as? ByteArray)
-                            ?.takeIf { it.size <= XmeyeArchiveCodec.MAX_PAYLOAD }?.copyOf()
+                            ?.takeIf { it.size <= limit }?.copyOf()
                     }.getOrNull() else null
-                    callbackHandler.post { handleResult(currentAttempt, what, code, seq, result, sender, path, data) }
+                    callbackHandler.post { handleResult(currentAttempt, what, code, detail, seq, result, sender, path, data) }
                     return 0
                 }
             }
@@ -271,8 +281,20 @@ class XmeyeFunSdkConnection(
     private fun isCurrent(generation: Int) =
         !stopped && loginRequested && generation == attempt
 
-    private fun handleResult(generation: Int, what: Int, code: Int, seq: Int?, result: Int?, sender: Int?, path: String?, data: ByteArray?) {
+    private fun handleResult(generation: Int, what: Int, code: Int, detail: Int, seq: Int?, result: Int?, sender: Int?, path: String?, data: ByteArray?) {
         if (!isCurrent(generation)) return
+        if (what == XmeyeDeviceCapabilities.GET_CONFIG_JSON) {
+            if (seq != null && seq == capabilitySeq) {
+                capabilitySeq = null
+                onPtzCapability(if (code == 0 && path == XmeyeDeviceCapabilities.SYSTEM_FUNCTION)
+                    XmeyeDeviceCapabilities.ptz(data) else XmeyeDeviceCapabilities.Ptz.UNKNOWN)
+            } else if (seq != null && seq == routeSeq) {
+                routeSeq = null
+                onNetworkRoute(if (code == 0 && path == XmeyeDeviceCapabilities.SYSTEM_INFO)
+                    XmeyeDeviceCapabilities.route(detail) else XmeyeDeviceCapabilities.Route.UNKNOWN)
+            }
+            return
+        }
         if (remoteArchive.onEvent(what, code, seq, sender, data)) return
         if (nativeRecording.onSdkEvent(what, code, seq, path) || nativeSnapshot.onSdkEvent(what, code, seq, path)) return
         if (seq == stateSeq) {
@@ -305,6 +327,7 @@ class XmeyeFunSdkConnection(
                 return
             }
             loginComplete = true
+            queryDeviceCapabilities(generation)
             onStatus("XMEye girişi başarılı; kanal sayısı sorgulanıyor…")
             if (queryChannelCount()) {
                 callbackHandler.postDelayed({
@@ -493,6 +516,10 @@ class XmeyeFunSdkConnection(
         callbackHandler.removeCallbacksAndMessages(null)
         remoteArchive.close()
         archivePausedPlan = null
+        capabilitySeq = null
+        routeSeq = null
+        onPtzCapability(XmeyeDeviceCapabilities.Ptz.UNKNOWN)
+        onNetworkRoute(XmeyeDeviceCapabilities.Route.UNKNOWN)
         releaseStreams()
         if (loginComplete && userHandle >= 0) runCatching { FunSDK.DevLogout(userHandle, deviceId, requestSeq) }
         if (userHandle >= 0) runCatching { FunSDK.UnRegUser(userHandle) }
@@ -544,6 +571,41 @@ class XmeyeFunSdkConnection(
         networkCallback = null
         networkHandler.removeCallbacksAndMessages(null)
         releaseAttempt()
+    }
+
+    private fun queryDeviceCapabilities(generation: Int) {
+        // Optional read-only probes. Neither a missing callback nor an unsupported wrapper blocks live playback.
+        val capability = nextSequence()
+        val route = nextSequence()
+        capabilitySeq = capability
+        routeSeq = route
+        val int = Int::class.javaPrimitiveType!!
+        fun request(command: String, seq: Int): Boolean = runCatching {
+            val method = FunSDK::class.java.getMethod("DevGetConfigByJson", int, String::class.java,
+                String::class.java, int, int, int, int)
+            val result = method.invoke(null, userHandle, deviceId, command,
+                XmeyeDeviceCapabilities.MAX_PAYLOAD, 0, 5_000, seq)
+            result is Number && result.toInt() >= 0
+        }.getOrDefault(false)
+        if (!request(XmeyeDeviceCapabilities.SYSTEM_FUNCTION, capability)) {
+            capabilitySeq = null
+            onPtzCapability(XmeyeDeviceCapabilities.Ptz.UNKNOWN)
+        }
+        if (!request(XmeyeDeviceCapabilities.SYSTEM_INFO, route)) {
+            routeSeq = null
+            onNetworkRoute(XmeyeDeviceCapabilities.Route.UNKNOWN)
+        }
+        callbackHandler.postDelayed({
+            if (!isCurrent(generation)) return@postDelayed
+            if (capabilitySeq == capability) {
+                capabilitySeq = null
+                onPtzCapability(XmeyeDeviceCapabilities.Ptz.UNKNOWN)
+            }
+            if (routeSeq == route) {
+                routeSeq = null
+                onNetworkRoute(XmeyeDeviceCapabilities.Route.UNKNOWN)
+            }
+        }, 8_000L)
     }
 
     private fun queryChannelCount(): Boolean = runCatching {
