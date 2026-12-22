@@ -281,7 +281,7 @@ object BulutUi {
                     marginEnd = dpi(ctx, 3f)
                 })
             addView(label(ctx, if (isLive) "Yayın aktif" else "Yayın kapalı", size = 10f,
-                color = if (isLive) BulutTokens.statusOnlineText else BulutTokens.statusOfflineText),
+                color = if (isLive) BulutTokens.statusOnlineText else BulutTokens.offline),
                 LinearLayout.LayoutParams(0, -2, 1f))
             addView(label(ctx, "Canlı izle >", size = 10f, color = BulutTokens.accentBlue,
                 bold = true, gravity = Gravity.END).apply { setOnClickListener { onOpen() } })
