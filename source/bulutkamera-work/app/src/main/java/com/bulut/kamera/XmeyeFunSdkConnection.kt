@@ -70,6 +70,8 @@ class XmeyeFunSdkConnection(
     private var retryCount = 0
     private var lastFailure = "Henüz yok"
     private var lastMediaEvent = "Henüz yok"
+    private var lastPlayRequest = "Henüz yok"
+    private val callbackTrace = java.util.ArrayDeque<String>()
     private var lastLoginResult = "Bekleniyor"
     private var discoveryStarted = false
     private var attempt = 0
@@ -103,6 +105,7 @@ class XmeyeFunSdkConnection(
     private enum class Phase { QUEUED, OPENING, ACCEPTED, READY, FAILED }
     private class Stream(val channel: Int, var sequence: Int, val tile: FrameLayout, val label: TextView) {
         var retries = 0
+        var alternateTried = false
         var handle = -1
         var surface: GLSurfaceView20? = null
         var phase = Phase.QUEUED
@@ -298,6 +301,8 @@ class XmeyeFunSdkConnection(
 
     private fun handleResult(generation: Int, what: Int, code: Int, detail: Int, seq: Int?, result: Int?, sender: Int?, path: String?, data: ByteArray?) {
         if (!isCurrent(generation)) return
+        if (callbackTrace.size >= 24) callbackTrace.removeFirst()
+        callbackTrace.addLast("what=$what arg1=$code arg2=$detail arg3=$result seq=$seq sender=$sender")
         if (ptzController.onEvent(what, code, seq)) return
         if (what == XmeyeDeviceCapabilities.GET_CONFIG_JSON) {
             if (seq != null && seq == capabilitySeq) {
@@ -434,28 +439,45 @@ class XmeyeFunSdkConnection(
     private fun openStream(stream: Stream, generation: Int, epoch: Int) {
         stream.phase = Phase.OPENING
         stream.label.text = "Kanal ${stream.channel + 1} • Bağlanıyor"
-        try {
-            val surface = attachSurface(stream)
-            // Preserve the chosen quality for every channel (saved profiles default to substream).
-            val sub = useSubStream
-            stream.handle = FunSDK.MediaRealPlay(
-                userHandle, deviceId, stream.channel, if (sub) 1 else 0, surface, stream.sequence
-            )
-            if (stream.handle < 0) {
-                failStream(stream, "Yayın isteği reddedildi (${stream.handle})")
+        val surface = try { attachSurface(stream) } catch (error: Throwable) {
+            failStream(stream, "Yüzey oluşturulamadı: ${error.javaClass.simpleName}")
+            return
+        }
+        val sequence = stream.sequence
+        val deadline = SystemClock.elapsedRealtime() + 5000L
+        fun current() = isCurrent(generation) && gridEpoch == epoch &&
+            stream.sequence == sequence && stream.phase == Phase.OPENING
+        fun launchWhenReady() {
+            if (!current()) return
+            if (!surface.isAttachedToWindow || surface.width <= 0 || surface.height <= 0 ||
+                !surface.holder.surface.isValid) {
+                if (SystemClock.elapsedRealtime() >= deadline) {
+                    failStream(stream, "Görüntü yüzeyi hazır değil")
+                } else callbackHandler.postDelayed({ launchWhenReady() }, 100L)
                 return
             }
-            callbackHandler.postDelayed({
-                if (isCurrent(generation) && gridEpoch == epoch &&
-                    (stream.phase == Phase.OPENING || stream.phase == Phase.ACCEPTED)) {
-                    failStream(stream, "Yayın zaman aşımı")
+            try {
+                val sub = if (stream.alternateTried) !useSubStream else useSubStream
+                val quality = if (sub) 1 else 0
+                stream.handle = FunSDK.MediaRealPlay(userHandle, deviceId, stream.channel, quality, surface, sequence)
+                lastPlayRequest = "Kanal=${stream.channel + 1}, akış=$quality, handle=${stream.handle}, seq=$sequence, yüzey=${surface.width}x${surface.height}"
+                if (stream.handle < 0) {
+                    failStream(stream, "Yayın isteği reddedildi (${stream.handle})")
+                    return
                 }
-            }, 15_000L)
-        } catch (error: Throwable) {
-            if (XmeyeSessionPolicy.isSdkLinkageFailure(error)) {
-                fail("FunSDK video kitaplığı uyumsuz veya eksik.")
-            } else failStream(stream, "Yayın açılamadı: ${error.javaClass.simpleName}")
+                callbackHandler.postDelayed({
+                    if (isCurrent(generation) && gridEpoch == epoch && stream.sequence == sequence &&
+                        (stream.phase == Phase.OPENING || stream.phase == Phase.ACCEPTED)) {
+                        failStream(stream, "Yayın zaman aşımı")
+                    }
+                }, 15_000L)
+            } catch (error: Throwable) {
+                if (XmeyeSessionPolicy.isSdkLinkageFailure(error)) {
+                    fail("FunSDK video kitaplığı uyumsuz veya eksik.")
+                } else failStream(stream, "Yayın açılamadı: ${error.javaClass.simpleName}")
+            }
         }
+        callbackHandler.post { launchWhenReady() }
     }
 
     private fun failStream(stream: Stream, reason: String) {
@@ -467,7 +489,10 @@ class XmeyeFunSdkConnection(
         stream.surface?.let { runCatching { stream.tile.removeView(it) } }
         stream.surface = null
         stream.label.text = "Kanal ${stream.channel + 1} • $reason"
-        if (reconnectEnabled && stream.retries < 3 && streams.values.any { it.phase == Phase.READY }) {
+        if (!stream.alternateTried && (reason.startsWith("Yayın zaman aşımı") || reason.startsWith("Yayın isteği reddedildi") || reason.startsWith("Yayın reddedildi"))) {
+            stream.alternateTried = true
+            reopenStream(stream, manual = false)
+        } else if (reconnectEnabled && stream.retries < 3 && streams.values.any { it.phase == Phase.READY }) {
             reopenStream(stream, manual = false)
         }
         updateGridState()
@@ -699,7 +724,7 @@ class XmeyeFunSdkConnection(
         opening = streams.values.count { it.phase == Phase.OPENING || it.phase == Phase.ACCEPTED },
         failed = streams.values.count { it.phase == Phase.FAILED },
         total = knownChannelCount
-    ) + "\nSon giriş: $lastLoginResult\nSon yayın olayı: $lastMediaEvent\nSon kanal hatası: $lastFailure"
+    ) + "\nSon giriş: $lastLoginResult\nSon yayın olayı: $lastMediaEvent\nSon kanal hatası: $lastFailure\nSon yayın isteği: $lastPlayRequest\nSDK olayları:\n" + callbackTrace.joinToString("\n")
 
     fun showRemoteArchive(): Boolean {
         if (multiPreviewOnly || !loginComplete || stopped || activePlan == null) return false
