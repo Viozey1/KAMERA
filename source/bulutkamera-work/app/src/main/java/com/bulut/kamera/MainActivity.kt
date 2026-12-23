@@ -195,6 +195,7 @@ class MainActivity : AppCompatActivity() {
                     return
                 }
                 val title = when (payload.kind) {
+                    DahuaQrPayloadDecoder.Kind.DEVICE_ID -> "Dahua cihaz kimliği QR kodu"
                     DahuaQrPayloadDecoder.Kind.DEVICE_SHARE -> "Dahua cihaz paylaşım QR kodu"
                     DahuaQrPayloadDecoder.Kind.TEMP_PASSWORD -> "Dahua geçici parola QR kodu"
                     DahuaQrPayloadDecoder.Kind.LOCAL_DEVICE -> "Dahua yerel cihaz QR kodu"
