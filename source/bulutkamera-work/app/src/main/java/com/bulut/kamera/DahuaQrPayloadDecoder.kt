@@ -63,29 +63,32 @@ internal object DahuaQrPayloadDecoder {
     }
 
     private fun decodeLayers(input: String): List<String> {
-        val out = linkedSetOf<String>()
-        var current = input
-        repeat(4) {
-            if (current.isBlank() || !out.add(current)) return@repeat
-            val decoded = runCatching { URLDecoder.decode(current, "UTF-8") }.getOrNull()
-            if (!decoded.isNullOrBlank() && decoded != current) current = decoded
-            else {
-                val token = current.substringAfterLast('/').substringBefore('?').trim()
-                val bytes = runCatching {
-                    Base64.getUrlDecoder().decode(token)
-                }.getOrNull()
+        val seen = linkedSetOf<String>()
+        var frontier = listOf(input)
+        repeat(5) {
+            val next = mutableListOf<String>()
+            for (value in frontier) {
+                if (value.isBlank() || !seen.add(value)) continue
+                val decodedUrl = runCatching { URLDecoder.decode(value, "UTF-8") }.getOrNull()
+                if (!decodedUrl.isNullOrBlank() && decodedUrl != value) next += decodedUrl
+                parseParameters(value).values.filter { it.length >= 8 }.forEach { next += it }
+                val token = value.trim().substringAfterLast('/').substringBefore('?').ifBlank { value.trim() }
+                val bytes = runCatching { Base64.getUrlDecoder().decode(token) }.getOrNull()
+                    ?: runCatching { Base64.getDecoder().decode(token) }.getOrNull()
                 if (bytes != null && bytes.isNotEmpty()) {
-                    val text = bytes.toString(Charsets.UTF_8).takeIf { s ->
-                        s.any { it == '{' || it == ':' || it.isLetterOrDigit() }
-                    }
-                    val gz = if (bytes.size > 2 && bytes[0] == 0x1f.toByte() && bytes[1] == 0x8b.toByte()) {
+                    val gzipText = if (bytes.size > 2 && bytes[0] == 0x1f.toByte() && bytes[1] == 0x8b.toByte()) {
                         runCatching { GZIPInputStream(ByteArrayInputStream(bytes)).bufferedReader().use { it.readText() } }.getOrNull()
                     } else null
-                    current = gz ?: text ?: return@repeat
-                } else return@repeat
+                    val text = bytes.toString(Charsets.UTF_8).takeIf { decoded ->
+                        decoded.any { it == '{' || it == ':' || it.isLetterOrDigit() } &&
+                            decoded.count { it == '\u0000' } < decoded.length / 8
+                    }
+                    (gzipText ?: text)?.let { next += it }
+                }
             }
+            frontier = next.distinct().take(32)
         }
-        return out.toList()
+        return seen.toList()
     }
 
     private fun extractJson(value: String): Any? {
