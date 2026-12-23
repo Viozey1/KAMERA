@@ -2933,7 +2933,7 @@ func randsaltFromInfo(payload []byte) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	info := fields["Info"]
+	info := infoField(fields, "Info")
 	if info == "" {
 		return "", fmt.Errorf("Info field absent (%s)", infoPayloadSummary(payload, fields))
 	}
