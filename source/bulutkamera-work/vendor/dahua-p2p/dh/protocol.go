@@ -138,6 +138,7 @@ func ParseResponse(data string) (*Response, error) {
 
 // UDPClient wraps a UDP connection with DH protocol methods
 type UDPClient struct {
+	profile string
 	conn    *net.UDPConn
 	laddr   *net.UDPAddr
 	raddr   *net.UDPAddr
@@ -199,7 +200,10 @@ func NewUDPClient(timeout time.Duration) (*UDPClient, error) {
 
 // NewUDPClientPort creates a new UDP client on a specific local port.
 // Pass 0 for a random ephemeral port.
-func NewUDPClientPort(timeout time.Duration, localPort int) (*UDPClient, error) {
+func NewUDPClientPort(timeout time.Duration, localPort int) (*UDPClient, error) { return NewUDPClientPortProfile(timeout, localPort, ProfileSmartPSS) }
+
+func NewUDPClientPortProfile(timeout time.Duration, localPort int, profile string) (*UDPClient, error) {
+	if profile != ProfileSmartPSS && profile != ProfileDMSS { return nil, ErrInvalidResponse }
 	laddr, err := net.ResolveUDPAddr("udp", fmt.Sprintf("0.0.0.0:%d", localPort))
 	if err != nil {
 		return nil, err
@@ -211,6 +215,7 @@ func NewUDPClientPort(timeout time.Duration, localPort int) (*UDPClient, error) 
 	}
 
 	return &UDPClient{
+		profile: profile,
 		conn:    conn,
 		laddr:   conn.LocalAddr().(*net.UDPAddr),
 		timeout: timeout,
@@ -326,21 +331,34 @@ func generateAuth() string {
 		Username, digest, nonce, currDate)
 }
 
-// Request sends a DH HTTP request
+type RequestOptions struct { Warmup bool; PCSRequestID string; Method string }
+
 func (c *UDPClient) Request(path string, body string) error {
-	c.cseq++
+	_, err := c.RequestWithOptions(path, body, RequestOptions{})
+	return err
+}
 
-	method := "DHGET"
-	if body != "" {
-		method = "DHPOST"
+func (c *UDPClient) RequestWithOptions(path, body string, options RequestOptions) (uint32, error) {
+	if c.profile != ProfileDMSS {
+		c.cseq++
+		method := options.Method
+		if method == "" { method = "DHGET"; if body != "" { method = "DHPOST" } }
+		req := fmt.Sprintf("%s %s HTTP/1.1\r\nCSeq: %d\r\nAuthorization: %s\r\n\r\n%s", method, path, c.cseq, generateAuth(), body)
+		return c.cseq, c.Send([]byte(req))
 	}
-
-	auth := generateAuth()
-
-	req := fmt.Sprintf("%s %s HTTP/1.1\r\nCSeq: %d\r\nAuthorization: %s\r\n\r\n%s",
-		method, path, c.cseq, auth, body)
-
-	return c.Send([]byte(req))
+	c.cseq = uint32(int32(binary.BigEndian.Uint32(RandomBytes(4))))
+	method := options.Method
+	if method == "" { method = "NFGET"; if body != "" { method = "NFPOST" } }
+	var b strings.Builder
+	b.WriteString(fmt.Sprintf("%s %s HTTP/1.1\r\n", method, path))
+	if !options.Warmup { b.WriteString("X-Version: 6.7.15\r\nX-Sversion: 1.1.0\r\n") }
+	if options.PCSRequestID != "" { b.WriteString("x-pcs-request-id: "+options.PCSRequestID+"\r\n") }
+	b.WriteString("X-ToUType: Client/Dmss_Android\r\n")
+	b.WriteString(fmt.Sprintf("CSeq: %d\r\n", int32(c.cseq)))
+	if !options.Warmup { b.WriteString(generateDMSSAuth()) }
+	if body != "" { b.WriteString(fmt.Sprintf("Content-Type: \r\nContent-Length: %d\r\n", len(body))) }
+	b.WriteString("\r\n"); b.WriteString(body)
+	return c.cseq, c.Send([]byte(b.String()))
 }
 
 // Read reads and parses a DH HTTP response
@@ -377,7 +395,7 @@ func (c *UDPClient) ReadFinal(expected uint32) (*Response, error) {
 			return nil, ErrInvalidResponse
 		}
 		for k, value := range r.Headers {
-			if strings.EqualFold(k, "CSeq") && value != strconv.FormatUint(uint64(expected), 10) {
+			if strings.EqualFold(k, "CSeq") && value != c.formatCSeq(expected) {
 				r = nil
 				break
 			}
@@ -387,6 +405,11 @@ func (c *UDPClient) ReadFinal(expected uint32) (*Response, error) {
 		}
 		return checkedResponse(data)
 	}
+}
+
+func (c *UDPClient) formatCSeq(value uint32) string {
+	if c.profile == ProfileDMSS { return strconv.FormatInt(int64(int32(value)), 10) }
+	return strconv.FormatUint(uint64(value), 10)
 }
 
 // readRelayAck requires the device/agent's terminal acknowledgement, not just

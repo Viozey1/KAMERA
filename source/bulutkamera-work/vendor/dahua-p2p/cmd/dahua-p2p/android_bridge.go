@@ -30,6 +30,7 @@ type androidConfig struct {
 	Password           string
 	Streams            int
 	PreferredTransport string
+	AppProfile string
 }
 
 type androidListener struct {
@@ -41,7 +42,7 @@ func readAndroidConfig(input io.Reader) (androidConfig, error) {
 	var cfg androidConfig
 	err := json.NewDecoder(input).Decode(&cfg)
 	if err != nil || strings.TrimSpace(cfg.Serial) == "" || strings.TrimSpace(cfg.Username) == "" ||
-		cfg.Password == "" || !dh.ValidPreferredTransport(cfg.PreferredTransport) || cfg.Streams < 1 || cfg.Streams > androidMaxStreams {
+		cfg.Password == "" || !dh.ValidPreferredTransport(cfg.PreferredTransport) || (cfg.AppProfile != "" && cfg.AppProfile != dh.ProfileSmartPSS && cfg.AppProfile != dh.ProfileDMSS) || cfg.Streams < 1 || cfg.Streams > androidMaxStreams {
 		return androidConfig{}, errors.New("invalid config")
 	}
 	return cfg, nil
@@ -136,6 +137,7 @@ func runAndroid() int {
 		Timeout: 6 * time.Second, MaxRealms: dahua.DefaultMaxRealmsPerTunnel,
 		RequireDeviceAuth:  true,
 		PreferredTransport: cfg.PreferredTransport,
+		AppProfile: cfg.AppProfile,
 		Trace: func(format string, args ...any) {
 			if format == "handshake stage %s" && len(args) == 1 {
 				if stage, ok := args[0].(string); ok && androidHandshakeStage(stage) {

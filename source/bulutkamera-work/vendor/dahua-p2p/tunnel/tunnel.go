@@ -120,6 +120,7 @@ type Config struct {
 	P2PPort            int // Fixed local UDP port for P2P (0 = random)
 	RequireDeviceAuth  bool
 	PreferredTransport string
+	AppProfile string
 
 	// Trace and Error report protocol activity. This package owns no logger,
 	// so the caller wires them to one; while nil, nothing is formatted.
@@ -141,6 +142,7 @@ func New(cfg Config) (*Tunnel, error) {
 		P2PPort:            cfg.P2PPort,
 		RequireDeviceAuth:  cfg.RequireDeviceAuth,
 		PreferredTransport: cfg.PreferredTransport,
+		AppProfile: cfg.AppProfile,
 		Trace:              cfg.Trace,
 	})
 	if err != nil {

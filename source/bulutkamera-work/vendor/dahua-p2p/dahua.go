@@ -76,6 +76,7 @@ type Config struct {
 	P2PPort            int    // Fixed local UDP port for P2P (0 = random)
 	MaxRealms          int    // Max concurrent realms per tunnel (0 = DefaultMaxRealmsPerTunnel)
 	PreferredTransport string // Empty selects normal discovery.
+	AppProfile string // smartpss or dmss.
 	RequireDeviceAuth  bool   // Refuse a channel if authenticated negotiation is unavailable.
 
 	// Trace and Error report protocol activity. This package owns no logger,
@@ -98,6 +99,7 @@ func ConnectWithConfig(cfg Config) (*Client, error) {
 		P2PPort:            cfg.P2PPort,
 		RequireDeviceAuth:  cfg.RequireDeviceAuth,
 		PreferredTransport: cfg.PreferredTransport,
+		AppProfile: cfg.AppProfile,
 		Trace:              cfg.Trace,
 		Error:              cfg.Error,
 	})

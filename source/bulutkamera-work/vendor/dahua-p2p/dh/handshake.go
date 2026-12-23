@@ -24,6 +24,7 @@ type HandshakeOptions struct {
 	Serial             string
 	Timeout            time.Duration
 	PreferredTransport string // empty = normal discovery
+	AppProfile string // smartpss or dmss cloud identity
 
 	// Device authentication credentials (required for devices with per-device randsalt)
 	DeviceUsername    string
@@ -66,7 +67,7 @@ func ValidPreferredTransport(value string) bool {
 // All UDP sockets opened here are closed on any error path via the deferred
 // cleanup below. On success deviceClient is nilled out so the defer leaves the
 // caller's socket alone.
-func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
+func handshakeSmartPSS(opts HandshakeOptions) (result *HandshakeResult, err error) {
 	if !ValidPreferredTransport(opts.PreferredTransport) {
 		return nil, ErrInvalidResponse
 	}
