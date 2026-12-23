@@ -4,75 +4,159 @@ import java.io.ByteArrayInputStream
 import java.net.URLDecoder
 import java.util.Base64
 import java.util.zip.GZIPInputStream
-import org.json.JSONArray
-import org.json.JSONObject
 
 /**
- * Dahua/DMSS QR payload normalizer.
+ * Independent Dahua/DMSS QR payload normalizer.
  *
- * Supports formats that can be decoded without vendor secrets: plain serials,
- * URLs/query parameters, nested JSON, percent encoding, Base64/Base64URL and
- * gzip-wrapped Base64. Encrypted DMSS share payloads remain opaque until their
- * vendor key/algorithm or a documented plaintext sample is available.
+ * Handles visible/plain payload fields and common transport encodings. It does
+ * not pretend to decrypt vendor-encrypted share blobs or call DMSS cloud APIs.
  */
 object DahuaQrPayloadDecoder {
-    data class Result(val serial: String?, val kind: Kind, val decodedLayers: Int)
-    enum class Kind { DEVICE_SERIAL, DEVICE_SHARE, LOCAL_DEVICE, CLOUD_DEVICE, TEMP_PASSWORD, OPAQUE_OR_UNKNOWN }
+    data class Result(
+        val serial: String?,
+        val kind: Kind,
+        val decodedLayers: Int,
+        val deviceId: String? = null,
+        val username: String? = null,
+        val password: String? = null,
+        val host: String? = null,
+        val port: Int? = null,
+        val deviceType: String? = null,
+        val shareToken: String? = null,
+        val temporaryPassword: String? = null,
+        val isCloud: Boolean? = null
+    )
+
+    enum class Kind {
+        DEVICE_SERIAL, DEVICE_SHARE, LOCAL_DEVICE, CLOUD_DEVICE, TEMP_PASSWORD, OPAQUE_OR_UNKNOWN
+    }
 
     private val serialPattern = Regex("(?i)^[A-Z0-9]{15}$")
-    private val serialKeys = setOf("sn", "serial", "serialnumber", "devicesn", "devsn", "devserial", "dvrserial")
-    private val tokenKeys = setOf("sharecode", "shareinfo", "sharetoken", "qrcontent", "qrcode", "content", "data", "shareid")
-    private val passwordKeys = setOf("password", "passwd", "pwd", "devicepassword", "temppassword", "verifycode")
-    private val kindKeys = setOf("type", "qrtype", "qrcodetype", "devicetype", "source", "mode")
+    private val serialKeys = setOf(
+        "sn", "serial", "serialnumber", "devicesn", "devsn", "devserial", "dvrserial",
+        "sncode", "deviceserial", "deviceserialno", "devserialno"
+    )
+    private val deviceIdKeys = setOf("deviceid", "device_id", "did", "di", "hwid", "p2pid", "p2puid")
+    private val usernameKeys = setOf("username", "user", "account", "loginname")
+    private val passwordKeys = setOf("password", "passwd", "pwd", "devicepassword", "devpwd")
+    private val tempPasswordKeys = setOf("temppassword", "temppwd", "verifycode", "securitycode", "sharepassword")
+    private val shareKeys = setOf("sharecode", "shareinfo", "sharetoken", "shareid", "sharedata", "sharedinfo")
+    private val tokenKeys = shareKeys + setOf("qrcontent", "qrcode", "content", "data")
+    private val hostKeys = setOf("ip", "host", "address", "deviceip", "localip")
+    private val portKeys = setOf("port", "httpport", "rtspport", "serviceport")
+    private val typeKeys = setOf("type", "devicetype", "dt", "model", "producttype")
+    private val kindKeys = setOf("type", "qrtype", "qrcodetype", "devicetype", "source", "mode", "addway", "iscloud")
 
     fun decode(input: String): Result? {
         val candidates = decodeLayers(input.trim())
         if (candidates.isEmpty()) return null
+
+        var json: Any? = null
         var serial: String? = null
-        var kind = classify(input)
+        var kind = Kind.OPAQUE_OR_UNKNOWN
+        var deviceId: String? = null
+        var username: String? = null
+        var password: String? = null
+        var host: String? = null
+        var port: Int? = null
+        var deviceType: String? = null
+        var shareToken: String? = null
+        var temporaryPassword: String? = null
+        var isCloud: Boolean? = null
+
         for (candidate in candidates) {
-            val json = extractJson(candidate)
-            val jsonSerial = findJsonValue(json, serialKeys)
-            val candidateSerial = jsonSerial?.let(::normalizeSerial) ?: findSerial(candidate)
+            val parsed = extractJson(candidate)
+            if (parsed != null) json = parsed
+
+            serial = serial ?: findValue(parsed, serialKeys)
+                ?.let(::normalizeSerial)
+                ?: findSerial(candidate)
                 ?: findParameter(candidate, serialKeys)?.let(::normalizeSerial)
-            if (candidateSerial != null) {
-                serial = candidateSerial
-                kind = classify(candidate, json)
-                if (kind == Kind.OPAQUE_OR_UNKNOWN) kind = Kind.DEVICE_SERIAL
-                break
-            }
-            val candidateKind = classify(candidate, json)
+
+            deviceId = deviceId ?: findValue(parsed, deviceIdKeys)
+                ?: findParameter(candidate, deviceIdKeys)
+            username = username ?: findValue(parsed, usernameKeys)
+                ?: findParameter(candidate, usernameKeys)
+            password = password ?: findValue(parsed, passwordKeys)
+                ?: findParameter(candidate, passwordKeys)
+            host = host ?: findValue(parsed, hostKeys) ?: findParameter(candidate, hostKeys)
+            port = port ?: (findValue(parsed, portKeys) ?: findParameter(candidate, portKeys))?.toIntOrNull()
+            deviceType = deviceType ?: findValue(parsed, typeKeys) ?: findParameter(candidate, typeKeys)
+            shareToken = shareToken ?: findValue(parsed, shareKeys) ?: findParameter(candidate, shareKeys)
+                ?: findParameter(candidate, setOf("qrcontent", "qrcode", "content", "data"))
+            temporaryPassword = temporaryPassword ?: findValue(parsed, tempPasswordKeys)
+                ?: findParameter(candidate, tempPasswordKeys)
+
+            val candidateKind = classify(candidate, parsed)
             if (candidateKind != Kind.OPAQUE_OR_UNKNOWN) kind = candidateKind
+            val cloudText = findValue(parsed, setOf("iscloud", "cloud", "isremote"))?.lowercase()
+            if (cloudText != null) {
+                isCloud = cloudText in setOf("1", "true", "yes", "cloud", "remote")
+            }
         }
-        if (serial == null && kind == Kind.OPAQUE_OR_UNKNOWN) return null
-        return Result(serial, if (serial != null && kind == Kind.OPAQUE_OR_UNKNOWN) Kind.DEVICE_SERIAL else kind,
-            (candidates.size - 1).coerceAtLeast(0))
+
+        if (serial != null && kind == Kind.OPAQUE_OR_UNKNOWN) kind = Kind.DEVICE_SERIAL
+        if (temporaryPassword != null && kind == Kind.OPAQUE_OR_UNKNOWN) kind = Kind.TEMP_PASSWORD
+        if (shareToken != null && kind == Kind.OPAQUE_OR_UNKNOWN) kind = Kind.DEVICE_SHARE
+        if (serial == null && deviceId == null && kind == Kind.OPAQUE_OR_UNKNOWN) return null
+
+        return Result(
+            serial = serial,
+            kind = kind,
+            decodedLayers = (candidates.size - 1).coerceAtLeast(0),
+            deviceId = deviceId,
+            username = username,
+            password = password,
+            host = host,
+            port = port?.takeIf { it in 1..65535 },
+            deviceType = deviceType,
+            shareToken = shareToken,
+            temporaryPassword = temporaryPassword,
+            isCloud = isCloud
+        )
     }
 
     private fun decodeLayers(input: String): List<String> {
         val seen = linkedSetOf<String>()
         var frontier = listOf(input)
-        repeat(6) {
+        repeat(8) {
             val next = mutableListOf<String>()
             for (value in frontier) {
-                if (value.isBlank() || !seen.add(value)) continue
-                val urlDecoded = runCatching { URLDecoder.decode(value, "UTF-8") }.getOrNull()
-                if (!urlDecoded.isNullOrBlank() && urlDecoded != value) next.add(urlDecoded)
-                for (part in parseParameters(value).values) if (part.length >= 4) next.add(part)
-                val token = value.trim().substringAfterLast('/').substringBefore('?').substringBefore('#')
-                    .ifBlank { value.trim() }
-                val bytes = decodeBase64(token)
-                if (bytes != null && bytes.isNotEmpty()) {
-                    val expanded = inflateGzip(bytes)
+                if (value.isBlank() || value in seen) continue
+                seen.add(value)
+
+                val decodedUrl = safeUrlDecode(value)
+                if (!decodedUrl.isNullOrBlank() && decodedUrl != value) next.add(decodedUrl)
+
+                for (part in parseParameters(value).values) {
+                    if (part.isNotBlank() && part != value) next.add(part)
+                }
+
+                val trimmed = value.trim()
+                val candidatesForBase64 = linkedSetOf<String>()
+                if (!trimmed.contains("://") && !trimmed.contains('=') &&
+                    !trimmed.contains('&') && !trimmed.contains('?')) {
+                    candidatesForBase64.add(trimmed)
+                }
+                val pathToken = trimmed.substringBefore('?').substringBefore('#').substringAfterLast('/')
+                if (pathToken != trimmed && pathToken.isNotBlank()) candidatesForBase64.add(pathToken)
+
+                for (token in candidatesForBase64) {
+                    val bytes = decodeBase64(token) ?: continue
+                    if (bytes.isEmpty()) continue
+                    inflateGzip(bytes)?.let(next::add)
                     val decoded = bytes.toString(Charsets.UTF_8)
-                    if (expanded != null) next.add(expanded)
                     if (looksLikeText(decoded)) next.add(decoded)
                 }
             }
-            frontier = next.distinct().take(64)
+            frontier = next.distinct().take(96)
+            if (frontier.isEmpty()) return@repeat
         }
         return seen.toList()
     }
+
+    private fun safeUrlDecode(value: String): String? =
+        runCatching { URLDecoder.decode(value.replace("+", "%2B"), "UTF-8") }.getOrNull()
 
     private fun decodeBase64(value: String): ByteArray? {
         val cleaned = value.trim().replace('-', '+').replace('_', '/')
@@ -89,37 +173,31 @@ object DahuaQrPayloadDecoder {
     }
 
     private fun looksLikeText(value: String): Boolean =
-        value.isNotBlank() && value.any { it.isLetterOrDigit() || it in "{}[]:=&?_" } &&
+        value.isNotBlank() &&
+            value.any { it.isLetterOrDigit() || it in "{}[]:=&?_\"" } &&
             value.count { it == '\u0000' } < value.length / 8
 
     private fun extractJson(value: String): Any? {
-        val starts = listOf(value.indexOf('{'), value.indexOf('[')).filter { it >= 0 }
-        val start = starts.minOrNull() ?: return null
-        val json = value.substring(start).trim()
-        return runCatching { if (json.startsWith("{")) JSONObject(json) else JSONArray(json) }.getOrNull()
+        val startObject = value.indexOf('{')
+        val startArray = value.indexOf('[')
+        val start = listOf(startObject, startArray).filter { it >= 0 }.minOrNull() ?: return null
+        return runCatching { JsonValueParser(value.substring(start)).parse() }.getOrNull()
     }
 
-    private fun findJsonValue(root: Any?, keys: Set<String>): String? = when (root) {
-        is JSONObject -> {
-            val iterator = root.keys()
-            var found: String? = null
-            while (iterator.hasNext() && found == null) {
-                val key = iterator.next()
-                val value = root.opt(key)
-                if (normalizeKey(key) in keys && value != null && value !is JSONObject && value !is JSONArray) {
-                    found = value.toString()
-                } else found = findJsonValue(value, keys)
+    private fun findValue(root: Any?, keys: Set<String>): String? = when (root) {
+        is Map<*, *> -> {
+            for ((key, value) in root) {
+                if (key is String && normalizeKey(key) in keys && value !is Map<*, *> && value !is List<*>) {
+                    val text = value?.toString()?.takeIf { it.isNotBlank() }
+                    if (text != null) return text
+                }
             }
-            found
+            for (value in root.values) findValue(value, keys)?.let { return it }
+            null
         }
-        is JSONArray -> {
-            var found: String? = null
-            var index = 0
-            while (index < root.length() && found == null) {
-                found = findJsonValue(root.opt(index), keys)
-                index++
-            }
-            found
+        is List<*> -> {
+            for (value in root) findValue(value, keys)?.let { return it }
+            null
         }
         else -> null
     }
@@ -149,8 +227,8 @@ object DahuaQrPayloadDecoder {
         for (part in query.split('&', ';')) {
             val index = part.indexOf('=')
             if (index <= 0) continue
-            val key = runCatching { URLDecoder.decode(part.substring(0, index), "UTF-8") }.getOrNull() ?: continue
-            val item = runCatching { URLDecoder.decode(part.substring(index + 1), "UTF-8") }.getOrNull() ?: continue
+            val key = safeUrlDecode(part.substring(0, index)) ?: continue
+            val item = safeUrlDecode(part.substring(index + 1)) ?: continue
             result[key] = item
         }
         return result
@@ -161,16 +239,17 @@ object DahuaQrPayloadDecoder {
         val labels = buildString {
             append(value.lowercase())
             append(' ')
-            append(findJsonValue(json, kindKeys).orEmpty().lowercase())
+            append(findValue(json, kindKeys).orEmpty().lowercase())
             for (key in params.keys) append(' ').append(key.lowercase())
         }
         return when {
-            labels.contains("temp") || labels.contains("verifycode") ||
-                params.keys.any { normalizeKey(it) in passwordKeys } -> Kind.TEMP_PASSWORD
+            findValue(json, tempPasswordKeys) != null ||
+                labels.contains("temppassword") || labels.contains("temp_password") ||
+                labels.contains("verifycode") -> Kind.TEMP_PASSWORD
             labels.contains("share") || params.keys.any { normalizeKey(it) in tokenKeys } -> Kind.DEVICE_SHARE
             labels.contains("local") -> Kind.LOCAL_DEVICE
             labels.contains("cloud") || labels.contains("dmss") || labels.contains("easy4ip") -> Kind.CLOUD_DEVICE
-            findSerial(value) != null -> Kind.DEVICE_SERIAL
+            findSerial(value) != null || findValue(json, serialKeys) != null -> Kind.DEVICE_SERIAL
             else -> Kind.OPAQUE_OR_UNKNOWN
         }
     }
@@ -178,5 +257,134 @@ object DahuaQrPayloadDecoder {
     private fun normalizeSerial(value: String): String? =
         value.trim().trim('"', '\'', ' ', '\n', '\r').uppercase().takeIf { serialPattern.matches(it) }
 
-    private fun normalizeKey(value: String): String = value.lowercase().replace(Regex("[^a-z0-9]"), "")
+    private fun normalizeKey(value: String): String =
+        value.lowercase().replace(Regex("[^a-z0-9]"), "")
+
+    /** Small dependency-free JSON reader so local JVM tests don't hit Android's org.json stubs. */
+    private class JsonValueParser(private val source: String) {
+        private var index = 0
+
+        fun parse(): Any? {
+            skipSpace()
+            val value = readValue()
+            skipSpace()
+            require(index == source.length) { "Trailing JSON data" }
+            return value
+        }
+
+        private fun readValue(): Any? {
+            skipSpace()
+            require(index < source.length) { "Unexpected end of JSON" }
+            return when (source[index]) {
+                '{' -> readObject()
+                '[' -> readArray()
+                '"' -> readString()
+                't' -> readLiteral("true", true)
+                'f' -> readLiteral("false", false)
+                'n' -> readLiteral("null", null)
+                '-', in '0'..'9' -> readNumber()
+                else -> error("Invalid JSON value")
+            }
+        }
+
+        private fun readObject(): Map<String, Any?> {
+            expect('{')
+            skipSpace()
+            val result = linkedMapOf<String, Any?>()
+            if (take('}')) return result
+            while (true) {
+                skipSpace()
+                val key = readString()
+                skipSpace()
+                expect(':')
+                result[key] = readValue()
+                skipSpace()
+                if (take('}')) return result
+                expect(',')
+            }
+        }
+
+        private fun readArray(): List<Any?> {
+            expect('[')
+            skipSpace()
+            val result = mutableListOf<Any?>()
+            if (take(']')) return result
+            while (true) {
+                result.add(readValue())
+                skipSpace()
+                if (take(']')) return result
+                expect(',')
+            }
+        }
+
+        private fun readString(): String {
+            expect('"')
+            val result = StringBuilder()
+            while (index < source.length) {
+                val char = source[index++]
+                when (char) {
+                    '"' -> return result.toString()
+                    '\\' -> {
+                        require(index < source.length) { "Incomplete JSON escape" }
+                        when (val escaped = source[index++]) {
+                            '"', '\\', '/' -> result.append(escaped)
+                            'b' -> result.append('\b')
+                            'f' -> result.append('\u000c')
+                            'n' -> result.append('\n')
+                            'r' -> result.append('\r')
+                            't' -> result.append('\t')
+                            'u' -> {
+                                require(index + 4 <= source.length) { "Incomplete unicode escape" }
+                                result.append(source.substring(index, index + 4).toInt(16).toChar())
+                                index += 4
+                            }
+                            else -> error("Invalid JSON escape")
+                        }
+                    }
+                    else -> result.append(char)
+                }
+            }
+            error("Unterminated JSON string")
+        }
+
+        private fun readNumber(): Number {
+            val start = index
+            if (source[index] == '-') index++
+            while (index < source.length && source[index].isDigit()) index++
+            if (index < source.length && source[index] == '.') {
+                index++
+                while (index < source.length && source[index].isDigit()) index++
+            }
+            if (index < source.length && source[index] in "eE") {
+                index++
+                if (index < source.length && source[index] in "+-") index++
+                while (index < source.length && source[index].isDigit()) index++
+            }
+            val value = source.substring(start, index)
+            return value.toLongOrNull() ?: value.toDouble()
+        }
+
+        private fun readLiteral(literal: String, value: Any?): Any? {
+            require(source.startsWith(literal, index)) { "Invalid JSON literal" }
+            index += literal.length
+            return value
+        }
+
+        private fun skipSpace() {
+            while (index < source.length && source[index].isWhitespace()) index++
+        }
+
+        private fun expect(char: Char) {
+            require(index < source.length && source[index] == char) { "Expected $char" }
+            index++
+        }
+
+        private fun take(char: Char): Boolean {
+            if (index < source.length && source[index] == char) {
+                index++
+                return true
+            }
+            return false
+        }
+    }
 }
