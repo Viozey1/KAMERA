@@ -3,7 +3,7 @@ name: Build Bulut Kamera APK # requested UI correction validation
 on:
   workflow_dispatch:
   push:
-    branches: [main, feature/theme-gate, feature/bake-patched-source, feature/step3-buttons, fix/nav-green-repaint, feature/step4-all-ui, feature/logo-reset-audit]
+    branches: [main, feature/theme-gate, feature/bake-patched-source, feature/step3-buttons, fix/nav-green-repaint, feature/step4-all-ui, feature/logo-reset-audit, feature/qr-payload-decoder-expansion]
 
 permissions:
   contents: write
@@ -316,7 +316,7 @@ jobs:
           if-no-files-found: error
 
       - name: Generate delta updates for recent releases
-        if: github.ref != 'refs/heads/feature/xmeye-improvements'
+        if: github.ref != 'refs/heads/feature/xmeye-improvements' && github.ref != 'refs/heads/feature/qr-payload-decoder-expansion'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
