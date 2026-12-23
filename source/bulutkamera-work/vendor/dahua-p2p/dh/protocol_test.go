@@ -4,6 +4,7 @@ import (
 	"net"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestParseResponseCRLF(t *testing.T) {
@@ -146,5 +147,47 @@ func TestRandomBytesNotConstant(t *testing.T) {
 	}
 	if equal {
 		t.Fatalf("two successive RandomBytes(16) were identical: %x", a)
+	}
+}
+
+func TestHandshakeSocketsKeepIndependentSourcePorts(t *testing.T) {
+	// The main-server socket carries /online/p2psrv, p2p-channel, and the
+	// final direct device handshake. The relay socket independently talks to
+	// the P2P server and relay agent. Changing peers must not change either
+	// socket's local UDP port.
+	mainClient, err := NewUDPClientPort(time.Second, 0)
+	if err != nil {
+		t.Fatalf("create main socket: %v", err)
+	}
+	defer mainClient.Close()
+
+	relayClient, err := NewUDPClient(time.Second)
+	if err != nil {
+		t.Fatalf("create relay socket: %v", err)
+	}
+	defer relayClient.Close()
+
+	mainPort := mainClient.LocalPort()
+	relayPort := relayClient.LocalPort()
+	if mainPort == relayPort {
+		t.Fatalf("main and relay sockets unexpectedly share local port %d", mainPort)
+	}
+
+	for _, peer := range []struct {
+		host string
+		port int
+	}{
+		{host: "127.0.0.1", port: 8800},
+		{host: "127.0.0.1", port: 8801},
+	} {
+		if err := mainClient.Connect(peer.host, peer.port); err != nil {
+			t.Fatalf("connect main socket to %s:%d: %v", peer.host, peer.port, err)
+		}
+		if got := mainClient.LocalPort(); got != mainPort {
+			t.Fatalf("main socket local port changed: got %d, want %d", got, mainPort)
+		}
+	}
+	if got := relayClient.LocalPort(); got != relayPort {
+		t.Fatalf("relay socket local port changed: got %d, want %d", got, relayPort)
 	}
 }
