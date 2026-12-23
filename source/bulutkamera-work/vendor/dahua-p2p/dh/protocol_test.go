@@ -317,3 +317,53 @@ func TestPerformRelayHandshakeEstablishesPTCPSync(t *testing.T) {
 		t.Fatalf("fake relay server: %v", err)
 	}
 }
+
+func TestUDPClientQueuesDatagramsFromOtherPeers(t *testing.T) {
+	mainServer, err := net.ListenUDP("udp", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer mainServer.Close()
+	agentServer, err := net.ListenUDP("udp", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer agentServer.Close()
+
+	client, err := NewUDPClient(time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+	if err := client.Connect("127.0.0.1", mainServer.LocalAddr().(*net.UDPAddr).Port); err != nil {
+		t.Fatal(err)
+	}
+	clientAddr := &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: client.LocalPort()}
+
+	go func() {
+		time.Sleep(20 * time.Millisecond)
+		_, _ = agentServer.WriteToUDP([]byte("agent-response"), clientAddr)
+		time.Sleep(20 * time.Millisecond)
+		_, _ = mainServer.WriteToUDP([]byte("main-response"), clientAddr)
+	}()
+
+	mainResponse, err := client.Recv(time.Second)
+	if err != nil {
+		t.Fatalf("read main response: %v", err)
+	}
+	if string(mainResponse) != "main-response" {
+		t.Fatalf("main response = %q", mainResponse)
+	}
+
+	if err := client.Connect("127.0.0.1", agentServer.LocalAddr().(*net.UDPAddr).Port); err != nil {
+		t.Fatal(err)
+	}
+	agentResponse, err := client.Recv(time.Second)
+	if err != nil {
+		t.Fatalf("read queued agent response: %v", err)
+	}
+	if string(agentResponse) != "agent-response" {
+		t.Fatalf("queued agent response = %q, want agent-response", agentResponse)
+	}
+}
+
