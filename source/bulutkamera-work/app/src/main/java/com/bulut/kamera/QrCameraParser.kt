@@ -9,6 +9,7 @@ sealed class QrCamera {
     data class Xmeye(val userId: String, val deviceId: String, val username: String, val password: String, val deviceType: Int, val infoTime: Int) : QrCamera()
     object XmeyeShareError : QrCamera()
     data class DahuaSerial(val serial: String) : QrCamera()
+    data class DahuaShare(val serial: String, val name: String, val port: Int, val channels: Int) : QrCamera()
     data class HikvisionSerial(val serial: String, val verificationCode: String?, val manufacturer: String) : QrCamera()
     data class HikvisionExport(val header: String, val devices: List<QrPayloadDecoder.HikvisionDevice>) : QrCamera()
     data class ShareCode(val provider: String, val code: String) : QrCamera()
@@ -43,6 +44,7 @@ object QrCameraParser {
                 QrCamera.Xmeye(decoded.userId, decoded.deviceId, decoded.username, decoded.password, decoded.deviceType, decoded.infoTime)
             }
         if (isXmeyeShare(raw)) return decodeXmeye() ?: QrCamera.XmeyeShareError
+        parseDahuaShare(raw)?.let { return it }
         parseShareCode(raw)?.let { return it }
         if (raw.isEmpty()) return QrCamera.Unknown(rawInput)
         parseWifi(raw)?.let { return it }
@@ -77,6 +79,65 @@ object QrCameraParser {
             genericIdPattern.matches(value) || longUidPattern.matches(value) -> QrCamera.Did(value)
             else -> QrCamera.Unknown(rawInput)
         }
+    }
+
+    /**
+     * DMSS/Dahua device-export QR payloads are commonly Base64(GZIP(JSON)).
+     * In this format the P2P serial may be carried in an "ip" property,
+     * alongside port 37777, a device name and channel count. Do not classify
+     * an arbitrary 15-character UID as Dahua: require this complete signature.
+     */
+    internal fun parseDahuaSharePayload(rawInput: String): QrCamera.DahuaShare? =
+        QrPayloadDecoder.expand(rawInput).firstNotNullOfOrNull { candidate -> parseDahuaShare(candidate) }
+
+    private fun parseDahuaShare(raw: String): QrCamera.DahuaShare? {
+        val start = raw.indexOfFirst { it == '{' || it == '[' }
+        if (start < 0) return null
+        val json = raw.substring(start)
+        fun scalar(obj: JSONObject, keys: Set<String>): String? {
+            val names = obj.keys()
+            while (names.hasNext()) {
+                val key = names.next()
+                if (key.lowercase() in keys) {
+                    val value = obj.opt(key)
+                    if (value is String && value.isNotBlank()) return value.trim()
+                    if (value is Number) return value.toString()
+                    if (value is JSONArray && value.length() > 0) return value.length().toString()
+                }
+            }
+            return null
+        }
+        fun walk(value: Any?): QrCamera.DahuaShare? = when (value) {
+            is JSONObject -> {
+                val serial = scalar(value, setOf("ip", "sn", "serial", "serialnumber", "serialno"))
+                    ?.uppercase()?.takeIf { dahuaPattern.matches(it) }
+                val port = scalar(value, setOf("port", "p2pport"))?.toIntOrNull()
+                val name = scalar(value, setOf("name", "devicename", "device_name", "title"))
+                    ?.takeIf { it.isNotBlank() }
+                val channels = scalar(value, setOf("channel", "channels", "channelcount", "channel_count", "channelnum", "chnnum"))
+                    ?.toIntOrNull()
+                if (serial != null && port == 37777 && name != null && channels != null && channels in 1..256) {
+                    QrCamera.DahuaShare(serial, name, port, channels)
+                } else {
+                    val names = value.keys()
+                    var found: QrCamera.DahuaShare? = null
+                    while (names.hasNext() && found == null) found = walk(value.opt(names.next()))
+                    found
+                }
+            }
+            is JSONArray -> {
+                var found: QrCamera.DahuaShare? = null
+                for (i in 0 until value.length()) {
+                    if (found != null) break
+                    found = walk(value.opt(i))
+                }
+                found
+            }
+            else -> null
+        }
+        return runCatching {
+            if (json.trimStart().startsWith("{")) walk(JSONObject(json)) else walk(JSONArray(json))
+        }.getOrNull()
     }
 
     private fun parseShareCode(raw: String): QrCamera.ShareCode? {
