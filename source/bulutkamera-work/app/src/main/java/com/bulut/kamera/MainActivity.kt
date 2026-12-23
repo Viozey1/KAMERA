@@ -206,6 +206,7 @@ class MainActivity : AppCompatActivity() {
                     .setTitle(title)
                     .setMessage(buildString {
                         append("QR türü tanındı. ")
+                        if (!payload.serial.isNullOrBlank()) append("Seri numarası bulundu: ${payload.serial}. ")
                         if (!payload.deviceId.isNullOrBlank()) append("Cihaz kimliği bulundu: ${payload.deviceId}. ")
                         if (!payload.deviceType.isNullOrBlank()) append("Cihaz türü: ${payload.deviceType}. ")
                         if (payload.kind == DahuaQrPayloadDecoder.Kind.DEVICE_SHARE) {
@@ -215,7 +216,19 @@ class MainActivity : AppCompatActivity() {
                         }
                         append("Seri numarası ve cihaz kullanıcı adı/şifresiyle manuel ekleyebilirsin.")
                     })
-                    .setPositiveButton("Seri numarasıyla ekle") { _, _ -> showAddCameraP2pScreen() }
+                    .setPositiveButton("Seri numarasıyla ekle") { _, _ ->
+                        if (!payload.serial.isNullOrBlank()) {
+                            showAddCameraP2pScreen(
+                                initialSerial = payload.serial,
+                                initialName = payload.serial,
+                                initialUser = payload.username?.ifBlank { "admin" } ?: "admin",
+                                initialPassword = payload.password.orEmpty(),
+                                autoConnect = true
+                            )
+                        } else {
+                            showAddCameraP2pScreen()
+                        }
+                    }
                     .setNegativeButton("Kapat", null).show()
             }
             is QrCamera.Rtsp -> addRtspCameraFromQr(parsed)
