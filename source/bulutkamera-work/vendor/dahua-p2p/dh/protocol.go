@@ -331,7 +331,7 @@ func generateAuth() string {
 		Username, digest, nonce, currDate)
 }
 
-type RequestOptions struct { Warmup bool; PCSRequestID string; Method string }
+type RequestOptions struct { Warmup bool; PCSRequestID string; Method string; Sequence uint32; ReuseSequence bool }
 
 func (c *UDPClient) Request(path string, body string) error {
 	_, err := c.RequestWithOptions(path, body, RequestOptions{})
@@ -346,7 +346,7 @@ func (c *UDPClient) RequestWithOptions(path, body string, options RequestOptions
 		req := fmt.Sprintf("%s %s HTTP/1.1\r\nCSeq: %d\r\nAuthorization: %s\r\n\r\n%s", method, path, c.cseq, generateAuth(), body)
 		return c.cseq, c.Send([]byte(req))
 	}
-	c.cseq = uint32(int32(binary.BigEndian.Uint32(RandomBytes(4))))
+	if options.ReuseSequence { c.cseq = options.Sequence } else { c.cseq = uint32(int32(binary.BigEndian.Uint32(RandomBytes(4)))) }
 	method := options.Method
 	if method == "" { method = "NFGET"; if body != "" { method = "NFPOST" } }
 	var b strings.Builder

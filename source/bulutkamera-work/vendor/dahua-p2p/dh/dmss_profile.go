@@ -119,15 +119,31 @@ func HandshakeDMSS(opts HandshakeOptions) (result *HandshakeResult, err error) {
 	stage("P2P_CHANNEL")
 	aid := RandomBytes(8)
 	localAddr := dmssLocalAddr(dmssEgressIP(p2pHost,p2pPort), client.LocalPort())
-	nonce := int32(binary.BigEndian.Uint32(RandomBytes(4)))
 	key := GetDeviceKey(opts.DeviceUsername,opts.DevicePassword,randsalt)
-	encryptedAddr, e := EncryptAddr(key,int(nonce),localAddr); if e != nil { return nil,e }
-	auth := GetDeviceAuth(opts.DeviceUsername,key,int(nonce),randsalt,encryptedAddr)
-	body := fmt.Sprintf("<body>%s<Identify>%s</Identify><IpEncrptV2>true</IpEncrptV2><NatValueT>0</NatValueT><version>6.7.15</version><sVersion>1.1.0</sVersion><LocalAddr>%s</LocalAddr><Pid>0</Pid><ClientId>%s:554</ClientId></body>",auth,formatIdentify(aid),encryptedAddr,dmssHex(16))
-	channelSeq, err := client.RequestWithOptions("/device/"+opts.Serial+"/p2p-channel",body,RequestOptions{PCSRequestID:dmssHex(16)})
-	if err != nil { return nil,fmt.Errorf("DMSS p2p-channel: %w",err) }
+	identify, pcsID, clientID := formatIdentify(aid), dmssHex(16), dmssHex(16)+":554"
+	created := time.Now().Unix()
+	var channelSeq uint32
+	var channel *Response
+	for attempt:=0; attempt<3; attempt++ {
+		nonce := int32(binary.BigEndian.Uint32(RandomBytes(4)))
+		encryptedAddr, e := EncryptAddr(key,int(nonce),localAddr); if e != nil { return nil,e }
+		auth := GetDeviceAuthAt(opts.DeviceUsername,key,int(nonce),randsalt,encryptedAddr,created)
+		body := fmt.Sprintf("<body>%s<Identify>%s</Identify><IpEncrptV2>true</IpEncrptV2><NatValueT>0</NatValueT><version>6.7.15</version><sVersion>1.1.0</sVersion><LocalAddr>%s</LocalAddr><Pid>0</Pid><ClientId>%s</ClientId></body>",auth,identify,encryptedAddr,clientID)
+		reqOpts := RequestOptions{PCSRequestID:pcsID}
+		if attempt>0 { reqOpts.Sequence=channelSeq; reqOpts.ReuseSequence=true }
+		seq, sendErr := client.RequestWithOptions("/device/"+opts.Serial+"/p2p-channel",body,reqOpts)
+		if sendErr != nil { return nil,fmt.Errorf("DMSS p2p-channel: %w",sendErr) }
+		if attempt==0 { channelSeq=seq }
+		oldTimeout:=client.timeout
+		client.timeout=600*time.Millisecond
+		channel,err=client.ReadFinal(channelSeq)
+		client.timeout=oldTimeout
+		if err==nil { break }
+		if err==ErrAuthenticationFailed { return nil,err }
+		if attempt==2 { return nil,fmt.Errorf("DMSS channel acknowledgement after retransmits: %w",err) }
+		opts.trace("DMSS p2p-channel retransmit %d/2",attempt+1)
+	}
 	stage("P2P_CHANNEL")
-	channel, err := client.ReadFinal(channelSeq); if err != nil { return nil,fmt.Errorf("DMSS channel response: %w",err) }
 	if channel.Code != 200 { return nil,fmt.Errorf("DMSS channel HTTP %d: %w",channel.Code,ErrInvalidResponse) }
 	deviceLocal, devicePublic := channel.Body["body/LocalAddr"],channel.Body["body/PubAddr"]
 	if deviceLocal == "" || devicePublic == "" { return nil,fmt.Errorf("DMSS channel omitted address: %w",ErrInvalidResponse) }

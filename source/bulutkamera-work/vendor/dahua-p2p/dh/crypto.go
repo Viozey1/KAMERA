@@ -110,19 +110,18 @@ func DecryptAddr(key []byte, nonce int, data string) (string, error) {
 
 // GetDeviceAuth generates the device authentication XML fragment
 func GetDeviceAuth(username string, key []byte, nonce int, randsalt string, payload string) string {
-	curdate := time.Now().Unix()
+	return GetDeviceAuthAt(username, key, nonce, randsalt, payload, time.Now().Unix())
+}
 
-	message := fmt.Sprintf("%d%d%s", nonce, curdate, payload)
+// GetDeviceAuthAt fixes CreateDate across retransmissions while callers refresh
+// nonce and encrypted LocalAddr for each transmission.
+func GetDeviceAuthAt(username string, key []byte, nonce int, randsalt string, payload string, created int64) string {
+	message := fmt.Sprintf("%d%d%s", nonce, created, payload)
 	mac := hmac.New(sha256.New, key)
 	mac.Write([]byte(message))
 	auth := base64.StdEncoding.EncodeToString(mac.Sum(nil))
-
-	return fmt.Sprintf("<CreateDate>%d</CreateDate>"+
-		"<DevAuth>%s</DevAuth>"+
-		"<Nonce>%d</Nonce>"+
-		"<RandSalt>%s</RandSalt>"+
-		"<UserName>%s</UserName>",
-		curdate, auth, nonce, randsalt, username)
+	return fmt.Sprintf("<CreateDate>%d</CreateDate><DevAuth>%s</DevAuth><Nonce>%d</Nonce><RandSalt>%s</RandSalt><UserName>%s</UserName>",
+		created, auth, nonce, randsalt, username)
 }
 
 // pbkdf2SHA256 implements PBKDF2 with SHA-256
