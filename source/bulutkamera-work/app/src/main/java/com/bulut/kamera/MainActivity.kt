@@ -159,15 +159,29 @@ class MainActivity : AppCompatActivity() {
 
     private fun handleQrCameraCode(raw: String) {
         val generation = ++xmeyeQrGeneration
-        if (QrCameraParser.isXmeyeShare(raw)) {
-            val context = applicationContext
-            Thread {
-                val parsed = QrCameraParser.parse(raw, context)
-                runOnUiThread {
-                    if (generation == xmeyeQrGeneration && !isFinishing && !isDestroyed) handleParsedQr(raw, parsed)
+        val context = applicationContext
+        Thread {
+            val parsed = try {
+                QrCameraParser.parse(raw, context)
+            } catch (error: Throwable) {
+                android.util.Log.e("BulutQr", "QR ayrıştırma hatası", error)
+                QrCamera.Unknown(raw)
+            }
+            runOnUiThread {
+                if (generation == xmeyeQrGeneration && !isFinishing && !isDestroyed) {
+                    runCatching { handleParsedQr(raw, parsed) }
+                        .onFailure { error ->
+                            android.util.Log.e("BulutQr", "QR sonucu gösterilemedi", error)
+                            if (!isFinishing && !isDestroyed) {
+                                BulutUi.dialog(this)
+                                    .setTitle("QR kodu okunamadı")
+                                    .setMessage("QR kodu çözümlendi ancak sonucu gösterirken hata oluştu. Kamera bağlantıların değiştirilmedi.")
+                                    .setPositiveButton("Tamam", null).show()
+                            }
+                        }
                 }
-            }.start()
-        } else handleParsedQr(raw, QrCameraParser.parse(raw, this))
+            }
+        }.start()
     }
 
     private fun handleParsedQr(raw: String, parsed: QrCamera) {
