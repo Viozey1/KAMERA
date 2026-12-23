@@ -172,6 +172,26 @@ class MainActivity : AppCompatActivity() {
 
     private fun handleParsedQr(raw: String, parsed: QrCamera) {
         when (parsed) {
+            is QrCamera.HikvisionExport -> {
+                val details = parsed.devices.mapIndexed { index, device ->
+                    "${index + 1}. ${device.name}\nIP: ${device.ip}\nPort: ${device.port}\nKullanıcı/parola: QR içinde şifreli alanlar (açılmadı)"
+                }.joinToString("\n\n")
+                BulutUi.dialog(this)
+                    .setTitle("Hikvision / HiLook dışa aktarma QR kodu")
+                    .setMessage("Biçim: ${parsed.header}\n\n$details\n\nCihaz bilgileri çözüldü. QR içindeki şifreli kimlik bilgileri güvenlik nedeniyle çözülmedi; otomatik bağlantı başlatılmadı.")
+                    .setPositiveButton("Tamam", null).show()
+            }
+            is QrCamera.HikvisionSerial -> {
+                val verification = parsed.verificationCode?.let { "\nDoğrulama kodu: $it" } ?: "\nDoğrulama kodu QR içinde bulunamadı."
+                BulutUi.dialog(this)
+                    .setTitle("${parsed.manufacturer} cihazı tanındı")
+                    .setMessage("Seri numarası: ${parsed.serial}$verification\n\nHik-Connect/HiLook QR kimliği ayrıştırıldı. Bu bilgi tek başına yerel RTSP veya P2P bağlantısı başlatmaz.")
+                    .setPositiveButton("Seri numarasını kopyala") { _, _ ->
+                        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Seri numarası", parsed.serial))
+                    }
+                    .setNegativeButton("Kapat", null).show()
+            }
             is QrCamera.DahuaSerial -> showAddCameraP2pScreen(
                 initialSerial = parsed.serial, initialName = parsed.serial,
                 initialUser = "admin", autoConnect = true
