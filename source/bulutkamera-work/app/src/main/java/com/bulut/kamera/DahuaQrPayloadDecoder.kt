@@ -28,7 +28,7 @@ object DahuaQrPayloadDecoder {
     )
 
     enum class Kind {
-        DEVICE_SERIAL, DEVICE_SHARE, LOCAL_DEVICE, CLOUD_DEVICE, TEMP_PASSWORD, OPAQUE_OR_UNKNOWN
+        DEVICE_SERIAL, DEVICE_ID, DEVICE_SHARE, LOCAL_DEVICE, CLOUD_DEVICE, TEMP_PASSWORD, OPAQUE_OR_UNKNOWN
     }
 
     private val serialPattern = Regex("(?i)^[A-Z0-9]{15}$")
@@ -97,6 +97,7 @@ object DahuaQrPayloadDecoder {
 
         if (serial != null && kind == Kind.OPAQUE_OR_UNKNOWN) kind = Kind.DEVICE_SERIAL
         if (temporaryPassword != null && kind == Kind.OPAQUE_OR_UNKNOWN) kind = Kind.TEMP_PASSWORD
+        if (deviceId != null && kind == Kind.OPAQUE_OR_UNKNOWN) kind = Kind.DEVICE_ID
         if (shareToken != null && kind == Kind.OPAQUE_OR_UNKNOWN) kind = Kind.DEVICE_SHARE
         if (serial == null && deviceId == null && kind == Kind.OPAQUE_OR_UNKNOWN) return null
 
