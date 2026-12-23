@@ -37,9 +37,9 @@ internal object QrPayloadDecoder {
                     if (!decodedUrl.isNullOrBlank() && decodedUrl != value && addBounded(found, decodedUrl)) next += decodedUrl
                 }
                 val compact = value.trim()
-                if (compact.length >= 16 && compact.length % 4 == 0 &&
+                if (compact.length >= 8 &&
                     compact.matches(Regex("[A-Za-z0-9_+/=-]+"))) {
-                    val bytes = runCatching { java.util.Base64.getMimeDecoder().decode(compact) }.getOrNull()
+                    val bytes = runCatching { decodeBase64(compact) }.getOrNull()
                     if (bytes != null) {
                         val unwrapped = decompress(bytes)
                         val text = (unwrapped ?: bytes).toString(Charsets.UTF_8).trim()
@@ -64,7 +64,7 @@ internal object QrPayloadDecoder {
             .matchEntire(input.trim()) ?: return null
         val header = match.groupValues[1].uppercase()
         val encoded = match.groupValues[2].trim()
-        val bytes = runCatching { java.util.Base64.getMimeDecoder().decode(encoded) }.getOrNull() ?: return null
+        val bytes = runCatching { decodeBase64(encoded) }.getOrNull() ?: return null
         val plain = decompress(bytes)?.toString(Charsets.UTF_8)?.trim() ?: return null
         if (plain.isBlank() || plain.toByteArray(Charsets.UTF_8).size > MAX_OUTPUT_BYTES) return null
 
@@ -76,7 +76,7 @@ internal object QrPayloadDecoder {
             if (fields.size < 7) return@mapNotNull null
 
             fun decodeText(value: String): String = runCatching {
-                java.util.Base64.getMimeDecoder().decode(value.trim()).toString(Charsets.UTF_8)
+                decodeBase64(value.trim()).toString(Charsets.UTF_8)
             }.getOrDefault(value).trim()
 
             val name = decodeText(fields[0]).ifBlank { "Hikvision / HiLook cihazı" }
@@ -93,6 +93,30 @@ internal object QrPayloadDecoder {
             )
         }
         return devices.takeIf { it.isNotEmpty() }?.let { HikvisionExport(header, it) }
+    }
+
+    private fun decodeBase64(value: String): ByteArray? {
+        val alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+        val output = ByteArrayOutputStream()
+        var buffer = 0
+        var bitCount = 0
+        for (char in value) {
+            if (char.isWhitespace()) continue
+            if (char == '=') break
+            val index = when (char) {
+                '-' -> 62
+                '_' -> 63
+                else -> alphabet.indexOf(char)
+            }
+            if (index < 0) return null
+            buffer = (buffer shl 6) or index
+            bitCount += 6
+            if (bitCount >= 8) {
+                bitCount -= 8
+                output.write((buffer shr bitCount) and 0xff)
+            }
+        }
+        return output.toByteArray().takeIf { it.isNotEmpty() }
     }
 
     private fun decompress(bytes: ByteArray): ByteArray? {
