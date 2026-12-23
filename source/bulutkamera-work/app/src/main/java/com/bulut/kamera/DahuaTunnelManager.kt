@@ -38,8 +38,13 @@ object DahuaTunnelManager {
     @Synchronized
     fun startSecond(context: Context, serial: String, username: String, password: String,
                     rtspPortCount: Int, primaryDetails: String, deadlineReached: Boolean = false): Boolean {
+        if (second) return false
         observePrimaryAuthorization()
-        if (second || primaryDenied || !DahuaEnginePolicy.mayTrySecond(primaryDetails, deadlineReached) ||
+        // Keep an explicit denial from the caller as well as the native logs.
+        // A later timeout must not erase either observation.
+        if (DahuaEnginePolicy.classifyFailure(primaryDetails, deadlineReached) ==
+            DahuaEnginePolicy.FailureKind.AUTHORIZATION_DENIED) primaryDenied = true
+        if (primaryDenied || !DahuaEnginePolicy.mayTrySecond(primaryDetails, deadlineReached) ||
             !secondaryAvailable(context)) return false
         P2pTunnel.stop()
         observePrimaryAuthorization()
@@ -53,6 +58,7 @@ object DahuaTunnelManager {
         if (Secondary.stop()) second = false
     }
 
+    @Synchronized
     private fun observePrimaryAuthorization() {
         if (!second && !primaryDenied) {
             val details = P2pTunnel.lastError() + "\n" + P2pTunnel.diagnostics()
@@ -60,6 +66,7 @@ object DahuaTunnelManager {
         }
     }
 
+    @Synchronized
     fun status(): Int {
         if (second) return Secondary.status()
         observePrimaryAuthorization()
@@ -69,8 +76,14 @@ object DahuaTunnelManager {
     fun detectedAppProfile() = if (second) "" else P2pTunnel.detectedAppProfile()
     fun portStatus() = if (second) Secondary.portStatus() else P2pTunnel.portStatus()
     fun lastError() = if (second) Secondary.error() else P2pTunnel.lastError()
-    fun diagnostics() = if (second) Secondary.diagnostics() else
-        "Motor: dh-fwd\n" + (if (primaryDenied) "AUTHORIZATION_DENIED: önceki yetkilendirme reddi\n" else "") + P2pTunnel.diagnostics()
+    @Synchronized
+    fun diagnostics(): String {
+        if (second) return Secondary.diagnostics()
+        observePrimaryAuthorization()
+        return "Motor: dh-fwd\n" +
+            (if (primaryDenied) "AUTHORIZATION_DENIED: açık erişim reddi; ikinci motor denenmedi\n" else "") +
+            P2pTunnel.diagnostics()
+    }
 
     private object Secondary {
         private const val MAX_STREAMS = 7

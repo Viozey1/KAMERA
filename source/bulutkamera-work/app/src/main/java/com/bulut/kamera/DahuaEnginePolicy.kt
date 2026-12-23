@@ -2,12 +2,19 @@ package com.bulut.kamera
 
 /** Only known connectivity or protocol failures may select another engine. */
 internal object DahuaEnginePolicy {
-    private val deniedCode = Regex("(?i)\\b(?:(?:HTTP|DHP2P|DHHTTP)(?:/[\\d.]+)?\\s*|code\\s*[:=]\\s*|error\\s*[:=]?\\s*|status\\s*[:=]?\\s*)(401|403)\\b")
+    // Match explicit status fields, not arbitrary numbers in device IDs,
+    // addresses or log counters. A real denial always takes precedence.
+    private val deniedCode = Regex(
+        """(?i)\b(?:(?:HTTP|DHP2P|DHHTTP)(?:/[\d.]+)?\s*[:=]?\s*|(?:code|error|status|terminal)\s*[:=]?\s*)(401|403)\b"""
+    )
+    private val deniedStatus = Regex("""(?i)\b(?:401\s*[:=-]?\s*Unauthorized|403\s*[:=-]?\s*Forbidden)\b""")
     private val deniedText = listOf(
-        "401 Unauthorized", "403 Forbidden", "device requires authentication",
-        "device authentication failed", "authentication failed", "authorization denied",
-        "access denied", "permission denied", "yetkilendirme", "kimlik doğrulaması reddedildi",
-        "AUTHORIZATION_DENIED", "missing auth data", "invalid credentials", "wrong password"
+        "device requires authentication", "device authentication failed",
+        "authentication failed", "authorization denied", "access denied",
+        "permission denied", "yetkilendirme reddi", "yetkilendirme reddedildi", "yetkilendirme başarısız",
+        "erişim reddedildi", "erişim yetkisi reddedildi", "kimlik doğrulaması reddedildi",
+        "kimlik doğrulaması başarısız", "AUTHORIZATION_DENIED", "missing auth data",
+        "invalid credentials", "wrong password"
     )
     private val connectivityText = listOf(
         "P2P_LEGACY_PROTOCOL_UNSUPPORTED", "P2P_DISCOVERY_TRANSPORT_FAILURE", "timeout", "timed out", "zaman aşımı",
@@ -16,7 +23,9 @@ internal object DahuaEnginePolicy {
     )
 
     fun authorizationDenied(details: String): Boolean =
-        deniedCode.containsMatchIn(details) || deniedText.any { details.contains(it, ignoreCase = true) }
+        deniedCode.containsMatchIn(details) ||
+            deniedStatus.containsMatchIn(details) ||
+            deniedText.any { details.contains(it, ignoreCase = true) }
 
     // Called only for the application's own loopback HTTP discovery request.
     // Examine every nested cause before identifying a transport failure.
@@ -33,7 +42,15 @@ internal object DahuaEnginePolicy {
         }
     }
 
+    enum class FailureKind { AUTHORIZATION_DENIED, CONNECTIVITY_OR_PROTOCOL, UNKNOWN }
+
+    fun classifyFailure(details: String, deadlineReached: Boolean = false): FailureKind = when {
+        authorizationDenied(details) -> FailureKind.AUTHORIZATION_DENIED
+        deadlineReached || connectivityText.any { details.contains(it, ignoreCase = true) } ->
+            FailureKind.CONNECTIVITY_OR_PROTOCOL
+        else -> FailureKind.UNKNOWN
+    }
+
     fun mayTrySecond(details: String, deadlineReached: Boolean = false): Boolean =
-        !authorizationDenied(details) &&
-            (deadlineReached || connectivityText.any { details.contains(it, ignoreCase = true) })
+        classifyFailure(details, deadlineReached) == FailureKind.CONNECTIVITY_OR_PROTOCOL
 }

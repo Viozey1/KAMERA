@@ -33,4 +33,30 @@ class DahuaEnginePolicyTest {
         assertFalse(DahuaEnginePolicy.mayTrySecond("gerekli portlar eksik"))
         assertFalse(DahuaEnginePolicy.mayTrySecond("unknown error"))
     }
+    @Test fun neutralAuthorizationLogDoesNotBlockTransportFallback() {
+        val details = "P2P yetkilendirme parametreleri hazır; connection timed out"
+        assertFalse(DahuaEnginePolicy.authorizationDenied(details))
+        assertTrue(DahuaEnginePolicy.mayTrySecond(details))
+        assertEquals(DahuaEnginePolicy.FailureKind.CONNECTIVITY_OR_PROTOCOL,
+            DahuaEnginePolicy.classifyFailure(details))
+    }
+
+    @Test fun explicitStatusFormatsCannotBeMaskedByTimeout() {
+        listOf("relay-channel rejected (code 403: Forbidden)", "HTTP/1.1 403",
+            "DHP2P/1.0 401", "p2p-channel: terminal 403", "status: 401",
+            "403: Forbidden", "yetkilendirme reddedildi", "AUTHORIZATION_DENIED").forEach {
+            assertTrue(it, DahuaEnginePolicy.authorizationDenied(it))
+            assertFalse(it, DahuaEnginePolicy.mayTrySecond("$it timeout", true))
+            assertEquals(DahuaEnginePolicy.FailureKind.AUTHORIZATION_DENIED,
+                DahuaEnginePolicy.classifyFailure("$it timeout", true))
+        }
+    }
+
+    @Test fun arbitraryNumericFieldsAreNotStatusCodes() {
+        assertFalse(DahuaEnginePolicy.authorizationDenied("serial=403123 port=403 counters=401"))
+        assertEquals(DahuaEnginePolicy.FailureKind.UNKNOWN,
+            DahuaEnginePolicy.classifyFailure("yetkilendirme bilgisi alındı; port=403"))
+        assertFalse(DahuaEnginePolicy.mayTrySecond("yetkilendirme bilgisi alındı"))
+    }
+
 }
