@@ -72,6 +72,26 @@ class DahuaQrPayloadDecoderTest {
     @Test fun rejectsUnrelatedText() {
         assertNull(DahuaQrPayloadDecoder.decode("hello world"))
     }
+
+    @Test fun genericDataAndContentFieldsAreNotMisclassifiedAsShareQr() {
+        assertNull(DahuaQrPayloadDecoder.decode("""{"data":"ordinary-vendor-payload"}"""))
+        assertNull(DahuaQrPayloadDecoder.decode("""{"content":"ordinary-vendor-payload"}"""))
+        assertNull(DahuaQrPayloadDecoder.decode("""{"qrcode":"ordinary-vendor-payload"}"""))
+    }
+
+    @Test fun rejectsOversizedQrInputBeforeDecoding() {
+        assertNull(DahuaQrPayloadDecoder.decode("x".repeat(16 * 1024 + 1)))
+    }
+
+    @Test fun boundsGzipExpansionFromSmallQrPayload() {
+        val output = ByteArrayOutputStream()
+        GZIPOutputStream(output).use { gzip ->
+            val chunk = ByteArray(8192) { 'A'.code.toByte() }
+            repeat(40) { gzip.write(chunk) } // 320 KiB, above the 256 KiB expansion limit.
+        }
+        val encoded = Base64.getEncoder().encodeToString(output.toByteArray())
+        assertNull(DahuaQrPayloadDecoder.decode(encoded))
+    }
     @Test fun decodesPercentEncodedNestedPayload() {
         val result = DahuaQrPayloadDecoder.decode("https://example.invalid/device?payload=%257B%2522sn%2522%253A%2522ABC123456789012%2522%257D")
         assertEquals("ABC123456789012", result?.serial)
