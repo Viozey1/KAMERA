@@ -64,6 +64,10 @@ func androidHandshakeStage(stage string) bool {
 
 func androidHandshakeError(err error) string {
 	switch {
+	case errors.Is(err, dh.ErrProfileAuthorizationRejected):
+		return "PROFILE_AUTHORIZATION_DENIED"
+	case errors.Is(err, dh.ErrDeviceInfoUnavailable):
+		return "DEVICE_INFO_UNAVAILABLE"
 	case errors.Is(err, dh.ErrAuthenticationFailed):
 		return "AUTHORIZATION_DENIED"
 	case errors.Is(err, dh.ErrDeviceNotFound):
