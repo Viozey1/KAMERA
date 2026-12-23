@@ -100,13 +100,16 @@ object QrCameraParser {
 
     private fun parseHikvisionSerial(raw: String): QrCamera.HikvisionSerial? {
         val vendorHint = Regex("(?i)\\b(HIKVISION|HIK-CONNECT|HIKCONNECT|HILOOK)\\b").containsMatchIn(raw)
+        val uri = runCatching { Uri.parse(raw) }.getOrNull()
         val serial = findJsonValue(raw, setOf("serial", "serialnumber", "serialno", "sn", "deviceid"))
-            ?: Regex("""(?i)(?:HIKVISION|HIK-CONNECT|HILOOK)?\s*(?:S/?N|SERIAL(?:_?NUMBER)?|DEVICE[_ -]?ID)\\s*[:=：" ]+([A-Z0-9-]{8,32})""")
+            ?: listOf("sn", "serial", "serialNumber", "deviceId").firstNotNullOfOrNull { uri?.getQueryParameter(it)?.takeIf { value -> value.isNotBlank() } }
+            ?: Regex("""(?i)(?:HIKVISION|HIK-CONNECT|HILOOK)?\s*(?:S/?N|SERIAL(?:_?NUMBER)?|DEVICE[_ -]?ID)\s*[:=：" ]+([A-Z0-9-]{8,32})""")
                 .find(raw)?.groupValues?.getOrNull(1)
             ?: return null
         val normalized = serial.trim().uppercase()
         if (!normalized.matches(Regex("^[A-Z0-9-]{8,32}$"))) return null
         val verification = findJsonValue(raw, setOf("verificationcode", "verifycode", "verification_code", "securitycode", "safetycode", "vc"))
+            ?: listOf("verificationCode", "verifyCode", "securityCode", "vc").firstNotNullOfOrNull { uri?.getQueryParameter(it)?.takeIf { value -> value.isNotBlank() } }
             ?: Regex("""(?i)(?:VERIFICATION[_ -]?CODE|VERIFY[_ -]?CODE|SECURITY[_ -]?CODE|VC)\s*[:=：" ]+([A-Z0-9]{4,32})""")
                 .find(raw)?.groupValues?.getOrNull(1)
         if (!vendorHint && verification == null) return null
