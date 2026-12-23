@@ -162,4 +162,21 @@ class DahuaQrPayloadDecoderTest {
         assertEquals("123456", temp?.temporaryPassword)
         assertEquals(DahuaQrPayloadDecoder.Kind.TEMP_PASSWORD, temp?.kind)
     }
+
+    @Test fun serialQrRoutePreservesExplicitAppProfileHint() {
+        val payload = DahuaQrPayloadDecoder.decode(
+            """{"source":"dmss","sn":"ABC123456789012"}"""
+        )!!
+        val camera = QrCameraParser.dahuaSerial(payload)
+        assertEquals("ABC123456789012", camera?.serial)
+        assertEquals(DahuaQrPayloadDecoder.AppProfileHint.DMSS, camera?.appProfileHint)
+    }
+
+    @Test fun serialQrRoutePreservesSmartPssProfileHint() {
+        val payload = DahuaQrPayloadDecoder.decode(
+            """{"clientName":"SmartPSS","sn":"ABC123456789012"}"""
+        )!!
+        val camera = QrCameraParser.dahuaSerial(payload)
+        assertEquals(DahuaQrPayloadDecoder.AppProfileHint.SMARTPSS, camera?.appProfileHint)
+    }
 }
