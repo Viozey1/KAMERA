@@ -207,6 +207,10 @@ func readTCPBind(rd *bufio.Reader) error {
 }
 
 func attachTCPRelay(address, token string, port uint32, timeout time.Duration) (*TCPRelay, error) {
+	return attachTCPRelayProfile(address, token, port, timeout, ProfileSmartPSS)
+}
+
+func attachTCPRelayProfile(address, token string, port uint32, timeout time.Duration, profile string) (*TCPRelay, error) {
 	if token == "" || len(token) > 4096 {
 		return nil, ErrInvalidResponse
 	}
@@ -234,7 +238,14 @@ func attachTCPRelay(address, token string, port uint32, timeout time.Duration) (
 	}
 	// Match the second motor's existing DHPOST/WSSE dialect. The DMSS NFPOST
 	// profile is not assumed or emulated.
-	req := fmt.Sprintf("DHPOST /tcprelay/client-bind HTTP/1.1\r\nCSeq: 1\r\nAuthorization: %s\r\nContent-Type: \r\nContent-Length: %d\r\n\r\n%s", generateAuth(), len(body), body)
+	var req string
+	if profile == ProfileDMSS {
+		cseq := int32(binary.BigEndian.Uint32(RandomBytes(4)))
+		req = fmt.Sprintf("NFPOST /tcprelay/client-bind HTTP/1.1\r\nX-Version: 6.7.15\r\nX-Sversion: 1.1.0\r\nX-ToUType: Client/Dmss_Android\r\nCSeq: %d\r\n%sContent-Type: \r\nContent-Length: %d\r\n\r\n%s",
+			cseq, generateDMSSAuth(), len(body), body)
+	} else {
+		req = fmt.Sprintf("DHPOST /tcprelay/client-bind HTTP/1.1\r\nCSeq: 1\r\nAuthorization: %s\r\nContent-Type: \r\nContent-Length: %d\r\n\r\n%s", generateAuth(), len(body), body)
+	}
 	if err = writeAll(conn, []byte(req)); err != nil {
 		return nil, fmt.Errorf("TCP relay bind write: %w", err)
 	}
@@ -296,7 +307,9 @@ func requestTCPRelay(c *UDPClient, opts HandshakeOptions, key []byte, salt strin
 	if len(key) == 0 || salt == "" || opts.DeviceUsername == "" || opts.DevicePassword == "" {
 		return nil, ErrAuthenticationFailed
 	}
-	if err := c.Connect(MainServer, MainPort); err != nil {
+	host, cloudPort := MainServer, MainPort
+	if c.profile == ProfileDMSS { host, cloudPort = DMSSMainServer, DMSSMainPort }
+	if err := c.Connect(host, cloudPort); err != nil {
 		return nil, err
 	}
 	return requestTCPRelayOnPeer(c, opts, key, salt, port)
@@ -318,10 +331,9 @@ func requestTCPRelayOnPeer(c *UDPClient, opts HandshakeOptions, key []byte, salt
 		}
 	}
 	body := "<body>" + GetDeviceAuth(opts.DeviceUsername, key, GetDeviceNonce(), salt, "") + "</body>"
-	if err := c.Request(fmt.Sprintf("/device/%s/tcprelay-channel", opts.Serial), body); err != nil {
-		return nil, err
-	}
-	expected := strconv.FormatUint(uint64(c.cseq), 10)
+	expectedSeq, err := c.RequestWithOptions(fmt.Sprintf("/device/%s/tcprelay-channel", opts.Serial), body, RequestOptions{})
+	if err != nil { return nil, err }
+	expected := c.formatCSeq(expectedSeq)
 	deadline := time.Now().Add(opts.Timeout)
 	for time.Now().Before(deadline) {
 		raw, err := c.ReadRaw(time.Until(deadline))
@@ -360,7 +372,7 @@ func requestTCPRelayOnPeer(c *UDPClient, opts HandshakeOptions, key []byte, salt
 		if err != nil || host == "" || token == "" {
 			return nil, ErrInvalidResponse
 		}
-		return attachTCPRelay(addr, token, port, opts.Timeout)
+		return attachTCPRelayProfile(addr, token, port, opts.Timeout, c.profile)
 	}
 	return nil, ErrTimeout
 }

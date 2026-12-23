@@ -136,6 +136,15 @@ func HandshakeDMSS(opts HandshakeOptions) (result *HandshakeResult, err error) {
 	}
 	natValue,_:=strconv.Atoi(channel.Body["body/NatValueT"])
 	stage("DIRECT_MEDIA")
+	if strings.Contains(strings.ToLower(channel.Body["body/Policy"]), "tcprelay") {
+		stage("TCP_RELAY")
+		relay, relayErr := requestTCPRelay(client, opts, key, randsalt, rtspPort)
+		if relayErr == nil {
+			return &HandshakeResult{TCPRelay:relay, RTSPPort:rtspPort, Transport:"tcp"}, nil
+		}
+		if relayErr == ErrAuthenticationFailed { return nil, relayErr }
+		opts.trace("DMSS TCP relay unavailable; continuing with direct STUN: %s", relayErr)
+	}
 	session,peer,err:=performDMSSDirectHandshake(client,aid,devicePublic,deviceLocal,natValue,opts)
 	if err!=nil { return nil,fmt.Errorf("DMSS direct media: %w",err) }
 	go sendDMSSLocalChannel(opts,randsalt,key)
