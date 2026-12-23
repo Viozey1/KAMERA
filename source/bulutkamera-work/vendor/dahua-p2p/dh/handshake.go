@@ -63,16 +63,13 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 		opts.Timeout = DefaultTimeout
 	}
 
-	var mainClient, p2pClient, deviceClient *UDPClient
+	var mainClient, deviceClient *UDPClient
 	defer func() {
 		if err == nil {
 			return
 		}
 		if mainClient != nil {
 			mainClient.Close()
-		}
-		if p2pClient != nil && p2pClient != deviceClient {
-			p2pClient.Close()
 		}
 		if deviceClient != nil {
 			deviceClient.Close()
@@ -122,28 +119,23 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 		return nil, fmt.Errorf("invalid P2P server address %q: %w", p2psrv, err)
 	}
 
-	p2pClient, err = NewUDPClient(opts.Timeout)
-	if err != nil {
-		return nil, fmt.Errorf("failed to create p2p client: %w", err)
-	}
-
-	if err = p2pClient.Connect(p2pHost, p2pPort); err != nil {
+	if err = mainClient.Connect(p2pHost, p2pPort); err != nil {
 		return nil, fmt.Errorf("failed to connect to p2p server: %w", err)
 	}
 
 	// Probe device
-	if err = p2pClient.Request(fmt.Sprintf("/probe/device/%s", opts.Serial), ""); err != nil {
+	if err = mainClient.Request(fmt.Sprintf("/probe/device/%s", opts.Serial), ""); err != nil {
 		return nil, fmt.Errorf("failed to probe device: %w", err)
 	}
-	if _, err = p2pClient.Read(); err != nil {
+	if _, err = mainClient.Read(); err != nil {
 		return nil, fmt.Errorf("failed to read device probe response: %w", err)
 	}
 
 	// Query device info to get randsalt
-	if err = p2pClient.Request(fmt.Sprintf("/info/device/%s", opts.Serial), ""); err != nil {
+	if err = mainClient.Request(fmt.Sprintf("/info/device/%s", opts.Serial), ""); err != nil {
 		return nil, fmt.Errorf("failed to request device info: %w", err)
 	}
-	infoResp, err := p2pClient.Read()
+	infoResp, err := mainClient.Read()
 	if err != nil {
 		return nil, fmt.Errorf("failed to read device info response: %w", err)
 	}
@@ -167,7 +159,10 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 		return nil, fmt.Errorf("authenticated device information unavailable: %w", ErrAuthenticationFailed)
 	}
 
-	// Step 3: Get relay server info
+	// Step 3: Return to the main server on the same UDP socket.
+	if err = mainClient.Connect(MainServer, MainPort); err != nil {
+		return nil, fmt.Errorf("failed to reconnect main socket: %w", err)
+	}
 	if err = mainClient.Request("/online/relay", ""); err != nil {
 		return nil, fmt.Errorf("failed to get relay: %w", err)
 	}
@@ -184,10 +179,8 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 
 	opts.trace("relay server %s", relayAddr)
 
-	// Step 4: Request the P2P channel from the main-server socket.
-	// Dahua requires /device/{serial}/p2p-channel to originate from the same
-	// UDP socket (and source port) as /online/p2psrv. Relay-agent negotiation
-	// uses the separate socket that probed the P2P server.
+	// Step 4: Keep the same UDP socket for channel, relay-agent and media traffic.
+	// The local source port advertised in LocalAddr must remain stable.
 	opts.trace("step 4: requesting P2P channel from main socket port=%d", mainClient.LocalPort())
 	deviceClient = mainClient
 	mainClient = nil // ownership transferred; cleanup now happens through deviceClient
@@ -238,14 +231,14 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 		return nil, fmt.Errorf("invalid relay address %q: %w", relayAddr, err)
 	}
 
-	if err = p2pClient.Connect(relayHost, relayPort); err != nil {
+	if err = deviceClient.Connect(relayHost, relayPort); err != nil {
 		return nil, fmt.Errorf("failed to connect to relay: %w", err)
 	}
 
-	if err = p2pClient.Request("/relay/agent", ""); err != nil {
+	if err = deviceClient.Request("/relay/agent", ""); err != nil {
 		return nil, fmt.Errorf("failed to request relay agent: %w", err)
 	}
-	agentResp, err := p2pClient.Read()
+	agentResp, err := deviceClient.Read()
 	if err != nil {
 		return nil, fmt.Errorf("failed to read agent response: %w", err)
 	}
@@ -270,15 +263,15 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 		return nil, fmt.Errorf("invalid agent address %q: %w", agentAddr, err)
 	}
 
-	if err = p2pClient.Connect(agentHost, agentPort); err != nil {
+	if err = deviceClient.Connect(agentHost, agentPort); err != nil {
 		return nil, fmt.Errorf("failed to connect to agent: %w", err)
 	}
 
 	opts.trace("step 6: starting relay")
-	if err = p2pClient.Request(fmt.Sprintf("/relay/start/%s", token), "<body><Client>:0</Client></body>"); err != nil {
+	if err = deviceClient.Request(fmt.Sprintf("/relay/start/%s", token), "<body><Client>:0</Client></body>"); err != nil {
 		return nil, fmt.Errorf("failed to start relay: %w", err)
 	}
-	if _, err = p2pClient.Read(); err != nil {
+	if _, err = deviceClient.Read(); err != nil {
 		return nil, fmt.Errorf("failed to read relay start response: %w", err)
 	}
 
@@ -350,38 +343,32 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 
 	// Step 8: Request relay channel
 	opts.trace("step 9: requesting relay channel")
-	if err = p2pClient.Connect(MainServer, MainPort); err != nil {
+	if err = deviceClient.Connect(MainServer, MainPort); err != nil {
 		return nil, fmt.Errorf("failed to reconnect to main server: %w", err)
 	}
 
 	var relayChannelBody string
 	if needsAuth {
-		respNonceStr := channelResp.Body["body/Nonce"]
-		if respNonceStr == "" {
-			return nil, fmt.Errorf("authenticated relay response omitted nonce: %w", ErrAuthenticationFailed)
-		}
-		respNonce, nonceErr := strconv.Atoi(respNonceStr)
-		if nonceErr != nil {
-			return nil, fmt.Errorf("invalid authenticated relay nonce: %w", ErrAuthenticationFailed)
-		}
-		relayAuth := GetDeviceAuth(opts.DeviceUsername, deviceKey, respNonce, randsalt, "")
+		// Newer firmware rejects reusing the p2p-channel nonce here.
+		relayNonce := GetDeviceNonce()
+		relayAuth := GetDeviceAuth(opts.DeviceUsername, deviceKey, relayNonce, randsalt, "")
 		relayChannelBody = fmt.Sprintf("<body>%s<agentAddr>%s</agentAddr></body>", relayAuth, agentAddr)
 	} else {
 		relayChannelBody = fmt.Sprintf("<body><agentAddr>%s</agentAddr></body>", agentAddr)
 	}
-	if err = p2pClient.Request(fmt.Sprintf("/device/%s/relay-channel", opts.Serial), relayChannelBody); err != nil {
+	if err = deviceClient.Request(fmt.Sprintf("/device/%s/relay-channel", opts.Serial), relayChannelBody); err != nil {
 		return nil, fmt.Errorf("failed to request relay channel: %w", err)
 	}
 
 	// Step 9: Connect to agent for PTCP session
 	opts.trace("step 10: connecting to agent %s for PTCP", agentAddr)
-	if err = p2pClient.Connect(agentHost, agentPort); err != nil {
+	if err = deviceClient.Connect(agentHost, agentPort); err != nil {
 		return nil, fmt.Errorf("failed to connect to agent for PTCP: %w", err)
 	}
 
 	// Read agent response (Server Nat Info)
 	opts.trace("step 10: reading agent NAT info")
-	_, err = p2pClient.ReadRaw(opts.Timeout)
+	_, err = deviceClient.ReadRaw(opts.Timeout)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read agent PTCP info: %w", err)
 	}
@@ -392,12 +379,12 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 	// Send PTCP SYNC to agent
 	opts.trace("step 10: PTCP sync with agent")
 	syncPacket := agentSession.Send(ptcp.NewSyncBody())
-	if err = p2pClient.Send(syncPacket.Serialize()); err != nil {
+	if err = deviceClient.Send(syncPacket.Serialize()); err != nil {
 		return nil, fmt.Errorf("failed to send PTCP sync to agent: %w", err)
 	}
 
 	// Read SYNC response
-	syncResp, err := p2pClient.ReadRaw(opts.Timeout)
+	syncResp, err := deviceClient.ReadRaw(opts.Timeout)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read PTCP sync response from agent: %w", err)
 	}
@@ -414,18 +401,18 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 	opts.trace("step 11: requesting sign from agent")
 	signRequestCmd := []byte{0x17, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}
 	signReqPacket := agentSession.Send(ptcp.NewCommandBody(signRequestCmd))
-	if err = p2pClient.Send(signReqPacket.Serialize()); err != nil {
+	if err = deviceClient.Send(signReqPacket.Serialize()); err != nil {
 		return nil, fmt.Errorf("failed to send sign request: %w", err)
 	}
 
 	var sign []byte
 	for i := 0; i < 5; i++ {
-		signResp, readErr := p2pClient.ReadRaw(opts.Timeout)
+		signResp, readErr := deviceClient.ReadRaw(opts.Timeout)
 		if readErr != nil {
 			if errors.Is(readErr, ErrAuthenticationFailed) { return nil, readErr }
 			opts.trace("sign read timeout attempt=%d, resending request: %s", i+1, readErr)
 			signReqPacket = agentSession.Send(ptcp.NewCommandBody(signRequestCmd))
-			if sendErr := p2pClient.Send(signReqPacket.Serialize()); sendErr != nil {
+			if sendErr := deviceClient.Send(signReqPacket.Serialize()); sendErr != nil {
 				opts.trace("failed to resend sign request: %s", sendErr)
 			}
 			continue
@@ -453,10 +440,6 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 	// The relay socket has served its purpose (agent/sign); close it now.
 	// deviceClient is the original main-server socket and stays open for the
 	// direct device handshake.
-	if p2pClient != nil {
-		_ = p2pClient.Close()
-		p2pClient = nil
-	}
 
 	const directRetries = 3
 	var session *ptcp.Session
@@ -470,7 +453,12 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 		opts.trace("direct connection attempt %d/%d failed: %s", attempt, directRetries, err)
 	}
 	if err != nil {
-		return nil, fmt.Errorf("direct P2P failed after %d attempts: %w", directRetries, err)
+		opts.trace("direct P2P failed after %d attempts; trying authorized relay path: %s", directRetries, err)
+		session, relayErr := performRelayHandshake(deviceClient, agentHost, agentPort, opts)
+		if relayErr != nil {
+			return nil, fmt.Errorf("direct P2P failed (%v); relay fallback failed: %w", err, relayErr)
+		}
+		opts.trace("relay PTCP media path established serial=%s agent=%s", opts.Serial, agentAddr)
 	}
 
 	// Success: hand ownership of deviceClient to the caller.
@@ -480,6 +468,42 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 	return &HandshakeResult{Client: keptDeviceClient, Session: session, RTSPPort: rtspPort}, nil
 }
 
+
+
+// performRelayHandshake establishes the media PTCP session through Dahua relay.
+// /relay-channel has already authorized the device to join the allocated agent.
+// Unlike direct mode, the relay path needs no 0x17 sign or device-token exchange.
+func performRelayHandshake(client *UDPClient, agentHost string, agentPort int, opts HandshakeOptions) (*ptcp.Session, error) {
+	if err := client.Connect(agentHost, agentPort); err != nil {
+		return nil, fmt.Errorf("connect relay media path: %w", err)
+	}
+	session := ptcp.NewSession()
+	syncPacket := session.Send(ptcp.NewSyncBody())
+	if err := client.Send(syncPacket.Serialize()); err != nil {
+		return nil, fmt.Errorf("send relay PTCP sync: %w", err)
+	}
+	deadline := time.Now().Add(opts.Timeout)
+	for {
+		remaining := time.Until(deadline)
+		if remaining <= 0 {
+			return nil, fmt.Errorf("device did not join relay PTCP session: %w", ErrTimeout)
+		}
+		data, err := client.ReadRaw(remaining)
+		if err != nil {
+			return nil, fmt.Errorf("read relay PTCP response: %w", err)
+		}
+		packet, err := ptcp.ParsePacket(data)
+		if err != nil {
+			opts.trace("ignoring non-PTCP relay datagram: %s", err)
+			continue
+		}
+		session.Recv(packet)
+		if packet.Body.Type == ptcp.BodyTypeSync {
+			opts.trace("device PTCP SYNC received through relay")
+			return session, nil
+		}
+	}
+}
 
 const (
 	punchCandidateMinOffset = -25
