@@ -44,3 +44,29 @@ func TestMissingInfoDiagnosticIsSanitized(t *testing.T) {
 	if strings.Contains(summary, "PRIVATE") { t.Fatalf("diagnostic leaked payload values: %s", summary) }
 	if !strings.Contains(summary, "bytes=") || !strings.Contains(summary, "fields=") || !strings.Contains(summary, "wirehex=") { t.Fatalf("incomplete summary: %s", summary) }
 }
+
+func TestRequestVerbAllowsDeviceInfoOverrideWithoutChangingDMSSDefault(t *testing.T) {
+	if got := requestVerb(dmssProfile, "", ""); got != "NFGET" {
+		t.Fatalf("DMSS default GET verb = %q, want NFGET", got)
+	}
+	if got := requestVerb(dmssProfile, "", "DHGET"); got != "DHGET" {
+		t.Fatalf("device-info override GET verb = %q, want DHGET", got)
+	}
+	if got := requestVerb(dmssProfile, "<body/>", ""); got != "NFPOST" {
+		t.Fatalf("DMSS default POST verb = %q, want NFPOST", got)
+	}
+	if got := requestVerb(dmssProfile, "<body/>", "DHPOST"); got != "DHPOST" {
+		t.Fatalf("explicit POST verb = %q, want DHPOST", got)
+	}
+}
+
+func TestDMSSDeviceInfoRequestLineUsesDHGET(t *testing.T) {
+	request := buildDHRequest(requestVerb(dmssProfile, "", "DHGET"),
+		"/info/device/TEST-SERIAL", "", true, 123, dmssProfile, "0123456789abcdef", false)
+	if !strings.HasPrefix(string(request), "DHGET /info/device/TEST-SERIAL HTTP/1.1\r\n") {
+		t.Fatalf("unexpected device-info request line: %q", strings.SplitN(string(request), "\r\n", 2)[0])
+	}
+	if !strings.Contains(string(request), "X-ToUType: Client/Dmss_Android\r\n") {
+		t.Fatal("DMSS app headers were not retained on the DHGET override")
+	}
+}
