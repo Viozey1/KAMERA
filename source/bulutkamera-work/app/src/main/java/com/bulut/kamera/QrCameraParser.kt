@@ -19,13 +19,19 @@ object QrCameraParser {
     private val genericIdPattern = Regex("^[A-Z0-9]{3,16}[-_][A-Z0-9]{4,24}(?:[-_][A-Z0-9]{3,12})?$")
     private val longUidPattern = Regex("^[A-Z0-9]{16,32}$")
     private val rtspPattern = Regex("""(?i)rtsp://[^\s"'<>]+""")
-    private val idKeys = setOf("did", "uid", "sn", "serial", "serialnumber", "deviceid", "device_id", "p2puid", "p2pid", "cid", "cameraid", "camera_id")
+    private val idKeys = setOf("did", "uid", "sn", "serial", "serialnumber", "deviceid", "device_id", "p2puid", "p2pid", "cid", "cameraid", "camera_id", "ip", "cloudid", "cloud_id", "dev_id", "deviceno", "device_no")
     private val streamKeys = setOf("rtsp", "rtspurl", "streamurl", "stream_url", "videourl", "video_url")
 
     fun isXmeyeShare(raw: String): Boolean = XmeyeShareRoute.recognizes(raw)
 
     fun parse(rawInput: String, context: android.content.Context): QrCamera {
-        val raw = rawInput.trim().replace('：', ':')
+        val raw = QrPayloadDecoder.expand(rawInput).firstOrNull { candidate ->
+            val value = candidate.trimStart()
+            value.startsWith("{") || value.startsWith("[") ||
+                value.startsWith("rtsp://", true) || value.startsWith("WIFI:", true) ||
+                value.contains("UID", true) || value.contains("SERIAL", true) ||
+                value.matches(Regex("(?i)^[A-Z0-9]{8,32}$"))
+        }?.trim()?.replace('：', ':') ?: rawInput.trim().replace('：', ':')
         fun decodeXmeye(): QrCamera.Xmeye? =
             XmeyeFunSdkQrDecoder.decode(context, rawInput)?.let { decoded ->
                 QrCamera.Xmeye(decoded.userId, decoded.deviceId, decoded.username, decoded.password, decoded.deviceType, decoded.infoTime)
