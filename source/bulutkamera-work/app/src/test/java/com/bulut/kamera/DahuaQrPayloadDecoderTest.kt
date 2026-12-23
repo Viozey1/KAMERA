@@ -33,6 +33,15 @@ class DahuaQrPayloadDecoderTest {
         assertEquals("ABC123456789012", result?.serial)
     }
 
+    @Test fun preservesShareClassificationWhenNestedPayloadContainsSerial() {
+        val json = """{"sn":"ABC123456789012","deviceId":"AABBCCDDEEFF00112233"}"""
+        val encoded = Base64.getUrlEncoder().withoutPadding().encodeToString(json.toByteArray())
+        val result = DahuaQrPayloadDecoder.decode("https://example.invalid/share?shareInfo=$encoded")
+        assertEquals("ABC123456789012", result?.serial)
+        assertEquals(DahuaQrPayloadDecoder.Kind.DEVICE_SHARE, result?.kind)
+        assertNotNull(result?.shareToken)
+    }
+
     @Test fun keepsEncryptedShareTokenOpaque() {
         val result = DahuaQrPayloadDecoder.decode("https://example.invalid/share?shareInfo=opaque-encrypted-token")
         assertNotNull(result)
