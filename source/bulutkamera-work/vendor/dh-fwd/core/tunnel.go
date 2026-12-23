@@ -3005,7 +3005,7 @@ func queryDeviceInfo(serial string, prof *appProfile, debug bool) int {
 		fmt.Printf("DevVersion    : %s\n", dv)
 	}
 
-	info := fields["Info"]
+	info := infoField(fields, "Info")
 	if info == "" {
 		fmt.Println("Info field   : (absent — device provided no encrypted blob)")
 		return 0
