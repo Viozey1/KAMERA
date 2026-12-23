@@ -204,7 +204,7 @@ func TestDevicePortCandidatesUseBoundedObservedWindow(t *testing.T) {
 
 func TestDevicePortCandidatesClipAtValidUDPRange(t *testing.T) {
 	low := devicePortCandidates(10)
-	if len(low) != 26 || low[0] != 1 || low[len(low)-1] != 25 {
+	if len(low) != 25 || low[0] != 1 || low[len(low)-1] != 25 {
 		t.Fatalf("low-bound candidates = %v", low)
 	}
 	high := devicePortCandidates(65530)
