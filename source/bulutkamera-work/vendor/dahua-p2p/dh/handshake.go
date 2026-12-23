@@ -314,20 +314,18 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 	// Decrypt local address if using authenticated mode
 	if needsAuth {
 		respNonceStr := channelResp.Body["body/Nonce"]
-		if respNonceStr != "" {
-			if respNonceStr == "" {
-				return nil, fmt.Errorf("authenticated P2P response omitted nonce: %w", ErrAuthenticationFailed)
-			}
-			respNonce, nonceErr := strconv.Atoi(respNonceStr)
-			if nonceErr != nil {
-				return nil, fmt.Errorf("invalid authenticated P2P nonce: %w", ErrAuthenticationFailed)
-			}
-			decAddr, decErr := DecryptAddr(deviceKey, respNonce, deviceLAddr)
-			if decErr != nil {
-				return nil, fmt.Errorf("could not decrypt authenticated device address: %w", ErrAuthenticationFailed)
-			}
-			deviceLAddr = decAddr
+		if respNonceStr == "" {
+			return nil, fmt.Errorf("authenticated P2P response omitted nonce: %w", ErrAuthenticationFailed)
 		}
+		respNonce, nonceErr := strconv.Atoi(respNonceStr)
+		if nonceErr != nil {
+			return nil, fmt.Errorf("invalid authenticated P2P nonce: %w", ErrAuthenticationFailed)
+		}
+		decAddr, decErr := DecryptAddr(deviceKey, respNonce, deviceLAddr)
+		if decErr != nil {
+			return nil, fmt.Errorf("could not decrypt authenticated device address: %w", ErrAuthenticationFailed)
+		}
+		deviceLAddr = decAddr
 	}
 
 	devicePubAddr, ok := channelResp.Body["body/PubAddr"]
