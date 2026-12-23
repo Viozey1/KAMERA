@@ -67,12 +67,8 @@ object QrCameraParser {
             it.matches(Regex("(?i)^[A-Z0-9]{8,32}$")) && !it.matches(Regex("^\\d{1,3}(?:\\.\\d{1,3}){3}$"))
         }?.let { return QrCamera.Did(it.uppercase()) }
 
-        findJsonValue(raw, idKeys)?.let { value ->
-            val id = value.trim().uppercase()
-            if (id.isNotBlank()) {
-                if (dahuaPattern.matches(id)) return QrCamera.DahuaSerial(id)
-                return QrCamera.Did(id)
-            }
+        findJsonEntry(raw, idKeys)?.let { (key, value) ->
+            classifyJsonDeviceId(key, value)?.let { return it }
         }
 
         val value = raw.removePrefix("DID:").removePrefix("UID:").trim().uppercase()
@@ -133,15 +129,29 @@ object QrCameraParser {
         return match.groupValues[1].lowercase() to match.groupValues[2]
     }
 
-    private fun findJsonValue(raw: String, keys: Set<String>): String? {
-        fun walk(value: Any?): String? {
+    internal fun classifyJsonDeviceId(key: String, value: String): QrCamera? {
+        val id = value.trim().uppercase()
+        if (id.isBlank()) return null
+        // A 15-character UID is not proof that a QR belongs to Dahua.
+        // Only explicit serial-number fields retain the legacy Dahua shortcut.
+        return if (key.lowercase() in setOf("sn", "serial", "serialnumber", "serialno") &&
+            dahuaPattern.matches(id)) QrCamera.DahuaSerial(id) else QrCamera.Did(id)
+    }
+
+    private fun findJsonValue(raw: String, keys: Set<String>): String? =
+        findJsonEntry(raw, keys)?.second
+
+    private fun findJsonEntry(raw: String, keys: Set<String>): Pair<String, String>? {
+        fun walk(value: Any?): Pair<String, String>? {
             return when (value) {
                 is JSONObject -> {
                     val names = value.keys()
                     while (names.hasNext()) {
                         val key = names.next()
                         val child = value.opt(key)
-                        if (key.lowercase() in keys && child is String && child.isNotBlank()) return child
+                        if (key.lowercase() in keys && child is String && child.isNotBlank()) {
+                            return key.lowercase() to child
+                        }
                         walk(child)?.let { return it }
                     }
                     null
