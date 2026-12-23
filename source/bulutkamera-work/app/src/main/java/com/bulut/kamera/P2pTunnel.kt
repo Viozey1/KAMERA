@@ -65,7 +65,8 @@ object P2pTunnel {
         rtspPortCount: Int = 9,
         app: String? = null,
         reconnect: Boolean = false,
-        appRelay: Boolean = false
+        appRelay: Boolean = false,
+        preferredApp: String? = null
     ): Boolean {
         stop()
         val binary = java.io.File(context.applicationInfo.nativeLibraryDir, "libdhfwd.so")
@@ -108,6 +109,7 @@ object P2pTunnel {
                 command.add("$username:$password")
             }
             if (!app.isNullOrBlank()) { command.add("--app"); command.add(app) }
+            else if (!preferredApp.isNullOrBlank()) { command.add("--prefer-app"); command.add(preferredApp) }
             if (reconnect) command.add("--reconnect")
             if (appRelay) command.add("--app-relay")
             if (tcpRelay) command.add("--tcp-relay") else if (relay) command.add("--relay")

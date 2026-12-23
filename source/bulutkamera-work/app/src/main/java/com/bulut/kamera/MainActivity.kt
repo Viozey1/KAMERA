@@ -1381,7 +1381,7 @@ class MainActivity : AppCompatActivity() {
                     while (attemptHistory.size > 4) attemptHistory.removeAt(0)
                 }
                 fun startAttempt(type: Int): Boolean =
-                    P2pTunnel.start(this@MainActivity,serial,u,pw,activeRelay,activeTcpRelay,type,app=activeApp,appRelay=activeAppRelay)
+                    P2pTunnel.start(this@MainActivity,serial,u,pw,activeRelay,activeTcpRelay,type,app=null,appRelay=activeAppRelay,preferredApp=activeApp)
                 if(!startAttempt(activeType)){
                     val firstError=dahuaP2pFailureDetails()
                     P2pTunnel.stop()

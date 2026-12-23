@@ -170,6 +170,26 @@ func (r *PortRegistry) failEntries() []failEntry {
 	return out
 }
 
+
+// preferProfileOrder moves the requested profile to the front without
+// removing other discovered candidates. Unlike --app, this keeps fallback.
+func preferProfileOrder(profiles []*appProfile, preferred string) []*appProfile {
+	if preferred == "" || len(profiles) < 2 {
+		return profiles
+	}
+	for i, p := range profiles {
+		if strings.EqualFold(p.name, preferred) {
+			if i == 0 { return profiles }
+			ordered := make([]*appProfile, 0, len(profiles))
+			ordered = append(ordered, p)
+			ordered = append(ordered, profiles[:i]...)
+			ordered = append(ordered, profiles[i+1:]...)
+			return ordered
+		}
+	}
+	return profiles
+}
+
 func parseArgs(fs *flag.FlagSet, args []string) ([]string, error) {
 	var positional []string
 	for len(args) > 0 {
@@ -200,7 +220,7 @@ func Execute() {
 	var threads int
 	var portSpec string
 	var hbTimeout time.Duration
-	var appName, cloudName string
+	var appName, cloudName, preferredApp string
 
 	flag.BoolVar(&debug, "debug", false, "debug protocol output")
 	flag.BoolVar(&debug, "d", false, "debug protocol output")
@@ -239,6 +259,7 @@ func Execute() {
 	flag.BoolVar(&ForceRelay, "relay", false, "force UDP relay data path (skips direct STUN punch)")
 	flag.BoolVar(&ForceRelay, "r", false, "force UDP relay data path")
 	flag.StringVar(&appName, "app", "", "pin an application profile")
+	flag.StringVar(&preferredApp, "prefer-app", "", "try this profile first, then fall back to other discovered profiles")
 	flag.StringVar(&cloudName, "cloud", "", "limit discovery to dahua, amcrest or cpp")
 	flag.StringVar(&cloudName, "cl", "", "alias for --cloud")
 	var autoYes bool
@@ -275,7 +296,7 @@ func Execute() {
 
 	flag.Visit(func(f *flag.Flag) {
 		switch f.Name {
-		case "app", "cloud", "cl":
+		case "app", "prefer-app", "cloud", "cl":
 			if f.Value.String() == "" {
 				fmt.Fprintf(os.Stderr, "empty value for -%s\n", f.Name)
 				os.Exit(2)
@@ -331,6 +352,13 @@ func Execute() {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}
+	}
+ 	if preferredApp != "" {
+		if _, err := profileByName(preferredApp); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(2)
+		}
+		profiles = preferProfileOrder(profiles, preferredApp)
 	}
 	if infoMode {
 		os.Exit(queryDeviceInfo(serial, profiles[0], debug))
@@ -396,7 +424,9 @@ General:
                                   automatic pool disable on 2024+
                                   devices / dmss profile)
   --cloud, -cl <dahua|amcrest|cpp> limit SN discovery to one cloud family
-  --app <profile>                 pin smartpss, dmss, amcrest, kvmsprolite,
+  --app <profile>                 pin one profile (disable profile fallback)
+  --prefer-app <profile>          try one profile first, then fall back to others
+                                  smartpss, dmss, amcrest, kvmsprolite,
                                   gcmob, kvmsprolite-ctc or gcmob-ctc
 
 Device auth:

@@ -101,11 +101,21 @@ func probeCloud(ctx context.Context, serial string, p *appProfile) error {
 	}
 	device, err := dialDiscovery(ctx, us)
 	if err != nil {
-		return err
+		// A successful /online/p2psrv lookup already identifies this cloud
+		// profile as a candidate. Device-probe silence is not proof that the
+		// profile is wrong; the authenticated channel preflight below is the
+		// authoritative check. Keep the candidate so DMSS/SmartPSS fallback
+		// can still run when one firmware ignores this advisory probe.
+		return nil
 	}
 	defer device.Close()
 	_, err = discoveryGet(device, p, "/probe/device/"+serial, false)
-	return err
+	if errors.Is(err, errDeviceNotFound) {
+		return err
+	}
+	// Treat timeout / unsupported probe responses as advisory. The real
+	// channel handshake in verifyDevice decides whether this profile works.
+	return nil
 }
 
 // Workers only write their own result. Iterating in registry order after the
