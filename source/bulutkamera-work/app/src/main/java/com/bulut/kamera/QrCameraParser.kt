@@ -19,7 +19,7 @@ object QrCameraParser {
     private val genericIdPattern = Regex("^[A-Z0-9]{3,16}[-_][A-Z0-9]{4,24}(?:[-_][A-Z0-9]{3,12})?$")
     private val longUidPattern = Regex("^[A-Z0-9]{16,32}$")
     private val rtspPattern = Regex("""(?i)rtsp://[^\s"'<>]+""")
-    private val idKeys = setOf("did", "uid", "sn", "serial", "serialnumber", "deviceid", "device_id", "p2puid", "p2pid", "cid", "cameraid", "camera_id", "ip", "cloudid", "cloud_id", "dev_id", "deviceno", "device_no")
+    private val idKeys = setOf("did", "uid", "sn", "serial", "serialnumber", "deviceid", "device_id", "p2puid", "p2pid", "cid", "cameraid", "camera_id", "cloudid", "cloud_id", "dev_id", "deviceno", "device_no")
     private val streamKeys = setOf("rtsp", "rtspurl", "streamurl", "stream_url", "videourl", "video_url")
 
     fun isXmeyeShare(raw: String): Boolean = XmeyeShareRoute.recognizes(raw)
@@ -53,6 +53,10 @@ object QrCameraParser {
                 return QrCamera.Did(normalized)
             }
         }
+
+        findJsonValue(raw, setOf("ip"))?.trim()?.takeIf {
+            it.matches(Regex("(?i)^[A-Z0-9]{8,32}$")) && !it.matches(Regex("^\\d{1,3}(?:\\.\\d{1,3}){3}$"))
+        }?.let { return QrCamera.Did(it.uppercase()) }
 
         findJsonValue(raw, idKeys)?.let { value ->
             val id = value.trim().uppercase()
