@@ -37,6 +37,7 @@ object QrCameraParser {
         dahuaPayload?.serial?.let { return QrCamera.DahuaSerial(it, dahuaPayload.username.orEmpty(), dahuaPayload.password.orEmpty(), dahuaPayload.host, dahuaPayload.kind == DahuaQrPayloadDecoder.Kind.LOCAL_DEVICE) }
         if (dahuaPayload != null && dahuaPayload.serial == null &&
             dahuaPayload.kind in setOf(
+                DahuaQrPayloadDecoder.Kind.DEVICE_ID,
                 DahuaQrPayloadDecoder.Kind.DEVICE_SHARE,
                 DahuaQrPayloadDecoder.Kind.TEMP_PASSWORD,
                 DahuaQrPayloadDecoder.Kind.LOCAL_DEVICE,
