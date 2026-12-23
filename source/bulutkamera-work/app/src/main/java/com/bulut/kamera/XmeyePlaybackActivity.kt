@@ -143,14 +143,16 @@ class XmeyePlaybackActivity : Activity() {
         info = row("Durum", "Bağlanıyor")
         row("Bağlantı türü", "P2P")
         row("Görüntü", "Canlı yayın alanı")
-        fun action(glyph: String, label: String, call: () -> Unit) {
+        fun action(glyph: String, label: String, call: () -> Unit): TextView {
             val item = BulutUi.card(this, clickable = true, padH = 0f, padV = 0f).apply {
                 gravity = android.view.Gravity.CENTER
                 isFocusable = true; setOnClickListener { call() }
             }
-            item.addView(BulutUi.label(this, glyph, size = 21f, gravity = android.view.Gravity.CENTER))
+            val glyphView = BulutUi.label(this, glyph, size = 21f, gravity = android.view.Gravity.CENTER)
+            item.addView(glyphView)
             item.addView(BulutUi.label(this, label, size = 10f, padT = 3f, gravity = android.view.Gravity.CENTER))
             actions.addView(item, LinearLayout.LayoutParams(0, dp(60), 1f).apply { leftMargin = dp(4); rightMargin = dp(4) })
+            return glyphView
         }
         fun extra(label: String, call: () -> Unit) { details.addView(BulutUi.button(this, label, onClick = call)) }
         action("◖))", "Ses") {
@@ -175,7 +177,13 @@ class XmeyePlaybackActivity : Activity() {
                 else if (connection?.showRemoteArchive() != true) toast("Önce kameraya bağlanın.")
             }.setNegativeButton("Kapat", null).show()
         }
-        action("HD", "Kalite") { sub = !sub; restart(); toast(if (sub) "Akıcı" else "Yüksek kalite") }
+        lateinit var qualityGlyph: TextView
+        qualityGlyph = action(if (sub) "SD" else "HD", "Kalite") {
+            sub = !sub
+            qualityGlyph.text = if (sub) "SD" else "HD"
+            restart()
+            toast(if (sub) "Akıcı" else "Yüksek kalite")
+        }
         extra("XMEye yön kontrolü") { if (connection?.showPtzControl() != true) toast("Keşfedilmiş canlı bir kanal seçin.") }
         extra("XMEye tanılama") {
             val report = connection?.diagnosticReport() ?: "Oturum açık değil."
