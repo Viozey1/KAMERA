@@ -34,8 +34,11 @@ object DahuaQrPayloadDecoder {
         val isCloud: Boolean? = null,
         val sharePayloadEncoding: String? = null,
         val sharePayloadFormat: String? = null,
-        val sharePayloadByteLength: Int? = null
+        val sharePayloadByteLength: Int? = null,
+        val appProfileHint: AppProfileHint = AppProfileHint.UNKNOWN
     )
+
+    enum class AppProfileHint { DMSS, SMARTPSS, UNKNOWN }
 
     enum class Kind {
         DEVICE_SERIAL, DEVICE_ID, DEVICE_SHARE, LOCAL_DEVICE, CLOUD_DEVICE, TEMP_PASSWORD, OPAQUE_OR_UNKNOWN
@@ -74,6 +77,7 @@ object DahuaQrPayloadDecoder {
         var shareToken: String? = null
         var temporaryPassword: String? = null
         var isCloud: Boolean? = null
+        var appProfileHint = AppProfileHint.UNKNOWN
 
         for (candidate in candidates) {
             val parsed = extractJson(candidate)
@@ -98,6 +102,9 @@ object DahuaQrPayloadDecoder {
             shareToken = shareToken ?: findValue(parsed, shareKeys) ?: findParameter(candidate, shareKeys)
             temporaryPassword = temporaryPassword ?: findValue(parsed, tempPasswordKeys)
                 ?: findParameter(candidate, tempPasswordKeys)
+
+            val candidateProfile = detectAppProfile(candidate, parsed)
+            if (candidateProfile != AppProfileHint.UNKNOWN) appProfileHint = candidateProfile
 
             val candidateKind = classify(candidate, parsed)
             // Keep the most informative QR meaning across nested URL/Base64/JSON layers.
@@ -130,7 +137,8 @@ object DahuaQrPayloadDecoder {
             isCloud = isCloud,
             sharePayloadEncoding = inspectSharePayload(shareToken)?.encoding,
             sharePayloadFormat = inspectSharePayload(shareToken)?.format,
-            sharePayloadByteLength = inspectSharePayload(shareToken)?.byteLength
+            sharePayloadByteLength = inspectSharePayload(shareToken)?.byteLength,
+            appProfileHint = appProfileHint
         )
     }
 
@@ -333,6 +341,24 @@ object DahuaQrPayloadDecoder {
         Kind.LOCAL_DEVICE -> 4
         Kind.TEMP_PASSWORD -> 5
         Kind.DEVICE_SHARE -> 6
+    }
+
+    private val appProfileKeys = setOf("app", "appname", "client", "clientname", "source",
+        "platform", "from", "product", "productname", "application", "applicationname")
+
+    /**
+     * Identify an explicitly encoded originating client. QR type (share/cloud/device)
+     * is deliberately kept separate from the client profile used by the P2P handshake.
+     * Unknown remains unknown: never infer DMSS merely because a QR contains a share token.
+     */
+    private fun detectAppProfile(value: String, json: Any?): AppProfileHint {
+        val explicit = findValue(json, appProfileKeys).orEmpty().lowercase()
+        val source = (explicit + " " + value.lowercase())
+        return when {
+            Regex("(?:^|[^a-z0-9])dmss(?:$|[^a-z0-9])").containsMatchIn(source) -> AppProfileHint.DMSS
+            Regex("(?:^|[^a-z0-9])smart\\s?pss(?:$|[^a-z0-9])").containsMatchIn(source) -> AppProfileHint.SMARTPSS
+            else -> AppProfileHint.UNKNOWN
+        }
     }
 
     private fun classify(value: String, json: Any? = null): Kind {
