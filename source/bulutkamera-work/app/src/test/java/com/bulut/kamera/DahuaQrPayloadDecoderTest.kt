@@ -132,11 +132,13 @@ class DahuaQrPayloadDecoderTest {
         assertEquals(DahuaQrPayloadDecoder.AppProfileHint.UNKNOWN, result?.appProfileHint)
     }
 
-    @Test fun recognizesLocalAndCloudPayloadKinds() {
-        assertEquals(DahuaQrPayloadDecoder.Kind.LOCAL_DEVICE,
-            DahuaQrPayloadDecoder.decode("""{"mode":"local","deviceId":"AABBCCDDEEFF"}""")?.kind)
-        assertEquals(DahuaQrPayloadDecoder.Kind.CLOUD_DEVICE,
-            DahuaQrPayloadDecoder.decode("""{"source":"dmss","deviceId":"AABBCCDDEEFF"}""")?.kind)
+    @Test fun keepsQrKindSeparateFromOriginatingAppProfile() {
+        val local = DahuaQrPayloadDecoder.decode("""{"mode":"local","deviceId":"AABBCCDDEEFF"}""")
+        assertEquals(DahuaQrPayloadDecoder.Kind.LOCAL_DEVICE, local?.kind)
+
+        val dmss = DahuaQrPayloadDecoder.decode("""{"source":"dmss","deviceId":"AABBCCDDEEFF"}""")
+        assertEquals(DahuaQrPayloadDecoder.Kind.DEVICE_ID, dmss?.kind)
+        assertEquals(DahuaQrPayloadDecoder.AppProfileHint.DMSS, dmss?.appProfileHint)
     }
 
 
