@@ -33,6 +33,8 @@ const (
 var (
 	ErrDeviceNotFound       = errors.New("device not found")
 	ErrAuthenticationFailed = errors.New("authentication failed")
+	ErrProfileAuthorizationRejected = errors.New("cloud application profile authorization rejected")
+	ErrDeviceInfoUnavailable = errors.New("device authentication information unavailable")
 	ErrTimeout              = errors.New("connection timeout")
 	ErrInvalidResponse      = errors.New("invalid response from server")
 )
