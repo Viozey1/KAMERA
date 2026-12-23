@@ -221,6 +221,7 @@ class MainActivity : AppCompatActivity() {
                     initialSerial = parsed.serial,
                     initialName = parsed.name,
                     initialUser = "admin",
+                    initialApp = "dmss",
                     autoConnect = true
                 )
             }
@@ -1311,7 +1312,7 @@ class MainActivity : AppCompatActivity() {
     private fun showAddCameraP2pScreen(
         initialSerial: String = "", initialName: String = "",
         initialUser: String = "admin", initialPassword: String = "",
-        autoConnect: Boolean = false
+        initialApp: String? = null, autoConnect: Boolean = false
     ) {
         val d=Dialog(this); val pad=(22*resources.displayMetrics.density).toInt()
         var addingP2p = false
@@ -1323,7 +1324,7 @@ class MainActivity : AppCompatActivity() {
         }
         val box=BulutUi.card(this, padH = 22f, padV = 22f, radius = 26f)
         box.addView(BulutUi.label(this, "Yeni kamera ekle", size = 24f))
-        val name=BulutUi.input(this, "Cihaz adı").apply { if(initialSerial.isNotBlank()) setText(initialSerial) }
+        val name=BulutUi.input(this, "Cihaz adı").apply { setText(initialName.ifBlank { initialSerial }) }
         val sn=BulutUi.input(this, "Seri numarası (SN)").apply { inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS; if(initialSerial.isNotBlank()) { setText(initialSerial); isEnabled=false } }
         val user=BulutUi.input(this, "Kullanıcı adı").apply { setText(initialUser.ifBlank { "admin" }) }
         val pass=BulutUi.input(this, "Şifre").apply { setText(initialPassword); inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD }
@@ -1367,7 +1368,13 @@ class MainActivity : AppCompatActivity() {
                 var legacyTypeRetried=false
                 var activeType=1
                 var type1Error=""
-                if(!P2pTunnel.start(this,serial,u,pw,relay.isChecked,false,1)){
+                var activeApp=initialApp
+                var activeRelay=relay.isChecked
+                var activeTcpRelay=false
+                var alternateAppTried=false
+                fun startAttempt(type: Int): Boolean =
+                    P2pTunnel.start(this@MainActivity,serial,u,pw,activeRelay,activeTcpRelay,type,app=activeApp)
+                if(!startAttempt(activeType)){
                     val firstError=dahuaP2pFailureDetails()
                     P2pTunnel.stop()
                     add.isEnabled=true; add.text="Tekrar dene"; info.text="P2P motoru başlatılamadı: $firstError"; return
@@ -1415,7 +1422,7 @@ class MainActivity : AppCompatActivity() {
                                 P2pTunnel.stop()
                                 activeType=0
                                 info.text="Type 1 başarısız: $firstError\nEski tip (Type 0) deneniyor..."
-                                if(P2pTunnel.start(this@MainActivity,serial,u,pw,relay.isChecked,false,0)){
+                                if(startAttempt(0)){
                                     begin=android.os.SystemClock.elapsedRealtime()
                                     handler.postDelayed(this,300)
                                 } else {
@@ -1423,12 +1430,49 @@ class MainActivity : AppCompatActivity() {
                                     add.isEnabled=true; add.text="Tekrar dene"
                                     info.text="Type 1 ve Type 0 başarısız: ${P2pTunnel.lastError()}\nType 1 ayrıntısı: $type1Error"
                                 }
+                            } else if (!alternateAppTried && !initialApp.isNullOrBlank()) {
+                                alternateAppTried=true
+                                P2pTunnel.stop()
+                                activeApp=if(initialApp.equals("dmss",true)) "smartpss" else "dmss"
+                                activeType=1
+                                legacyTypeRetried=false
+                                info.text="$initialApp profili yanıt vermedi. Alternatif Dahua profili ($activeApp) deneniyor..."
+                                if(startAttempt(activeType)) {
+                                    begin=android.os.SystemClock.elapsedRealtime()
+                                    handler.postDelayed(this,300)
+                                } else {
+                                    addingP2p=false; add.isEnabled=true; add.text="Tekrar dene"
+                                    info.text="Alternatif $activeApp profili başlatılamadı: ${P2pTunnel.lastError()}"
+                                }
+                            } else if (!activeRelay && !activeTcpRelay) {
+                                P2pTunnel.stop()
+                                activeRelay=true
+                                info.text="$activeApp profili doğrudan bağlantı kuramadı. UDP relay deneniyor..."
+                                if(startAttempt(activeType)) {
+                                    begin=android.os.SystemClock.elapsedRealtime()
+                                    handler.postDelayed(this,300)
+                                } else {
+                                    addingP2p=false; add.isEnabled=true; add.text="Tekrar dene"
+                                    info.text="UDP relay başlatılamadı: ${P2pTunnel.lastError()}"
+                                }
+                            } else if (activeRelay && !activeTcpRelay) {
+                                P2pTunnel.stop()
+                                activeRelay=false
+                                activeTcpRelay=true
+                                info.text="UDP relay yanıt vermedi. TCP relay deneniyor..."
+                                if(startAttempt(activeType)) {
+                                    begin=android.os.SystemClock.elapsedRealtime()
+                                    handler.postDelayed(this,300)
+                                } else {
+                                    addingP2p=false; add.isEnabled=true; add.text="Tekrar dene"
+                                    info.text="TCP relay başlatılamadı: ${P2pTunnel.lastError()}"
+                                }
                             } else {
                                 addingP2p = false
                                 P2pTunnel.stop()
                                 add.isEnabled=true; add.text="Tekrar dene"
                                 val type1Detail=if(activeType==0 && type1Error.isNotBlank()) "\nType 1 ayrıntısı: $type1Error" else ""
-                                info.text="P2P hatası (Type $activeType): $firstError$type1Detail"
+                                info.text="P2P hatası (Type $activeType, $activeApp): $firstError$type1Detail"
                             }
                         }
                         else -> {
