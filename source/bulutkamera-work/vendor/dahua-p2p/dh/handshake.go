@@ -376,66 +376,65 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 		return nil, fmt.Errorf("failed to connect to agent for PTCP: %w", err)
 	}
 
-	// Read agent response (Server Nat Info)
-	opts.trace("step 10: reading agent NAT info")
-	_, err = deviceClient.ReadRaw(opts.Timeout)
-	if err != nil {
-		return nil, fmt.Errorf("failed to read agent PTCP info: %w", err)
-	}
-
-	// Start PTCP session with agent
-	agentSession := ptcp.NewSession()
-
-	// Send PTCP SYNC to agent
-	opts.trace("step 10: PTCP sync with agent")
-	syncPacket := agentSession.Send(ptcp.NewSyncBody())
-	if err = deviceClient.Send(syncPacket.Serialize()); err != nil {
-		return nil, fmt.Errorf("failed to send PTCP sync to agent: %w", err)
-	}
-
-	// Read SYNC response
-	syncResp, err := deviceClient.ReadRaw(opts.Timeout)
-	if err != nil {
-		return nil, fmt.Errorf("failed to read PTCP sync response from agent: %w", err)
-	}
-
-	syncRespPacket, err := ptcp.ParsePacket(syncResp)
-	if err != nil {
-		return nil, fmt.Errorf("failed to parse PTCP sync response: %w", err)
-	}
-	agentSession.Recv(syncRespPacket)
-
-	opts.trace("PTCP session established with agent")
-
-	// Step 11: Request sign from agent (command 0x17)
-	opts.trace("step 11: requesting sign from agent")
-	signRequestCmd := []byte{0x17, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}
-	signReqPacket := agentSession.Send(ptcp.NewCommandBody(signRequestCmd))
-	if err = deviceClient.Send(signReqPacket.Serialize()); err != nil {
-		return nil, fmt.Errorf("failed to send sign request: %w", err)
-	}
-
+	// The relay may already have a device-side session. Obtain the optional
+	// direct-path sign when possible, but do not let a missing agent response
+	// prevent the relay media path from being attempted below.
 	var sign []byte
-	for i := 0; i < 5; i++ {
-		signResp, readErr := deviceClient.ReadRaw(opts.Timeout)
-		if readErr != nil {
-			if errors.Is(readErr, ErrAuthenticationFailed) { return nil, readErr }
-			opts.trace("sign read timeout attempt=%d, resending request: %s", i+1, readErr)
-			signReqPacket = agentSession.Send(ptcp.NewCommandBody(signRequestCmd))
-			if sendErr := deviceClient.Send(signReqPacket.Serialize()); sendErr != nil {
-				opts.trace("failed to resend sign request: %s", sendErr)
+	opts.trace("step 10: reading agent NAT info")
+	if _, agentInfoErr := deviceClient.ReadRaw(opts.Timeout); agentInfoErr != nil {
+		if errors.Is(agentInfoErr, ErrAuthenticationFailed) {
+			return nil, agentInfoErr
+		}
+		opts.trace("agent NAT info unavailable; direct sign path skipped: %s", agentInfoErr)
+	} else {
+		agentSession := ptcp.NewSession()
+		opts.trace("step 10: PTCP sync with agent")
+		syncPacket := agentSession.Send(ptcp.NewSyncBody())
+		if sendErr := deviceClient.Send(syncPacket.Serialize()); sendErr != nil {
+			opts.trace("agent PTCP sync send failed; relay media will be tried: %s", sendErr)
+		} else if syncResp, readErr := deviceClient.ReadRaw(opts.Timeout); readErr != nil {
+			if errors.Is(readErr, ErrAuthenticationFailed) {
+				return nil, readErr
 			}
-			continue
-		}
-		signRespPacket, parseErr := ptcp.ParsePacket(signResp)
-		if parseErr != nil {
-			continue
-		}
-		agentSession.Recv(signRespPacket)
-
-		if signRespPacket.Body.Type == ptcp.BodyTypeCommand && len(signRespPacket.Body.Command) > 12 {
-			sign = signRespPacket.Body.Command[12:]
-			break
+			opts.trace("agent PTCP sync response unavailable; relay media will be tried: %s", readErr)
+		} else if syncRespPacket, parseErr := ptcp.ParsePacket(syncResp); parseErr != nil {
+			opts.trace("agent PTCP sync response invalid; relay media will be tried: %s", parseErr)
+		} else {
+			agentSession.Recv(syncRespPacket)
+			opts.trace("PTCP session established with agent")
+			// Step 11: Request sign from agent (command 0x17).
+			signRequestCmd := []byte{0x17, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}
+			signReqPacket := agentSession.Send(ptcp.NewCommandBody(signRequestCmd))
+			if sendErr := deviceClient.Send(signReqPacket.Serialize()); sendErr != nil {
+				opts.trace("sign request send failed; relay media will be tried: %s", sendErr)
+			} else {
+				for i := 0; i < 5; i++ {
+					signResp, readErr := deviceClient.ReadRaw(opts.Timeout)
+					if readErr != nil {
+						if errors.Is(readErr, ErrAuthenticationFailed) {
+							return nil, readErr
+						}
+						opts.trace("sign read timeout attempt=%d: %s", i+1, readErr)
+						if i < 4 {
+							signReqPacket = agentSession.Send(ptcp.NewCommandBody(signRequestCmd))
+							if sendErr := deviceClient.Send(signReqPacket.Serialize()); sendErr != nil {
+								opts.trace("sign request resend failed: %s", sendErr)
+							}
+						}
+						continue
+					}
+					signRespPacket, parseErr := ptcp.ParsePacket(signResp)
+					if parseErr != nil {
+						opts.trace("ignoring invalid sign response: %s", parseErr)
+						continue
+					}
+					agentSession.Recv(signRespPacket)
+					if signRespPacket.Body.Type == ptcp.BodyTypeCommand && len(signRespPacket.Body.Command) > 12 {
+						sign = signRespPacket.Body.Command[12:]
+						break
+					}
+				}
+			}
 		}
 	}
 
