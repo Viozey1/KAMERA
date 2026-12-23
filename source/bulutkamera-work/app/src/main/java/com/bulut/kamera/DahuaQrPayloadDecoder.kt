@@ -15,7 +15,7 @@ import org.json.JSONObject
  * gzip-wrapped Base64. Encrypted DMSS share payloads remain opaque until their
  * vendor key/algorithm or a documented plaintext sample is available.
  */
-internal object DahuaQrPayloadDecoder {
+object DahuaQrPayloadDecoder {
     data class Result(val serial: String?, val kind: Kind, val decodedLayers: Int)
     enum class Kind { DEVICE_SERIAL, DEVICE_SHARE, LOCAL_DEVICE, CLOUD_DEVICE, TEMP_PASSWORD, OPAQUE_OR_UNKNOWN }
 
