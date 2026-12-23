@@ -8,7 +8,7 @@ sealed class QrCamera {
     data class Did(val did: String) : QrCamera()
     data class Xmeye(val userId: String, val deviceId: String, val username: String, val password: String, val deviceType: Int, val infoTime: Int) : QrCamera()
     object XmeyeShareError : QrCamera()
-    data class DahuaSerial(val serial: String, val username: String = "", val password: String = "", val host: String? = null, val isLocal: Boolean = false) : QrCamera()
+    data class DahuaSerial(val serial: String, val username: String = "", val password: String = "", val host: String? = null, val isLocal: Boolean = false, val appProfileHint: DahuaQrPayloadDecoder.AppProfileHint = DahuaQrPayloadDecoder.AppProfileHint.UNKNOWN) : QrCamera()
     data class DahuaPayload(val payload: DahuaQrPayloadDecoder.Result) : QrCamera()
     data class Rtsp(val host: String, val port: Int, val user: String, val pass: String, val path: String) : QrCamera()
     data class Wifi(val ssid: String, val security: String) : QrCamera()
@@ -25,6 +25,15 @@ object QrCameraParser {
 
     fun isXmeyeShare(raw: String): Boolean = XmeyeShareRoute.recognizes(raw)
 
+    internal fun dahuaSerial(payload: DahuaQrPayloadDecoder.Result): QrCamera.DahuaSerial? {
+        val serial = payload.serial?.takeIf { payload.kind == DahuaQrPayloadDecoder.Kind.DEVICE_SERIAL } ?: return null
+        return QrCamera.DahuaSerial(
+            serial, payload.username.orEmpty(), payload.password.orEmpty(),
+            payload.host, false, payload.appProfileHint
+        )
+    }
+
+
     fun parse(rawInput: String, context: android.content.Context): QrCamera {
         val raw = rawInput.trim().replace('：', ':')
         fun decodeXmeye(): QrCamera.Xmeye? =
@@ -35,12 +44,10 @@ object QrCameraParser {
         if (raw.isEmpty()) return QrCamera.Unknown(rawInput)
         val dahuaPayload = DahuaQrPayloadDecoder.decode(rawInput)
         dahuaPayload?.serial?.let {
-            // Preserve share/cloud/local metadata when a QR contains both a serial and a token.
+            // A plain-serial QR may still explicitly identify its originating app.
+            // Preserve that hint so the P2P bridge starts with the matching dialect.
             if (dahuaPayload.kind == DahuaQrPayloadDecoder.Kind.DEVICE_SERIAL) {
-                return QrCamera.DahuaSerial(
-                    it, dahuaPayload.username.orEmpty(), dahuaPayload.password.orEmpty(),
-                    dahuaPayload.host, false
-                )
+                return dahuaSerial(dahuaPayload)
             }
             return QrCamera.DahuaPayload(dahuaPayload)
         }
