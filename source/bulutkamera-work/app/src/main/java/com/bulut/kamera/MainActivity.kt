@@ -1316,6 +1316,10 @@ class MainActivity : AppCompatActivity() {
                 var activeType=1
                 var type1Error=""
                 var secondAttempt=false
+                var primaryDiscoveryFailure=""
+                // A delayed stop from the previous camera must not close this new tunnel.
+                deferredP2pStop?.let(handler::removeCallbacks)
+                deferredP2pStop = null
                 if(!DahuaTunnelManager.start(this,serial,u,pw,relay.isChecked,false,1)){
                     val firstError=dahuaP2pFailureDetails()
                     DahuaTunnelManager.stop()
@@ -1337,16 +1341,38 @@ class MainActivity : AppCompatActivity() {
                     when(DahuaTunnelManager.status()) {
                         DahuaTunnelManager.STATUS_READY -> Thread {
                             val result=runCatching {
-                                val channels=DahuaChannelDiscovery.fetch("127.0.0.1",18080,u,pw)
+                                val channels=DahuaChannelDiscovery.fetch("127.0.0.1",18080,u,pw, stopOnAuthorizationDenied = true)
                                 if(channels.isEmpty()) error("Kanal listesi alınamadı; giriş doğrulanamadı.")
                                 channels
                             }
                             runOnUiThread {
                                 if (!addingP2p || !d.isShowing) return@runOnUiThread
+                                val discoveryError = result.exceptionOrNull()
+                                if (discoveryError != null) {
+                                    // Preserve motor diagnostics before closing the dead loopback tunnel.
+                                    val failure = dahuaP2pFailureDetails()
+                                    val discoveryMessage = discoveryError.message.orEmpty()
+                                    val denied = dahuaP2pAuthorizationDenied("$discoveryMessage\n$failure")
+                                    if (!denied && !secondAttempt && DahuaEnginePolicy.discoveryTransportFailure(discoveryError)) {
+                                        primaryDiscoveryFailure = discoveryMessage
+                                        if (trySecond("P2P_DISCOVERY_TRANSPORT_FAILURE: $discoveryMessage\n$failure")) {
+                                            handler.postDelayed(this, 300)
+                                            return@runOnUiThread
+                                        }
+                                    }
+                                    val finalDetails = dahuaP2pFailureDetails()
+                                    addingP2p = false
+                                    DahuaTunnelManager.stop()
+                                    add.isEnabled=true; add.text="Tekrar dene"
+                                    info.text=if (denied || dahuaP2pAuthorizationDenied(finalDetails))
+                                        dahuaP2pAuthorizationMessage("$discoveryMessage\n$finalDetails")
+                                    else "Doğrulama başarısız: $discoveryMessage\n$finalDetails" +
+                                        if (primaryDiscoveryFailure.isNotBlank() && secondAttempt) "\nİlk motor kanal keşfi: $primaryDiscoveryFailure" else ""
+                                    return@runOnUiThread
+                                }
                                 val winningApp = DahuaTunnelManager.detectedAppProfile()
                                 addingP2p = false
                                 DahuaTunnelManager.stop()
-                                if(result.isFailure){ add.isEnabled=true; add.text="Tekrar dene"; info.text="Doğrulama başarısız: ${result.exceptionOrNull()?.message}"; return@runOnUiThread }
                                 val foundChannels = result.getOrNull().orEmpty()
                                 val selectedMode = if (relay.isChecked) 1 else 0
                                 val profile=CameraProfile(
