@@ -34,7 +34,16 @@ object QrCameraParser {
         if (isXmeyeShare(raw)) return decodeXmeye() ?: QrCamera.XmeyeShareError
         if (raw.isEmpty()) return QrCamera.Unknown(rawInput)
         val dahuaPayload = DahuaQrPayloadDecoder.decode(rawInput)
-        dahuaPayload?.serial?.let { return QrCamera.DahuaSerial(it, dahuaPayload.username.orEmpty(), dahuaPayload.password.orEmpty(), dahuaPayload.host, dahuaPayload.kind == DahuaQrPayloadDecoder.Kind.LOCAL_DEVICE) }
+        dahuaPayload?.serial?.let {
+            // Preserve share/cloud/local metadata when a QR contains both a serial and a token.
+            if (dahuaPayload.kind == DahuaQrPayloadDecoder.Kind.DEVICE_SERIAL) {
+                return QrCamera.DahuaSerial(
+                    it, dahuaPayload.username.orEmpty(), dahuaPayload.password.orEmpty(),
+                    dahuaPayload.host, false
+                )
+            }
+            return QrCamera.DahuaPayload(dahuaPayload)
+        }
         if (dahuaPayload != null && dahuaPayload.serial == null &&
             dahuaPayload.kind in setOf(
                 DahuaQrPayloadDecoder.Kind.DEVICE_ID,
