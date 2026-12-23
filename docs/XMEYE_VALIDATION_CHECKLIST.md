@@ -36,7 +36,7 @@ Bu dal deneyseldir. main ile birleştirilmemiştir. "Kod" işaretli maddeler uyg
 | 30 | Arka plan ve geri dönüş | Kod: onStop temizliği, görünür detay aynıysa onResume yeniden bağlanır. |
 | 31 | Pil ve ağ | Kod: normalde 350 ms aralık ve 3 eşzamanlı açılış; pil tasarrufu, ciddi termal durum veya önceki işaretli native çökme/ANR/düşük bellek durumunda 1 sn aralık ve tek eşzamanlı açılış. 32 canlı kanal sınırı korunur. Tanılama cihazın pil yük değişimi, uygulama ağ sayaçları, PSS ve kanal durumunu verir; gerçek yük ve pil ölçümü test edilmeli. |
 | 32 | Tema kapısı | Değiştirilmedi; tüm ilgili depodaki kaynaklarda strict kontrol başarılı; GitHub Actions #1744 tema kapısı ve Android derlemesi başarılı. |
-| 33 | Android derlemesi | Geçti: GitHub Actions #1745, testDebugUnitTest ve assembleDebug başarılı, imzalı APK artifact oluşturuldu. |
+| 33 | Android derlemesi | Geçti: GitHub Actions #1746, testDebugUnitTest ve assembleDebug başarılı; imzalı test APK artifact oluşturuldu. |
 | 34 | Gerçek XMEye/iCSee | Açık: her iki markadan en az bir cihaz. |
 | 35 | Wi-Fi / mobil veri | Kod: Android 24+ varsayılan ağ değişimi izlenir; ağ yoksa beklenir, yeni ağ geldiğinde oturum tek sefer yenilenir. Otomatik bağlantı kapalıysa veya giriş hatası kalıcıysa uygulanmaz. Wi-Fi/mobil geçişi ve gerçek cihazda kayıt kesintisi testi gerekli. |
 | 36 | Dahua, RTSP, diğer QR regresyonları | Kısmi: main referansına karşı deney dalının değişen dosya izin listesi kontrolü ve otomatik testler eklendi. MainActivity içindeki sekiz mevcut P2P/Dahua/RTSP yordamı ile Wi-Fi/RTSP/Dahua/UID QR ayrıştırma bölümü ayrıca birebir karşılaştırılır. Diğer ortak entegrasyon ve gerçek Dahua/RTSP/QR cihaz regresyon testleri açık. |
@@ -95,3 +95,8 @@ Her adım için geçti/kaldı ve gözlenen hata not edilir. Donanım veya SDK da
 ### Bağımsız XMEye çoklu izleme
 - Çoklu görüntüle düğmesinde XMEye/iCSee seçeneği, 2–4 farklı UID seçimi ve ayrı :funsdk_multi Activity eklendi. Cihaz başına bir alt akış, sessiz, 1200 ms aralıklı giriş. Aynı kayıt cihazına çift oturum açılmaz. Gerçek SDK'nın eşzamanlı RegUser/DevLogin davranışı henüz fiziksel olarak doğrulanmadı.
 - Manifest kapsam kontrolü yalnız iki özel XMEye Activity satır grubunu kabul eder. Dokuz korunan MainActivity yordamından biri mevcut RTSP çoklu izleme yordamıdır; birebir korunmuştur. Yerel Python kontrolleri 6/6 ve strict tema kapısı geçti. Android derlemesi bekliyor.
+
+### 1746 deney dalı derleme kanıtı
+- https://github.com/Viozey1/KAMERA/actions/runs/51299412969 — başarı; Android derlemesi, birim testleri, tema kapısı, korunan motorlar, native paket ve kapsam denetimi geçti.
+- APK: https://github.com/Viozey1/KAMERA/actions/runs/51299412969/artifacts/17647909569. OTA yayını yapılmadı ve main değişmedi.
+- Ek fiziksel testler: XMEye tek cihaz ekranı, PIN ve biyometri, arka plan ve dönüş, fotoğraf ve kayıt, bağımsız 2–4 cihazın aynı anda canlı görüntüsü, bir cihazın ağını kesince diğerleri, süreç kapanınca ana ekranın çalışması. QR paylaşım süresinin üretici doğrulaması bulunmadı; gerçek testler ve bu eksik nedeniyle 36/36 olarak işaretlenmez.
