@@ -1390,7 +1390,9 @@ class MainActivity : AppCompatActivity() {
                 // A delayed stop from the previous camera must not close this new tunnel.
                 deferredP2pStop?.let(handler::removeCallbacks)
                 deferredP2pStop = null
-                if(!DahuaTunnelManager.start(this,serial,u,pw,relay.isChecked,false,1, app = initialAppProfile)){
+                // QR app hints describe the scanner/source, not a guaranteed device handshake dialect.
+                // Let dh-fwd negotiate all Dahua profiles instead of pinning --app to one.
+                if(!DahuaTunnelManager.start(this,serial,u,pw,relay.isChecked,false,1)){
                     val firstError=dahuaP2pFailureDetails()
                     DahuaTunnelManager.stop()
                     add.isEnabled=true; add.text="Tekrar dene"; info.text="P2P motoru başlatılamadı: $firstError"; return
@@ -1401,7 +1403,8 @@ class MainActivity : AppCompatActivity() {
                     if (secondAttempt || !DahuaEnginePolicy.mayTrySecond(details, deadlineReached) ||
                         !DahuaTunnelManager.secondaryAvailable(this@MainActivity)) return false
                     secondAttempt = true
-                    if (!DahuaTunnelManager.startSecond(this@MainActivity, serial, u, pw, 9, details, deadlineReached, initialAppProfile)) return false
+                    // Keep the same automatic profile negotiation on the retry; never pin a QR hint.
+                    if (!DahuaTunnelManager.startSecond(this@MainActivity, serial, u, pw, 9, details, deadlineReached, null)) return false
                     begin = android.os.SystemClock.elapsedRealtime()
                     info.text = "Dahua P2P alternatif bulut profili deneniyor..."
                     return true
