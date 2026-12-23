@@ -10,7 +10,7 @@ import java.util.zip.InflaterInputStream
  * Expands common camera QR transport wrappers without invoking vendor native SDKs.
  * QR data is untrusted input, so every decoding step is bounded.
  */
-internal object QrPayloadDecoder {
+object QrPayloadDecoder {
     private const val MAX_INPUT_BYTES = 64 * 1024
     private const val MAX_OUTPUT_BYTES = 256 * 1024
     private const val MAX_LAYERS = 4
@@ -75,7 +75,7 @@ internal object QrPayloadDecoder {
             if (fields.size < 7) return@mapNotNull null
 
             fun decodeText(value: String): String = runCatching {
-                decodeBase64(value.trim()).toString(Charsets.UTF_8)
+                decodeBase64(value.trim())?.toString(Charsets.UTF_8) ?: value
             }.getOrDefault(value).trim()
 
             val name = decodeText(fields[0]).ifBlank { "Hikvision / HiLook cihazı" }
