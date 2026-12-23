@@ -214,6 +214,10 @@ jobs:
         env:
           ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/bulut-kamera-release.jks
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          XMEYE_APP_UUID: ${{ secrets.XMEYE_APP_UUID }}
+          XMEYE_APP_KEY: ${{ secrets.XMEYE_APP_KEY }}
+          XMEYE_APP_SECRET: ${{ secrets.XMEYE_APP_SECRET }}
+          XMEYE_APP_MOVECARD: ${{ secrets.XMEYE_APP_MOVECARD }}
         run: gradle assembleDebug -I "$RUNNER_TEMP/signing.init.gradle"
       - name: Inspect FunSDK QR API (diagnostic, never fails the build)
         continue-on-error: true

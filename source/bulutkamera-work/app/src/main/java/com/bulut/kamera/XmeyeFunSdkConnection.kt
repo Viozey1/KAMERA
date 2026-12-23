@@ -1,6 +1,7 @@
 package com.bulut.kamera
 
 import android.content.Context
+import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.Network
 import android.graphics.Color
@@ -64,6 +65,7 @@ class XmeyeFunSdkConnection(
     private var stateMessage: Int? = null
     private var userHandle = -1
     private var loginRequested = false
+    private var loginDispatched = false
     private var loginComplete = false
     private var stopped = false
     private var muted = initiallyMuted
@@ -73,6 +75,8 @@ class XmeyeFunSdkConnection(
     private var lastPlayRequest = "Henüz yok"
     private val callbackTrace = java.util.ArrayDeque<String>()
     private var lastLoginResult = "Bekleniyor"
+    private var lastLoginRequest = "Henüz yok"
+    private var cloudInitStatus = "Henüz başlatılmadı"
     private var discoveryStarted = false
     private var attempt = 0
     private var retryPending = false
@@ -246,9 +250,6 @@ class XmeyeFunSdkConnection(
         requestSeq = nextSequence()
         stateSeq = nextSequence()
         channelSeq = nextSequence()
-        callbackHandler.postDelayed({
-            if (isCurrent(currentAttempt) && !loginComplete) retry("Cihaz girişi zaman aşımı")
-        }, 20_000L)
         onStatus("XMEye oturumu başlatılıyor…")
         try {
             diagnostics.beginAttempt()
@@ -281,18 +282,45 @@ class XmeyeFunSdkConnection(
             // Multi-device mode uses explicit registration handles only; never reassign the global callback.
             if (!multiPreviewOnly) FunSDK.SetFunIntAttr(EFUN_ATTR.FUN_MSG_HANDLE, userHandle)
             stateMessage = runCatching { EUIMSG::class.java.getField("SYS_GET_DEV_STATE").getInt(null) }.getOrNull()
-            runCatching { FunSDK.SysGetDevState(userHandle, deviceId, stateSeq) }
-            onStatus("XMEye cihazına giriş yapılıyor…")
+            // FunSDK's documented flow queries the device state before device login.
+            // The query is asynchronous; do not race it with DevLogin. Older devices
+            // that omit the callback still get one bounded login attempt.
+            onStatus("XMEye cihaz durumu sorgulanıyor…")
+            val stateRequest = runCatching { FunSDK.SysGetDevState(userHandle, deviceId, stateSeq) }.getOrNull()
+            if (stateMessage == null || stateRequest == null || stateRequest < 0) {
+                submitLogin(currentAttempt)
+            } else {
+                callbackHandler.postDelayed({ submitLogin(currentAttempt) }, 5_000L)
+            }
+        } catch (error: Throwable) {
+            if (error is CloudSetupException) {
+                cloudInitStatus = error.message ?: "XMEye bulut başlatma hatası"
+                fail(cloudInitStatus)
+            } else if (XmeyeSessionPolicy.isSdkLinkageFailure(error)) {
+                fail("FunSDK kitaplığı bu Android/işlemci ile uyumlu değil veya eksik.")
+            } else retry("SDK başlatma hatası: ${error.javaClass.simpleName}")
+        }
+    }
+
+    private fun submitLogin(generation: Int) {
+        if (!isCurrent(generation) || loginDispatched) return
+        loginDispatched = true
+        onStatus("XMEye cihazına giriş yapılıyor…")
+        callbackHandler.postDelayed({
+            if (isCurrent(generation) && !loginComplete) retry("Cihaz girişi zaman aşımı")
+        }, 20_000L)
+        try {
             val result = FunSDK.DevLogin(userHandle, deviceId, username, password, requestSeq)
-            lastLoginResult = "DevLogin dönüşü: $result"
+            lastLoginRequest = "DevLogin dönüşü: $result"
             if (result != 0) {
+                lastLoginResult = "DevLogin isteği başarısız: $result"
                 val message = XmeyeSessionPolicy.loginError(result)
                 if (XmeyeSessionPolicy.isTransientLoginFailure(result)) retry(message) else fail(message)
             }
         } catch (error: Throwable) {
             if (XmeyeSessionPolicy.isSdkLinkageFailure(error)) {
                 fail("FunSDK kitaplığı bu Android/işlemci ile uyumlu değil veya eksik.")
-            } else retry("SDK başlatma hatası: ${error.javaClass.simpleName}")
+            } else retry("SDK giriş hatası: ${error.javaClass.simpleName}")
         }
     }
 
@@ -321,7 +349,10 @@ class XmeyeFunSdkConnection(
         if (nativeRecording.onSdkEvent(what, code, seq, path) || nativeSnapshot.onSdkEvent(what, code, seq, path)) return
         if (seq == stateSeq) {
             // Vendor documents only positive arg1 as online; zero/negative is not proof of offline.
-            if (what == stateMessage) onDeviceReachability(if (XmeyeSessionPolicy.isDeviceOnline(code)) true else null)
+            if (what == stateMessage) {
+                onDeviceReachability(if (XmeyeSessionPolicy.isDeviceOnline(code)) true else null)
+                submitLogin(generation)
+            }
             return
         }
         if (what == channelMessage && seq == channelSeq) {
@@ -343,11 +374,13 @@ class XmeyeFunSdkConnection(
             return
         }
         if (what == EUIMSG.DEV_LOGIN) {
-            if (loginComplete || seq != requestSeq || result == null) return
-            lastLoginResult = "DEV_LOGIN sonucu: $result"
-            if (result < 0) {
-                val message = XmeyeSessionPolicy.loginError(result)
-                if (XmeyeSessionPolicy.isTransientLoginFailure(result)) retry(message) else fail(message)
+            if (!loginDispatched || loginComplete || seq != requestSeq) return
+            // DEV_LOGIN param1 is the device-login result (Message.arg1 on Android).
+            // arg3 is not the result; an arg1 of -11307 with arg3=0 is still a failure.
+            lastLoginResult = "DEV_LOGIN sonucu: $code (arg3=$result)"
+            if (!XmeyeSessionPolicy.isLoginAccepted(code)) {
+                val message = XmeyeSessionPolicy.loginError(code)
+                if (XmeyeSessionPolicy.isTransientLoginFailure(code)) retry(message) else fail(message)
                 return
             }
             loginComplete = true
@@ -585,6 +618,7 @@ class XmeyeFunSdkConnection(
         userHandle = -1
         sdkCallback = null
         loginRequested = false
+        loginDispatched = false
         loginComplete = false
         retryPending = false
         gridRebuilt = false
@@ -724,7 +758,7 @@ class XmeyeFunSdkConnection(
         opening = streams.values.count { it.phase == Phase.OPENING || it.phase == Phase.ACCEPTED },
         failed = streams.values.count { it.phase == Phase.FAILED },
         total = knownChannelCount
-    ) + "\nSon giriş: $lastLoginResult\nSon yayın olayı: $lastMediaEvent\nSon kanal hatası: $lastFailure\nSon yayın isteği: $lastPlayRequest\nSDK olayları:\n" + callbackTrace.joinToString("\n")
+    ) + "\nXMEye bulut başlatma: $cloudInitStatus\nSon giriş isteği: $lastLoginRequest\nSon giriş: $lastLoginResult\nSon yayın olayı: $lastMediaEvent\nSon kanal hatası: $lastFailure\nSon yayın isteği: $lastPlayRequest\nSDK olayları:\n" + callbackTrace.joinToString("\n")
 
     fun showRemoteArchive(): Boolean {
         if (multiPreviewOnly || !loginComplete || stopped || activePlan == null) return false
@@ -815,9 +849,27 @@ class XmeyeFunSdkConnection(
         } else copySurface(fallbackToNative = true)
     }
 
+    private class CloudSetupException(message: String) : IllegalStateException(message)
+
     private fun ensureLocalSdk() {
         synchronized(SDK_LOCK) {
-            if (sdkInitialized) return
+            if (sdkInitialized) {
+                cloudInitStatus = "Hazır"
+                return
+            }
+            // FunSDK 2.1 requires an application credential, even when the user logs
+            // in locally with a device serial number rather than a cloud account.
+            // The SDK's own XMFunSDKManager calls XMCloundPlatformInit(uuid, key, secret, moveCard).
+            val meta = appContext.packageManager.getApplicationInfo(
+                appContext.packageName, PackageManager.GET_META_DATA
+            ).metaData
+            val uuid = meta?.getString("APP_UUID").orEmpty()
+            val key = meta?.getString("APP_KEY").orEmpty()
+            val secret = meta?.getString("APP_SECRET").orEmpty()
+            val moveCard = meta?.getInt("APP_MOVECARD", -1) ?: -1
+            if (listOf(uuid, key, secret).any { it.isBlank() || it == "XM_NOT_CONFIGURED" } || moveCard < 0) {
+                throw CloudSetupException("XMEye uygulama yetkisi eksik. Open Platform uygulama bilgileri yapılandırılmalı.")
+            }
             val initParam = SInitParam().apply {
                 st_0_nAppType = SInitParam.LOGIN_TYPE_MOBILE
             }
@@ -846,7 +898,10 @@ class XmeyeFunSdkConnection(
             FunSDK.SetFunStrAttr(EFUN_ATTR.CONFIG_PATH, configPath.absolutePath)
             val localResult = FunSDK.SysInitLocal(configPath.absolutePath)
             if (localResult != 0) throw IllegalStateException("SysInitLocal başarısız: $localResult")
+            val cloudResult = FunSDK.XMCloundPlatformInit(uuid, key, secret, moveCard)
+            if (cloudResult < 0) throw CloudSetupException("XMEye bulut yetkilendirmesi başarısız ($cloudResult)")
             sdkInitialized = true
+            cloudInitStatus = "Hazır (SDK dönüşü: $cloudResult)"
         }
     }
 

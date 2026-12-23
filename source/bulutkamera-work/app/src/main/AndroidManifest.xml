@@ -20,6 +20,11 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
+        <!-- XMEye application credentials are supplied from the build environment. -->
+        <meta-data android:name="APP_UUID" android:value="${xmAppUuid}" />
+        <meta-data android:name="APP_KEY" android:value="${xmAppKey}" />
+        <meta-data android:name="APP_SECRET" android:value="${xmAppSecret}" />
+        <meta-data android:name="APP_MOVECARD" android:value="${xmAppMoveCard}" />
         <provider
             android:name=".XmeyeFunSdkQrProvider"
             android:authorities="${applicationId}.funsdkqr"

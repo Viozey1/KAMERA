@@ -18,6 +18,14 @@ class XmeyeSessionPolicyTest {
         }
     }
 
+    @Test fun rejectedLoginCannotBeTreatedAsSuccessful() {
+        // Observed on a real recorder: arg1=-11307, arg3=0.
+        assertFalse(XmeyeSessionPolicy.isLoginAccepted(-11307))
+        assertFalse(XmeyeSessionPolicy.isLoginAccepted(-11301))
+        assertTrue(XmeyeSessionPolicy.isLoginAccepted(0))
+        assertTrue(XmeyeSessionPolicy.isLoginAccepted(1))
+    }
+
     @Test fun onlineStateRequiresPositiveSdkCode() {
         assertTrue(XmeyeSessionPolicy.isDeviceOnline(1))
         assertTrue(XmeyeSessionPolicy.isDeviceOnline(2))

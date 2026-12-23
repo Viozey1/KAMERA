@@ -14,6 +14,13 @@ android {
         targetSdk 34
         versionCode 6
         versionName "1.5-dev"
+        // No vendor credentials are committed. Missing values fail only XMEye P2P at runtime.
+        manifestPlaceholders += [
+            xmAppUuid: System.getenv("XMEYE_APP_UUID") ?: "XM_NOT_CONFIGURED",
+            xmAppKey: System.getenv("XMEYE_APP_KEY") ?: "XM_NOT_CONFIGURED",
+            xmAppSecret: System.getenv("XMEYE_APP_SECRET") ?: "XM_NOT_CONFIGURED",
+            xmAppMoveCard: System.getenv("XMEYE_APP_MOVECARD") ?: "-1"
+        ]
     }
 
     buildTypes {

@@ -23,6 +23,9 @@ internal object XmeyeSessionPolicy {
 
     fun isTransientLoginFailure(code: Int) = code in transientLogin
 
+    /** DEV_LOGIN reports the operation result in Message.arg1, not MsgContent.arg3. */
+    fun isLoginAccepted(arg1: Int) = arg1 >= 0
+
     const val MAX_OPENING_STREAMS = 3
     const val MIN_OPEN_INTERVAL_MS = 350L
 
