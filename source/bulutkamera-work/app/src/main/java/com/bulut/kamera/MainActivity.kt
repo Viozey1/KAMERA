@@ -3297,7 +3297,7 @@ class MainActivity : AppCompatActivity() {
             DahuaTunnelManager.startRememberedSecond(this@MainActivity, serial, username, password, remembered)
         } else if (secondEngine) {
             DahuaTunnelManager.startSecond(this@MainActivity, serial, username, password,
-                rtspPortCount, primaryFailure, primaryDeadline)
+                rtspPortCount, primaryFailure, primaryDeadline, app)
         } else DahuaTunnelManager.start(this@MainActivity, serial, username, password, relay, tcpRelay,
             deviceType, rtspPortCount, app, reconnect)
         fun retryRemembered(details: String): Boolean {

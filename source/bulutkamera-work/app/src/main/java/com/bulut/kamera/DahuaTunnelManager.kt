@@ -37,7 +37,7 @@ object DahuaTunnelManager {
 
     @Synchronized
     fun startSecond(context: Context, serial: String, username: String, password: String,
-                    rtspPortCount: Int, primaryDetails: String, deadlineReached: Boolean = false): Boolean {
+                    rtspPortCount: Int, primaryDetails: String, deadlineReached: Boolean = false, appProfile: String? = null): Boolean {
         if (second) return false
         observePrimaryAuthorization()
         // Keep an explicit denial from the caller as well as the native logs.
@@ -50,7 +50,7 @@ object DahuaTunnelManager {
         observePrimaryAuthorization()
         if (primaryDenied) return false
         second = true
-        return Secondary.start(context, serial, username, password, rtspPortCount)
+        return Secondary.start(context, serial, username, password, rtspPortCount, appProfile = appProfile.orEmpty())
     }
 
     /** A previously rendered route is a fresh initial connection, not a
@@ -63,7 +63,7 @@ object DahuaTunnelManager {
         if (!Secondary.stop()) return false
         primaryDenied = false
         second = true
-        return Secondary.start(context, serial, username, password, route.streams, route.preferredWire())
+        return Secondary.start(context, serial, username, password, route.streams, route.preferredWire(), route.profile)
     }
 
     @Synchronized
@@ -110,6 +110,7 @@ object DahuaTunnelManager {
         @Volatile private var ports = emptySet<Int>()
         @Volatile private var mediaRoute: DahuaRoute.Transport? = null
         @Volatile private var remoteRtspPort = 554
+        @Volatile private var activeProfile = "smartpss"
         private var handshakeStage = ""
         private val stageLabels = mapOf(
             "CLOUD_PROBE" to "Easy4IP sunucusu",
@@ -133,13 +134,14 @@ object DahuaTunnelManager {
         fun available(context: Context) = executable(context).let { it.isFile && it.canExecute() }
 
         @Synchronized
-        fun start(context: Context, serial: String, user: String, password: String, count: Int, preferred: String = ""): Boolean {
+        fun start(context: Context, serial: String, user: String, password: String, count: Int, preferred: String = "", appProfile: String = ""): Boolean {
             if (!stop()) return false
             val streamCount = count.coerceIn(1, MAX_STREAMS)
             val expectedPorts = (0 until streamCount).map { LOCAL_PORT + it }.toSet() + 18080
             lines.clear()
             mediaRoute = null
             remoteRtspPort = 554
+            activeProfile = appProfile.lowercase().takeIf { it == "dmss" } ?: "smartpss"
             handshakeStage = ""
             reason = ""
             ports = emptySet()
@@ -156,7 +158,7 @@ object DahuaTunnelManager {
                 // Never carry credentials in command arguments or diagnostics.
                 val config = JSONObject().put("Serial", serial).put("Username", user)
                     .put("Password", password).put("Streams", streamCount)
-                    .put("PreferredTransport", preferred).toString()
+                    .put("PreferredTransport", preferred).put("AppProfile", activeProfile).toString()
                 child.outputStream.write((config + "\n").toByteArray(Charsets.UTF_8))
                 child.outputStream.flush()
                 // Keep stdin open as a lifetime token; the Go process shuts down on EOF.
@@ -279,13 +281,13 @@ object DahuaTunnelManager {
         fun route(): DahuaRoute? {
             val transport = mediaRoute ?: return null
             if (state != STATUS_READY || activeCount() <= 0) return null
-            return DahuaRoute(DahuaRoute.Engine.SECONDARY, "easy4ip", transport, 1, activeCount(), remoteRtspPort)
+            return DahuaRoute(DahuaRoute.Engine.SECONDARY, activeProfile, transport, 1, activeCount(), remoteRtspPort)
         }
 
         fun status() = state
         fun activeCount() = ports.count { it in LOCAL_PORT until LOCAL_PORT + MAX_STREAMS }
         fun portStatus() = "Ayakta portlar: " + ports.sorted().joinToString(", ").ifBlank { "yok" }
         fun error() = reason.ifBlank { "İkinci motor bağlantısı kurulamadı" } + " | " + portStatus()
-        @Synchronized fun diagnostics() = "Motor: dahua-p2p (Easy4IP)\n" + lines.joinToString("\n")
+        @Synchronized fun diagnostics() = "Motor: dahua-p2p ($activeProfile)\n" + lines.joinToString("\n")
     }
 }
