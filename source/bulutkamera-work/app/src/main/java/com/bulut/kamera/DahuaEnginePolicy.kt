@@ -5,7 +5,7 @@ internal object DahuaEnginePolicy {
     // Match explicit status fields, not arbitrary numbers in device IDs,
     // addresses or log counters. A real denial always takes precedence.
     private val deniedCode = Regex(
-        """(?i)\b(?:(?:HTTP|DHP2P|DHHTTP)(?:/[\d.]+)?\s*[:=]?\s*|(?:code|error|status|terminal)\s*[:=]?\s*)(401|403)\b"""
+        """(?i)\b(?:(?:HTTP|RTSP|DHP2P|DHHTTP)(?:/[\d.]+)?\s*[:=]?\s*|(?:code|error|status|terminal)\s*[:=]?\s*)(401|403)\b"""
     )
     private val deniedStatus = Regex("""(?i)\b(?:401\s*[:=-]?\s*Unauthorized|403\s*[:=-]?\s*Forbidden)\b""")
     private val deniedText = listOf(

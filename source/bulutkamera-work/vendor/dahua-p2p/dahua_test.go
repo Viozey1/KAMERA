@@ -58,6 +58,7 @@ func TestSessionKeyIncludesTunnelConfiguration(t *testing.T) {
 		{Serial: "device", Username: "user", Password: "other", P2PPort: 5000, MaxRealms: 4},
 		{Serial: "device", Username: "user", Password: "pass", P2PPort: 5001, MaxRealms: 4},
 		{Serial: "device", Username: "user", Password: "pass", P2PPort: 5000, MaxRealms: 5},
+		{Serial: "device", Username: "user", Password: "pass", P2PPort: 5000, MaxRealms: 4, PreferredTransport: "tcp"},
 	}
 	for _, cfg := range tests {
 		if got := sessionKeyFor(cfg); got == want {

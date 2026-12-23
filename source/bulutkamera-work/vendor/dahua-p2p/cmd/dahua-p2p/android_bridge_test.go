@@ -12,8 +12,26 @@ func TestAndroidConfigRequiresCredentialsAndBoundsStreams(t *testing.T) {
 		`{"Serial":"SN","Username":"admin","Password":"dummy","Streams":0}`,
 		`not-json`,
 	} {
-		if _, err := readAndroidConfig(strings.NewReader(raw)); err == nil { t.Fatal("invalid config accepted") }
+		if _, err := readAndroidConfig(strings.NewReader(raw)); err == nil {
+			t.Fatal("invalid config accepted")
+		}
 	}
 	cfg, err := readAndroidConfig(strings.NewReader(`{"Serial":"SN","Username":"admin","Password":"dummy","Streams":7}`))
-	if err != nil || cfg.Streams != 7 { t.Fatal("valid config rejected") }
+	if err != nil || cfg.Streams != 7 {
+		t.Fatal("valid config rejected")
+	}
+}
+
+func TestAndroidRememberedTransport(t *testing.T) {
+	for _, hint := range []string{"", "direct", "udp", "tcp", "invalid", "127.0.0.1:554"} {
+		raw := `{"Serial":"SN","Username":"admin","Password":"dummy","Streams":1,"PreferredTransport":"` + hint + `"}`
+		cfg, err := readAndroidConfig(strings.NewReader(raw))
+		valid := hint == "" || hint == "direct" || hint == "udp" || hint == "tcp"
+		if valid && (err != nil || cfg.PreferredTransport != hint) {
+			t.Fatalf("valid hint %q rejected", hint)
+		}
+		if !valid && err == nil {
+			t.Fatalf("invalid hint %q accepted", hint)
+		}
+	}
 }

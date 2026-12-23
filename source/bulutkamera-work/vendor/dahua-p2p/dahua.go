@@ -69,13 +69,14 @@ type Client struct {
 
 // Config contains configuration options for the P2P client
 type Config struct {
-	Serial    string
-	Username  string
-	Password  string
-	Timeout   time.Duration
-	P2PPort   int // Fixed local UDP port for P2P (0 = random)
-	MaxRealms int // Max concurrent realms per tunnel (0 = DefaultMaxRealmsPerTunnel)
-	RequireDeviceAuth bool // Refuse a channel if authenticated negotiation is unavailable.
+	Serial             string
+	Username           string
+	Password           string
+	Timeout            time.Duration
+	P2PPort            int    // Fixed local UDP port for P2P (0 = random)
+	MaxRealms          int    // Max concurrent realms per tunnel (0 = DefaultMaxRealmsPerTunnel)
+	PreferredTransport string // Empty selects normal discovery.
+	RequireDeviceAuth  bool   // Refuse a channel if authenticated negotiation is unavailable.
 
 	// Trace and Error report protocol activity. This package owns no logger,
 	// so the caller wires them to one; while nil, nothing is formatted.
@@ -90,14 +91,15 @@ func ConnectWithConfig(cfg Config) (*Client, error) {
 	}
 
 	t, err := tunnel.New(tunnel.Config{
-		Serial:   cfg.Serial,
-		Username: cfg.Username,
-		Password: cfg.Password,
-		Timeout:  cfg.Timeout,
-		P2PPort:  cfg.P2PPort,
-		RequireDeviceAuth: cfg.RequireDeviceAuth,
-		Trace:    cfg.Trace,
-		Error:    cfg.Error,
+		Serial:             cfg.Serial,
+		Username:           cfg.Username,
+		Password:           cfg.Password,
+		Timeout:            cfg.Timeout,
+		P2PPort:            cfg.P2PPort,
+		RequireDeviceAuth:  cfg.RequireDeviceAuth,
+		PreferredTransport: cfg.PreferredTransport,
+		Trace:              cfg.Trace,
+		Error:              cfg.Error,
 	})
 	if err != nil {
 		return nil, err
@@ -192,6 +194,8 @@ func (c *Client) ActiveRealms() int {
 }
 
 // RTSPPort returns the RTSP port advertised by the device.
+func (c *Client) Transport() string { return c.tunnel.Transport() }
+
 func (c *Client) RTSPPort() uint32 {
 	return c.tunnel.RTSPPort()
 }
@@ -239,12 +243,13 @@ type SessionManager struct {
 // sessionKey contains every setting that changes which underlying tunnel may
 // be reused. MaxRealms is included because it is a per-source capacity policy.
 type sessionKey struct {
-	serial    string
-	username  string
-	password  string
-	p2pPort   int
-	maxRealms int
-	requireDeviceAuth bool
+	serial             string
+	username           string
+	password           string
+	p2pPort            int
+	maxRealms          int
+	requireDeviceAuth  bool
+	preferredTransport string
 }
 
 type managedSession struct {
@@ -277,7 +282,7 @@ func sessionKeyFor(cfg Config) sessionKey {
 	}
 	return sessionKey{
 		serial: cfg.Serial, username: cfg.Username, password: cfg.Password,
-		p2pPort: cfg.P2PPort, maxRealms: maxRealms, requireDeviceAuth: cfg.RequireDeviceAuth,
+		p2pPort: cfg.P2PPort, maxRealms: maxRealms, requireDeviceAuth: cfg.RequireDeviceAuth, preferredTransport: cfg.PreferredTransport,
 	}
 }
 

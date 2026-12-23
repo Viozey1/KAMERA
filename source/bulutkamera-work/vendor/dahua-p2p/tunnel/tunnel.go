@@ -34,12 +34,13 @@ const (
 
 // Tunnel represents a P2P tunnel to a Dahua device
 type Tunnel struct {
-	mu       sync.RWMutex
-	client   *dh.UDPClient
-	tcpRelay tcpRelayTransport
-	session  *ptcp.Session
-	rtspPort uint32
-	closed   bool
+	mu        sync.RWMutex
+	client    *dh.UDPClient
+	tcpRelay  tcpRelayTransport
+	session   *ptcp.Session
+	rtspPort  uint32
+	transport string
+	closed    bool
 	// retired tunnels refuse new realms but keep serving the ones they
 	// already have, so a device that stops granting BINDs does not take
 	// working streams down with it.
@@ -112,12 +113,13 @@ type Tunnel struct {
 
 // Config contains tunnel configuration
 type Config struct {
-	Serial            string
-	Username          string
-	Password          string
-	Timeout           time.Duration
-	P2PPort           int // Fixed local UDP port for P2P (0 = random)
-	RequireDeviceAuth bool
+	Serial             string
+	Username           string
+	Password           string
+	Timeout            time.Duration
+	P2PPort            int // Fixed local UDP port for P2P (0 = random)
+	RequireDeviceAuth  bool
+	PreferredTransport string
 
 	// Trace and Error report protocol activity. This package owns no logger,
 	// so the caller wires them to one; while nil, nothing is formatted.
@@ -132,27 +134,29 @@ func New(cfg Config) (*Tunnel, error) {
 	}
 
 	result, err := dh.Handshake(dh.HandshakeOptions{
-		Serial:            cfg.Serial,
-		Timeout:           cfg.Timeout,
-		DeviceUsername:    cfg.Username,
-		DevicePassword:    cfg.Password,
-		P2PPort:           cfg.P2PPort,
-		RequireDeviceAuth: cfg.RequireDeviceAuth,
-		Trace:             cfg.Trace,
+		Serial:             cfg.Serial,
+		Timeout:            cfg.Timeout,
+		DeviceUsername:     cfg.Username,
+		DevicePassword:     cfg.Password,
+		P2PPort:            cfg.P2PPort,
+		RequireDeviceAuth:  cfg.RequireDeviceAuth,
+		PreferredTransport: cfg.PreferredTransport,
+		Trace:              cfg.Trace,
 	})
 	if err != nil {
 		return nil, err
 	}
 
 	t := &Tunnel{
-		client:   result.Client,
-		session:  result.Session,
-		rtspPort: result.RTSPPort,
-		done:     make(chan struct{}),
-		realms:   make(map[uint32]*Conn),
-		connCh:   make(map[uint32]chan bool),
-		trace:    nopLog,
-		errorf:   nopLog,
+		client:    result.Client,
+		session:   result.Session,
+		rtspPort:  result.RTSPPort,
+		transport: result.Transport,
+		done:      make(chan struct{}),
+		realms:    make(map[uint32]*Conn),
+		connCh:    make(map[uint32]chan bool),
+		trace:     nopLog,
+		errorf:    nopLog,
 	}
 	if cfg.Trace != nil {
 		t.trace = cfg.Trace
@@ -194,6 +198,8 @@ func (t *Tunnel) Stats() ptcp.Stats {
 
 // RTSPPort returns the device's advertised RTSP port.
 func (t *Tunnel) RTSPPort() uint32 { return t.rtspPort }
+
+func (t *Tunnel) Transport() string { return t.transport }
 
 // reportLoss periodically logs our counters next to the device's view of
 // them. In a healthy tunnel the out/in gaps oscillate around a small

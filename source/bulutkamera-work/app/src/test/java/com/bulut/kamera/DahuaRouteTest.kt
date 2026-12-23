@@ -1,0 +1,46 @@
+package com.bulut.kamera
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class DahuaRouteTest {
+    @Test fun allKnownRoutesRoundTripWithoutSecrets() {
+        for (transport in DahuaRoute.Transport.values()) {
+            val routes = listOf(
+                DahuaRoute(DahuaRoute.Engine.PRIMARY, "dmss", transport, 0, 9),
+                DahuaRoute(DahuaRoute.Engine.SECONDARY, "easy4ip", transport, 1, 7, 8554)
+            )
+            for (route in routes) {
+                val encoded = route.encode()
+                assertEquals(route, DahuaRoute.decode(encoded))
+                for (secret in listOf("password", "token", "salt", "serial", "address"))
+                    assertFalse(encoded.contains(secret, ignoreCase = true))
+                assertTrue(encoded.contains("localRtspBase"))
+            }
+        }
+    }
+
+    @Test fun invalidAndObsoleteRoutesFailClosed() {
+        val valid = DahuaRoute(DahuaRoute.Engine.SECONDARY, "easy4ip", DahuaRoute.Transport.TCP, 1, 7).encode()
+        for (raw in listOf(null, "", "{}", valid.replace("\"version\":1", "\"version\":2"),
+            valid.replace("\"easy4ip\"", "\"other\""), valid.replace("\"streams\":7", "\"streams\":8"),
+            valid.replace("\"TCP\"", "\"UNKNOWN\""), valid.replace("18080", "80"),
+            valid.replace("\"remoteRtspPort\":554", "\"remoteRtspPort\":65536")))
+            assertNull(raw, DahuaRoute.decode(raw))
+    }
+
+    @Test fun denialNeverTriggersRediscovery() {
+        assertTrue(DahuaRoute.mayRediscover("timeout", false))
+        assertFalse(DahuaRoute.mayRediscover("timeout", true))
+        for (detail in listOf("HTTP/1.1 403", "RTSP/1.0 401", "RTSP 403", "AUTHORIZATION_DENIED"))
+            assertFalse(detail, DahuaRoute.mayRediscover(detail, false))
+    }
+
+    @Test fun primaryTransportUsesObservedPathOrPreference() {
+        val t = DahuaRoute.Transport.values().associateBy { it.name }
+        assertEquals(t["DIRECT"], DahuaRoute.primaryTransport("Connected via direct path!", t.getValue("AUTO")))
+        assertEquals(t["UDP"], DahuaRoute.primaryTransport("Using relay path", t.getValue("AUTO")))
+        assertEquals(t["TCP"], DahuaRoute.primaryTransport("", t.getValue("TCP")))
+        assertEquals(t["UDP"], DahuaRoute.primaryTransport("TCP relay unavailable", t.getValue("TCP")))
+    }
+}

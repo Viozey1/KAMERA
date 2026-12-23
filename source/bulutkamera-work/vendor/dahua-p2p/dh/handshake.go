@@ -12,16 +12,18 @@ import (
 
 // HandshakeResult contains the result of a successful P2P handshake
 type HandshakeResult struct {
-	Client   *UDPClient
-	TCPRelay *TCPRelay
-	Session  *ptcp.Session
-	RTSPPort uint32
+	Client    *UDPClient
+	TCPRelay  *TCPRelay
+	Session   *ptcp.Session
+	RTSPPort  uint32
+	Transport string // direct, udp, or tcp
 }
 
 // HandshakeOptions contains options for the P2P handshake
 type HandshakeOptions struct {
-	Serial  string
-	Timeout time.Duration
+	Serial             string
+	Timeout            time.Duration
+	PreferredTransport string // empty = normal discovery
 
 	// Device authentication credentials (required for devices with per-device randsalt)
 	DeviceUsername    string
@@ -46,6 +48,15 @@ func (o HandshakeOptions) trace(format string, v ...any) {
 	}
 }
 
+// ValidPreferredTransport accepts only predefined path hints, never endpoints.
+func ValidPreferredTransport(value string) bool {
+	switch value {
+	case "", "direct", "udp", "tcp":
+		return true
+	}
+	return false
+}
+
 // Handshake performs the full P2P handshake and returns a socket with an
 // established PTCP or TOU session to the device or its authorized relay agent.
 //
@@ -56,6 +67,9 @@ func (o HandshakeOptions) trace(format string, v ...any) {
 // cleanup below. On success deviceClient is nilled out so the defer leaves the
 // caller's socket alone.
 func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
+	if !ValidPreferredTransport(opts.PreferredTransport) {
+		return nil, ErrInvalidResponse
+	}
 	if opts.Timeout == 0 {
 		opts.Timeout = DefaultTimeout
 	}
@@ -342,6 +356,22 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 		return nil, fmt.Errorf("invalid device address %q: %w", devicePubAddr, err)
 	}
 
+	// A remembered TCP path is a preference only. Fresh device auth and an
+	// explicit TCP relay policy/grant remain mandatory.
+	if opts.PreferredTransport == "tcp" && needsAuth && channelResp.Code == 200 &&
+		permitsTCPRelay(channelResp.Body["body/Policy"]) {
+		tcpRelay, tcpErr := requestTCPRelay(deviceClient, opts, deviceKey, randsalt, rtspPort)
+		if tcpErr == nil {
+			_ = deviceClient.Close()
+			deviceClient = nil
+			return &HandshakeResult{TCPRelay: tcpRelay, RTSPPort: rtspPort, Transport: "tcp"}, nil
+		}
+		if errors.Is(tcpErr, ErrAuthenticationFailed) {
+			return nil, tcpErr
+		}
+		opts.trace("preferred TCP relay unavailable; normal discovery")
+	}
+
 	// Connect deviceClient to device public address
 	opts.trace("step 8: connecting to device public address %s", devicePubAddr)
 	if err = deviceClient.Connect(deviceHost, devicePort); err != nil {
@@ -384,6 +414,18 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 		}
 		opts.trace("agent NAT info unavailable; direct sign path skipped: %s", agentInfoErr)
 	} else {
+		if opts.PreferredTransport == "udp" {
+			preferredSession, preferredErr := performRelayHandshake(deviceClient, agentHost, agentPort, opts)
+			if preferredErr == nil {
+				kept := deviceClient
+				deviceClient = nil
+				return &HandshakeResult{Client: kept, Session: preferredSession, RTSPPort: rtspPort, Transport: "udp"}, nil
+			}
+			if errors.Is(preferredErr, ErrAuthenticationFailed) {
+				return nil, preferredErr
+			}
+			opts.trace("preferred UDP relay unavailable; normal discovery")
+		}
 		agentSession := ptcp.NewSession()
 		opts.trace("step 10: PTCP sync with agent")
 		syncPacket := agentSession.Send(ptcp.NewSyncBody())
@@ -449,7 +491,7 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 		_ = deviceClient.Close()
 		deviceClient = nil
 		opts.trace("TCP relay channel established")
-		return &HandshakeResult{TCPRelay: tcpRelay, RTSPPort: rtspPort}, nil
+		return &HandshakeResult{TCPRelay: tcpRelay, RTSPPort: rtspPort, Transport: "tcp"}, nil
 	}
 	var session *ptcp.Session
 	transport := "direct"
@@ -459,7 +501,7 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 		if err != nil {
 			return tryTCP(fmt.Errorf("direct sign unavailable and relay fallback failed: %w", err))
 		}
-		transport = "relay"
+		transport = "udp"
 	} else {
 		opts.trace("got sign")
 		// Try direct first; retain the relay agent as a real media fallback.
@@ -482,10 +524,10 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 			if relayErr != nil {
 				return tryTCP(fmt.Errorf("direct P2P failed (%v); relay fallback failed: %w", err, relayErr))
 			}
-			transport = "relay"
+			transport = "udp"
 		}
 	}
-	if transport == "relay" {
+	if transport == "udp" {
 		opts.trace("relay PTCP media path established serial=%s agent=%s", opts.Serial, agentAddr)
 	}
 
@@ -493,7 +535,7 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 	keptDeviceClient := deviceClient
 	deviceClient = nil
 	opts.trace("%s P2P media connection established serial=%s", transport, opts.Serial)
-	return &HandshakeResult{Client: keptDeviceClient, Session: session, RTSPPort: rtspPort}, nil
+	return &HandshakeResult{Client: keptDeviceClient, Session: session, RTSPPort: rtspPort, Transport: transport}, nil
 }
 
 // performRelayHandshake establishes the media PTCP session through Dahua relay.

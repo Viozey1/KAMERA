@@ -53,6 +53,22 @@ object DahuaTunnelManager {
         return Secondary.start(context, serial, username, password, rtspPortCount)
     }
 
+    /** A previously rendered route is a fresh initial connection, not a
+     * fallback after denial. It always passes the real device credentials. */
+    @Synchronized
+    internal fun startRememberedSecond(context: Context, serial: String, username: String, password: String,
+                                       route: DahuaRoute): Boolean {
+        require(route.engine == DahuaRoute.Engine.SECONDARY)
+        P2pTunnel.stop()
+        if (!Secondary.stop()) return false
+        primaryDenied = false
+        second = true
+        return Secondary.start(context, serial, username, password, route.streams, route.preferredWire())
+    }
+
+    @Synchronized
+    internal fun confirmedSecondaryRoute(): DahuaRoute? = if (second) Secondary.route() else null
+
     @Synchronized fun stop() {
         P2pTunnel.stop()
         if (Secondary.stop()) second = false
@@ -92,6 +108,8 @@ object DahuaTunnelManager {
         @Volatile private var state = STATUS_IDLE
         @Volatile private var reason = ""
         @Volatile private var ports = emptySet<Int>()
+        @Volatile private var mediaRoute: DahuaRoute.Transport? = null
+        @Volatile private var remoteRtspPort = 554
         private val lines = ArrayDeque<String>()
 
         private fun executable(context: Context) =
@@ -100,11 +118,13 @@ object DahuaTunnelManager {
         fun available(context: Context) = executable(context).let { it.isFile && it.canExecute() }
 
         @Synchronized
-        fun start(context: Context, serial: String, user: String, password: String, count: Int): Boolean {
+        fun start(context: Context, serial: String, user: String, password: String, count: Int, preferred: String = ""): Boolean {
             if (!stop()) return false
             val streamCount = count.coerceIn(1, MAX_STREAMS)
             val expectedPorts = (0 until streamCount).map { LOCAL_PORT + it }.toSet() + 18080
             lines.clear()
+            mediaRoute = null
+            remoteRtspPort = 554
             reason = ""
             ports = emptySet()
             if (!available(context) || serial.isBlank() || user.isBlank() || password.isBlank()) {
@@ -119,7 +139,8 @@ object DahuaTunnelManager {
                 process = child
                 // Never carry credentials in command arguments or diagnostics.
                 val config = JSONObject().put("Serial", serial).put("Username", user)
-                    .put("Password", password).put("Streams", streamCount).toString()
+                    .put("Password", password).put("Streams", streamCount)
+                    .put("PreferredTransport", preferred).toString()
                 child.outputStream.write((config + "\n").toByteArray(Charsets.UTF_8))
                 child.outputStream.flush()
                 // Keep stdin open as a lifetime token; the Go process shuts down on EOF.
@@ -133,6 +154,20 @@ object DahuaTunnelManager {
                                         line == "BK_PROGRESS HANDSHAKE" -> addLine("Easy4IP bağlantısı kuruluyor")
                                         line == "BK_PROGRESS LINK_UNSTABLE" -> addLine("PTCP bağlantı sağlığı bozuldu")
                                         line.startsWith("BK_HEALTH ") && HEALTH.matchEntire(line) != null -> addLine(line.removePrefix("BK_HEALTH "))
+                                        line.startsWith("BK_ROUTE ") -> {
+                                            val parts = line.removePrefix("BK_ROUTE ").split(' ')
+                                            val port = parts.getOrNull(1)?.toIntOrNull()
+                                            val transport = when (parts.firstOrNull()) {
+                                                "direct" -> DahuaRoute.Transport.DIRECT
+                                                "udp" -> DahuaRoute.Transport.UDP
+                                                "tcp" -> DahuaRoute.Transport.TCP
+                                                else -> null
+                                            }
+                                            if (parts.size == 2 && transport != null && port != null && port in 1..65535) {
+                                                mediaRoute = transport
+                                                remoteRtspPort = port
+                                            }
+                                        }
                                         line.startsWith("BK_READY ") -> {
                                             val actual = line.removePrefix("BK_READY ").split(',')
                                                 .mapNotNull { it.toIntOrNull() }.toSet()
@@ -211,6 +246,13 @@ object DahuaTunnelManager {
             state = STATUS_IDLE
             ports = emptySet()
             return true
+        }
+
+        @Synchronized
+        fun route(): DahuaRoute? {
+            val transport = mediaRoute ?: return null
+            if (state != STATUS_READY || activeCount() <= 0) return null
+            return DahuaRoute(DahuaRoute.Engine.SECONDARY, "easy4ip", transport, 1, activeCount(), remoteRtspPort)
         }
 
         fun status() = state

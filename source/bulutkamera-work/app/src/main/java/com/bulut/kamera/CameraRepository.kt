@@ -46,6 +46,11 @@ class CameraRepository(context: Context) {
     @Synchronized
     fun upsert(profile: CameraProfile, password: String? = null) {
         val profiles = all().associateBy { it.id }.toMutableMap()
+        val previous = profiles[profile.id]
+        if (password != null || previous == null || previous.serialNumber != profile.serialNumber ||
+            previous.username != profile.username || previous.brand != profile.brand || previous.isP2p != profile.isP2p) {
+            forgetDahuaRoute(profile.id)
+        }
         profiles[profile.id] = profile
         persist(profiles.values.toList())
         if (password != null) savePassword(profile.id, password)
@@ -65,11 +70,40 @@ class CameraRepository(context: Context) {
     fun delete(cameraId: String) {
         persist(all().filterNot { it.id == cameraId })
         deletePassword(cameraId)
+        forgetDahuaRoute(cameraId)
     }
+
+    // Cache keys are camera IDs, not reusable network endpoints. A route is
+    // never a session and cannot authorize a future connection.
+    @Synchronized
+    internal fun dahuaRoute(cameraId: String, serial: String, user: String, password: String): DahuaRoute? {
+        val profile = all().firstOrNull { it.id == cameraId } ?: return null
+        if (!profile.isP2p || profile.brand.equals("XMEye", true) ||
+            !profile.serialNumber.equals(serial, true) || profile.username != user ||
+            password.isEmpty() || readPassword(cameraId) != password) return null
+        return DahuaRoute.decode(prefs.getString(routeKey(cameraId), null))
+    }
+
+    @Synchronized
+    internal fun rememberDahuaRoute(cameraId: String, serial: String, user: String, password: String, route: DahuaRoute) {
+        val profile = all().firstOrNull { it.id == cameraId } ?: return
+        if (!profile.isP2p || profile.brand.equals("XMEye", true) ||
+            !profile.serialNumber.equals(serial, true) || profile.username != user ||
+            password.isEmpty() || readPassword(cameraId) != password) return
+        prefs.edit().putString(routeKey(cameraId), route.encode()).apply()
+    }
+
+    @Synchronized
+    internal fun forgetDahuaRoute(cameraId: String) {
+        prefs.edit().remove(routeKey(cameraId)).apply()
+    }
+
+    private fun routeKey(cameraId: String) = "dahua_route_v1_" + digest(cameraId)
 
     @Synchronized
     fun savePassword(cameraId: String, password: String) {
         require(cameraId.isNotBlank()) { "Kamera kimliği boş olamaz" }
+        forgetDahuaRoute(cameraId)
         val key = passwordKey(cameraId)
         if (password.isEmpty()) {
             prefs.edit().remove(key).apply()
@@ -97,6 +131,7 @@ class CameraRepository(context: Context) {
 
     @Synchronized
     fun deletePassword(cameraId: String) {
+        forgetDahuaRoute(cameraId)
         prefs.edit().remove(passwordKey(cameraId)).apply()
         runCatching {
             val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
