@@ -12,6 +12,7 @@ import (
 	"net"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -142,6 +143,53 @@ type UDPClient struct {
 	raddr   *net.UDPAddr
 	timeout time.Duration
 	cseq    uint32
+
+	// A single Dahua UDP socket talks to several cloud peers during one
+	// handshake. Keep datagrams from non-current peers so switching raddr
+	// cannot silently discard an asynchronous channel/agent response.
+	pendingMu    sync.Mutex
+	pending      map[string][][]byte
+	pendingCount int
+}
+
+const maxPendingPeerDatagrams = 64
+
+func (c *UDPClient) queuePending(addr *net.UDPAddr, data []byte) {
+	if addr == nil || len(data) == 0 {
+		return
+	}
+	c.pendingMu.Lock()
+	defer c.pendingMu.Unlock()
+	if c.pendingCount >= maxPendingPeerDatagrams {
+		return
+	}
+	if c.pending == nil {
+		c.pending = make(map[string][][]byte)
+	}
+	key := addr.String()
+	c.pending[key] = append(c.pending[key], append([]byte(nil), data...))
+	c.pendingCount++
+}
+
+func (c *UDPClient) takePending(addr *net.UDPAddr) ([]byte, bool) {
+	if addr == nil {
+		return nil, false
+	}
+	c.pendingMu.Lock()
+	defer c.pendingMu.Unlock()
+	key := addr.String()
+	queue := c.pending[key]
+	if len(queue) == 0 {
+		return nil, false
+	}
+	data := queue[0]
+	if len(queue) == 1 {
+		delete(c.pending, key)
+	} else {
+		c.pending[key] = queue[1:]
+	}
+	c.pendingCount--
+	return data, true
 }
 
 // NewUDPClient creates a new UDP client on a random port.
@@ -225,8 +273,15 @@ func (c *UDPClient) RecvFrom(timeout time.Duration) ([]byte, *net.UDPAddr, error
 	return buf[:n], addr, nil
 }
 
-// Recv receives data with timeout
+// Recv receives data from the current peer. Datagrams from other peers
+// are queued by source address and returned if Connect later selects them.
 func (c *UDPClient) Recv(timeout time.Duration) ([]byte, error) {
+	if c.raddr == nil {
+		return nil, errors.New("not connected")
+	}
+	if data, ok := c.takePending(c.raddr); ok {
+		return data, nil
+	}
 	if timeout > 0 {
 		if err := c.conn.SetReadDeadline(time.Now().Add(timeout)); err != nil {
 			return nil, err
@@ -243,6 +298,9 @@ func (c *UDPClient) Recv(timeout time.Duration) ([]byte, error) {
 		if sameUDPAddr(addr, c.raddr) {
 			return buf[:n], nil
 		}
+		// Keep the datagram for a later Connect() to this peer. The queue is
+		// bounded so unsolicited UDP traffic cannot grow memory indefinitely.
+		c.queuePending(addr, buf[:n])
 	}
 }
 
