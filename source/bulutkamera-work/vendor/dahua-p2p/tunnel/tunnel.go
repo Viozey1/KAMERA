@@ -36,6 +36,7 @@ const (
 type Tunnel struct {
 	mu       sync.RWMutex
 	client   *dh.UDPClient
+	tcpRelay tcpRelayTransport
 	session  *ptcp.Session
 	rtspPort uint32
 	closed   bool
@@ -70,7 +71,8 @@ type Tunnel struct {
 	// retries. Guarded by dialMu, which serializes every Dial. A device can
 	// keep answering heartbeats while refusing to grant any new realm, so
 	// liveness alone is not proof the tunnel is still usable.
-	bindFailures int
+	bindFailures  int
+	tcpRealmOpens int // bounded because TOU DISC is not documented
 
 	// Heartbeat
 	heartbeatTicker *time.Ticker
@@ -110,11 +112,11 @@ type Tunnel struct {
 
 // Config contains tunnel configuration
 type Config struct {
-	Serial   string
-	Username string
-	Password string
-	Timeout  time.Duration
-	P2PPort  int // Fixed local UDP port for P2P (0 = random)
+	Serial            string
+	Username          string
+	Password          string
+	Timeout           time.Duration
+	P2PPort           int // Fixed local UDP port for P2P (0 = random)
 	RequireDeviceAuth bool
 
 	// Trace and Error report protocol activity. This package owns no logger,
@@ -130,13 +132,13 @@ func New(cfg Config) (*Tunnel, error) {
 	}
 
 	result, err := dh.Handshake(dh.HandshakeOptions{
-		Serial:         cfg.Serial,
-		Timeout:        cfg.Timeout,
-		DeviceUsername: cfg.Username,
-		DevicePassword: cfg.Password,
-		P2PPort:        cfg.P2PPort,
+		Serial:            cfg.Serial,
+		Timeout:           cfg.Timeout,
+		DeviceUsername:    cfg.Username,
+		DevicePassword:    cfg.Password,
+		P2PPort:           cfg.P2PPort,
 		RequireDeviceAuth: cfg.RequireDeviceAuth,
-		Trace:          cfg.Trace,
+		Trace:             cfg.Trace,
 	})
 	if err != nil {
 		return nil, err
@@ -159,6 +161,13 @@ func New(cfg Config) (*Tunnel, error) {
 		t.errorf = cfg.Error
 	}
 
+	if result.TCPRelay != nil {
+		t.tcpRelay = result.TCPRelay
+		t.ackHeartbeat()
+		go t.tcpRelayReader()
+		go t.tcpRelayHeartbeat()
+		return t, nil
+	}
 	// Start reader goroutine
 	go t.reader()
 
@@ -176,7 +185,12 @@ func New(cfg Config) (*Tunnel, error) {
 const lossReportInterval = 30 * time.Second
 
 // Stats returns the PTCP session counters for this tunnel.
-func (t *Tunnel) Stats() ptcp.Stats { return t.session.Stats() }
+func (t *Tunnel) Stats() ptcp.Stats {
+	if t.session == nil {
+		return ptcp.Stats{}
+	}
+	return t.session.Stats()
+}
 
 // RTSPPort returns the device's advertised RTSP port.
 func (t *Tunnel) RTSPPort() uint32 { return t.rtspPort }
@@ -235,7 +249,7 @@ func (t *Tunnel) sendPacketFor(body *ptcp.Body, writer *Conn) error {
 		}
 
 		t.activeWriter = writer
-		if err := t.client.SetWriteDeadline(deadline); err != nil {
+		if err := t.setTransportWriteDeadline(deadline); err != nil {
 			t.activeWriter = nil
 			t.writeDeadlineMu.Unlock()
 			return err
@@ -244,11 +258,28 @@ func (t *Tunnel) sendPacketFor(body *ptcp.Body, writer *Conn) error {
 		defer func() {
 			t.writeDeadlineMu.Lock()
 			t.activeWriter = nil
-			_ = t.client.SetWriteDeadline(time.Time{})
+			_ = t.setTransportWriteDeadline(time.Time{})
 			t.writeDeadlineMu.Unlock()
 		}()
 	}
 
+	if t.tcpRelay != nil {
+		if writer == nil {
+			if err := t.setTransportWriteDeadline(time.Time{}); err != nil {
+				return err
+			}
+		}
+		switch body.Type {
+		case ptcp.BodyTypeBind:
+			return t.tcpRelay.WriteFrame(dh.TOUSyn, body.Realm, body.Port, nil)
+		case ptcp.BodyTypePayload:
+			return t.tcpRelay.WriteFrame(dh.TOUData, body.Realm, 0, body.Data)
+		case ptcp.BodyTypeHeartbeat:
+			return t.tcpRelay.WriteFrame(dh.TOUKeepalive, 0, 0, nil)
+		default:
+			return nil // no PTCP disconnect/ACK is sent over TOU
+		}
+	}
 	packet := t.session.Send(body)
 	return t.client.Send(packet.Serialize())
 }
@@ -332,7 +363,7 @@ func (t *Tunnel) updateWriteDeadline(writer *Conn, deadline time.Time) error {
 		return ErrTunnelClosed
 	}
 	if t.activeWriter == writer {
-		return t.client.SetWriteDeadline(deadline)
+		return t.setTransportWriteDeadline(deadline)
 	}
 	return nil
 }
@@ -340,7 +371,7 @@ func (t *Tunnel) updateWriteDeadline(writer *Conn, deadline time.Time) error {
 func (t *Tunnel) interruptWrite(writer *Conn) {
 	t.writeDeadlineMu.Lock()
 	if t.activeWriter == writer {
-		_ = t.client.SetWriteDeadline(time.Now())
+		_ = t.setTransportWriteDeadline(time.Now())
 	}
 	t.writeDeadlineMu.Unlock()
 }
@@ -379,11 +410,15 @@ func (t *Tunnel) Close() error {
 	for _, conn := range realms {
 		conn.signalClosed()
 	}
-	for id := range realms {
-		_ = t.sendPacket(ptcp.NewStatusBody(id, ptcp.StatusDisconnect))
+	var err error
+	if t.tcpRelay != nil {
+		err = t.tcpRelay.Close()
+	} else {
+		for id := range realms {
+			_ = t.sendPacket(ptcp.NewStatusBody(id, ptcp.StatusDisconnect))
+		}
+		err = t.client.Close()
 	}
-
-	err := t.client.Close()
 	onClose := t.onClose
 	t.mu.Unlock()
 
@@ -708,7 +743,7 @@ func (t *Tunnel) randomRealmID() uint32 {
 	defer t.realmsMu.RUnlock()
 	for {
 		id := rand.Uint32()
-		if _, exists := t.realms[id]; !exists {
+		if _, exists := t.realms[id]; !exists && id != 0 && (t.tcpRelay == nil || id != t.tcpRelay.InitialSession()) {
 			return id
 		}
 	}
@@ -760,7 +795,18 @@ func (t *Tunnel) Dial(port uint32) (*Conn, error) {
 		return nil, ErrTunnelRetired
 	}
 
-	const maxRetries = 3
+	maxRetries := 3
+	if t.tcpRelay != nil {
+		if port == 0 || port > 65535 {
+			return nil, dh.ErrInvalidResponse
+		}
+		if t.tcpRealmOpens >= 32 {
+			t.Retire()
+			return nil, ErrTunnelRetired
+		}
+		t.tcpRealmOpens++
+		maxRetries = 1 // TCP SYN is not retried; the remote may have opened it.
+	}
 	const retryTimeout = 5 * time.Second
 
 	for attempt := 0; attempt < maxRetries; attempt++ {
@@ -979,7 +1025,7 @@ func (c *Conn) Close() error {
 		return nil
 	}
 
-	if !c.tunnel.IsClosed() {
+	if c.tunnel.tcpRelay == nil && !c.tunnel.IsClosed() {
 		const discRetries = 3
 		const discInterval = 50 * time.Millisecond
 		for i := 0; i < discRetries; i++ {

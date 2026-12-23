@@ -13,6 +13,7 @@ import (
 // HandshakeResult contains the result of a successful P2P handshake
 type HandshakeResult struct {
 	Client   *UDPClient
+	TCPRelay *TCPRelay
 	Session  *ptcp.Session
 	RTSPPort uint32
 }
@@ -23,8 +24,8 @@ type HandshakeOptions struct {
 	Timeout time.Duration
 
 	// Device authentication credentials (required for devices with per-device randsalt)
-	DeviceUsername string
-	DevicePassword string
+	DeviceUsername    string
+	DevicePassword    string
 	RequireDeviceAuth bool
 
 	// P2PPort is the local UDP port for the device connection.
@@ -46,14 +47,10 @@ func (o HandshakeOptions) trace(format string, v ...any) {
 }
 
 // Handshake performs the full P2P handshake and returns a socket with an
-// established PTCP session to the device or its authorized relay agent.
+// established PTCP or TOU session to the device or its authorized relay agent.
 //
-// Steps 1-11 talk to Dahua's cloud (main server, P2P server, relay agent) to
-// learn the device's public address and to obtain the auth sign. Step 12 then
-// punches a hole directly to the device. Relaying media through Dahua's agent
-// is deliberately not supported: it was measured as slower and less reliable
-// than direct P2P, and a silent fallback to it hides a NAT change that the
-// operator needs to know about.
+// Direct PTCP is preferred, followed by UDP relay and (only when the
+// authenticated channel advertises it) a dedicated TCP relay.
 //
 // All UDP sockets opened here are closed on any error path via the deferred
 // cleanup below. On success deviceClient is nilled out so the defer leaves the
@@ -440,13 +437,27 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 
 	// Relay media does not need the direct-path sign. If the agent does not
 	// provide it, skip direct punching and use the already-authorized relay.
+	tryTCP := func(udpErr error) (*HandshakeResult, error) {
+		if !canFallbackTCP(udpErr, needsAuth, channelResp) {
+			return nil, udpErr
+		}
+		opts.trace("UDP paths unavailable; requesting authorized TCP relay")
+		tcpRelay, tcpErr := requestTCPRelay(deviceClient, opts, deviceKey, randsalt, rtspPort)
+		if tcpErr != nil {
+			return nil, fmt.Errorf("TCP relay fallback failed: %w", tcpErr)
+		}
+		_ = deviceClient.Close()
+		deviceClient = nil
+		opts.trace("TCP relay channel established")
+		return &HandshakeResult{TCPRelay: tcpRelay, RTSPPort: rtspPort}, nil
+	}
 	var session *ptcp.Session
 	transport := "direct"
 	if sign == nil {
 		opts.trace("direct-path sign unavailable; trying authorized relay media path")
 		session, err = performRelayHandshake(deviceClient, agentHost, agentPort, opts)
 		if err != nil {
-			return nil, fmt.Errorf("direct sign unavailable and relay fallback failed: %w", err)
+			return tryTCP(fmt.Errorf("direct sign unavailable and relay fallback failed: %w", err))
 		}
 		transport = "relay"
 	} else {
@@ -469,7 +480,7 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 			var relayErr error
 			session, relayErr = performRelayHandshake(deviceClient, agentHost, agentPort, opts)
 			if relayErr != nil {
-				return nil, fmt.Errorf("direct P2P failed (%v); relay fallback failed: %w", err, relayErr)
+				return tryTCP(fmt.Errorf("direct P2P failed (%v); relay fallback failed: %w", err, relayErr))
 			}
 			transport = "relay"
 		}
@@ -484,8 +495,6 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 	opts.trace("%s P2P media connection established serial=%s", transport, opts.Serial)
 	return &HandshakeResult{Client: keptDeviceClient, Session: session, RTSPPort: rtspPort}, nil
 }
-
-
 
 // performRelayHandshake establishes the media PTCP session through Dahua relay.
 // /relay-channel has already authorized the device to join the allocated agent.
@@ -706,7 +715,9 @@ func performDirectHandshake(client *UDPClient, cid []byte, devicePubAddr, device
 	for i := 0; i < 5; i++ {
 		_, err := client.ReadRaw(500 * time.Millisecond)
 		if err != nil {
-			if errors.Is(err, ErrAuthenticationFailed) { return nil, err }
+			if errors.Is(err, ErrAuthenticationFailed) {
+				return nil, err
+			}
 			break
 		}
 	}
@@ -751,7 +762,9 @@ func performDirectHandshake(client *UDPClient, cid []byte, devicePubAddr, device
 	for i := 0; i < 5 && !authOK; i++ {
 		authResp, readErr := client.ReadRaw(opts.Timeout)
 		if readErr != nil {
-			if errors.Is(readErr, ErrAuthenticationFailed) { return nil, readErr }
+			if errors.Is(readErr, ErrAuthenticationFailed) {
+				return nil, readErr
+			}
 			continue
 		}
 		authRespPacket, parseErr := ptcp.ParsePacket(authResp)
@@ -789,7 +802,9 @@ func performDirectHandshake(client *UDPClient, cid []byte, devicePubAddr, device
 	for i := 0; i < 3; i++ {
 		extra, err := client.ReadRaw(500 * time.Millisecond)
 		if err != nil {
-			if errors.Is(err, ErrAuthenticationFailed) { return nil, err }
+			if errors.Is(err, ErrAuthenticationFailed) {
+				return nil, err
+			}
 			break
 		}
 		if pkt, err := ptcp.ParsePacket(extra); err == nil {

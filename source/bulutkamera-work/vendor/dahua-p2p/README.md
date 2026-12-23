@@ -166,3 +166,28 @@ more slowly than we emit coalesced ACKs.
 Measured over 124 MB across 7 realms the device acknowledged every byte sent,
 which is why no retransmission layer is implemented. Revisit if `out_unacked`
 is seen climbing on some other network.
+
+### Experimental authenticated TCP relay fallback
+
+The independent engine now attempts a dedicated TCP relay only if the
+authenticated P2P channel succeeded, the cloud policy explicitly includes
+`tcprelay`, and the direct/UDP media paths failed without an authorization
+rejection. The existing DHPOST/WSSE profile is retained. The TCP-specific
+agent grant is matched to its request CSeq; no UDP relay token is reused.
+A successful HTTP bind and matching TOU SYN/ACK are required before opening
+client realms. TCP DATA and keepalive are separate from UDP PTCP framing.
+401/403 are terminal, including already queued control-server denials.
+No closed-source DMSS binaries or additional application credentials are used.
+
+Evidence: the existing first engine's `core/tunnel.go`, `core/tcp_relay.go`
+and `core/tou.go` describe the allocation path and wire format. The DMSS
+3.0.5 analysis report identifies the TCP relay classes and bind endpoint
+but does not prove wire compatibility. The dedicated allocation request,
+strict CSeq/ACK matching and DHPOST dialect are tested locally with
+simulated peers, not verified against a physical camera or production TCP
+relay. Early failure of UDP setup before a successful P2P channel grant
+does not trigger TCP fallback. A separate DMSS NameSolution discovery
+protocol, NFPOST compatibility and per-realm TOU disconnect remain
+unverified. The TCP connection is closed on framing errors and at tunnel
+shutdown, and a maximum of 32 realm opens limits unconfirmed remote realm
+cleanup, with no invented disconnect packet.
