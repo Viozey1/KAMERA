@@ -80,7 +80,7 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 	}()
 
 	// Step 1: Connect to main server and get P2P server info
-	mainClient, err = NewUDPClient(opts.Timeout)
+	mainClient, err = NewUDPClientPort(opts.Timeout, opts.P2PPort)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create main client: %w", err)
 	}
@@ -122,7 +122,7 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 		return nil, fmt.Errorf("invalid P2P server address %q: %w", p2psrv, err)
 	}
 
-	p2pClient, err = NewUDPClientPort(opts.Timeout, opts.P2PPort)
+	p2pClient, err = NewUDPClient(opts.Timeout)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create p2p client: %w", err)
 	}
@@ -184,12 +184,13 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 
 	opts.trace("relay server %s", relayAddr)
 
-	// Step 4: Create device connection client and request P2P channel
-	opts.trace("step 4: requesting P2P channel from device")
-	// Dahua requires the P2P-channel request, relay-agent negotiation and
-	// device hole-punch to originate from the same UDP source port. Reuse the
-	// already-bound P2P socket instead of opening a second ephemeral socket.
-	deviceClient = p2pClient
+	// Step 4: Request the P2P channel from the main-server socket.
+	// Dahua requires /device/{serial}/p2p-channel to originate from the same
+	// UDP socket (and source port) as /online/p2psrv. Relay-agent negotiation
+	// uses the separate socket that probed the P2P server.
+	opts.trace("step 4: requesting P2P channel from main socket port=%d", mainClient.LocalPort())
+	deviceClient = mainClient
+	mainClient = nil // ownership transferred; cleanup now happens through deviceClient
 
 	if err = deviceClient.Connect(MainServer, MainPort); err != nil {
 		return nil, fmt.Errorf("failed to connect device client: %w", err)
@@ -449,14 +450,13 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 	opts.trace("got sign")
 
 	// Step 12: punch a hole directly to the device.
-	// mainClient and p2pClient have served their purpose (address discovery
-	// and sign); close them now and nil the handles so the deferred cleanup
-	// doesn't double-close.
-	mainClient.Close()
-	mainClient = nil
-	// p2pClient and deviceClient intentionally refer to the same UDP socket.
-	// Keep it open for the direct device handshake and transfer ownership below.
-	p2pClient = nil
+	// The relay socket has served its purpose (agent/sign); close it now.
+	// deviceClient is the original main-server socket and stays open for the
+	// direct device handshake.
+	if p2pClient != nil {
+		_ = p2pClient.Close()
+		p2pClient = nil
+	}
 
 	const directRetries = 3
 	var session *ptcp.Session
