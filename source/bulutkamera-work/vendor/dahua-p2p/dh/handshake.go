@@ -480,6 +480,74 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 	return &HandshakeResult{Client: keptDeviceClient, Session: session, RTSPPort: rtspPort}, nil
 }
 
+
+const (
+	punchCandidateMinOffset = -25
+	punchCandidateMaxOffset = 15
+	punchResponseMagic      = "\xfe\xfe\xff\xe7"
+	punchProbeMagic         = "\xff\xfe\xff\xe7"
+)
+
+// devicePortCandidates returns the bounded port window used by observed
+// Dahua hole-punch sessions. Invalid ports are clipped, never wrapped.
+func devicePortCandidates(basePort int) []int {
+	if basePort < 1 || basePort > 65535 {
+		return nil
+	}
+	ports := make([]int, 0, punchCandidateMaxOffset-punchCandidateMinOffset+1)
+	for offset := punchCandidateMinOffset; offset <= punchCandidateMaxOffset; offset++ {
+		port := basePort + offset
+		if port >= 1 && port <= 65535 {
+			ports = append(ports, port)
+		}
+	}
+	return ports
+}
+
+// buildPunchProbe encodes the exact destination in every candidate packet;
+// reusing PubAddr's encoded port for neighbouring candidates breaks the probe.
+func buildPunchProbe(cookie, transID, invertedCID []byte, target string) ([]byte, error) {
+	if len(cookie) != 4 || len(transID) != 12 || len(invertedCID) != 8 {
+		return nil, ErrInvalidResponse
+	}
+	encodedAddr, err := ipToBytes(target)
+	if err != nil {
+		return nil, err
+	}
+	data := make([]byte, 0, 44)
+	data = append(data, punchProbeMagic...)
+	data = append(data, cookie...)
+	data = append(data, transID...)
+	data = append(data, 0x7f, 0xd5, 0xff, 0xf7)
+	data = append(data, invertedCID...)
+	data = append(data, 0xff, 0xfb, 0xff, 0xf7, 0xff, 0xfe)
+	data = append(data, encodedAddr...)
+	return data, nil
+}
+
+func validPunchResponse(packet []byte) bool {
+	return len(packet) >= 20 &&
+		(string(packet[:4]) == punchResponseMagic || string(packet[:4]) == punchProbeMagic)
+}
+
+func isExpectedPunchPeer(from, public *net.UDPAddr, candidatePorts []int, local *net.UDPAddr) bool {
+	if from == nil {
+		return false
+	}
+	if local != nil && sameUDPAddr(from, local) {
+		return true
+	}
+	if public == nil || !from.IP.Equal(public.IP) {
+		return false
+	}
+	for _, port := range candidatePorts {
+		if from.Port == port {
+			return true
+		}
+	}
+	return false
+}
+
 // performDirectHandshake performs the STUN-like handshake and PTCP authentication with the device
 func performDirectHandshake(client *UDPClient, cid []byte, devicePubAddr, deviceLAddr string, sign []byte, opts HandshakeOptions) (*ptcp.Session, error) {
 	// Invert CID
@@ -492,52 +560,81 @@ func performDirectHandshake(client *UDPClient, cid []byte, devicePubAddr, device
 	cookie := RandomBytes(4)
 	transID := RandomBytes(12)
 
-	// Build STUN request targeting the public address
-	data := []byte{0xff, 0xfe, 0xff, 0xe7}
-	data = append(data, cookie...)
-	data = append(data, transID...)
-	data = append(data, 0x7f, 0xd5, 0xff, 0xf7)
-	data = append(data, invertedCID...)
-	data = append(data, 0xff, 0xfb, 0xff, 0xf7, 0xff, 0xfe)
-	encodedAddr, err := ipToBytes(devicePubAddr)
-	if err != nil {
-		return nil, fmt.Errorf("invalid device public address %q: %w", devicePubAddr, err)
+	// A NAT may remap the device's public port. Probe the bounded candidate
+	// range around PubAddr instead of assuming its advertised port is exact.
+	deviceAddr, err := net.ResolveUDPAddr("udp", devicePubAddr)
+	if err != nil || deviceAddr.IP.To4() == nil {
+		return nil, fmt.Errorf("invalid IPv4 device public address %q: %w", devicePubAddr, ErrInvalidResponse)
 	}
-	data = append(data, encodedAddr...)
-
-	opts.trace("sending STUN request to device pub=%s local=%s", devicePubAddr, deviceLAddr)
-
-	if err := client.Send(data); err != nil {
-		return nil, fmt.Errorf("failed to send STUN request: %w", err)
+	localAddr, localErr := net.ResolveUDPAddr("udp", deviceLAddr)
+	if deviceLAddr != "" && localErr != nil {
+		opts.trace("ignoring invalid device local address: %s", localErr)
+		localAddr = nil
 	}
 
-	// Also send to the device's local/LAN address for same-network cameras.
-	// Only these two addresses are allowed to answer the hole-punch request.
-	var localAddr *net.UDPAddr
-	if deviceLAddr != devicePubAddr && deviceLAddr != "" {
-		localAddr, err = net.ResolveUDPAddr("udp", deviceLAddr)
-		if err == nil {
-			_ = client.SendTo(data, localAddr)
-		}
-	}
+	opts.trace("probing device NAT candidates around %s (local=%s)", devicePubAddr, deviceLAddr)
 
-	// Read the first response from the expected public or local device address.
-	deadline := time.Now().Add(8 * time.Second)
+	const candidateRounds = 3
+	const candidateResponseWindow = 3 * time.Second
+	candidatePorts := devicePortCandidates(deviceAddr.Port)
 	var resp []byte
 	var respAddr *net.UDPAddr
-	for {
-		remaining := time.Until(deadline)
-		if remaining <= 0 {
-			return nil, fmt.Errorf("timeout waiting for device response (try relay mode): %w", ErrTimeout)
+	confirmed := false
+
+	for round := 1; round <= candidateRounds && !confirmed; round++ {
+		for _, port := range candidatePorts {
+			target := &net.UDPAddr{IP: append(net.IP(nil), deviceAddr.IP...), Port: port}
+			probe, buildErr := buildPunchProbe(cookie, transID, invertedCID, target.String())
+			if buildErr != nil {
+				return nil, fmt.Errorf("build NAT probe for %s: %w", target, buildErr)
+			}
+			if sendErr := client.SendTo(probe, target); sendErr != nil {
+				opts.trace("NAT candidate send failed target=%s: %s", target, sendErr)
+			}
 		}
-		resp, respAddr, err = client.RecvFrom(remaining)
-		if err != nil {
-			return nil, fmt.Errorf("timeout waiting for device response (try relay mode): %w", ErrTimeout)
+		// Same-LAN devices may answer on their private address, independently
+		// of the public candidate sweep.
+		if localAddr != nil && !sameUDPAddr(localAddr, deviceAddr) {
+			localProbe, buildErr := buildPunchProbe(cookie, transID, invertedCID, localAddr.String())
+			if buildErr == nil {
+				if sendErr := client.SendTo(localProbe, localAddr); sendErr != nil {
+					opts.trace("local NAT probe send failed: %s", sendErr)
+				}
+			}
 		}
-		if sameUDPAddr(respAddr, client.raddr) || sameUDPAddr(respAddr, localAddr) {
-			if authorizationDenied(resp) { return nil, ErrAuthenticationFailed }
+
+		deadline := time.Now().Add(candidateResponseWindow)
+		for time.Now().Before(deadline) {
+			remaining := time.Until(deadline)
+			packet, from, readErr := client.RecvFrom(remaining)
+			if readErr != nil {
+				break
+			}
+			if authorizationDenied(packet) {
+				return nil, ErrAuthenticationFailed
+			}
+			if len(packet) < 20 || !validPunchResponse(packet) {
+				continue
+			}
+			if !isExpectedPunchPeer(from, deviceAddr, candidatePorts, localAddr) {
+				opts.trace("ignoring unrelated NAT response from %s", from)
+				continue
+			}
+			resp, respAddr, confirmed = packet, from, true
 			break
 		}
+		if !confirmed {
+			opts.trace("NAT candidate round %d/%d received no device response", round, candidateRounds)
+		}
+	}
+	if !confirmed {
+		return nil, fmt.Errorf("no device response on %d NAT candidate ports after %d rounds: %w", len(candidatePorts), candidateRounds, ErrTimeout)
+	}
+	if respAddr != nil {
+		if err := client.Connect(respAddr.IP.String(), respAddr.Port); err != nil {
+			return nil, fmt.Errorf("select responding device address %s: %w", respAddr, err)
+		}
+		opts.trace("NAT punch confirmed by device at %s", respAddr)
 	}
 
 	// Reconnect to the address that actually responded
