@@ -2723,47 +2723,99 @@ func runWithRetries(t *Tunnel, cp *ConnectProgress, onExhausted func(err error))
 	}
 }
 
-// infoFields flattens a /info/device/<SN> payload into tag->value: the device
-// answers either with plain JSON or with a DH response wrapping an XML body.
-func infoFields(text string) (map[string]string, error) {
-	fields := map[string]string{}
-	if strings.HasPrefix(text, "{") {
-		decoded, err := decodeInfoJSON([]byte(text))
+// infoFields accepts the device's raw JSON, JSON carried inside a DH HTTP
+// envelope, and the traditional DH envelope containing XML. Some firmwares
+// nest Info below a wrapper object, so JSON keys are flattened recursively.
+func infoFields(payload string) (map[string]string, error) {
+	payload = strings.TrimSpace(strings.TrimPrefix(payload, "\uFEFF"))
+	if payload == "" {
+		return map[string]string{}, nil
+	}
+	body := payload
+	if i := strings.Index(body, "\r\n\r\n"); i >= 0 {
+		body = strings.TrimSpace(body[i+4:])
+	} else if i := strings.Index(body, "\n\n"); i >= 0 {
+		body = strings.TrimSpace(body[i+2:])
+	}
+	if strings.HasPrefix(body, "{") || strings.HasPrefix(body, "[") {
+		fields, err := decodeInfoJSON([]byte(body))
 		if err != nil {
 			return nil, fmt.Errorf("json parse: %v", err)
 		}
-		return decoded, nil
+		return fields, nil
 	}
-	resp := ParseDHResponse(text)
+	resp := ParseDHResponse(payload)
+	fields := make(map[string]string, len(resp.Body))
 	for k, val := range resp.Body {
-		fields[strings.TrimPrefix(k, "body/")] = val
+		k = strings.TrimPrefix(k, "body/")
+		fields[k] = val
+	}
+	// Also tolerate an XML body whose text contains a JSON document.
+	if len(fields) == 0 && (strings.HasPrefix(body, "{") || strings.HasPrefix(body, "[")) {
+		return decodeInfoJSON([]byte(body))
 	}
 	return fields, nil
 }
 
-// decodeInfoJSON decodes a device Info JSON payload tolerantly: real blobs
-// mix string and numeric fields ("httpport":80), which a map[string]string
-// decode rejects. Scalar fields are surfaced as strings; nested
-// objects/arrays are not flat Info fields and are skipped.
+// decodeInfoJSON preserves scalar values and recursively flattens nested
+// objects. Array elements are intentionally ignored: Info is a named field,
+// not a positional list.
 func decodeInfoJSON(plain []byte) (map[string]string, error) {
 	dec := json.NewDecoder(strings.NewReader(string(plain)))
 	dec.UseNumber()
-	typed := map[string]any{}
-	if err := dec.Decode(&typed); err != nil {
+	var root any
+	if err := dec.Decode(&root); err != nil {
 		return nil, fmt.Errorf("info json: %v", err)
 	}
-	fields := make(map[string]string, len(typed))
-	for k, v := range typed {
-		switch val := v.(type) {
-		case string:
-			fields[k] = val
-		case json.Number:
-			fields[k] = val.String()
-		case bool:
-			fields[k] = strconv.FormatBool(val)
+	fields := make(map[string]string)
+	var walk func(any)
+	walk = func(v any) {
+		switch x := v.(type) {
+		case map[string]any:
+			for k, child := range x {
+				switch val := child.(type) {
+				case string:
+					fields[k] = val
+				case json.Number:
+					fields[k] = val.String()
+				case bool:
+					fields[k] = strconv.FormatBool(val)
+				default:
+					walk(child)
+				}
+			}
+		case []any:
+			for _, child := range x { walk(child) }
 		}
 	}
+	walk(root)
 	return fields, nil
+}
+
+func infoField(fields map[string]string, name string) string {
+	for key, value := range fields {
+		leaf := key
+		if i := strings.LastIndexAny(leaf, "/."); i >= 0 { leaf = leaf[i+1:] }
+		if strings.EqualFold(leaf, name) { return value }
+	}
+	return ""
+}
+
+func infoPayloadSummary(payload []byte, fields map[string]string) string {
+	format := "unknown"
+	s := strings.TrimSpace(string(payload))
+	if strings.HasPrefix(s, "{") || strings.HasPrefix(s, "[") { format = "json" }
+	if strings.Contains(s, "\r\n\r\n") || strings.Contains(s, "\n\n") { format = "http-envelope" }
+	if strings.Contains(strings.ToLower(s), "<?xml") || strings.Contains(s, "<body") { format = "xml" }
+	keys := make([]string, 0, len(fields))
+	for k := range fields {
+		leaf := k
+		if i := strings.LastIndexAny(leaf, "/."); i >= 0 { leaf = leaf[i+1:] }
+		keys = append(keys, leaf)
+	}
+	sort.Strings(keys)
+	if len(keys) > 12 { keys = keys[:12] }
+	return fmt.Sprintf("format=%s bytes=%d fields=%s", format, len(payload), strings.Join(keys, ","))
 }
 
 // probeDeviceInfo performs the device-p2psrv warm-up on the socket u
@@ -2800,7 +2852,7 @@ func (t *Tunnel) applyDevicePorts(payload []byte) {
 	if err != nil {
 		return
 	}
-	if info := fields["Info"]; info != "" {
+	if info := infoField(fields, "Info"); info != "" {
 		if plain, err := decryptDevInfoInfo(info); err == nil {
 			if inner, err := decodeInfoJSON(plain); err == nil {
 				for k, v := range inner {
@@ -2883,7 +2935,7 @@ func randsaltFromInfo(payload []byte) (string, error) {
 	}
 	info := fields["Info"]
 	if info == "" {
-		return "", fmt.Errorf("Info field absent")
+		return "", fmt.Errorf("Info field absent (%s)", infoPayloadSummary(payload, fields))
 	}
 	plain, err := decryptDevInfoInfo(info)
 	if err != nil {
