@@ -184,22 +184,28 @@ object DahuaQrPayloadDecoder {
         return runCatching { JsonValueParser(value.substring(start)).parse() }.getOrNull()
     }
 
-    private fun findValue(root: Any?, keys: Set<String>): String? = when (root) {
-        is Map<*, *> -> {
-            for ((key, value) in root) {
-                if (key is String && normalizeKey(key) in keys && value !is Map<*, *> && value !is List<*>) {
-                    val text = value?.toString()?.takeIf { it.isNotBlank() }
-                    if (text != null) return text
+    private fun findValue(root: Any?, keys: Set<String>): String? {
+        when (root) {
+            is Map<*, *> -> {
+                for ((key, value) in root) {
+                    if (key is String && normalizeKey(key) in keys && value !is Map<*, *> && value !is List<*>) {
+                        val text = value?.toString()?.takeIf { it.isNotBlank() }
+                        if (text != null) return text
+                    }
+                }
+                for (value in root.values) {
+                    val found = findValue(value, keys)
+                    if (found != null) return found
                 }
             }
-            for (value in root.values) findValue(value, keys)?.let { return it }
-            null
+            is List<*> -> {
+                for (value in root) {
+                    val found = findValue(value, keys)
+                    if (found != null) return found
+                }
+            }
         }
-        is List<*> -> {
-            for (value in root) findValue(value, keys)?.let { return it }
-            null
-        }
-        else -> null
+        return null
     }
 
     private fun findSerial(value: String): String? {
