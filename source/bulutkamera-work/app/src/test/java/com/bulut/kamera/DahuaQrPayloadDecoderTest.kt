@@ -49,6 +49,26 @@ class DahuaQrPayloadDecoderTest {
         assertEquals(DahuaQrPayloadDecoder.Kind.DEVICE_SHARE, result?.kind)
     }
 
+    @Test fun fingerprintsBinarySharePayloadWithoutExposingCiphertext() {
+        val bytes = byteArrayOf(0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c)
+        val encoded = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
+        val result = DahuaQrPayloadDecoder.decode("https://example.invalid/share?shareInfo=$encoded")
+        assertEquals(DahuaQrPayloadDecoder.Kind.DEVICE_SHARE, result?.kind)
+        assertEquals("BASE64URL", result?.sharePayloadEncoding)
+        assertEquals("BINARY_OR_ENCRYPTED", result?.sharePayloadFormat)
+        assertEquals(bytes.size, result?.sharePayloadByteLength)
+        assertEquals(encoded, result?.shareToken)
+    }
+
+    @Test fun identifiesGzipContainerInsideShareToken() {
+        val output = ByteArrayOutputStream()
+        GZIPOutputStream(output).use { it.write("opaque".toByteArray()) }
+        val encoded = Base64.getEncoder().encodeToString(output.toByteArray())
+        val result = DahuaQrPayloadDecoder.decode("https://example.invalid/share?shareInfo=$encoded")
+        assertEquals("GZIP", result?.sharePayloadFormat)
+        assertEquals(output.size(), result?.sharePayloadByteLength)
+    }
+
     @Test fun rejectsUnrelatedText() {
         assertNull(DahuaQrPayloadDecoder.decode("hello world"))
     }
