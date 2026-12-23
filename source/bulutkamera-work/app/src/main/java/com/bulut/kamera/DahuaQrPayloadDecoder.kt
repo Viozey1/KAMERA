@@ -1,6 +1,7 @@
 package com.bulut.kamera
 
 import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.net.URLDecoder
 import java.util.Base64
 import java.util.zip.GZIPInputStream
@@ -12,6 +13,12 @@ import java.util.zip.GZIPInputStream
  * not pretend to decrypt vendor-encrypted share blobs or call DMSS cloud APIs.
  */
 object DahuaQrPayloadDecoder {
+    // QR scanner input is untrusted. Bound every expansion stage before parsing.
+    private const val MAX_INPUT_CHARS = 16 * 1024
+    private const val MAX_DECODED_BYTES = 64 * 1024
+    private const val MAX_GZIP_OUTPUT_BYTES = 256 * 1024
+    private const val MAX_JSON_CHARS = 64 * 1024
+
     data class Result(
         val serial: String?,
         val kind: Kind,
@@ -44,14 +51,15 @@ object DahuaQrPayloadDecoder {
     private val passwordKeys = setOf("password", "passwd", "pwd", "devicepassword", "devpwd")
     private val tempPasswordKeys = setOf("temppassword", "temppwd", "verifycode", "securitycode", "sharepassword")
     private val shareKeys = setOf("sharecode", "shareinfo", "sharetoken", "shareid", "sharedata", "sharedinfo")
-    private val tokenKeys = shareKeys + setOf("qrcontent", "qrcode", "content", "data")
     private val hostKeys = setOf("ip", "host", "address", "deviceip", "localip")
     private val portKeys = setOf("port", "httpport", "rtspport", "serviceport")
     private val typeKeys = setOf("type", "devicetype", "dt", "model", "producttype")
     private val kindKeys = setOf("type", "qrtype", "qrcodetype", "devicetype", "source", "mode", "addway", "iscloud")
 
     fun decode(input: String): Result? {
-        val candidates = decodeLayers(input.trim())
+        val normalizedInput = input.trim()
+        if (normalizedInput.isEmpty() || normalizedInput.length > MAX_INPUT_CHARS) return null
+        val candidates = decodeLayers(normalizedInput)
         if (candidates.isEmpty()) return null
 
         var json: Any? = null
@@ -85,8 +93,9 @@ object DahuaQrPayloadDecoder {
             host = host ?: findValue(parsed, hostKeys) ?: findParameter(candidate, hostKeys)
             port = port ?: (findValue(parsed, portKeys) ?: findParameter(candidate, portKeys))?.toIntOrNull()
             deviceType = deviceType ?: findValue(parsed, typeKeys) ?: findParameter(candidate, typeKeys)
+            // Only explicit share fields are treated as share tokens. Generic "data",
+            // "content" and "qrcode" fields occur in unrelated vendor QR formats.
             shareToken = shareToken ?: findValue(parsed, shareKeys) ?: findParameter(candidate, shareKeys)
-                ?: findParameter(candidate, setOf("qrcontent", "qrcode", "content", "data"))
             temporaryPassword = temporaryPassword ?: findValue(parsed, tempPasswordKeys)
                 ?: findParameter(candidate, tempPasswordKeys)
 
@@ -132,6 +141,8 @@ object DahuaQrPayloadDecoder {
             val next = mutableListOf<String>()
             for (value in frontier) {
                 if (value.isBlank() || value in seen) continue
+                if (seen.size >= 128) break
+                if (value.length > MAX_INPUT_CHARS) continue
                 seen.add(value)
 
                 val decodedUrl = safeUrlDecode(value)
@@ -152,13 +163,17 @@ object DahuaQrPayloadDecoder {
 
                 for (token in candidatesForBase64) {
                     val bytes = decodeBase64(token) ?: continue
-                    if (bytes.isEmpty()) continue
+                    if (bytes.isEmpty() || bytes.size > MAX_DECODED_BYTES) continue
                     inflateGzip(bytes)?.let(next::add)
                     val decoded = bytes.toString(Charsets.UTF_8)
                     if (looksLikeText(decoded)) next.add(decoded)
                 }
             }
-            frontier = next.distinct().take(96)
+            frontier = next.asSequence()
+                .filter { it.length <= MAX_INPUT_CHARS }
+                .distinct()
+                .take(32)
+                .toList()
             if (frontier.isEmpty()) return@repeat
         }
         return seen.toList()
@@ -175,10 +190,25 @@ object DahuaQrPayloadDecoder {
     }
 
     private fun inflateGzip(bytes: ByteArray): String? {
-        if (bytes.size < 2 || bytes[0] != 0x1f.toByte() || bytes[1] != 0x8b.toByte()) return null
-        return runCatching {
-            GZIPInputStream(ByteArrayInputStream(bytes)).bufferedReader(Charsets.UTF_8).use { it.readText() }
-        }.getOrNull()
+        if (bytes.size < 2 || bytes.size > MAX_DECODED_BYTES ||
+            bytes[0] != 0x1f.toByte() || bytes[1] != 0x8b.toByte()) return null
+        return try {
+            GZIPInputStream(ByteArrayInputStream(bytes)).use { gzip ->
+                val output = ByteArrayOutputStream()
+                val buffer = ByteArray(4096)
+                var total = 0
+                while (true) {
+                    val count = gzip.read(buffer)
+                    if (count < 0) break
+                    total += count
+                    if (total > MAX_GZIP_OUTPUT_BYTES) return null
+                    output.write(buffer, 0, count)
+                }
+                output.toString(Charsets.UTF_8.name())
+            }
+        } catch (_: Exception) {
+            null
+        }
     }
 
     private fun looksLikeText(value: String): Boolean =
@@ -187,6 +217,7 @@ object DahuaQrPayloadDecoder {
             value.count { it == '\u0000' } < value.length / 8
 
     private fun extractJson(value: String): Any? {
+        if (value.length > MAX_JSON_CHARS) return null
         val startObject = value.indexOf('{')
         val startArray = value.indexOf('[')
         val start = listOf(startObject, startArray).filter { it >= 0 }.minOrNull() ?: return null
