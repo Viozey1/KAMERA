@@ -89,13 +89,23 @@ Four parties: this client, Dahua's main server, a relay agent, and the device.
 | 11 | command `0x17` | agent | obtain the **sign** |
 | 12 | STUN-like exchange, SYNC, `0x19`/`0x1A`/`0x1B` | device | hole punch and authenticate |
 
-Steps 6-11 exist only to obtain the sign; media never flows through the agent.
-Step 12 is attempted 3 times, against the device's public and LAN addresses
-simultaneously so a camera on the same network connects directly.
+The handshake keeps one local UDP socket/source port while switching its
+remote peer between the main server, P2P server, relay server, agent, and
+device. The p2p-channel response is consumed while the socket is still pointed
+at the main server, before it is switched to the relay host.
 
-Relaying media through the agent is deliberately unsupported: it measured
-slower and less reliable than direct P2P, and a silent fallback would hide a
-NAT change the operator needs to see.
+After /relay-channel authorizes the device, the client obtains the direct-path
+sign from the agent and tries the direct STUN-like exchange first. Direct
+punching probes the bounded public-port candidate window and the advertised
+LAN address; on success, PTCP SYNC plus 0x19/0x1A/0x1B authenticates the direct
+device path.
+
+If direct punching fails, the client reconnects to the already allocated
+agent and establishes a fresh PTCP SYNC session through it. This relay media
+path does not require the direct-path sign or the 0x19 device-token exchange.
+The relay-channel request uses a fresh device-auth nonce rather than reusing
+the p2p-channel response nonce. If neither path establishes PTCP SYNC, the
+handshake fails instead of reporting a false connection.
 
 Devices with a per-device `randsalt` (all recent firmware) require
 `key = MD5("user:Login to {randsalt}:pass")` uppercase, addresses encrypted
