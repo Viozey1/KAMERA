@@ -68,6 +68,10 @@ class XmeyeFunSdkConnection(
     private var stopped = false
     private var muted = initiallyMuted
     private var retryCount = 0
+    private var lastFailure = "Henüz yok"
+    private var lastMediaEvent = "Henüz yok"
+    private var lastLoginResult = "Bekleniyor"
+    private var discoveryStarted = false
     private var attempt = 0
     private var retryPending = false
     private val networkHandler = Handler(Looper.getMainLooper())
@@ -277,6 +281,7 @@ class XmeyeFunSdkConnection(
             runCatching { FunSDK.SysGetDevState(userHandle, deviceId, stateSeq) }
             onStatus("XMEye cihazına giriş yapılıyor…")
             val result = FunSDK.DevLogin(userHandle, deviceId, username, password, requestSeq)
+            lastLoginResult = "DevLogin dönüşü: $result"
             if (result != 0) {
                 val message = XmeyeSessionPolicy.loginError(result)
                 if (XmeyeSessionPolicy.isTransientLoginFailure(result)) retry(message) else fail(message)
@@ -325,7 +330,7 @@ class XmeyeFunSdkConnection(
                     archivePausedPlan = discovered
                     return
                 }
-                if (current == null || current != discovered) {
+                if (current == null || (current != discovered && discovered.channels.size > 1)) {
                     if (current != null) gridRebuilt = true
                     beginGrid(discovered)
                 }
@@ -334,24 +339,21 @@ class XmeyeFunSdkConnection(
         }
         if (what == EUIMSG.DEV_LOGIN) {
             if (loginComplete || seq != requestSeq || result == null) return
+            lastLoginResult = "DEV_LOGIN sonucu: $result"
             if (result < 0) {
                 val message = XmeyeSessionPolicy.loginError(result)
                 if (XmeyeSessionPolicy.isTransientLoginFailure(result)) retry(message) else fail(message)
                 return
             }
             loginComplete = true
-            queryDeviceCapabilities(generation)
-            onStatus("XMEye girişi başarılı; kanal sayısı sorgulanıyor…")
-            if (queryChannelCount()) {
-                callbackHandler.postDelayed({
-                    if (isCurrent(generation) && activePlan == null && archivePausedPlan == null) beginGrid(planForDevice(knownChannelCount))
-                }, 2_500L)
-            } else beginGrid(planForDevice(knownChannelCount))
+            onStatus("XMEye girişi başarılı; canlı yayın açılıyor…")
+            beginGrid(XmeyeGridPlan.previewChannel(knownChannelCount, channelIndex))
             return
         }
 
         if (!loginComplete || what !in setOf(EUIMSG.START_PLAY, XmeyeSessionPolicy.BUFFER_END,
                 XmeyeSessionPolicy.NET_DISCONNECT, XmeyeSessionPolicy.PLAY_ERROR)) return
+        lastMediaEvent = "Mesaj=$what, kod=$code, sıra=$seq, gönderici=$sender"
         val candidates = streams.values.filter { it.phase != Phase.QUEUED && it.phase != Phase.FAILED }
         val target = XmeyeMediaRoute.resolve(
             candidates.map { XmeyeMediaRoute.Target(it.sequence, it.handle) },
@@ -458,6 +460,7 @@ class XmeyeFunSdkConnection(
 
     private fun failStream(stream: Stream, reason: String) {
         if (stream.phase == Phase.FAILED) return
+        lastFailure = "Kanal ${stream.channel + 1}: $reason"
         stream.phase = Phase.FAILED
         if (stream.handle >= 0) closePlayer(stream.handle)
         stream.handle = -1
@@ -494,12 +497,22 @@ class XmeyeFunSdkConnection(
             diagnostics.ready()
             retryCount = 0
             onReady()
+            if (!discoveryStarted) {
+                discoveryStarted = true
+                val generation = attempt
+                callbackHandler.postDelayed({
+                    if (isCurrent(generation) && isStreamStarted) {
+                        queryDeviceCapabilities(generation)
+                        queryChannelCount()
+                    }
+                }, 1000L)
+            }
         } else if (ready == 0 && isStreamStarted) {
             isStreamStarted = false
             onDisconnected()
         }
         if (ready == 0 && waiting == 0) {
-            retry("Hiçbir kanalın yayını açılamadı")
+            retry("Hiçbir kanalın yayını açılamadı: $lastFailure")
             return
         }
         val count = knownChannelCount ?: streams.size
@@ -550,6 +563,7 @@ class XmeyeFunSdkConnection(
         loginComplete = false
         retryPending = false
         gridRebuilt = false
+        discoveryStarted = false
         diagnostics.endAttempt()
     }
 
@@ -685,7 +699,7 @@ class XmeyeFunSdkConnection(
         opening = streams.values.count { it.phase == Phase.OPENING || it.phase == Phase.ACCEPTED },
         failed = streams.values.count { it.phase == Phase.FAILED },
         total = knownChannelCount
-    )
+    ) + "\nSon giriş: $lastLoginResult\nSon yayın olayı: $lastMediaEvent\nSon kanal hatası: $lastFailure"
 
     fun showRemoteArchive(): Boolean {
         if (multiPreviewOnly || !loginComplete || stopped || activePlan == null) return false
