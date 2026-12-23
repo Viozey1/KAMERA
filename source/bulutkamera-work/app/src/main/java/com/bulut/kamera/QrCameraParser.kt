@@ -32,6 +32,7 @@ object QrCameraParser {
             }
         if (isXmeyeShare(raw)) return decodeXmeye() ?: QrCamera.XmeyeShareError
         if (raw.isEmpty()) return QrCamera.Unknown(rawInput)
+        DahuaQrPayloadDecoder.decode(rawInput)?.serial?.let { return QrCamera.DahuaSerial(it) }
         parseWifi(raw)?.let { return it }
 
         findJsonValue(raw, streamKeys)?.let { parseRtsp(it)?.let { camera -> return camera } }
