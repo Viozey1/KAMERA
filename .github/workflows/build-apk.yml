@@ -127,6 +127,9 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-go1.25-dhfwd-
 
+      - name: Test Dahua P2P profile fallback logic
+        run: go -C source/bulutkamera-work/vendor/dh-fwd test ./core
+
       - name: Build DMSS P2P engine for Android arm64
         env:
           ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
