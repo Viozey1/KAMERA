@@ -2830,7 +2830,10 @@ func probeDeviceInfo(u *UDP, serial string) []byte {
 	// Match dh-fwd's verified request order: complete the device probe
 	// response first, then request the Info blob and read its response.
 	u.Request(fmt.Sprintf("/probe/device/%s", serial), "", true, true)
-	u.Request(fmt.Sprintf("/info/device/%s", serial), "", true, false)
+	// P2PDll.dll's sendInfoDeviceReq serializes this exact endpoint as
+	// "DHGET /info/device/%s HTTP/1.1". Keep the DMSS NFGET dialect for
+	// cloud requests, but override only this device-info transaction.
+	u.RequestEx(fmt.Sprintf("/info/device/%s", serial), "", true, false, reqOpts{verb: "DHGET"})
 	data, err := u.Recv(65536, RELAY_READ_TIMEOUT)
 	if err != nil {
 		u.logf("device info read failed: %v", err)
