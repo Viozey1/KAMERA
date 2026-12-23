@@ -48,6 +48,155 @@ internal object QrPayloadDecoder {
         return found.toList()
     }
 
+
+    data class HikvisionDevice(
+        val name: String,
+        val ip: String,
+        val port: Int,
+        val usernameEncrypted: String,
+        val passwordEncrypted: String
+    )
+
+    data class HikvisionExport(
+        val header: String,
+        val devices: List<HikvisionDevice>
+    )
+
+    /**
+     * Hikvision/HiLook local-device export QR formats:
+     * QRC03010003, QRC01010001 and DVR/NVR010001.
+     * Decode only the transport/compression and public metadata. Credential
+     * ciphertext is intentionally retained as ciphertext; no vendor key or
+     * credential decryption is performed.
+     */
+    fun decodeHikvisionExport(input: String): HikvisionExport? {
+        val match = Regex("^(QRC03010003|QRC01010001|DVR/NVR010001)(.+)$", RegexOption.IGNORE_CASE)
+            .matchEntire(input.trim()) ?: return null
+        val header = match.groupValues[1].uppercase()
+        val encoded = match.groupValues[2].trim()
+        val bytes = runCatching { Base64.decode(encoded, Base64.DEFAULT) }.getOrNull() ?: return null
+        val plain = decompress(bytes)?.toString(Charsets.UTF_8)?.trim() ?: return null
+        if (plain.isBlank()) return null
+        val recordSeparator = if (plain.contains('
+        val gzip = bytes.size >= 2 && bytes[0] == 0x1f.toByte() && bytes[1] == 0x8b.toByte()
+        val zlib = bytes.size >= 2 && (bytes[0].toInt() and 0xff) == 0x78
+        if (!gzip && !zlib) return null
+        return runCatching {
+            val stream = if (gzip) GZIPInputStream(ByteArrayInputStream(bytes))
+                else InflaterInputStream(ByteArrayInputStream(bytes))
+            stream.use { input ->
+                val output = ByteArrayOutputStream()
+                val buffer = ByteArray(4096)
+                var total = 0
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    total += count
+                    require(total <= MAX_OUTPUT_BYTES) { "QR decompressed payload too large" }
+                    output.write(buffer, 0, count)
+                }
+                output.toByteArray()
+            }
+        }.getOrNull()
+    }
+
+    private fun isReadablePayload(value: String): Boolean {
+        if (value.isBlank() || value.toByteArray(Charsets.UTF_8).size > MAX_OUTPUT_BYTES) return false
+        val useful = value.count { it == '{' || it == '[' || it == '<' || it == ':' || it.isLetterOrDigit() }
+        return useful >= (value.length * 0.55).toInt()
+    }
+
+    private fun addBounded(target: MutableSet<String>, value: String): Boolean {
+        if (value.toByteArray(Charsets.UTF_8).size > MAX_OUTPUT_BYTES || value.isBlank()) return false
+        return target.add(value)
+    }
+}
+)) '
+        val gzip = bytes.size >= 2 && bytes[0] == 0x1f.toByte() && bytes[1] == 0x8b.toByte()
+        val zlib = bytes.size >= 2 && (bytes[0].toInt() and 0xff) == 0x78
+        if (!gzip && !zlib) return null
+        return runCatching {
+            val stream = if (gzip) GZIPInputStream(ByteArrayInputStream(bytes))
+                else InflaterInputStream(ByteArrayInputStream(bytes))
+            stream.use { input ->
+                val output = ByteArrayOutputStream()
+                val buffer = ByteArray(4096)
+                var total = 0
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    total += count
+                    require(total <= MAX_OUTPUT_BYTES) { "QR decompressed payload too large" }
+                    output.write(buffer, 0, count)
+                }
+                output.toByteArray()
+            }
+        }.getOrNull()
+    }
+
+    private fun isReadablePayload(value: String): Boolean {
+        if (value.isBlank() || value.toByteArray(Charsets.UTF_8).size > MAX_OUTPUT_BYTES) return false
+        val useful = value.count { it == '{' || it == '[' || it == '<' || it == ':' || it.isLetterOrDigit() }
+        return useful >= (value.length * 0.55).toInt()
+    }
+
+    private fun addBounded(target: MutableSet<String>, value: String): Boolean {
+        if (value.toByteArray(Charsets.UTF_8).size > MAX_OUTPUT_BYTES || value.isBlank()) return false
+        return target.add(value)
+    }
+}
+ else ';'
+        val fieldSeparator = if (plain.contains('&')) '&' else ','
+        val devices = plain.split(recordSeparator).mapNotNull { record ->
+            val body = record.substringAfter(':', record)
+            val fields = body.split(fieldSeparator)
+            if (fields.size < 7) return@mapNotNull null
+            fun decodeText(value: String): String = runCatching {
+                Base64.decode(value.trim(), Base64.DEFAULT).toString(Charsets.UTF_8)
+            }.getOrDefault(value).trim()
+            val name = decodeText(fields[0]).ifBlank { "Hikvision / HiLook cihazı" }
+            val ip = decodeText(fields[2])
+            val port = fields[3].toIntOrNull() ?: return@mapNotNull null
+            if (ip.isBlank() || port !in 1..65535) return@mapNotNull null
+            HikvisionDevice(name, ip, port, fields[5].trim(), fields[6].substringBefore('
+        val gzip = bytes.size >= 2 && bytes[0] == 0x1f.toByte() && bytes[1] == 0x8b.toByte()
+        val zlib = bytes.size >= 2 && (bytes[0].toInt() and 0xff) == 0x78
+        if (!gzip && !zlib) return null
+        return runCatching {
+            val stream = if (gzip) GZIPInputStream(ByteArrayInputStream(bytes))
+                else InflaterInputStream(ByteArrayInputStream(bytes))
+            stream.use { input ->
+                val output = ByteArrayOutputStream()
+                val buffer = ByteArray(4096)
+                var total = 0
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    total += count
+                    require(total <= MAX_OUTPUT_BYTES) { "QR decompressed payload too large" }
+                    output.write(buffer, 0, count)
+                }
+                output.toByteArray()
+            }
+        }.getOrNull()
+    }
+
+    private fun isReadablePayload(value: String): Boolean {
+        if (value.isBlank() || value.toByteArray(Charsets.UTF_8).size > MAX_OUTPUT_BYTES) return false
+        val useful = value.count { it == '{' || it == '[' || it == '<' || it == ':' || it.isLetterOrDigit() }
+        return useful >= (value.length * 0.55).toInt()
+    }
+
+    private fun addBounded(target: MutableSet<String>, value: String): Boolean {
+        if (value.toByteArray(Charsets.UTF_8).size > MAX_OUTPUT_BYTES || value.isBlank()) return false
+        return target.add(value)
+    }
+}
+).trim())
+        }
+        return devices.takeIf { it.isNotEmpty() }?.let { HikvisionExport(header, it) }
+    }
+
     private fun decompress(bytes: ByteArray): ByteArray? {
         val gzip = bytes.size >= 2 && bytes[0] == 0x1f.toByte() && bytes[1] == 0x8b.toByte()
         val zlib = bytes.size >= 2 && (bytes[0].toInt() and 0xff) == 0x78
