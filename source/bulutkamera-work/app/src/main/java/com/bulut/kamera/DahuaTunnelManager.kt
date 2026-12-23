@@ -116,7 +116,7 @@ object DahuaTunnelManager {
             "CLOUD_PROBE" to "Easy4IP sunucusu",
             "DEVICE_LOOKUP" to "Cihaz sunucusu sorgusu",
             "DEVICE_PROBE" to "Cihaz çevrimiçi kontrolü",
-            "DEVICE_INFO" to "Cihaz kimlik bilgisi",
+            "DEVICE_INFO" to "Cihaz bağlantı bilgisi / RandSalt",
             "RELAY_LOOKUP" to "Relay sunucusu sorgusu",
             "RELAY_AGENT" to "Relay agent",
             "RELAY_START" to "Relay oturumu",
@@ -211,7 +211,9 @@ object DahuaTunnelManager {
                                         }
                                         line.startsWith("BK_ERROR ") -> {
                                             reason = when (line.removePrefix("BK_ERROR ")) {
-                                                "AUTHORIZATION_DENIED" -> "AUTHORIZATION_DENIED: cihaz kimlik doğrulaması reddedildi"
+                                                "PROFILE_AUTHORIZATION_DENIED" -> "PROFILE_AUTHORIZATION_DENIED: SmartPSS bulut profili reddedildi; DMSS profili deneniyor veya seçili profil yetkisiz"
+                                                "DEVICE_INFO_UNAVAILABLE" -> "DEVICE_INFO_UNAVAILABLE: cihazın RandSalt/bağlantı bilgisi alınamadı; cihaz parolası henüz doğrulanmadı"
+                                                "AUTHORIZATION_DENIED" -> "AUTHORIZATION_DENIED: P2P kanalında cihaz kimlik doğrulaması reddedildi"
                                                 "HANDSHAKE_FAILED" -> "Easy4IP bağlantısı kurulamadı"
                                                 "HANDSHAKE_TIMEOUT" -> "Bağlantı zaman aşımı"
                                                 "DNS_FAILED" -> "Sunucu adı çözümlenemedi"
