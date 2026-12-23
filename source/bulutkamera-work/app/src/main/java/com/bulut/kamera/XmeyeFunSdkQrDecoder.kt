@@ -17,6 +17,10 @@ object XmeyeFunSdkQrDecoder {
     @Volatile private var sdkInitialized: Boolean = false
 
     fun decode(context: android.content.Context, qr: String): Result? {
+        if (!XmeyeSharePolicy.bounded(qr, XmeyeSharePolicy.MAX_QR_BYTES)) {
+            lastDiagnostic = "QR verisi boyut sınırını aşıyor"
+            return null
+        }
         if (qr.isBlank()) {
             lastDiagnostic = "QR metni boş"
             return null
@@ -67,6 +71,10 @@ object XmeyeFunSdkQrDecoder {
     }
 
     internal fun decodeNative(qr: String, recognizedShare: Boolean = false): Result? {
+        if (!XmeyeSharePolicy.bounded(qr, XmeyeSharePolicy.MAX_QR_BYTES)) {
+            lastDiagnostic = "QR verisi boyut sınırını aşıyor"
+            return null
+        }
         if (qr.isBlank()) {
             lastDiagnostic = "QR metni boş"
             return null
@@ -121,6 +129,10 @@ object XmeyeFunSdkQrDecoder {
                     Log.w(TAG, lastDiagnostic)
                     continue
                 }
+                if (!XmeyeSharePolicy.bounded(decoded, XmeyeSharePolicy.MAX_DECODED_BYTES)) {
+                    lastDiagnostic = "FunSDK yanıtı boyut sınırını aşıyor"
+                    return null
+                }
                 if (decoded.isBlank()) {
                     lastDiagnostic = "$name boş sonuç döndürdü"
                     continue
@@ -129,7 +141,7 @@ object XmeyeFunSdkQrDecoder {
                     lastDiagnostic = "FunSDK paylaşımı reddetti"
                     return null
                 }
-                parsePayload(decoded)?.let {
+                parsePayload(decoded, recognizedShare)?.let {
                     lastDiagnostic = "$name ile cihaz bilgileri çözüldü"
                     return it
                 }
@@ -143,7 +155,7 @@ object XmeyeFunSdkQrDecoder {
                         lastDiagnostic = "FunSDK paylaşımı reddetti"
                         return null
                     }
-                    parsePayload(nested)?.let {
+                    parsePayload(nested, recognizedShare)?.let {
                         lastDiagnostic = "$name çift kodlu sonucu çözdü"
                         return it
                     }
@@ -171,26 +183,96 @@ object XmeyeFunSdkQrDecoder {
             } else {
                 val json = runCatching { JSONObject(candidate.substring(start, end + 1)) }.getOrNull()
                 if (json == null) false else {
-                    XmeyeSharePolicy.explicitlyRejected(json.opt("success"), json.opt("result")) ||
-                        XmeyeSharePolicy.explicitlyRejected(json.opt("Success"), json.opt("Ret"))
+                    rejectedObject(json, 0)
                 }
             }
         }
     }
 
-    private fun parsePayload(input: String): Result? {
+    private fun rejectedObject(value: Any?, depth: Int): Boolean {
+        if (depth > XmeyeSharePolicy.MAX_DEPTH) return true
+        return when (value) {
+            is JSONObject -> {
+                val fields = mutableMapOf<String, Any?>()
+                val keys = value.keys()
+                while (keys.hasNext()) {
+                    val key = keys.next()
+                    val child = value.opt(key)
+                    val normalized = normalize(key)
+                    if (normalized in setOf("success", "result", "ret", "expired", "isexpired", "valid", "isvalid")) {
+                        if (fields.containsKey(normalized) && fields[normalized] != child) return true
+                        fields[normalized] = child
+                    }
+                    if ((child is JSONObject || child is JSONArray) && rejectedObject(child, depth + 1)) return true
+                }
+                XmeyeSharePolicy.explicitlyRejected(fields["success"], fields["result"]) ||
+                    XmeyeSharePolicy.explicitlyRejected(null, fields["ret"]) ||
+                    XmeyeSharePolicy.explicitlyExpired(fields["expired"], fields["valid"]) ||
+                    XmeyeSharePolicy.explicitlyExpired(fields["isexpired"], fields["isvalid"])
+            }
+            is JSONArray -> (0 until value.length()).any { rejectedObject(value.opt(it), depth + 1) }
+            else -> false
+        }
+    }
+
+    private fun parsePayload(input: String, strictShare: Boolean): Result? {
+        if (!XmeyeSharePolicy.bounded(input, XmeyeSharePolicy.MAX_DECODED_BYTES)) return null
         val candidates = listOf(input.trim(), runCatching { URLDecoder.decode(input, "UTF-8") }.getOrDefault(input).trim())
         for (candidate in candidates.distinct()) {
             val jsonStart = candidate.indexOf('{')
             val jsonEnd = candidate.lastIndexOf('}')
             if (jsonStart >= 0 && jsonEnd > jsonStart) {
                 val json = runCatching { JSONObject(candidate.substring(jsonStart, jsonEnd + 1)) }.getOrNull()
+                if (strictShare) {
+                    // A structured share is never reinterpreted as loose key/value text.
+                    return json?.let { findSingleShareRecord(it) }
+                }
                 if (json != null) findDevice(json)?.let { return it }
             }
-            val flat = parseKeyValue(candidate)
+            val flat = parseKeyValue(candidate, strictShare)
             if (flat != null) return flat
         }
         return null
+    }
+
+    private fun findSingleShareRecord(root: JSONObject): Result? {
+        val records = mutableListOf<Result>()
+        var ambiguous = false
+        fun visit(value: Any?, depth: Int) {
+            if (depth > XmeyeSharePolicy.MAX_DEPTH) { ambiguous = true; return }
+            when (value) {
+                is JSONObject -> {
+                    val flat = JSONObject()
+                    val seen = mutableMapOf<String, String>()
+                    val keys = value.keys()
+                    while (keys.hasNext()) {
+                        val key = keys.next()
+                        val child = value.opt(key)
+                        if (child is JSONObject || child is JSONArray) visit(child, depth + 1)
+                        else if (child is String || child is Number) {
+                            val normalized = normalize(key)
+                            val text = child.toString()
+                            if (seen.containsKey(normalized) && seen[normalized] != text) ambiguous = true
+                            seen[normalized] = text
+                            flat.put(key, child)
+                        }
+                    }
+                    val uidFields = setOf("devid", "deviceid", "devmac", "devsn", "devno", "serial", "serialno",
+                        "serialnumber", "sn", "uid", "did", "mac", "p2puid", "deviceuid")
+                    val userFields = setOf("username", "loginname", "loginuser", "devuser", "user", "account", "loginaccount")
+                    val passFields = setOf("password", "loginpwd", "loginpass", "devpwd", "pwd", "passwd", "pass", "loginpassword")
+                    if (seen.keys.any { it in uidFields }) {
+                        for (aliases in listOf(uidFields, userFields, passFields)) {
+                            if (seen.filterKeys { it in aliases }.values.distinct().size > 1) ambiguous = true
+                        }
+                        findDevice(flat)?.let(records::add)
+                    }
+                }
+                is JSONArray -> for (i in 0 until value.length()) visit(value.opt(i), depth + 1)
+            }
+        }
+        visit(root, 0)
+        return if (ambiguous) null else XmeyeSharePolicy.uniqueRecord(records)
     }
 
     private fun normalize(key: String): String =
@@ -242,10 +324,27 @@ object XmeyeFunSdkQrDecoder {
         return Result(userId.orEmpty(), deviceId, username, pass.orEmpty(), type, time)
     }
 
-    private fun parseKeyValue(value: String): Result? {
+    private fun parseKeyValue(value: String, strictShare: Boolean = false): Result? {
         val fields = linkedMapOf<String, String>()
         val regex = Regex("""(?i)([A-Za-z][A-Za-z0-9_ -]{1,24})\s*[:=]\s*["']?([^,;\r\n"'&]+)""")
-        for (match in regex.findAll(value)) fields[normalize(match.groupValues[1].trim())] = match.groupValues[2].trim()
+        for (match in regex.findAll(value)) {
+            val key = normalize(match.groupValues[1].trim())
+            val text = match.groupValues[2].trim()
+            if (strictShare && fields.containsKey(key) && fields[key] != text) return null
+            fields[key] = text
+        }
+        if (strictShare) {
+            val aliases = listOf(
+                setOf("devid", "deviceid", "devmac", "devsn", "devno", "serial", "serialno", "serialnumber", "sn", "uid", "did", "mac"),
+                setOf("username", "loginname", "loginuser", "devuser", "user", "account"),
+                setOf("password", "loginpwd", "loginpass", "devpwd", "pwd", "passwd", "pass")
+            )
+            if (aliases.any { group -> fields.filterKeys { it in group }.values.distinct().size > 1 }) return null
+            if (XmeyeSharePolicy.explicitlyRejected(fields["success"], fields["result"]) ||
+                XmeyeSharePolicy.explicitlyRejected(null, fields["ret"]) ||
+                XmeyeSharePolicy.explicitlyExpired(fields["expired"], fields["valid"]) ||
+                XmeyeSharePolicy.explicitlyExpired(fields["isexpired"], fields["isvalid"])) return null
+        }
         fun get(keys: Set<String>) = keys.firstNotNullOfOrNull { fields[it] }
         val userId = get(setOf("userid")).orEmpty()
         val id = get(setOf("devid", "deviceid", "devmac", "devsn", "devno", "serial", "serialno", "serialnumber", "sn", "uid", "did", "mac"))
@@ -284,7 +383,7 @@ class XmeyeFunSdkQrProvider : android.content.ContentProvider() {
     @Synchronized
     override fun call(method: String, arg: String?, extras: android.os.Bundle?): android.os.Bundle {
         val out = android.os.Bundle()
-        if (method != "decode") {
+        if (android.os.Binder.getCallingUid() != android.os.Process.myUid() || method != "decode") {
             out.putBoolean("ok", false)
             out.putString("diagnostic", "Desteklenmeyen FunSDK işlemi")
             return out

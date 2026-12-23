@@ -9,6 +9,18 @@ class XmeyeSharePolicyTest {
         assertTrue(XmeyeSharePolicy.decoderNames(false).contains("DecQRCodeDevInfo"))
     }
 
+    @Test fun explicitValidityFlagsAndAmbiguity() {
+        assertTrue(XmeyeSharePolicy.explicitlyExpired(true, null))
+        assertTrue(XmeyeSharePolicy.explicitlyExpired(null, "false"))
+        assertFalse(XmeyeSharePolicy.explicitlyExpired(null, null))
+        assertFalse(XmeyeSharePolicy.explicitlyExpired(1, 0))
+        assertEquals("a", XmeyeSharePolicy.uniqueRecord(listOf("a", "a")))
+        assertNull(XmeyeSharePolicy.uniqueRecord(listOf("a", "b")))
+        assertTrue(XmeyeSharePolicy.bounded("abc", 3))
+        assertFalse(XmeyeSharePolicy.bounded("şş", 3))
+        assertTrue(XmeyeSharePolicy.explicitlyRejected("false", null))
+    }
+
     @Test fun explicitRejectionIsNotAValidShare() {
         assertTrue(XmeyeSharePolicy.explicitlyRejected(false, null))
         assertTrue(XmeyeSharePolicy.explicitlyRejected(null, -1))

@@ -4,7 +4,7 @@ import unittest
 import zipfile
 from pathlib import Path
 
-from check_xmeye_native_apk import inspect_elf, verify
+from check_xmeye_native_apk import inspect_elf, verify, verify_manifest_tree, read_binary_manifest, ANDROID_NS
 
 
 def elf(abi, align=16384):
@@ -34,6 +34,37 @@ class NativeTest(unittest.TestCase):
             inspect_elf(b"invalid", "arm64-v8a")
         with self.assertRaises(ValueError):
             inspect_elf(elf("arm64-v8a")[:80], "arm64-v8a")
+
+    def manifest_tree(self):
+        def node(tag, attrs=None, children=None):
+            return {"tag": tag, "attrs": {(ANDROID_NS, k): v for k, v in (attrs or {}).items()}, "children": children or []}
+        app = node("application", children=[
+            node("activity", {"name": "com.bulut.kamera.MainActivity", "exported": True}),
+            node("activity", {"name": "com.bulut.kamera.XmeyePlaybackActivity", "process": ":funsdk_live", "exported": False}),
+            node("activity", {"name": "com.bulut.kamera.XmeyeMultiPlaybackActivity", "process": "example.app:funsdk_multi", "exported": False}),
+            node("provider", {"name": "com.bulut.kamera.XmeyeFunSdkQrProvider", "process": ":funsdk_qr", "exported": False, "authorities": "example.app.funsdkqr"}),
+        ])
+        return {"tag": "manifest", "attrs": {(None, "package"): "example.app"}, "children": [app]}
+
+    def test_private_processes_require_exact_isolation(self):
+        manifest = self.manifest_tree()
+        self.assertEqual([], verify_manifest_tree(manifest))
+        live = manifest["children"][0]["children"][1]
+        live["attrs"][(ANDROID_NS, "exported")] = True
+        self.assertTrue(any("non-exported" in e for e in verify_manifest_tree(manifest)))
+        live["attrs"][(ANDROID_NS, "exported")] = False
+        live["attrs"][(ANDROID_NS, "process")] = ":funsdk_qr"
+        self.assertTrue(any("wrong component type or process" in e for e in verify_manifest_tree(manifest)))
+
+    def test_manifest_rejects_missing_and_unexpected_components(self):
+        manifest = self.manifest_tree()
+        children = manifest["children"][0]["children"]
+        children.pop(0)
+        self.assertTrue(any("MainActivity missing" in e for e in verify_manifest_tree(manifest)))
+        children.append({"tag": "service", "attrs": {(ANDROID_NS, "name"): "Other", (ANDROID_NS, "process"): ":funsdk_live"}, "children": []})
+        self.assertTrue(any("unexpected component" in e for e in verify_manifest_tree(manifest)))
+        with self.assertRaises(ValueError):
+            read_binary_manifest(b"not binary xml")
 
     def test_package_missing_native_dependency(self):
         with tempfile.TemporaryDirectory() as tmp:

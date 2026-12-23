@@ -20,7 +20,7 @@ Bu dal deneyseldir. main ile birleştirilmemiştir. "Kod" işaretli maddeler uyg
 | 14 | Çok kanallı kayıt cihazı | Kod: tek cihaz girişi, kanal başına ayrı yayın handle/sequence, kademeli açılış ve kanal bazında hata/yeniden bağlantı; fiziksel cihaz ve 32 kanal yük testi gerekli. |
 | 15 | Tam ekran / çoklu kamera | Kod: aynı cihazın otomatik grid'i ve ayrıca 2–4 ayrı XMEye cihazı için özel :funsdk_multi ekranı. Cihaz başına seçili tek kanal ve sessiz alt akış, farklı SDK kullanıcı handle'ları ve global callback'e dayanmayan sıkı olay eşlemesi. Fiziksel eşzamanlı yayın testi gerekli. |
 | 16 | QR yönlendirme | Kod: tanınan paylaşım adresi yalnız XMEye yoluna gider; diğer QR akışlarını test et. |
-| 17 | QR paylaşım süresi | Kısmi: tanınan shareInfo yalnız DecGeneralDevInfo ile çözümlenir; açık SDK başarısızlığı başka decoder ile aşılmaz. Arayüz paylaşım süresinin doğrulanmadığını belirtir. infoTime birimi, geçerlilik ve gerçek cihaz yetkilendirmesi hâlâ doğrulanmalı. |
+| 17 | QR paylaşım süresi | Kısmi: tanınan shareInfo yalnız DecGeneralDevInfo ile çözülür; açık SDK reddi ve varsa expired/isExpired=true veya valid/isValid=false alanları reddedilir. İç içe hata alanları, çelişkili cihaz kayıtları ve aşırı uzun veri engellenir. infoTime birimi ve gerçek üretici geçerlilik davranışı doğrulanmadı; cihaz testi gerekli. |
 | 18 | Ekleme formu | Kod: kamera adı, UID, cihaz kullanıcı adı, cihaz şifresi. |
 | 19 | Elle UID ekleme | Kod: kamera ekleme menüsünde ayrı XMEye / iCSee seçeneği. |
 | 20 | Yinelenen UID | Kod: aynı UID için ikinci XMEye profili oluşturulmaz. |
@@ -100,3 +100,7 @@ Her adım için geçti/kaldı ve gözlenen hata not edilir. Donanım veya SDK da
 - https://github.com/Viozey1/KAMERA/actions/runs/51299412969 — başarı; Android derlemesi, birim testleri, tema kapısı, korunan motorlar, native paket ve kapsam denetimi geçti.
 - APK: https://github.com/Viozey1/KAMERA/actions/runs/51299412969/artifacts/17647909569. OTA yayını yapılmadı ve main değişmedi.
 - Ek fiziksel testler: XMEye tek cihaz ekranı, PIN ve biyometri, arka plan ve dönüş, fotoğraf ve kayıt, bağımsız 2–4 cihazın aynı anda canlı görüntüsü, bir cihazın ağını kesince diğerleri, süreç kapanınca ana ekranın çalışması. QR paylaşım süresinin üretici doğrulaması bulunmadı; gerçek testler ve bu eksik nedeniyle 36/36 olarak işaretlenmez.
+
+### 1746 APK paket manifesti ve QR koruması
+- 1746 test APK'sı Actions artifact 17647909569 olarak indirildi; Android binary manifestinde MainActivity ana süreçte, üç XMEye bileşeni ayrı süreçlerde ve exported=false olarak doğrulandı. APK manifest kontrolü mevcut deney dalı native paket denetimine eklendi; diğer süreçlerin yerleşimi korunuyor.
+- QR paylaşımı için açık geçersiz/süresi doldu alanları, çelişkili cihaz kayıtları, yabancı UID'den provider çağrısı ve aşırı uzun QR/SDK yanıtı kontrolleri eklendi. Bu alanların SDK tarafından hangi cihazlarda döndürüldüğü bilinmiyor; infoTime yorumu yapılmıyor. Mevcut yerel 8/8 Python testi ve strict tema kapısı geçti; yeni Kotlin kodu Android derlemesi bekliyor.
