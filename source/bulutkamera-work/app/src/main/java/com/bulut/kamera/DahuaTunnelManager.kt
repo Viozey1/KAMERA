@@ -22,7 +22,7 @@ object DahuaTunnelManager {
     @Volatile private var primaryDenied = false
 
     fun available(context: Context) = P2pTunnel.available(context)
-    fun secondaryAvailable(context: Context) = Secondary.available(context)
+    fun secondaryAvailable(context: Context) = P2pTunnel.available(context)
 
     @Synchronized
     fun start(context: Context, serial: String, username: String, password: String,
@@ -44,13 +44,31 @@ object DahuaTunnelManager {
         // A later timeout must not erase either observation.
         if (DahuaEnginePolicy.classifyFailure(primaryDetails, deadlineReached) ==
             DahuaEnginePolicy.FailureKind.AUTHORIZATION_DENIED) primaryDenied = true
-        if (primaryDenied || !DahuaEnginePolicy.mayTrySecond(primaryDetails, deadlineReached) ||
-            !secondaryAvailable(context)) return false
+        // The first engine already implements both SmartPSS and DMSS cloud
+        // profiles. Retry it once with the opposite profile instead of
+        // starting a second, independent P2P handshake implementation.
+        val failure = DahuaEnginePolicy.classifyFailure(primaryDetails, deadlineReached)
+        if (failure == DahuaEnginePolicy.FailureKind.UNKNOWN || !P2pTunnel.available(context)) return false
+
+        val detected = P2pTunnel.detectedAppProfile().lowercase()
+        val requested = appProfile.orEmpty().lowercase()
+        val base = when {
+            detected.contains("dmss") -> "dmss"
+            detected.contains("smartpss") -> "smartpss"
+            requested == "dmss" -> "dmss"
+            requested == "smartpss" -> "smartpss"
+            else -> "smartpss"
+        }
+        val alternate = if (base == "dmss") "smartpss" else "dmss"
+
         P2pTunnel.stop()
-        observePrimaryAuthorization()
-        if (primaryDenied) return false
         second = true
-        return Secondary.start(context, serial, username, password, rtspPortCount, appProfile = appProfile.orEmpty())
+        primaryDenied = false
+        return P2pTunnel.start(
+            context, serial, username, password,
+            relay = false, tcpRelay = false, deviceType = 1,
+            rtspPortCount = rtspPortCount, app = alternate, reconnect = false
+        )
     }
 
     /** A previously rendered route is a fresh initial connection, not a
@@ -60,18 +78,40 @@ object DahuaTunnelManager {
                                        route: DahuaRoute): Boolean {
         require(route.engine == DahuaRoute.Engine.SECONDARY)
         P2pTunnel.stop()
-        if (!Secondary.stop()) return false
+        Secondary.stop()
         primaryDenied = false
         second = true
-        return Secondary.start(context, serial, username, password, route.streams, route.preferredWire(), route.profile)
+        val profile = when (route.profile.lowercase()) {
+            "dmss" -> "dmss"
+            else -> "smartpss"
+        }
+        val wire = route.preferredWire()
+        return P2pTunnel.start(
+            context, serial, username, password,
+            relay = wire == "udp", tcpRelay = wire == "tcp", deviceType = route.type,
+            rtspPortCount = route.streams, app = profile, reconnect = false
+        )
     }
 
     @Synchronized
-    internal fun confirmedSecondaryRoute(): DahuaRoute? = if (second) Secondary.route() else null
+    internal fun confirmedSecondaryRoute(): DahuaRoute? {
+        if (!second || P2pTunnel.status() != STATUS_READY) return null
+        val logs = P2pTunnel.diagnostics()
+        val profile = P2pTunnel.detectedAppProfile().lowercase().let {
+            if (it.contains("dmss")) "dmss" else "smartpss"
+        }
+        return DahuaRoute(
+            DahuaRoute.Engine.SECONDARY, profile,
+            DahuaRoute.primaryTransport(logs, DahuaRoute.Transport.AUTO),
+            1, P2pTunnel.activeRtspPortCount().coerceIn(1, 7)
+        )
+    }
 
     @Synchronized fun stop() {
         P2pTunnel.stop()
-        if (Secondary.stop()) second = false
+        Secondary.stop()
+        second = false
+        primaryDenied = false
     }
 
     @Synchronized
@@ -88,16 +128,14 @@ object DahuaTunnelManager {
         observePrimaryAuthorization()
         return P2pTunnel.status()
     }
-    fun activeRtspPortCount() = if (second) Secondary.activeCount() else P2pTunnel.activeRtspPortCount()
-    fun detectedAppProfile() = if (second) "" else P2pTunnel.detectedAppProfile()
-    fun portStatus() = if (second) Secondary.portStatus() else P2pTunnel.portStatus()
-    fun lastError() = if (second) Secondary.error() else P2pTunnel.lastError()
+    fun activeRtspPortCount() = P2pTunnel.activeRtspPortCount()
+    fun detectedAppProfile() = P2pTunnel.detectedAppProfile()
+    fun portStatus() = P2pTunnel.portStatus()
+    fun lastError() = P2pTunnel.lastError()
     @Synchronized
     fun diagnostics(): String {
-        if (second) return Secondary.diagnostics()
         observePrimaryAuthorization()
-        return "Motor: dh-fwd\n" +
-            (if (primaryDenied) "AUTHORIZATION_DENIED: açık erişim reddi; ikinci motor denenmedi\n" else "") +
+        return (if (second) "Motor: dh-fwd (alternatif profil)\n" else "Motor: dh-fwd\n") +
             P2pTunnel.diagnostics()
     }
 
