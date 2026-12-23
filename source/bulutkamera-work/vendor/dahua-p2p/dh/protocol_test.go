@@ -1,10 +1,13 @@
 package dh
 
 import (
+	"fmt"
 	"net"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/blackjid/dahua-p2p/ptcp"
 )
 
 func TestParseResponseCRLF(t *testing.T) {
@@ -150,45 +153,30 @@ func TestRandomBytesNotConstant(t *testing.T) {
 	}
 }
 
-func TestHandshakeSocketsKeepIndependentSourcePorts(t *testing.T) {
-	// The main-server socket carries /online/p2psrv, p2p-channel, and the
-	// final direct device handshake. The relay socket independently talks to
-	// the P2P server and relay agent. Changing peers must not change either
-	// socket's local UDP port.
-	mainClient, err := NewUDPClientPort(time.Second, 0)
+func TestHandshakeSocketKeepsLocalPortAcrossProtocolPeers(t *testing.T) {
+	// Dahua expects one source port across cloud discovery, P2P info,
+	// channel negotiation, relay-agent negotiation and the final media path.
+	client, err := NewUDPClientPort(time.Second, 0)
 	if err != nil {
-		t.Fatalf("create main socket: %v", err)
+		t.Fatalf("create handshake socket: %v", err)
 	}
-	defer mainClient.Close()
+	defer client.Close()
 
-	relayClient, err := NewUDPClient(time.Second)
-	if err != nil {
-		t.Fatalf("create relay socket: %v", err)
-	}
-	defer relayClient.Close()
-
-	mainPort := mainClient.LocalPort()
-	relayPort := relayClient.LocalPort()
-	if mainPort == relayPort {
-		t.Fatalf("main and relay sockets unexpectedly share local port %d", mainPort)
-	}
-
+	localPort := client.LocalPort()
 	for _, peer := range []struct {
 		host string
 		port int
 	}{
 		{host: "127.0.0.1", port: 8800},
 		{host: "127.0.0.1", port: 8801},
+		{host: "127.0.0.1", port: 9000},
 	} {
-		if err := mainClient.Connect(peer.host, peer.port); err != nil {
-			t.Fatalf("connect main socket to %s:%d: %v", peer.host, peer.port, err)
+		if err := client.Connect(peer.host, peer.port); err != nil {
+			t.Fatalf("connect socket to %s:%d: %v", peer.host, peer.port, err)
 		}
-		if got := mainClient.LocalPort(); got != mainPort {
-			t.Fatalf("main socket local port changed: got %d, want %d", got, mainPort)
+		if got := client.LocalPort(); got != localPort {
+			t.Fatalf("local UDP port changed: got %d, want %d", got, localPort)
 		}
-	}
-	if got := relayClient.LocalPort(); got != relayPort {
-		t.Fatalf("relay socket local port changed: got %d, want %d", got, relayPort)
 	}
 }
 
@@ -276,5 +264,56 @@ func TestBuildPunchProbeRejectsMalformedIdentifiers(t *testing.T) {
 	}
 	if _, err := buildPunchProbe(make([]byte, 4), make([]byte, 12), make([]byte, 8), "hostname:554"); err == nil {
 		t.Fatal("expected non-IPv4 destination to be rejected")
+	}
+}
+
+func TestPerformRelayHandshakeEstablishesPTCPSync(t *testing.T) {
+	server, err := net.ListenUDP("udp", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer server.Close()
+
+	serverResult := make(chan error, 1)
+	go func() {
+		_ = server.SetReadDeadline(time.Now().Add(2 * time.Second))
+		buf := make([]byte, 2048)
+		n, peer, readErr := server.ReadFromUDP(buf)
+		if readErr != nil {
+			serverResult <- readErr
+			return
+		}
+		request, parseErr := ptcp.ParsePacket(buf[:n])
+		if parseErr != nil {
+			serverResult <- parseErr
+			return
+		}
+		if request.Body.Type != ptcp.BodyTypeSync {
+			serverResult <- fmt.Errorf("request body type = %v, want SYNC", request.Body.Type)
+			return
+		}
+		response := ptcp.NewSession().Send(ptcp.NewSyncBody())
+		_, writeErr := server.WriteToUDP(response.Serialize(), peer)
+		serverResult <- writeErr
+	}()
+
+	client, err := NewUDPClient(time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+	if err := client.Connect("127.0.0.1", server.LocalAddr().(*net.UDPAddr).Port); err != nil {
+		t.Fatal(err)
+	}
+
+	session, err := performRelayHandshake(client, "127.0.0.1", server.LocalAddr().(*net.UDPAddr).Port, HandshakeOptions{Timeout: time.Second})
+	if err != nil {
+		t.Fatalf("performRelayHandshake: %v", err)
+	}
+	if session == nil {
+		t.Fatal("relay handshake returned a nil PTCP session")
+	}
+	if err := <-serverResult; err != nil {
+		t.Fatalf("fake relay server: %v", err)
 	}
 }
