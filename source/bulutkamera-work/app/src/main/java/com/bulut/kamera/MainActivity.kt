@@ -214,9 +214,13 @@ class MainActivity : AppCompatActivity() {
                         } else if (payload.kind == DahuaQrPayloadDecoder.Kind.TEMP_PASSWORD) {
                             append("Geçici parola alanı algılandı; bunun cihaz yönetici parolası olduğu doğrulanmadığından otomatik girişte kullanılmadı. ")
                         }
-                        append("Seri numarası ve cihaz kullanıcı adı/şifresiyle manuel ekleyebilirsin.")
+                        if (payload.serial.isNullOrBlank()) {
+                            append("Bu QR kodunda kullanılabilir seri numarası bulunamadı. Cihazı seri numarası ve giriş bilgileriyle elle ekleyebilirsin.")
+                        } else {
+                            append("Seri numarası ve cihaz kullanıcı adı/şifresiyle ekleyebilirsin.")
+                        }
                     })
-                    .setPositiveButton("Seri numarasıyla ekle") { _, _ ->
+                    .setPositiveButton(if (payload.serial.isNullOrBlank()) "Elle ekle" else "Seri numarasıyla ekle") { _, _ ->
                         if (!payload.serial.isNullOrBlank()) {
                             showAddCameraP2pScreen(
                                 initialSerial = payload.serial,
