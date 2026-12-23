@@ -172,6 +172,7 @@ func runAndroid() int {
 		return androidError("TUNNEL_CLOSED")
 	}
 
+	fmt.Println("BK_PROFILE " + client.Profile())
 	fmt.Printf("BK_ROUTE %s %d\n", client.Transport(), client.RTSPPort())
 	fmt.Println("BK_READY " + strings.Join(ports, ","))
 	go func() { <-ctx.Done(); closeListeners() }()

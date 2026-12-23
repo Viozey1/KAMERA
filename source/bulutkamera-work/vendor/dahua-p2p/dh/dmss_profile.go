@@ -70,9 +70,30 @@ func dmssLocalEndpoint(value string) *net.UDPAddr {
 
 func Handshake(opts HandshakeOptions) (*HandshakeResult, error) {
 	switch strings.ToLower(strings.TrimSpace(opts.AppProfile)) {
-	case "", ProfileSmartPSS: return handshakeSmartPSS(opts)
-	case ProfileDMSS: return HandshakeDMSS(opts)
-	default: return nil, fmt.Errorf("unsupported Dahua app profile %q", opts.AppProfile)
+	case ProfileSmartPSS:
+		result, err := handshakeSmartPSS(opts)
+		if result != nil { result.Profile = ProfileSmartPSS }
+		return result, err
+	case ProfileDMSS:
+		result, err := HandshakeDMSS(opts)
+		if result != nil { result.Profile = ProfileDMSS }
+		return result, err
+	case "":
+		result, err := handshakeSmartPSS(opts)
+		if err == nil {
+			if result != nil { result.Profile = ProfileSmartPSS }
+			return result, nil
+		}
+		// A missing SN or an unavailable SmartPSS lookup is not an
+		// authorization denial. Try the separate DMSS cloud identity only
+		// for those discovery failures; never retry a 401/403 with another ID.
+		if !errors.Is(err, ErrDeviceNotFound) && !errors.Is(err, ErrTimeout) { return nil, err }
+		opts.trace("SmartPSS discovery did not locate the recorder; trying DMSS profile")
+		result, dmssErr := HandshakeDMSS(opts)
+		if result != nil { result.Profile = ProfileDMSS }
+		return result, dmssErr
+	default:
+		return nil, fmt.Errorf("unsupported Dahua app profile %q", opts.AppProfile)
 	}
 }
 
@@ -156,7 +177,7 @@ func HandshakeDMSS(opts HandshakeOptions) (result *HandshakeResult, err error) {
 		stage("TCP_RELAY")
 		relay, relayErr := requestTCPRelay(client, opts, key, randsalt, rtspPort)
 		if relayErr == nil {
-			return &HandshakeResult{TCPRelay:relay, RTSPPort:rtspPort, Transport:"tcp"}, nil
+			return &HandshakeResult{TCPRelay:relay, RTSPPort:rtspPort, Transport:"tcp", Profile:ProfileDMSS}, nil
 		}
 		if relayErr == ErrAuthenticationFailed { return nil, relayErr }
 		opts.trace("DMSS TCP relay unavailable; continuing with direct STUN: %s", relayErr)

@@ -40,6 +40,7 @@ type Tunnel struct {
 	session   *ptcp.Session
 	rtspPort  uint32
 	transport string
+	profile string
 	closed    bool
 	// retired tunnels refuse new realms but keep serving the ones they
 	// already have, so a device that stops granting BINDs does not take
@@ -154,6 +155,7 @@ func New(cfg Config) (*Tunnel, error) {
 		session:   result.Session,
 		rtspPort:  result.RTSPPort,
 		transport: result.Transport,
+		profile: result.Profile,
 		done:      make(chan struct{}),
 		realms:    make(map[uint32]*Conn),
 		connCh:    make(map[uint32]chan bool),
@@ -202,6 +204,8 @@ func (t *Tunnel) Stats() ptcp.Stats {
 func (t *Tunnel) RTSPPort() uint32 { return t.rtspPort }
 
 func (t *Tunnel) Transport() string { return t.transport }
+
+func (t *Tunnel) Profile() string { return t.profile }
 
 // reportLoss periodically logs our counters next to the device's view of
 // them. In a healthy tunnel the out/in gaps oscillate around a small

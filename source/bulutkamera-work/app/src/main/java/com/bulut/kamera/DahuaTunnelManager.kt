@@ -141,7 +141,7 @@ object DahuaTunnelManager {
             lines.clear()
             mediaRoute = null
             remoteRtspPort = 554
-            activeProfile = appProfile.lowercase().takeIf { it == "dmss" } ?: "smartpss"
+            activeProfile = when (appProfile.lowercase()) { "dmss" -> "dmss"; "smartpss", "easy4ip" -> "smartpss"; else -> "" }
             handshakeStage = ""
             reason = ""
             ports = emptySet()
@@ -178,6 +178,10 @@ object DahuaTunnelManager {
                                         }
                                         line == "BK_PROGRESS LINK_UNSTABLE" -> addLine("PTCP bağlantı sağlığı bozuldu")
                                         line.startsWith("BK_HEALTH ") && HEALTH.matchEntire(line) != null -> addLine(line.removePrefix("BK_HEALTH "))
+                                        line.startsWith("BK_PROFILE ") -> {
+                                            activeProfile = line.removePrefix("BK_PROFILE ").trim().takeIf { it == "dmss" || it == "smartpss" } ?: "smartpss"
+                                            addLine("Bulut profili: $activeProfile")
+                                        }
                                         line.startsWith("BK_ROUTE ") -> {
                                             val parts = line.removePrefix("BK_ROUTE ").split(' ')
                                             val port = parts.getOrNull(1)?.toIntOrNull()
@@ -281,7 +285,7 @@ object DahuaTunnelManager {
         fun route(): DahuaRoute? {
             val transport = mediaRoute ?: return null
             if (state != STATUS_READY || activeCount() <= 0) return null
-            return DahuaRoute(DahuaRoute.Engine.SECONDARY, activeProfile, transport, 1, activeCount(), remoteRtspPort)
+            return DahuaRoute(DahuaRoute.Engine.SECONDARY, activeProfile.ifBlank { "smartpss" }, transport, 1, activeCount(), remoteRtspPort)
         }
 
         fun status() = state

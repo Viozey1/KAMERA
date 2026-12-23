@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/blackjid/dahua-p2p/ptcp"
@@ -17,6 +18,7 @@ type HandshakeResult struct {
 	Session   *ptcp.Session
 	RTSPPort  uint32
 	Transport string // direct, udp, or tcp
+	Profile string // smartpss or dmss
 }
 
 // HandshakeOptions contains options for the P2P handshake
@@ -117,6 +119,7 @@ func handshakeSmartPSS(opts HandshakeOptions) (result *HandshakeResult, err erro
 	}
 	p2pResp, err := mainClient.ReadFinal(mainClient.cseq)
 	if err != nil {
+		if strings.Contains(err.Error(), "cloud HTTP 404") { return nil, ErrDeviceNotFound }
 		return nil, fmt.Errorf("failed to read p2psrv response: %w", err)
 	}
 

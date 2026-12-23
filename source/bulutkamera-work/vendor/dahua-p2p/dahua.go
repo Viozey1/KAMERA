@@ -198,6 +198,8 @@ func (c *Client) ActiveRealms() int {
 // RTSPPort returns the RTSP port advertised by the device.
 func (c *Client) Transport() string { return c.tunnel.Transport() }
 
+func (c *Client) Profile() string { return c.tunnel.Profile() }
+
 func (c *Client) RTSPPort() uint32 {
 	return c.tunnel.RTSPPort()
 }
