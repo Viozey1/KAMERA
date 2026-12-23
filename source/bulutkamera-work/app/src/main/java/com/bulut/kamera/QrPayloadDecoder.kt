@@ -29,7 +29,7 @@ internal object QrPayloadDecoder {
         if (input.isBlank() || input.toByteArray(Charsets.UTF_8).size > MAX_INPUT_BYTES) return listOf(input)
         val found = linkedSetOf(input.trim())
         var frontier = listOf(input.trim())
-        repeat(MAX_LAYERS) {
+        for (layer in 0 until MAX_LAYERS) {
             val next = mutableListOf<String>()
             for (value in frontier) {
                 if (value.contains("%")) {
@@ -37,8 +37,7 @@ internal object QrPayloadDecoder {
                     if (!decodedUrl.isNullOrBlank() && decodedUrl != value && addBounded(found, decodedUrl)) next += decodedUrl
                 }
                 val compact = value.trim()
-                if (compact.length >= 8 &&
-                    compact.matches(Regex("[A-Za-z0-9_+/=-]+"))) {
+                if (compact.length >= 8 && compact.matches(Regex("[A-Za-z0-9_+/=-]+"))) {
                     val bytes = runCatching { decodeBase64(compact) }.getOrNull()
                     if (bytes != null) {
                         val unwrapped = decompress(bytes)
@@ -48,7 +47,7 @@ internal object QrPayloadDecoder {
                 }
             }
             frontier = next
-            if (frontier.isEmpty()) return@repeat
+            if (frontier.isEmpty()) break
         }
         return found.toList()
     }
@@ -144,7 +143,7 @@ internal object QrPayloadDecoder {
 
     private fun isReadablePayload(value: String): Boolean {
         if (value.isBlank() || value.toByteArray(Charsets.UTF_8).size > MAX_OUTPUT_BYTES) return false
-        val useful = value.count { it == "{"[0] || it == "["[0] || it == "<"[0] || it == ":"[0] || it.isLetterOrDigit() }
+        val useful = value.count { it == '{' || it == '[' || it == '<' || it == ':' || it.isLetterOrDigit() }
         return useful >= (value.length * 0.55).toInt()
     }
 
