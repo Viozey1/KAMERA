@@ -279,6 +279,12 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 		return nil, fmt.Errorf("failed to read relay start response: %w", err)
 	}
 
+	// Return to the main server; any channel response received while the
+	// agent was being allocated is now waiting in the peer-specific queue.
+	if err = deviceClient.Connect(MainServer, MainPort); err != nil {
+		return nil, fmt.Errorf("reconnect main server for channel response: %w", err)
+	}
+
 	// Step 7: Read P2P channel response from device
 	opts.trace("step 7: reading P2P channel response from device")
 	channelResp, err := deviceClient.Read()
