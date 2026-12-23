@@ -216,6 +216,14 @@ class MainActivity : AppCompatActivity() {
                     }
                     .setNegativeButton("Kapat", null).show()
             }
+            is QrCamera.DahuaShare -> {
+                showAddCameraP2pScreen(
+                    initialSerial = parsed.serial,
+                    initialName = parsed.name,
+                    initialUser = "admin",
+                    autoConnect = true
+                )
+            }
             is QrCamera.DahuaSerial -> showAddCameraP2pScreen(
                 initialSerial = parsed.serial, initialName = parsed.serial,
                 initialUser = "admin", autoConnect = true
