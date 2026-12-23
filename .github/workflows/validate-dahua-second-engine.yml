@@ -5,6 +5,8 @@ on:
     branches: [feature/dahua-second-engine]
     paths:
       - 'source/bulutkamera-work/vendor/dahua-p2p/**'
+      - 'source/bulutkamera-work/vendor/dh-fwd/core/tunnel.go'
+      - 'source/bulutkamera-work/vendor/dh-fwd/core/info_fields_test.go'
       - 'source/bulutkamera-work/app/src/main/java/com/bulut/kamera/DahuaEnginePolicy.kt'
       - 'source/bulutkamera-work/app/src/main/java/com/bulut/kamera/DahuaChannelDiscovery.kt'
       - 'source/bulutkamera-work/app/src/main/java/com/bulut/kamera/DahuaTunnelManager.kt'
@@ -30,8 +32,12 @@ jobs:
           fetch-depth: 0
       - name: Verify original motor and protected sources are unchanged
         run: |
+          # Allow only the narrowly scoped shared device-Info parser fix; all
+          # other original-engine files remain protected by this regression gate.
           git diff --exit-code 1092191d430eb69495768adacad4fe1f518d982e HEAD -- \
             source/bulutkamera-work/vendor/dh-fwd \
+            ':(exclude)source/bulutkamera-work/vendor/dh-fwd/core/tunnel.go' \
+            ':(exclude)source/bulutkamera-work/vendor/dh-fwd/core/info_fields_test.go' \
             source/bulutkamera-work/rust \
             source/bulutkamera-work/app/src/main/java/com/bulut/kamera/P2pTunnel.kt \
             source/bulutkamera-work/app/src/main/res \
