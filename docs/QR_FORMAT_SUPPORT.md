@@ -22,3 +22,10 @@ The QR scanner keeps payload decoding separate from vendor connection engines.
 ## Regression vectors
 
 The unit tests use public synthetic Hikvision export examples for all three export headers and verify GZIP/ZLIB/Base64 expansion. These tests do not prove connection compatibility with a physical recorder.
+
+
+## QR crash hardening
+
+- Unknown or unsupported QR payloads never fall through to the FunSDK native decoder.
+- FunSDK QR decoding is invoked only for the recognized XMEye share route.
+- QR parsing and result presentation are guarded and run away from the main UI thread.
