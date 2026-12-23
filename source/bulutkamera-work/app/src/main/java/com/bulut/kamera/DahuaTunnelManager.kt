@@ -50,24 +50,18 @@ object DahuaTunnelManager {
         val failure = DahuaEnginePolicy.classifyFailure(primaryDetails, deadlineReached)
         if (failure == DahuaEnginePolicy.FailureKind.UNKNOWN || !P2pTunnel.available(context)) return false
 
-        val detected = P2pTunnel.detectedAppProfile().lowercase()
-        val requested = appProfile.orEmpty().lowercase()
-        val base = when {
-            detected.contains("dmss") -> "dmss"
-            detected.contains("smartpss") -> "smartpss"
-            requested == "dmss" -> "dmss"
-            requested == "smartpss" -> "smartpss"
-            else -> "smartpss"
-        }
-        val alternate = if (base == "dmss") "smartpss" else "dmss"
-
+        // The primary dh-fwd attempt already negotiates Dahua profiles automatically.
+        // Do not infer a required handshake dialect from the QR source or pin the
+        // opposite profile here: a cloud probe is not proof that a profile can
+        // complete device-info and channel authentication. Retry with the same
+        // authenticated Type-1 parameters and let dh-fwd evaluate every profile.
         P2pTunnel.stop()
         second = true
         primaryDenied = false
         return P2pTunnel.start(
             context, serial, username, password,
             relay = false, tcpRelay = false, deviceType = 1,
-            rtspPortCount = rtspPortCount, app = alternate, reconnect = false
+            rtspPortCount = rtspPortCount, app = null, reconnect = false
         )
     }
 
