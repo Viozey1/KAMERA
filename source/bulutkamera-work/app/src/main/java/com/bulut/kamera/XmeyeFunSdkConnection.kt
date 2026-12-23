@@ -854,22 +854,19 @@ class XmeyeFunSdkConnection(
     private fun ensureLocalSdk() {
         synchronized(SDK_LOCK) {
             if (sdkInitialized) {
-                cloudInitStatus = "Hazır"
+                cloudInitStatus = sdkMode
                 return
             }
-            // FunSDK 2.1 requires an application credential, even when the user logs
-            // in locally with a device serial number rather than a cloud account.
-            // The SDK's own XMFunSDKManager calls XMCloundPlatformInit(uuid, key, secret, moveCard).
+            // Local UID mode can be tested without configured application credentials.
+            // Do not substitute third-party credentials or bypass a server rejection.
             val meta = appContext.packageManager.getApplicationInfo(
                 appContext.packageName, PackageManager.GET_META_DATA
             ).metaData
             val uuid = meta?.getString("APP_UUID").orEmpty()
             val key = meta?.getString("APP_KEY").orEmpty()
             val secret = meta?.getString("APP_SECRET").orEmpty()
-            val moveCard = meta?.getInt("APP_MOVECARD", -1) ?: -1
-            if (listOf(uuid, key, secret).any { it.isBlank() || it == "XM_NOT_CONFIGURED" } || moveCard < 0) {
-                throw CloudSetupException("XMEye uygulama yetkisi eksik. Open Platform uygulama bilgileri yapılandırılmalı.")
-            }
+            val moveCard = meta?.get("APP_MOVECARD")?.toString()?.toIntOrNull() ?: -1
+            val configured = listOf(uuid, key, secret).all { it.isNotBlank() && it != "XM_NOT_CONFIGURED" } && moveCard >= 0
             val initParam = SInitParam().apply {
                 st_0_nAppType = SInitParam.LOGIN_TYPE_MOBILE
             }
@@ -898,10 +895,15 @@ class XmeyeFunSdkConnection(
             FunSDK.SetFunStrAttr(EFUN_ATTR.CONFIG_PATH, configPath.absolutePath)
             val localResult = FunSDK.SysInitLocal(configPath.absolutePath)
             if (localResult != 0) throw IllegalStateException("SysInitLocal başarısız: $localResult")
-            val cloudResult = FunSDK.XMCloundPlatformInit(uuid, key, secret, moveCard)
-            if (cloudResult < 0) throw CloudSetupException("XMEye bulut yetkilendirmesi başarısız ($cloudResult)")
+            if (configured) {
+                val cloudResult = FunSDK.XMCloundPlatformInit(uuid, key, secret, moveCard)
+                if (cloudResult < 0) throw CloudSetupException("XMEye bulut yetkilendirmesi başarısız ($cloudResult)")
+                sdkMode = "Hazır (SDK dönüşü: $cloudResult)"
+            } else {
+                sdkMode = "Yerel UID modu; uygulama yetkisi yapılandırılmadı"
+            }
             sdkInitialized = true
-            cloudInitStatus = "Hazır (SDK dönüşü: $cloudResult)"
+            cloudInitStatus = sdkMode
         }
     }
 
@@ -913,5 +915,6 @@ class XmeyeFunSdkConnection(
             sequenceCounter.incrementAndGet()
         }
         @Volatile private var sdkInitialized = false
+        private var sdkMode = "Henüz başlatılmadı"
     }
 }
