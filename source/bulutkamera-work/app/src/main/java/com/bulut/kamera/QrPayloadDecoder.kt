@@ -1,6 +1,5 @@
 package com.bulut.kamera
 
-import android.util.Base64
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.net.URLDecoder
@@ -29,7 +28,7 @@ internal object QrPayloadDecoder {
                 val compact = value.trim()
                 if (compact.length >= 16 && compact.length % 4 == 0 &&
                     compact.matches(Regex("[A-Za-z0-9_+/=-]+"))) {
-                    val bytes = runCatching { Base64.decode(compact, Base64.DEFAULT) }.getOrNull()
+                    val bytes = runCatching { java.util.Base64.getMimeDecoder().decode(compact) }.getOrNull()
                     if (bytes != null) {
                         val unwrapped = decompress(bytes)
                         if (unwrapped != null) {
@@ -74,7 +73,7 @@ internal object QrPayloadDecoder {
             .matchEntire(input.trim()) ?: return null
         val header = match.groupValues[1].uppercase()
         val encoded = match.groupValues[2].trim()
-        val bytes = runCatching { Base64.decode(encoded, Base64.DEFAULT) }.getOrNull() ?: return null
+        val bytes = runCatching { java.util.Base64.getMimeDecoder().decode(encoded) }.getOrNull() ?: return null
         val plain = decompress(bytes)?.toString(Charsets.UTF_8)?.trim() ?: return null
         if (plain.isBlank()) return null
         val recordSeparator = if (plain.contains('
@@ -152,7 +151,7 @@ internal object QrPayloadDecoder {
             val fields = body.split(fieldSeparator)
             if (fields.size < 7) return@mapNotNull null
             fun decodeText(value: String): String = runCatching {
-                Base64.decode(value.trim(), Base64.DEFAULT).toString(Charsets.UTF_8)
+                java.util.Base64.getMimeDecoder().decode(value.trim()).toString(Charsets.UTF_8)
             }.getOrDefault(value).trim()
             val name = decodeText(fields[0]).ifBlank { "Hikvision / HiLook cihazı" }
             val ip = decodeText(fields[2])
