@@ -46,7 +46,7 @@ func (o HandshakeOptions) trace(format string, v ...any) {
 }
 
 // Handshake performs the full P2P handshake and returns a socket with an
-// established PTCP session to the device.
+// established PTCP session to the device or its authorized relay agent.
 //
 // Steps 1-11 talk to Dahua's cloud (main server, P2P server, relay agent) to
 // learn the device's public address and to obtain the auth sign. Step 12 then
@@ -436,13 +436,11 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 
 	opts.trace("got sign")
 
-	// Step 12: punch a hole directly to the device.
-	// The relay socket has served its purpose (agent/sign); close it now.
-	// deviceClient is the original main-server socket and stays open for the
-	// direct device handshake.
+	// Step 12: punch a hole directly to the device, then fall back to relay.
 
 	const directRetries = 3
 	var session *ptcp.Session
+	transport := "direct"
 	for attempt := 1; attempt <= directRetries; attempt++ {
 		opts.trace("step 12: attempting direct connection attempt=%d", attempt)
 		session, err = performDirectHandshake(deviceClient, cid, devicePubAddr, deviceLAddr, sign, opts)
@@ -458,13 +456,14 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 		if relayErr != nil {
 			return nil, fmt.Errorf("direct P2P failed (%v); relay fallback failed: %w", err, relayErr)
 		}
+		transport = "relay"
 		opts.trace("relay PTCP media path established serial=%s agent=%s", opts.Serial, agentAddr)
 	}
 
 	// Success: hand ownership of deviceClient to the caller.
 	keptDeviceClient := deviceClient
 	deviceClient = nil
-	opts.trace("direct P2P connection established serial=%s", opts.Serial)
+	opts.trace("%s P2P media connection established serial=%s", transport, opts.Serial)
 	return &HandshakeResult{Client: keptDeviceClient, Session: session, RTSPPort: rtspPort}, nil
 }
 
