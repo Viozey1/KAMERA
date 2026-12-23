@@ -75,7 +75,7 @@ object QrCameraParser {
         return when {
             dahuaPattern.matches(value) -> QrCamera.DahuaSerial(value)
             genericIdPattern.matches(value) || longUidPattern.matches(value) -> QrCamera.Did(value)
-            else -> decodeXmeye() ?: QrCamera.Unknown(rawInput)
+            else -> QrCamera.Unknown(rawInput)
         }
     }
 
