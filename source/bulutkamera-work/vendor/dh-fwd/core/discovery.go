@@ -125,12 +125,18 @@ func discoverCloud(serial string, clouds []cloudFamily, timeout time.Duration, i
 	var matches []cloudFamily
 	var failures []string
 	for i, cloud := range clouds {
-		var found []*appProfile
+		// Discovery only identifies a cloud family; it does not prove that
+		// the profile which answered the probe can complete the device
+		// handshake. Keep every profile in a matched family so runSingle /
+		// runMulti can verify the device-info and channel stages per profile.
+		// In particular, a sibling profile may answer /online lookup but
+		// reject /probe/device (404) while still supporting the real channel.
+		familyMatched := false
 		for j, p := range cloud.profiles {
 			err := outcomes[i][j]
 			switch {
 			case err == nil:
-				found = append(found, p)
+				familyMatched = true
 			case errors.Is(err, errDeviceNotFound):
 				continue
 			default:
@@ -140,8 +146,7 @@ func discoverCloud(serial string, clouds []cloudFamily, timeout time.Duration, i
 				failures = append(failures, fmt.Sprintf("%s/%s: %v", cloud.label, p.name, err))
 			}
 		}
-		if len(found) > 0 {
-			cloud.profiles = found
+		if familyMatched {
 			matches = append(matches, cloud)
 		}
 	}
