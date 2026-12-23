@@ -1371,9 +1371,17 @@ class MainActivity : AppCompatActivity() {
                 var activeApp=initialApp
                 var activeRelay=relay.isChecked
                 var activeTcpRelay=false
+                var activeAppRelay=false
+                var appRelayTried=false
                 var alternateAppTried=false
+                val attemptHistory = mutableListOf<String>()
+                fun rememberAttempt(error: String) {
+                    val trace = P2pTunnel.diagnostics().ifBlank { error }
+                    attemptHistory.add("$activeApp / Type $activeType / app-relay=$activeAppRelay / udp-relay=$activeRelay / tcp-relay=$activeTcpRelay: $trace")
+                    while (attemptHistory.size > 4) attemptHistory.removeAt(0)
+                }
                 fun startAttempt(type: Int): Boolean =
-                    P2pTunnel.start(this@MainActivity,serial,u,pw,activeRelay,activeTcpRelay,type,app=activeApp)
+                    P2pTunnel.start(this@MainActivity,serial,u,pw,activeRelay,activeTcpRelay,type,app=activeApp,appRelay=activeAppRelay)
                 if(!startAttempt(activeType)){
                     val firstError=dahuaP2pFailureDetails()
                     P2pTunnel.stop()
@@ -1418,6 +1426,7 @@ class MainActivity : AppCompatActivity() {
                                 add.isEnabled=true; add.text="Tekrar dene"
                                 info.text=dahuaP2pAuthorizationMessage(firstError)
                             } else if(activeType==1 && !legacyTypeRetried && dahuaP2pLegacyCompatible(firstError)){
+                                rememberAttempt(firstError)
                                 legacyTypeRetried=true
                                 P2pTunnel.stop()
                                 activeType=0
@@ -1430,11 +1439,29 @@ class MainActivity : AppCompatActivity() {
                                     add.isEnabled=true; add.text="Tekrar dene"
                                     info.text="Type 1 ve Type 0 başarısız: ${P2pTunnel.lastError()}\nType 1 ayrıntısı: $type1Error"
                                 }
+                            } else if (!activeAppRelay && !appRelayTried) {
+                                rememberAttempt(firstError)
+                                appRelayTried=true
+                                P2pTunnel.stop()
+                                activeType=1
+                                legacyTypeRetried=false
+                                activeAppRelay=true
+                                info.text="$activeApp doğrudan P2P yanıtı vermedi. Dahua uygulama-uyumlu relay deneniyor..."
+                                if(startAttempt(activeType)) {
+                                    begin=android.os.SystemClock.elapsedRealtime()
+                                    handler.postDelayed(this,300)
+                                } else {
+                                    addingP2p=false; add.isEnabled=true; add.text="Tekrar dene"
+                                    info.text="Dahua uygulama-uyumlu relay başlatılamadı: ${P2pTunnel.lastError()}"
+                                }
                             } else if (!alternateAppTried && !initialApp.isNullOrBlank()) {
+                                rememberAttempt(firstError)
                                 alternateAppTried=true
                                 P2pTunnel.stop()
                                 activeApp=if(initialApp.equals("dmss",true)) "smartpss" else "dmss"
                                 activeType=1
+                                activeAppRelay=false
+                                appRelayTried=false
                                 legacyTypeRetried=false
                                 info.text="$initialApp profili yanıt vermedi. Alternatif Dahua profili ($activeApp) deneniyor..."
                                 if(startAttempt(activeType)) {
@@ -1445,7 +1472,9 @@ class MainActivity : AppCompatActivity() {
                                     info.text="Alternatif $activeApp profili başlatılamadı: ${P2pTunnel.lastError()}"
                                 }
                             } else if (!activeRelay && !activeTcpRelay) {
+                                rememberAttempt(firstError)
                                 P2pTunnel.stop()
+                                activeAppRelay=false
                                 activeRelay=true
                                 info.text="$activeApp profili doğrudan bağlantı kuramadı. UDP relay deneniyor..."
                                 if(startAttempt(activeType)) {
@@ -1456,7 +1485,9 @@ class MainActivity : AppCompatActivity() {
                                     info.text="UDP relay başlatılamadı: ${P2pTunnel.lastError()}"
                                 }
                             } else if (activeRelay && !activeTcpRelay) {
+                                rememberAttempt(firstError)
                                 P2pTunnel.stop()
+                                activeAppRelay=false
                                 activeRelay=false
                                 activeTcpRelay=true
                                 info.text="UDP relay yanıt vermedi. TCP relay deneniyor..."
@@ -1472,7 +1503,8 @@ class MainActivity : AppCompatActivity() {
                                 P2pTunnel.stop()
                                 add.isEnabled=true; add.text="Tekrar dene"
                                 val type1Detail=if(activeType==0 && type1Error.isNotBlank()) "\nType 1 ayrıntısı: $type1Error" else ""
-                                info.text="P2P hatası (Type $activeType, $activeApp): $firstError$type1Detail"
+                                rememberAttempt(firstError)
+                                info.text="P2P bağlantısı kurulamadı. Denemeler:\n" + attemptHistory.joinToString("\n\n") + "\n\nSon hata: $firstError$type1Detail"
                             }
                         }
                         else -> {
