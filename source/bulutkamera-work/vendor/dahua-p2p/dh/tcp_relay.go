@@ -330,7 +330,9 @@ func requestTCPRelayOnPeer(c *UDPClient, opts HandshakeOptions, key []byte, salt
 			return nil, ErrAuthenticationFailed
 		}
 	}
-	body := "<body>" + GetDeviceAuth(opts.DeviceUsername, key, GetDeviceNonce(), salt, "") + "</body>"
+	nonce := GetDeviceNonce()
+	if c.profile == ProfileDMSS { nonce = int(int32(binary.BigEndian.Uint32(RandomBytes(4)))) }
+	body := "<body>" + GetDeviceAuth(opts.DeviceUsername, key, nonce, salt, "") + "</body>"
 	expectedSeq, err := c.RequestWithOptions(fmt.Sprintf("/device/%s/tcprelay-channel", opts.Serial), body, RequestOptions{})
 	if err != nil { return nil, err }
 	expected := c.formatCSeq(expectedSeq)
