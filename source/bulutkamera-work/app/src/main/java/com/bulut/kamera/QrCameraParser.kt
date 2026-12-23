@@ -47,7 +47,7 @@ object QrCameraParser {
             // A plain-serial QR may still explicitly identify its originating app.
             // Preserve that hint so the P2P bridge starts with the matching dialect.
             if (dahuaPayload.kind == DahuaQrPayloadDecoder.Kind.DEVICE_SERIAL) {
-                return dahuaSerial(dahuaPayload)
+                return dahuaSerial(dahuaPayload) ?: QrCamera.DahuaPayload(dahuaPayload)
             }
             return QrCamera.DahuaPayload(dahuaPayload)
         }
