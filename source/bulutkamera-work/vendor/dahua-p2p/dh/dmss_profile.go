@@ -241,7 +241,11 @@ func performDMSSDirectHandshake(client *UDPClient,aid []byte,publicAddress,local
 	confirm:=[]byte{0xFE,0xFE,0xFF,0xF3};confirm=append(confirm,cookie...);confirm=append(confirm,response[8:20]...)
 	confirm=append(confirm,0x7F,0xD6,0xFF,0xF7);confirm=append(confirm,inverted...)
 	for n:=0;n<5;n++ {if err=client.Send(confirm);err!=nil{return nil,nil,err}}
-	_,_,_=client.RecvFrom(100*time.Millisecond)
+	drainUntil:=time.Now().Add(200*time.Millisecond)
+	for time.Now().Before(drainUntil) {
+		_,_,drainErr:=client.RecvFrom(time.Until(drainUntil))
+		if drainErr!=nil { break }
+	}
 	session:=ptcp.NewSession();syncPacket:=session.Send(ptcp.NewSyncBody())
 	if err=client.Send(syncPacket.Serialize());err!=nil{return nil,nil,err}
 	deadline:=time.Now().Add(2*time.Second)
@@ -251,5 +255,6 @@ func performDMSSDirectHandshake(client *UDPClient,aid []byte,publicAddress,local
 		session.Recv(packet)
 		if packet.Body.Type==ptcp.BodyTypeSync{return session,peer,nil}
 	}
-	return nil,nil,fmt.Errorf("DMSS PTCP SYNC acknowledgement: %w",ErrTimeout)
+	opts.trace("DMSS PTCP SYNC acknowledgement not received in early window; keeping punched path")
+	return session,peer,nil
 }
