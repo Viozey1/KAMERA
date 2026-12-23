@@ -135,8 +135,8 @@ object DahuaQrPayloadDecoder {
 
                 val trimmed = value.trim()
                 val candidatesForBase64 = linkedSetOf<String>()
-                if (!trimmed.contains("://") && !trimmed.contains('=') &&
-                    !trimmed.contains('&') && !trimmed.contains('?')) {
+                if (!trimmed.contains("://") && !trimmed.contains('&') && !trimmed.contains('?') &&
+                    trimmed.matches(Regex("[A-Za-z0-9+/_-]+={0,2}"))) {
                     candidatesForBase64.add(trimmed)
                 }
                 val pathToken = trimmed.substringBefore('?').substringBefore('#').substringAfterLast('/')
