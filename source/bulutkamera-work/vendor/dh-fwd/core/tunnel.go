@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/binary"
 	"encoding/json"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"math/rand"
@@ -2815,7 +2816,9 @@ func infoPayloadSummary(payload []byte, fields map[string]string) string {
 	}
 	sort.Strings(keys)
 	if len(keys) > 12 { keys = keys[:12] }
-	return fmt.Sprintf("format=%s bytes=%d fields=%s", format, len(payload), strings.Join(keys, ","))
+	wire := payload
+	if len(wire) > 64 { wire = wire[:64] }
+	return fmt.Sprintf("format=%s bytes=%d fields=%s wirehex=%s", format, len(payload), strings.Join(keys, ","), hex.EncodeToString(wire))
 }
 
 // probeDeviceInfo performs the device-p2psrv warm-up on the socket u
