@@ -1405,7 +1405,7 @@ class MainActivity : AppCompatActivity() {
                                 P2pTunnel.stop()
                                 if(result.isFailure){ add.isEnabled=true; add.text="Tekrar dene"; info.text="Doğrulama başarısız: ${result.exceptionOrNull()?.message}"; return@runOnUiThread }
                                 val foundChannels = result.getOrNull().orEmpty()
-                                val selectedMode = if (activeTcpRelay) 2 else if (activeRelay) 1 else 0
+                                val selectedMode = if (activeAppRelay) 3 else if (activeTcpRelay) 2 else if (activeRelay) 1 else 0
                                 val profile=CameraProfile(
                                     id=java.util.UUID.randomUUID().toString(),name=deviceName,brand="Dahua / Imou",
                                     host="P2P",username=u,isP2p=true,serialNumber=serial,relay=activeRelay,
@@ -3148,7 +3148,7 @@ class MainActivity : AppCompatActivity() {
         // Re-entering a saved camera must not reuse RTSP forwarders from the
         // previous detail session. startTunnel -> P2pTunnel.start() stops the
         // previous process and opens a fresh set of local RTSP listeners.
-        startTunnel(serial, user, pass, savedMode == 1, savedMode == 2, savedType, rtspPortCount = count, app = savedApp, reconnect = true) {
+        startTunnel(serial, user, pass, savedMode == 1, savedMode == 2, savedType, rtspPortCount = count, app = savedApp, reconnect = true, appRelay = savedMode == 3) {
             if (cachedChannels.isNotEmpty()) {
                 startDahuaChannelGrid("127.0.0.1", P2pTunnel.LOCAL_PORT, user, pass, cachedChannels, sub, p2p = true)
             } else discoverDahuaChannels("127.0.0.1", 18080, user, pass) {
@@ -3224,15 +3224,16 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Tuneli acar, hazir olunca onReady'yi cagirir. Dogrudan P2P olmazsa bir kez role ile dener. */
-    private fun startTunnel(serial: String, username: String, password: String, relay: Boolean, tcpRelay: Boolean, deviceType: Int, portRetry: Int = 0, rtspPortCount: Int = 9, app: String? = null, reconnect: Boolean = false, onReady: () -> Unit) {
+    private fun startTunnel(serial: String, username: String, password: String, relay: Boolean, tcpRelay: Boolean, deviceType: Int, portRetry: Int = 0, rtspPortCount: Int = 9, app: String? = null, reconnect: Boolean = false, appRelay: Boolean = false, onReady: () -> Unit) {
         p2pActive = true
         statusView.text = when {
             deviceType == 0 -> "Durum: Eski tip Dahua P2P baglaniyor..."
             tcpRelay -> "Durum: P2P TCP relay baglaniyor..."
+            appRelay -> "Durum: Dahua uygulama-uyumlu relay baglaniyor..."
             relay -> "Durum: P2P UDP relay baglaniyor..."
             else -> "Durum: P2P dogrudan baglaniyor..."
         }
-        if (!P2pTunnel.start(this@MainActivity, serial, username, password, relay, tcpRelay, deviceType, rtspPortCount, app, reconnect)) {
+        if (!P2pTunnel.start(this@MainActivity, serial, username, password, relay, tcpRelay, deviceType, rtspPortCount, app, reconnect, appRelay)) {
             p2pActive = false
             statusView.text = "Hata: P2P tuneli baslatilamadi"
             connectBtn.text = "Baglan"
@@ -3249,7 +3250,7 @@ class MainActivity : AppCompatActivity() {
                             val winner = P2pTunnel.detectedAppProfile()
                             cameraRepository.upsert(profile.copy(
                                 p2pType = deviceType,
-                                p2pMode = if (tcpRelay) 2 else if (relay) 1 else 0,
+                                p2pMode = if (appRelay) 3 else if (tcpRelay) 2 else if (relay) 1 else 0,
                                 p2pApp = winner.ifBlank { profile.p2pApp }
                             ))
                         } }
