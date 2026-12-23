@@ -110,6 +110,28 @@ class DahuaQrPayloadDecoderTest {
         assertEquals(DahuaQrPayloadDecoder.Kind.TEMP_PASSWORD, result?.kind)
     }
 
+    @Test fun detectsExplicitDmssClientProfileSeparatelyFromQrKind() {
+        val result = DahuaQrPayloadDecoder.decode(
+            """{"source":"dmss","shareInfo":"opaque-token","sn":"ABC123456789012"}"""
+        )
+        assertEquals(DahuaQrPayloadDecoder.Kind.DEVICE_SHARE, result?.kind)
+        assertEquals(DahuaQrPayloadDecoder.AppProfileHint.DMSS, result?.appProfileHint)
+    }
+
+    @Test fun detectsExplicitSmartPssClientProfile() {
+        val result = DahuaQrPayloadDecoder.decode(
+            """{"clientName":"SmartPSS","sn":"ABC123456789012"}"""
+        )
+        assertEquals(DahuaQrPayloadDecoder.AppProfileHint.SMARTPSS, result?.appProfileHint)
+    }
+
+    @Test fun leavesClientProfileUnknownWhenQrDoesNotEncodeItsOrigin() {
+        val result = DahuaQrPayloadDecoder.decode(
+            """{"sn":"ABC123456789012","shareInfo":"opaque-token"}"""
+        )
+        assertEquals(DahuaQrPayloadDecoder.AppProfileHint.UNKNOWN, result?.appProfileHint)
+    }
+
     @Test fun recognizesLocalAndCloudPayloadKinds() {
         assertEquals(DahuaQrPayloadDecoder.Kind.LOCAL_DEVICE,
             DahuaQrPayloadDecoder.decode("""{"mode":"local","deviceId":"AABBCCDDEEFF"}""")?.kind)
