@@ -228,7 +228,6 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 	// be in flight. UDPClient queues packets from other peers until Connect()
 	// selects that peer again.
 	// Step 5: Allocate and start the relay agent.
-	// Step 5: Allocate and start the relay agent.
 	// Step 5: Connect to relay and get agent info
 	opts.trace("step 5: connecting to relay %s for agent info", relayAddr)
 	relayHost, relayPort, err := splitHostPort(relayAddr)
