@@ -1392,7 +1392,7 @@ class MainActivity : AppCompatActivity() {
                     secondAttempt = true
                     if (!DahuaTunnelManager.startSecond(this@MainActivity, serial, u, pw, 9, details, deadlineReached)) return false
                     begin = android.os.SystemClock.elapsedRealtime()
-                    info.text = "P2P ikinci bağlantı motoru deneniyor..."
+                    info.text = "Dahua P2P alternatif bulut profili deneniyor..."
                     return true
                 }
                 val poll=object:Runnable { override fun run() {
@@ -3304,7 +3304,7 @@ class MainActivity : AppCompatActivity() {
         routeAuthorizationDenied = false
         p2pActive = true
         statusView.text = when {
-            secondEngine -> "Durum: İkinci Dahua P2P motoru bağlanıyor..."
+            secondEngine -> "Durum: Dahua P2P alternatif profili bağlanıyor..."
             deviceType == 0 -> "Durum: Eski tip Dahua P2P baglaniyor..."
             tcpRelay -> "Durum: P2P TCP relay baglaniyor..."
             relay -> "Durum: P2P UDP relay baglaniyor..."
