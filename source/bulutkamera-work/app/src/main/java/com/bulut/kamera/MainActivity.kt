@@ -1262,6 +1262,13 @@ class MainActivity : AppCompatActivity() {
         autoConnect: Boolean = false
     ) {
         val d=Dialog(this); val pad=(22*resources.displayMetrics.density).toInt()
+        var addingP2p = false
+        d.setOnDismissListener {
+            if (addingP2p) {
+                addingP2p = false
+                P2pTunnel.stop()
+            }
+        }
         val box=BulutUi.card(this, padH = 22f, padV = 22f, radius = 26f)
         box.addView(BulutUi.label(this, "Yeni kamera ekle", size = 24f))
         val name=BulutUi.input(this, "Cihaz adı").apply { if(initialSerial.isNotBlank()) setText(initialSerial) }
@@ -1309,18 +1316,14 @@ class MainActivity : AppCompatActivity() {
                 var activeType=1
                 var type1Error=""
                 if(!P2pTunnel.start(this,serial,u,pw,relay.isChecked,false,1)){
-                    val firstError=P2pTunnel.lastError()
-                    type1Error=firstError
+                    val firstError=dahuaP2pFailureDetails()
                     P2pTunnel.stop()
-                    legacyTypeRetried=true
-                    activeType=0
-                    info.text="Type 1 başarısız: $firstError\nEski tip (Type 0) deneniyor..."
-                    if(!P2pTunnel.start(this,serial,u,pw,relay.isChecked,false,0)){
-                        add.isEnabled=true; add.text="Tekrar dene"; info.text="Type 1 ve Type 0 başarısız: ${P2pTunnel.lastError()}\nType 1 ayrıntısı: $type1Error"; return
-                    }
+                    add.isEnabled=true; add.text="Tekrar dene"; info.text="P2P motoru başlatılamadı: $firstError"; return
                 }
-                var begin=System.currentTimeMillis()
+                addingP2p = true
+                var begin=android.os.SystemClock.elapsedRealtime()
                 val poll=object:Runnable { override fun run() {
+                    if (!addingP2p || !d.isShowing) return
                     when(P2pTunnel.status()) {
                         P2pTunnel.STATUS_READY -> Thread {
                             val result=runCatching {
@@ -1329,7 +1332,9 @@ class MainActivity : AppCompatActivity() {
                                 channels
                             }
                             runOnUiThread {
+                                if (!addingP2p || !d.isShowing) return@runOnUiThread
                                 val winningApp = P2pTunnel.detectedAppProfile()
+                                addingP2p = false
                                 P2pTunnel.stop()
                                 if(result.isFailure){ add.isEnabled=true; add.text="Tekrar dene"; info.text="Doğrulama başarısız: ${result.exceptionOrNull()?.message}"; return@runOnUiThread }
                                 val foundChannels = result.getOrNull().orEmpty()
@@ -1346,29 +1351,47 @@ class MainActivity : AppCompatActivity() {
                             }
                         }.start()
                         P2pTunnel.STATUS_ERROR -> {
-                            val firstError=P2pTunnel.lastError()
+                            val firstError=dahuaP2pFailureDetails()
                             if(activeType==1) type1Error=firstError
-                            if(activeType==1 && !legacyTypeRetried){
+                            if(dahuaP2pAuthorizationDenied(firstError)){
+                                addingP2p = false
+                                P2pTunnel.stop()
+                                add.isEnabled=true; add.text="Tekrar dene"
+                                info.text=dahuaP2pAuthorizationMessage(firstError)
+                            } else if(activeType==1 && !legacyTypeRetried && dahuaP2pLegacyCompatible(firstError)){
                                 legacyTypeRetried=true
                                 P2pTunnel.stop()
                                 activeType=0
                                 info.text="Type 1 başarısız: $firstError\nEski tip (Type 0) deneniyor..."
                                 if(P2pTunnel.start(this@MainActivity,serial,u,pw,relay.isChecked,false,0)){
-                                    begin=System.currentTimeMillis()
+                                    begin=android.os.SystemClock.elapsedRealtime()
                                     handler.postDelayed(this,300)
                                 } else {
+                                    addingP2p = false
                                     add.isEnabled=true; add.text="Tekrar dene"
                                     info.text="Type 1 ve Type 0 başarısız: ${P2pTunnel.lastError()}\nType 1 ayrıntısı: $type1Error"
                                 }
                             } else {
+                                addingP2p = false
+                                P2pTunnel.stop()
                                 add.isEnabled=true; add.text="Tekrar dene"
                                 val type1Detail=if(activeType==0 && type1Error.isNotBlank()) "\nType 1 ayrıntısı: $type1Error" else ""
                                 info.text="P2P hatası (Type $activeType): $firstError$type1Detail"
                             }
                         }
-                        else -> if(System.currentTimeMillis()-begin>30000L) {
-                            P2pTunnel.stop(); add.isEnabled=true; add.text="Tekrar dene"; info.text="Bağlantı zaman aşımına uğradı."
-                        } else handler.postDelayed(this,300)
+                        else -> {
+                            val elapsed = android.os.SystemClock.elapsedRealtime() - begin
+                            if(elapsed > dahuaP2pTimeoutMs(activeType)) {
+                                val details = P2pTunnel.diagnostics()
+                                addingP2p = false
+                                P2pTunnel.stop()
+                                add.isEnabled=true; add.text="Tekrar dene"
+                                info.text="P2P bağlantı zaman aşımı.\n" + details.ifBlank { "Motor henüz yanıt vermedi." }
+                            } else {
+                                info.text=dahuaP2pProgress(activeType, elapsed)
+                                handler.postDelayed(this,300)
+                            }
+                        }
                     }
                 } }
                 handler.postDelayed(poll,300)
@@ -3034,6 +3057,44 @@ class MainActivity : AppCompatActivity() {
         }.start()
     }
 
+    // Two profiles may each perform discovery, device-info and channel reads.
+    // The old 30-second outer deadline could kill a valid Type-1 handshake.
+    private fun dahuaP2pTimeoutMs(deviceType: Int): Long = if (deviceType == 1) 210_000L else 120_000L
+
+    private fun dahuaP2pFailureDetails(): String {
+        val error = P2pTunnel.lastError()
+        val diagnostics = P2pTunnel.diagnostics()
+        return if (diagnostics.isBlank()) error else "$error\n$diagnostics"
+    }
+
+    private fun dahuaP2pAuthorizationDenied(details: String): Boolean =
+        Regex("(?i)(?:HTTP|code\\s*=|error)\\s*(?:401|403)\\b").containsMatchIn(details) ||
+            details.contains("401 Unauthorized", ignoreCase = true) ||
+            details.contains("403 Forbidden", ignoreCase = true) ||
+            details.contains("device requires authentication", ignoreCase = true) ||
+            details.contains("device authentication failed", ignoreCase = true) ||
+            details.contains("yetkilendirme", ignoreCase = true)
+
+    private fun dahuaP2pLegacyCompatible(details: String): Boolean =
+        !dahuaP2pAuthorizationDenied(details) &&
+            details.contains("P2P_LEGACY_PROTOCOL_UNSUPPORTED")
+
+    private fun dahuaP2pAuthorizationMessage(details: String): String =
+        "Dahua P2P kimlik doğrulaması reddedildi. Cihaz kullanıcı adı, şifre ve verilen erişim yetkisini kontrol edin. Hesap bağlantısı değiştirilmedi.\n$details"
+
+    private fun dahuaP2pProgress(deviceType: Int, elapsedMs: Long): String {
+        val step = P2pTunnel.diagnostics().lineSequence().lastOrNull { it.startsWith("P2P preflight ") }.orEmpty()
+        val description = when {
+            step.endsWith("cloud warmup") -> "Bulut sunucusuna bağlanılıyor"
+            step.endsWith("online lookup") -> "Cihazın çevrimiçi durumu kontrol ediliyor"
+            step.endsWith("device info / RandSalt") -> "Cihaz kimlik doğrulama bilgisi bekleniyor"
+            step.endsWith("waiting for channel response") -> "P2P kanal yanıtı bekleniyor"
+            step.endsWith("channel verified") -> "Kanal doğrulandı, bağlantı portları hazırlanıyor"
+            else -> "P2P bağlantısı kuruluyor"
+        }
+        return "$description (Type $deviceType, ${elapsedMs / 1000} sn)"
+    }
+
     /** Tuneli acar, hazir olunca onReady'yi cagirir. Dogrudan P2P olmazsa bir kez role ile dener. */
     private fun startTunnel(serial: String, username: String, password: String, relay: Boolean, tcpRelay: Boolean, deviceType: Int, portRetry: Int = 0, rtspPortCount: Int = 9, app: String? = null, reconnect: Boolean = false, onReady: () -> Unit) {
         p2pActive = true
@@ -3050,7 +3111,7 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
-        val startedAt = System.currentTimeMillis()
+        val startedAt = android.os.SystemClock.elapsedRealtime()
         val poll = object : Runnable {
             override fun run() {
                 if (!p2pActive) return
@@ -3068,31 +3129,30 @@ class MainActivity : AppCompatActivity() {
                         watchTunnel()
                     }
                     P2pTunnel.STATUS_ERROR -> {
-                        val err = P2pTunnel.lastError()
+                        val err = dahuaP2pFailureDetails()
+                        if (dahuaP2pAuthorizationDenied(err)) {
+                            failP2p(dahuaP2pAuthorizationMessage(err))
+                            return
+                        }
                         if (err.contains("gerekli portlar eksik", ignoreCase = true) && portRetry < 2) {
                             startTunnel(serial, username, password, relay, tcpRelay, deviceType, portRetry + 1, rtspPortCount, app, reconnect, onReady)
                             return
                         }
-                        // HTTP 403 is an authorization failure at the Easy4ip service/device.
-                        // Switching to relay cannot repair missing channel authorization.
-                        val authorizationDenied = err.contains("HTTP 403", ignoreCase = true) ||
-                            err.contains("yetkilendirme", ignoreCase = true)
                         val legacyTypeNeeded = deviceType == 1 && !p2pLegacyTypeRetried &&
-                            (err.contains("randsalt", ignoreCase = true) ||
-                             err.contains("Info field", ignoreCase = true) ||
-                             err.contains("device info probe", ignoreCase = true) ||
-                             err.contains("404", ignoreCase = true) ||
-                             err.contains("Not Found", ignoreCase = true))
+                            dahuaP2pLegacyCompatible(err)
                         if (legacyTypeNeeded) {
                             // Older Dahua DVR/XVR/NVR firmware may use the legacy Type-0
                             // channel handshake. A channel-endpoint 404 is a protocol
                             // negotiation failure candidate, not proof the recorder is absent.
                             p2pLegacyTypeRetried = true
                             startTunnel(serial, username, password, false, false, 0, rtspPortCount = rtspPortCount, app = app, reconnect = reconnect, onReady = onReady)
-                        } else if (!authorizationDenied && !relay && !tcpRelay && !p2pRelayRetried) {
+                        } else if (err.contains("Tunnel failed:") && err.contains("P2P preflight:")) {
+                            // Relay is a transport choice, not a preflight authorization repair.
+                            failP2p("P2P doğrulaması tamamlanamadı: $err")
+                        } else if (!relay && !tcpRelay && !p2pRelayRetried) {
                             p2pRelayRetried = true
                             startTunnel(serial, username, password, true, false, deviceType, rtspPortCount = rtspPortCount, app = app, reconnect = reconnect, onReady = onReady)
-                        } else if (!authorizationDenied && relay && !tcpRelay && !p2pTcpRelayRetried) {
+                        } else if (relay && !tcpRelay && !p2pTcpRelayRetried) {
                             p2pTcpRelayRetried = true
                             startTunnel(serial, username, password, false, true, deviceType, rtspPortCount = rtspPortCount, app = app, reconnect = reconnect, onReady = onReady)
                         } else {
@@ -3100,9 +3160,12 @@ class MainActivity : AppCompatActivity() {
                         }
                     }
                     else -> {
-                        if (System.currentTimeMillis() - startedAt > 30_000) {
-                            failP2p("P2P zaman asimi. Seri numarasini ve kameranin internete bagli oldugunu kontrol edin.")
+                        val elapsed = android.os.SystemClock.elapsedRealtime() - startedAt
+                        if (elapsed > dahuaP2pTimeoutMs(deviceType)) {
+                            val details = P2pTunnel.diagnostics()
+                            failP2p("P2P zaman aşımı.\n" + details.ifBlank { "Motor henüz yanıt vermedi." })
                         } else {
+                            statusView.text = dahuaP2pProgress(deviceType, elapsed)
                             handler.postDelayed(this, 300)
                         }
                     }
@@ -3119,8 +3182,10 @@ class MainActivity : AppCompatActivity() {
                 if (!p2pActive) return
                 if (P2pTunnel.status() == P2pTunnel.STATUS_ERROR) {
                     val id = activeProfileId
-                    failP2p("P2P tuneli koptu: ${P2pTunnel.lastError()}")
-                    if (autoReconnect() && id != null && tunnelReconnectAttempts < 3) {
+                    val err = dahuaP2pFailureDetails()
+                    val denied = dahuaP2pAuthorizationDenied(err)
+                    failP2p(if (denied) dahuaP2pAuthorizationMessage(err) else "P2P tuneli koptu: $err")
+                    if (!denied && autoReconnect() && id != null && tunnelReconnectAttempts < 3) {
                         tunnelReconnectAttempts++
                         statusView.text = "P2P yeniden bağlanıyor (${tunnelReconnectAttempts}/3)…"
                         handler.postDelayed({

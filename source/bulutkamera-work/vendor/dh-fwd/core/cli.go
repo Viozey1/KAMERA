@@ -692,41 +692,57 @@ func runSingle(serial string, profiles []*appProfile, spec PortSpec, dtype int, 
 // under its own CSeq / x-pcs-request-id with the profile's retransmission
 // behavior. The resolved salt is returned so every per-port tunnel reuses
 // it instead of re-deriving it.
-func verifyDevice(serial string, prof *appProfile, dtype int, username, password, randsalt string, specs []PortSpec, debug bool) (bool, string) {
+func verifyDevice(serial string, prof *appProfile, dtype int, username, password, randsalt string, specs []PortSpec, debug bool) (bool, string, error) {
 	logf := func(format string, args ...any) {
 		writeLog(format, args...)
 	}
+	// Android consumes stderr even when the normal logger writes to a file.
+	// Report only the stage and outcome, not credentials or request bodies.
+	stage := func(name string) {
+		fmt.Fprintf(os.Stderr, "P2P preflight %s: %s\n", prof.displayName(), name)
+	}
 	u := NewUDP(prof.mainServer, prof.mainPort, debug, prof)
 	defer u.Close()
+	if u.initErr != nil {
+		return false, randsalt, fmt.Errorf("cloud socket: %w", u.initErr)
+	}
+	stage("cloud warmup")
 	u.RequestEx(prof.warmupPath, "", prof.warmupAuth, true, reqOpts{warmup: true})
+	stage("online lookup")
 	res, err := u.Request(fmt.Sprintf("/online/p2psrv/%s", serial), "", true, true)
 	if err != nil {
-		return false, randsalt
+		return false, randsalt, fmt.Errorf("online lookup: %w", err)
 	}
-	if res == nil || res.Code >= 400 {
-		return false, randsalt
+	if res == nil {
+		return false, randsalt, fmt.Errorf("online lookup: no response")
+	}
+	if res.Code >= 400 {
+		return false, randsalt, fmt.Errorf("online lookup: code=%d", res.Code)
 	}
 	if res.Body["body/US"] == "" {
-		return false, randsalt
+		return false, randsalt, fmt.Errorf("online lookup: device server address missing")
 	}
 
 	if (prof.autoSalt || dtype > 0) && dtype > 0 && randsalt == "" {
 		// Only profiles that resolve the salt from the device dial the US
 		// here; the legacy preflight talks to the main server alone.
+		stage("device info / RandSalt")
 		us, portStr, err := net.SplitHostPort(res.Body["body/US"])
 		if err != nil {
 			logf("malformed US address %q — skipping the Info-blob salt", res.Body["body/US"])
-			return false, randsalt
+			return false, randsalt, fmt.Errorf("device info: invalid server address")
 		}
-		usPort, _ := strconv.Atoi(portStr)
+		usPort, err := strconv.Atoi(portStr)
+		if err != nil || usPort < 1 || usPort > 65535 {
+			return false, randsalt, fmt.Errorf("device info: invalid server port")
+		}
 		v := NewUDP(us, usPort, debug, prof)
 		salt, err := resolveAutoSalt(prof, dtype, randsalt, probeDeviceInfo(v, serial), logf)
 		v.Close()
 		if err != nil {
 			// AutoSalt is required here and the blob was unusable: the
 			// channel request cannot be signed — the device is unverifiable.
-			logf("%v — treating the device as unreachable", err)
-			return false, randsalt
+			return false, randsalt, fmt.Errorf("device info: %w", err)
 		}
 		randsalt = salt
 	}
@@ -738,7 +754,21 @@ func verifyDevice(serial string, prof *appProfile, dtype int, username, password
 	aid := make([]byte, 8)
 	rand.Read(aid)
 	ch := newChannelSender(u, serial, prof, dtype, username, password, randsalt, u.lport, fwdPort, aid)
+	stage("waiting for channel response")
 	ch.send(false)
+	channelError := func(response *DHResponse) error {
+		switch response.Code {
+		case 403:
+			if dtype == 0 {
+				return errDeviceRequireAuth
+			}
+			return errAuthFailed
+		case 404:
+			return errDeviceNotFound
+		default:
+			return fmt.Errorf("channel response: code=%d", response.Code)
+		}
+	}
 	if prof.channelRetransmit {
 		window := channelAckWindow
 		if RELAY_READ_TIMEOUT < window {
@@ -746,14 +776,10 @@ func verifyDevice(serial string, prof *appProfile, dtype int, username, password
 		}
 		if early := waitChannelEarlyAck(u, ch, logf, window); early != nil {
 			if early.Code >= 400 {
-				if dtype == 0 && early.Code == 403 {
-					fmt.Fprintln(os.Stderr, errDeviceRequireAuth)
-				} else if dtype > 0 && early.Code == 403 {
-					fmt.Fprintln(os.Stderr, errAuthFailed)
-				}
-				return false, randsalt
+				return false, randsalt, channelError(early)
 			}
-			return true, randsalt
+			stage("channel verified")
+			return true, randsalt, nil
 		}
 	}
 	res, err = u.Read(true, RELAY_READ_TIMEOUT)
@@ -761,17 +787,17 @@ func verifyDevice(serial string, prof *appProfile, dtype int, username, password
 		res, err = u.Read(true, RELAY_READ_TIMEOUT)
 	}
 	if err != nil {
-		return false, randsalt
+		return false, randsalt, fmt.Errorf("channel response: %w", err)
 	}
 	if res.Code >= 400 {
-		if dtype == 0 && res.Code == 403 {
-			fmt.Fprintln(os.Stderr, errDeviceRequireAuth)
-		} else if dtype > 0 && res.Code == 403 {
-			fmt.Fprintln(os.Stderr, errAuthFailed)
-		}
-		return false, randsalt
+		maybeUpdateTimeOffset(res, logf)
+		return false, randsalt, channelError(res)
 	}
-	return true, randsalt
+	if res.Code < 200 {
+		return false, randsalt, fmt.Errorf("channel response: final confirmation missing (code=%d)", res.Code)
+	}
+	stage("channel verified")
+	return true, randsalt, nil
 }
 
 func distribute(specs []PortSpec, threads int) []specGroup {
@@ -789,23 +815,43 @@ func runMulti(serial string, profiles []*appProfile, specs []PortSpec, threads i
 
 	var prof *appProfile
 	salt := randsalt
+	var preflightFailures []string
+	legacyChannel404 := false
+	onlyCompatibilityFailures := true
 	for pi, p := range profiles {
-		if showHeader {
-			if pi > 0 {
-				fmt.Print("\033[A\r\033[2K")
-			}
-			fmt.Printf("[%d/%d] Trying %s profile\n", pi+1, len(profiles), p.displayName())
+		if showHeader && pi > 0 {
+			fmt.Print("\033[A\r\033[2K")
 		}
-		ok, s := verifyDevice(serial, p, dtype, username, password, randsalt, specs, debug)
+		// The Android bridge also needs the winning profile for a single-profile lookup.
+		fmt.Printf("[%d/%d] Trying %s profile\n", pi+1, len(profiles), p.displayName())
+		ok, s, err := verifyDevice(serial, p, dtype, username, password, randsalt, specs, debug)
 		if ok {
 			prof = p
 			salt = s
 			break
 		}
+		if err == nil {
+			err = fmt.Errorf("unknown preflight failure")
+		}
+		detail := fmt.Sprintf("%s: %v", p.displayName(), err)
+		preflightFailures = append(preflightFailures, detail)
+		fmt.Fprintln(os.Stderr, "Preflight failed:", detail)
+		// A channel-endpoint 404 can indicate legacy protocol support.
+		// A timeout, missing auth data or rejection must never trigger a downgrade.
+		if errors.Is(err, errDeviceNotFound) {
+			legacyChannel404 = true
+		} else if !strings.HasPrefix(err.Error(), "online lookup: error 404:") &&
+			!strings.HasPrefix(err.Error(), "online lookup: code=404") {
+			onlyCompatibilityFailures = false
+		}
 	}
 
 	if prof == nil {
-		deviceNotFound(serial)
+		legacyMarker := ""
+		if dtype == 1 && legacyChannel404 && onlyCompatibilityFailures {
+			legacyMarker = "P2P_LEGACY_PROTOCOL_UNSUPPORTED: "
+		}
+		fmt.Fprintf(os.Stderr, "Tunnel failed: %sP2P preflight: %s\n", legacyMarker, strings.Join(preflightFailures, " | "))
 		os.Exit(1)
 	}
 	// The preflight may have resolved the salt from the device's Info blob
