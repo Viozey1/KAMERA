@@ -27,7 +27,7 @@ Bu dal deneyseldir. main ile birleştirilmemiştir. "Kod" işaretli maddeler uyg
 | 21 | Son görüntü önizlemesi | Kod: seçili veya ilk hazır kanalın video yüzeyinden PixelCopy, AtomicFile; eski kare üstüne yazılır. PixelCopy olmazsa SDK MediaSnapImage ile geçici JPEG kullanılır, temizlenir. SDK ve SurfaceView uyumu açık. |
 | 22 | Fotoğraf | Kod: seçili kanalda MediaSnapImage ile yerel JPEG öncelikli, PixelCopy yedek; dosya seçiciden önce kare alınır. İptal ve kayıt testi gerekli. |
 | 23 | Video kaydı | Kod: seçilen kanal için MediaStartRecord / MediaStopRecord ile MP4; dosya MediaMetadataRetriever ve MediaExtractor ile doğrulanır, sonra MediaStore arşivine alınır. Kesilen kayıt ayrı etiketlenir. SDK ve gerçek kayıt testi gerekli. |
-| 24 | PTZ | Kısmi: cihaz düzeyinde SystemFunction/OtherFunction üzerinden bildirilen PTZ yeteneği okunur; eksik/yanlış biçimli alan destek yok sayılmaz. EPTZCMD yön sabitleri bulundu; SDK 2.1 hareket/durdurma davranışı ve seçili kanalın fiziksel yeteneği doğrulanmadan hareket komutu gönderilmez. |
+| 24 | PTZ | Kısmi: 1742 numaralı başarılı main APK'sının FunSDK 2.1 ARM64 JNI sarmalayıcısında int bStop sıfır dışı -> native true dönüşümü, EPTZCMD yön sabitleri (0–3) ve 5105 callback doğrulandı. Yalnız doğrulanmış native SHA-256, cihazın bildirimi ve güncel tek kanal keşfi ile kısa yön hareketi (300 ms) ve açık durdurma komutu; durdurma doğrulanmazsa yeni hareket engellenir. Fiziksel hareket/durdurma testi, çok kanallı PTZ ve optik zoom açık. |
 | 25 | Geçmiş kayıtlar | Kod: seçili kanal ve cihazın yerel tarihiyle DevFindFile sorgusu (en fazla 128 sonuç), SDK kendi struct serileştiricisi ile doğrulama ve MediaNetRecordPlay ile uzaktan oynatma. Canlı yayın geçici kapatılır, diyalog kapanınca yeniden açılır; aktif MP4 kayıt kesilmez. SDK 2.1 wrapper, cihaz tarihi, sonuç yapısı ve gerçek oynatma testi gerekli. |
 | 26 | Cihaz / kanal bilgisi | Kod: DevGetChnName dönüşünden kanal sayısı; SystemInfo callback NetType üzerinden P2P/aktarım/doğrudan IP bilgisi; kanal adları varsayılan, 1/4/8/16/32 otomatik grid kodu; 64 kanallı cihazda ilk 32 gösterilir. |
 | 27 | Native çökme koruması | Kısmi: QR ayrı süreci korundu; Android 11+ işlem durum işareti ve geçmiş işlem çıkışı üzerinden XMEye açıkken oluşan native çökme/ANR/düşük bellek raporlanabilir. Canlı JNI ayrı süreçte izole değil ve çökme nedeni kesinleşmiş sayılmaz. |
@@ -64,6 +64,11 @@ Her cihaz testinde cihaz modeli, Android sürümü, beklenen ve gerçek sonucu n
 7. Wi-Fi → mobil veri → Wi-Fi, tamamen ağsız durum, geri dönüş, ekranı kilitle/aç. Kayıt kesilirse arşivdeki dosya geçerli ve kesilmiş olarak işaretlenmeli.
 8. XMEye tanılama: başta ve 15 dakika sonra raporu kopyala; kanal durumları, ağ sayaçları ve bellek ölçümlerini karşılaştır. Bu ölçüm tüm uygulamaya aittir. Android pil tüketimi ayrıca sistem ayarlarından ölçülmeli.
 9. Mevcut Dahua P2P, DMSS, RTSP, ONVIF ve diğer QR ekleme/oynatma akışlarını aynı cihazlarla önceki sürüme karşı dene.
-10. PTZ: yalnız hareket/durdurma semantiği gerçek SDK 2.1 üzerinden doğrulandıktan ve kontrol kodu etkinleştirildikten sonra hareket testi yapılır. Cihazın yetenek bildirimi tek başına fiziksel hareketi kanıtlamaz.
+10. PTZ: doğrulanmış ARM64 SDK, tek kanal ve destek bildirimi ile güvenli yönde tek kısa hareket dene; cihaz fiziksel olarak durmalı. Ağ kesilirse komut teslimi garanti edilmez. Durdurma yanıtı belirsizse yeni hareket engellenmeli. Çok kanallı ve optik zoom henüz etkin değil.
 
 Her adım için geçti/kaldı ve gözlenen hata not edilir. Donanım veya SDK davranışı test edilmeden 36/36 yazılmaz.
+
+### 1742 APK içinden SDK doğrulaması
+- GitHub Actions run 51179102209, artifact 17598932198; SHA-256 (ZIP) GitHub digest ile eşleşti.
+- ARM64 libFunSDK.so SHA-256: 0e691cb9c7773c06bfc150635afd18f50e6e702e7b643128ddbeb9316015a858. DEX: DevPTZControl(int,String,int,int,int,int,int), EPTZCMD yön değerleri 0–3, DEV_PTZ_CONTROL=5105; JNI aynı int değerini sıfır dışı bool olarak aktarır.
+- DevFindFile, MediaNetRecordPlay, MediaStartRecord, MediaStopRecord, MediaSnapImage, MediaSetSound, DevGetConfigByJson ve MsgContent.pData gerçek DEX'te görüldü. Bu eski APK'nın SDK arayüz kanıtıdır; deney dalı APK'sının derlenmiş veya test edilmiş olduğu anlamına gelmez.

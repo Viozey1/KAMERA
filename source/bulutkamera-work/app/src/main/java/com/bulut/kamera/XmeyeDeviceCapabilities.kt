@@ -11,6 +11,8 @@ object XmeyeDeviceCapabilities {
 
     enum class Ptz { REPORTED, NOT_REPORTED, UNKNOWN }
     enum class Route { P2P, RELAY, DIRECT_IP, UNKNOWN }
+    data class Directions(val horizontal: Boolean = false, val vertical: Boolean = false)
+
 
     fun route(code: Int): Route = when (code) {
         0 -> Route.P2P
@@ -20,23 +22,37 @@ object XmeyeDeviceCapabilities {
     }
 
     /** SDK may return the config object directly or inside the named response envelope. */
-    fun ptz(payload: ByteArray?): Ptz {
-        if (payload == null || payload.size !in 1..MAX_PAYLOAD) return Ptz.UNKNOWN
+    private fun readPtzFlags(payload: ByteArray?): List<Any?>? {
+        if (payload == null || payload.size !in 1..MAX_PAYLOAD) return null
         val json = runCatching {
             val text = payload.toString(Charsets.UTF_8).trimEnd('\u0000').trim()
             JSONObject(text)
-        }.getOrNull() ?: return Ptz.UNKNOWN
-        if (json.has("Name") && json.optString("Name") != SYSTEM_FUNCTION) return Ptz.UNKNOWN
+        }.getOrNull() ?: return null
+        if (json.has("Name") && json.optString("Name") != SYSTEM_FUNCTION) return null
         // Do not treat a protocol-level error as valid capability data.
-        if (json.has("Ret") && json.optInt("Ret", -1) != 100) return Ptz.UNKNOWN
+        if (json.has("Ret") && json.optInt("Ret", -1) != 100) return null
         val config = json.optJSONObject(SYSTEM_FUNCTION) ?: json
-        val other = config.optJSONObject("OtherFunction") ?: return Ptz.UNKNOWN
+        val other = config.optJSONObject("OtherFunction") ?: return null
         val values = listOf(
             other.opt("SupportPTZDirectionControl"),
             other.opt("SupportPTZDirectionHorizontalControl"),
             other.opt("SupportPTZDirectionVerticalControl")
         )
-        return ptzFlags(values)
+        return values
+    }
+
+    fun ptz(payload: ByteArray?): Ptz = ptzFlags(readPtzFlags(payload).orEmpty())
+
+    fun directions(payload: ByteArray?): Directions = directionFlags(readPtzFlags(payload).orEmpty())
+
+    internal fun directionFlags(values: List<Any?>): Directions {
+        if (values.size != 3) return Directions()
+        val generic = values[0] == true
+        val horizontalOnly = values[1] == true
+        val verticalOnly = values[2] == true
+        // Respect explicit axis-specific capability flags from the vendor demo.
+        if (horizontalOnly || verticalOnly) return Directions(horizontalOnly, verticalOnly)
+        return if (generic) Directions(true, true) else Directions()
     }
 
     // Accept real JSON booleans only. Missing or differently typed values stay unknown.

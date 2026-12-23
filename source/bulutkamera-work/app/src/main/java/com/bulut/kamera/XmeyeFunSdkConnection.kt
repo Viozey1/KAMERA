@@ -58,6 +58,7 @@ class XmeyeFunSdkConnection(
     private var channelSeq = 0
     private var capabilitySeq: Int? = null
     private var routeSeq: Int? = null
+    private var ptzDirections = XmeyeDeviceCapabilities.Directions()
     private var channelMessage: Int? = null
     private var stateMessage: Int? = null
     private var userHandle = -1
@@ -77,6 +78,7 @@ class XmeyeFunSdkConnection(
     private val observeNetwork = Runnable { refreshNetwork() }
     private var sdkCallback: IFunSDKResult? = null
     private var knownChannelCount = cachedChannelCount?.takeIf { it in 1..64 }
+    private var channelCountVerified = false
     private var selectedChannel = channelIndex.coerceAtLeast(0)
     private var gridEpoch = 0
     private var gridRebuilt = false
@@ -84,6 +86,10 @@ class XmeyeFunSdkConnection(
     private val gridPump = Runnable { pumpGrid() }
     private var activePlan: XmeyeGridPlan? = null
     private var archivePausedPlan: XmeyeGridPlan? = null
+    private val ptzController = XmeyePtzController(
+        context, deviceId, { if (loginComplete) userHandle else -1 }, { nextSequence() },
+        { availablePtzDirections() }
+    )
     private val remoteArchive = XmeyeRemoteArchive(
         context, deviceId, { if (loginComplete && !stopped) userHandle else -1 }, { nextSequence() },
         { pauseForArchive() }, { resumeAfterArchive() }
@@ -285,11 +291,13 @@ class XmeyeFunSdkConnection(
 
     private fun handleResult(generation: Int, what: Int, code: Int, detail: Int, seq: Int?, result: Int?, sender: Int?, path: String?, data: ByteArray?) {
         if (!isCurrent(generation)) return
+        if (ptzController.onEvent(what, code, seq)) return
         if (what == XmeyeDeviceCapabilities.GET_CONFIG_JSON) {
             if (seq != null && seq == capabilitySeq) {
                 capabilitySeq = null
-                onPtzCapability(if (code == 0 && path == XmeyeDeviceCapabilities.SYSTEM_FUNCTION)
-                    XmeyeDeviceCapabilities.ptz(data) else XmeyeDeviceCapabilities.Ptz.UNKNOWN)
+                val valid = code == 0 && path == XmeyeDeviceCapabilities.SYSTEM_FUNCTION
+                ptzDirections = if (valid) XmeyeDeviceCapabilities.directions(data) else XmeyeDeviceCapabilities.Directions()
+                onPtzCapability(if (valid) XmeyeDeviceCapabilities.ptz(data) else XmeyeDeviceCapabilities.Ptz.UNKNOWN)
             } else if (seq != null && seq == routeSeq) {
                 routeSeq = null
                 onNetworkRoute(if (code == 0 && path == XmeyeDeviceCapabilities.SYSTEM_INFO)
@@ -307,6 +315,7 @@ class XmeyeFunSdkConnection(
         if (what == channelMessage && seq == channelSeq) {
             if (code in 1..64 && loginComplete) {
                 knownChannelCount = code
+                channelCountVerified = true
                 onChannelCount(code)
                 val discovered = XmeyeGridPlan.forDevice(code, channelIndex)
                 val current = activePlan
@@ -517,6 +526,9 @@ class XmeyeFunSdkConnection(
     private fun releaseAttempt() {
         ++attempt
         callbackHandler.removeCallbacksAndMessages(null)
+        ptzController.close()
+        channelCountVerified = false
+        ptzDirections = XmeyeDeviceCapabilities.Directions()
         remoteArchive.close()
         archivePausedPlan = null
         capabilitySeq = null
@@ -647,6 +659,17 @@ class XmeyeFunSdkConnection(
         streams.values.filter { it !== selected }.forEach { applySound(it) }
         return accepted
     }
+
+    private fun availablePtzDirections(): XmeyeDeviceCapabilities.Directions {
+        // Recorder-wide capabilities cannot establish support of an attached channel.
+        // Until per-channel capabilities are verified, allow only a confirmed single-channel device.
+        if (!loginComplete || stopped || !channelCountVerified || knownChannelCount != 1 || selectedChannel != 0 ||
+            streams.values.none { it.channel == 0 && it.phase == Phase.READY } ||
+            nativeRecording.busy || archivePausedPlan != null) return XmeyeDeviceCapabilities.Directions()
+        return ptzDirections
+    }
+
+    fun showPtzControl(): Boolean = ptzController.show()
 
     fun diagnosticReport(): String = diagnostics.report(
         ready = streams.values.count { it.phase == Phase.READY },
