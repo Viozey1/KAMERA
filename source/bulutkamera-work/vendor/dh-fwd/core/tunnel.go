@@ -2829,16 +2829,29 @@ func infoPayloadSummary(payload []byte, fields map[string]string) string {
 func probeDeviceInfo(u *UDP, serial string) []byte {
 	// Match dh-fwd's verified request order: complete the device probe
 	// response first, then request the Info blob and read its response.
-	u.Request(fmt.Sprintf("/probe/device/%s", serial), "", true, true)
+	probePath := fmt.Sprintf("/probe/device/%s", serial)
+	probeRes, probeErr := u.Request(probePath, "", true, true)
+	if probeErr != nil {
+		u.logf("device probe response failed (%s): %v", probePath, probeErr)
+	} else if probeRes == nil {
+		u.logf("device probe returned no parsed response (%s)", probePath)
+	} else {
+		u.logf("device probe response (%s): code=%d status=%s", probePath, probeRes.Code, probeRes.Status)
+	}
+
 	// P2PDll.dll's sendInfoDeviceReq serializes this exact endpoint as
 	// "DHGET /info/device/%s HTTP/1.1". Keep the DMSS NFGET dialect for
 	// cloud requests, but override only this device-info transaction.
-	u.RequestEx(fmt.Sprintf("/info/device/%s", serial), "", true, false, reqOpts{verb: "DHGET"})
-	data, err := u.Recv(65536, RELAY_READ_TIMEOUT)
+	infoPath := fmt.Sprintf("/info/device/%s", serial)
+	u.logf("device info request: DHGET %s", infoPath)
+	u.RequestEx(infoPath, "", true, false, reqOpts{verb: "DHGET"})
+	u.SetTimeout(RELAY_READ_TIMEOUT)
+	data, addr, err := u.RecvFrom(65536)
 	if err != nil {
-		u.logf("device info read failed: %v", err)
+		u.logf("device info read failed (%s): %v", infoPath, err)
 		return nil
 	}
+	u.logf("device info datagram received from %s: bytes=%d", addr, len(data))
 	return data
 }
 
