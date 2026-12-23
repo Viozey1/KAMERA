@@ -88,7 +88,9 @@ object DahuaQrPayloadDecoder {
                 ?: findParameter(candidate, tempPasswordKeys)
 
             val candidateKind = classify(candidate, parsed)
-            if (candidateKind != Kind.OPAQUE_OR_UNKNOWN) kind = candidateKind
+            // Keep the most informative QR meaning across nested URL/Base64/JSON layers.
+            // An inner JSON serial must not downgrade an outer DMSS share envelope.
+            if (kindPriority(candidateKind) > kindPriority(kind)) kind = candidateKind
             val cloudText = findValue(parsed, setOf("iscloud", "cloud", "isremote"))?.lowercase()
             if (cloudText != null) {
                 isCloud = cloudText in setOf("1", "true", "yes", "cloud", "remote")
@@ -239,6 +241,16 @@ object DahuaQrPayloadDecoder {
             result[key] = item
         }
         return result
+    }
+
+    private fun kindPriority(kind: Kind): Int = when (kind) {
+        Kind.OPAQUE_OR_UNKNOWN -> 0
+        Kind.DEVICE_SERIAL -> 1
+        Kind.DEVICE_ID -> 2
+        Kind.CLOUD_DEVICE -> 3
+        Kind.LOCAL_DEVICE -> 4
+        Kind.TEMP_PASSWORD -> 5
+        Kind.DEVICE_SHARE -> 6
     }
 
     private fun classify(value: String, json: Any? = null): Kind {
