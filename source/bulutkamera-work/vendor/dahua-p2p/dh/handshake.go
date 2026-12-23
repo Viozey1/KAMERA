@@ -461,7 +461,8 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 		}
 		if err != nil {
 			opts.trace("direct P2P failed after %d attempts; trying authorized relay path: %s", directRetries, err)
-			session, relayErr := performRelayHandshake(deviceClient, agentHost, agentPort, opts)
+			var relayErr error
+			session, relayErr = performRelayHandshake(deviceClient, agentHost, agentPort, opts)
 			if relayErr != nil {
 				return nil, fmt.Errorf("direct P2P failed (%v); relay fallback failed: %w", err, relayErr)
 			}
