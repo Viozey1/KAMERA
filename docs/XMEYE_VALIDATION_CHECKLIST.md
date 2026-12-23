@@ -1,13 +1,13 @@
 # XMEye / iCSee geliştirme ve doğrulama listesi
 
-Bu dal deneyseldir. main ile birleştirilmemiştir. "Kod" işaretli maddeler uygulanmış, fakat gerçek cihaz ve Android derlemesiyle doğrulanmamıştır. "Açık" maddeler tamamlanmış sayılmaz. SDK 2.1 sürümü ve mevcut paket kimliği değiştirilmemiştir.
+Bu dal deneyseldir. main ile birleştirilmemiştir. "Kod" işaretli maddeler uygulanmış, fakat gerçek cihaz ile doğrulanmamıştır. "Açık" maddeler tamamlanmış sayılmaz. SDK 2.1 sürümü ve mevcut paket kimliği değiştirilmemiştir.
 
 | # | Kontrol | Durum / kabul ölçütü |
 |---|---|---|
 | 1 | SDK başlatma sırası | İncelendi; fiziksel cihazda başlangıç doğrulanmalı. |
 | 2 | P2P şifreleme | Mevcut ayarlar korundu; üretici SDK uyumu doğrulanmalı. |
 | 3 | Oturum ve callback ayrımı | Kod: nesil/sequence kontrolü; eski callback yeni oturumu etkilememeli. |
-| 4 | Native ABI uyumu | Kısmi: test dalında APK/AAR ELF mimarisi ve eksik native kitaplık denetimi, ARM64 16 KiB segment uyumu raporu; JNI bağlantı hatalarında gereksiz yeniden giriş durdurulur. Gerçek APK / Android 16 kurulum ve açılış testi açık. |
+| 4 | Native ABI uyumu | Kısmi: test dalında APK/AAR ELF mimarisi ve eksik native kitaplık denetimi, ARM64 16 KiB segment uyumu raporu; JNI bağlantı hatalarında gereksiz yeniden giriş durdurulur. 1744 APK: ARM64 kütüphanelerinin ELF ABI ve 16 KiB segment kontrolü geçti; 32-bit ARM kitaplıkları 16 KiB hizalı değil. Android 16 gerçek kurulum ve açılış testi açık. |
 | 5 | UID ile bağlantı | Kod: cihaz profili üzerinden login; gerçek cihazla test gerekli. |
 | 6 | Cihaz çevrimiçi durumu | Kod: üretici belgesindeki pozitif cihaz durumu ayrı olarak gösterilir; diğer değerler çevrimdışı varsayılmaz, gerçek cihaz testi gerekli. |
 | 7 | Kimlik doğrulama | Kod: bilinen kimlik hatalarını tekrar deneme; cihaz testi gerekli. |
@@ -35,8 +35,8 @@ Bu dal deneyseldir. main ile birleştirilmemiştir. "Kod" işaretli maddeler uyg
 | 29 | Kaynak sızıntısı | Kod: tek oturum temizliği, callback iptali, görüntü bitmap geri dönüşümü; uzun süreli test gerekli. |
 | 30 | Arka plan ve geri dönüş | Kod: onStop temizliği, görünür detay aynıysa onResume yeniden bağlanır. |
 | 31 | Pil ve ağ | Kısmi: kademeli açılış 350 ms aralık ve en fazla 3 eşzamanlı açılış/decoder handshake ile sınırlandı; canlı kanal kapasitesi 32 olarak korundu. XMEye tanılama ekranı ilk hazır kanal süresini, giriş sayısını, kanal durumlarını, uygulama UID ağ sayaçlarını ve anlık PSS belleğini gösterir. Pil, 32 kanal, Wi-Fi/hücresel uzun süreli ölçümleri açık. |
-| 32 | Tema kapısı | Değiştirilmedi; tüm ilgili depodaki kaynaklarda strict kontrol başarılı; Android derlemesi gerekli. |
-| 33 | Android derlemesi | Açık: testDebugUnitTest ve assembleDebug. |
+| 32 | Tema kapısı | Değiştirilmedi; tüm ilgili depodaki kaynaklarda strict kontrol başarılı; GitHub Actions #1744 tema kapısı ve Android derlemesi başarılı. |
+| 33 | Android derlemesi | Geçti: GitHub Actions #1744, testDebugUnitTest ve assembleDebug başarılı, imzalı APK artifact oluşturuldu. |
 | 34 | Gerçek XMEye/iCSee | Açık: her iki markadan en az bir cihaz. |
 | 35 | Wi-Fi / mobil veri | Kod: Android 24+ varsayılan ağ değişimi izlenir; ağ yoksa beklenir, yeni ağ geldiğinde oturum tek sefer yenilenir. Otomatik bağlantı kapalıysa veya giriş hatası kalıcıysa uygulanmaz. Wi-Fi/mobil geçişi ve gerçek cihazda kayıt kesintisi testi gerekli. |
 | 36 | Dahua, RTSP, diğer QR regresyonları | Kısmi: main referansına karşı deney dalının değişen dosya izin listesi kontrolü ve otomatik testler eklendi. MainActivity içindeki sekiz mevcut P2P/Dahua/RTSP yordamı ile Wi-Fi/RTSP/Dahua/UID QR ayrıştırma bölümü ayrıca birebir karşılaştırılır. Diğer ortak entegrasyon ve gerçek Dahua/RTSP/QR cihaz regresyon testleri açık. |
@@ -72,3 +72,9 @@ Her adım için geçti/kaldı ve gözlenen hata not edilir. Donanım veya SDK da
 - GitHub Actions run 51179102209, artifact 17598932198; SHA-256 (ZIP) GitHub digest ile eşleşti.
 - ARM64 libFunSDK.so SHA-256: 0e691cb9c7773c06bfc150635afd18f50e6e702e7b643128ddbeb9316015a858. DEX: DevPTZControl(int,String,int,int,int,int,int), EPTZCMD yön değerleri 0–3, DEV_PTZ_CONTROL=5105; JNI aynı int değerini sıfır dışı bool olarak aktarır.
 - DevFindFile, MediaNetRecordPlay, MediaStartRecord, MediaStopRecord, MediaSnapImage, MediaSetSound, DevGetConfigByJson ve MsgContent.pData gerçek DEX'te görüldü. Bu eski APK'nın SDK arayüz kanıtıdır; deney dalı APK'sının derlenmiş veya test edilmiş olduğu anlamına gelmez.
+
+### 1744 deney dalı derleme kanıtı (2026-12-23)
+- https://github.com/Viozey1/KAMERA/actions/runs/51206876563 — başarı, testDebugUnitTest, assembleDebug, kapsam ve tema kapıları geçti.
+- APK artifact: https://github.com/Viozey1/KAMERA/actions/runs/51206876563/artifacts/17609483808 (Bulut-Kamera-1.5-bk-1744).
+- #1743 derlemesinde XmeyeSessionDiagnostics.kt içindeki üç nullable ActivityManager erişimi Kotlin derlemesini durdurdu; 4f61239cd1dcd4770a12903712b5a45368ff4061 commit'i üç erişimin yerel kararlı değer olarak yakalanmasını sağladı, #1744 başarılı oldu.
+- OTA/delta ve release yayınları deney dalında atlandı. Gerçek kamera testleri yapılmadı; çok cihazlı PTZ, optik zoom ve canlı JNI ayrı süreç izolasyonu tamamlanmış değildir.
