@@ -177,12 +177,24 @@ class MainActivity : AppCompatActivity() {
 
     private fun handleParsedQr(raw: String, parsed: QrCamera) {
         when (parsed) {
-            is QrCamera.DahuaSerial -> showAddCameraP2pScreen(
-                initialSerial = parsed.serial, initialName = parsed.serial,
-                initialUser = "admin", autoConnect = true
-            )
+            is QrCamera.DahuaSerial -> {
+                if (parsed.isLocal && !parsed.host.isNullOrBlank()) {
+                    showAddCameraIpScreen(parsed.host)
+                } else {
+                    showAddCameraP2pScreen(
+                        initialSerial = parsed.serial, initialName = parsed.serial,
+                        initialUser = parsed.username.ifBlank { "admin" },
+                        initialPassword = parsed.password, autoConnect = true
+                    )
+                }
+            }
             is QrCamera.DahuaPayload -> {
-                val title = when (parsed.kind) {
+                val payload = parsed.payload
+                if (payload.kind == DahuaQrPayloadDecoder.Kind.LOCAL_DEVICE && !payload.host.isNullOrBlank()) {
+                    showAddCameraIpScreen(payload.host)
+                    return
+                }
+                val title = when (payload.kind) {
                     DahuaQrPayloadDecoder.Kind.DEVICE_SHARE -> "Dahua cihaz paylaşım QR kodu"
                     DahuaQrPayloadDecoder.Kind.TEMP_PASSWORD -> "Dahua geçici parola QR kodu"
                     DahuaQrPayloadDecoder.Kind.LOCAL_DEVICE -> "Dahua yerel cihaz QR kodu"
@@ -191,7 +203,17 @@ class MainActivity : AppCompatActivity() {
                 }
                 BulutUi.dialog(this)
                     .setTitle(title)
-                    .setMessage("QR türü tanındı ancak içerik şifreli veya eksik olduğu için cihaz seri numarası güvenilir biçimde çıkarılamadı. DMSS hesabına giriş yapmadan bu kodu çözmek için gerekli şifreleme anahtarı/protokol bilgisi mevcut değil. Cihazın seri numarasını ve cihaz kullanıcı adı/şifresini kullanarak manuel ekleyebilirsin.")
+                    .setMessage(buildString {
+                        append("QR türü tanındı. ")
+                        if (!payload.deviceId.isNullOrBlank()) append("Cihaz kimliği bulundu: ${payload.deviceId}. ")
+                        if (!payload.deviceType.isNullOrBlank()) append("Cihaz türü: ${payload.deviceType}. ")
+                        if (payload.kind == DahuaQrPayloadDecoder.Kind.DEVICE_SHARE) {
+                            append("Paylaşım verisi bulundu ancak DMSS'e özel şifreli paylaşım içeriği bu APK'den güvenilir biçimde çözülemiyor. ")
+                        } else if (payload.kind == DahuaQrPayloadDecoder.Kind.TEMP_PASSWORD) {
+                            append("Geçici parola alanı algılandı; bunun cihaz yönetici parolası olduğu doğrulanmadığından otomatik girişte kullanılmadı. ")
+                        }
+                        append("Seri numarası ve cihaz kullanıcı adı/şifresiyle manuel ekleyebilirsin.")
+                    })
                     .setPositiveButton("Seri numarasıyla ekle") { _, _ -> showAddCameraP2pScreen() }
                     .setNegativeButton("Kapat", null).show()
             }
