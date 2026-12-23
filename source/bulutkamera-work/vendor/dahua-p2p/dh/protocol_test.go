@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net"
 	"strings"
+	"strconv"
 	"testing"
 	"time"
 
@@ -367,3 +368,65 @@ func TestUDPClientQueuesDatagramsFromOtherPeers(t *testing.T) {
 	}
 }
 
+
+
+func TestDMSSRequestUsesSignedCSeqAndAppHeaderOrder(t *testing.T) {
+	server, err := net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: 0})
+	if err != nil { t.Fatal(err) }
+	defer server.Close()
+	client, err := NewUDPClientPortProfile(time.Second, 0, ProfileDMSS)
+	if err != nil { t.Fatal(err) }
+	defer client.Close()
+	addr := server.LocalAddr().(*net.UDPAddr)
+	if err := client.Connect("127.0.0.1", addr.Port); err != nil { t.Fatal(err) }
+
+	seq, err := client.RequestWithOptions("/device/test/p2p-channel", "<body/>", RequestOptions{PCSRequestID:"0123456789abcdef0123456789abcdef"})
+	if err != nil { t.Fatal(err) }
+	_ = server.SetReadDeadline(time.Now().Add(time.Second))
+	buf := make([]byte, 4096)
+	n, peer, err := server.ReadFromUDP(buf)
+	if err != nil { t.Fatal(err) }
+	wire := string(buf[:n])
+	for _, required := range []string{"NFPOST /device/test/p2p-channel HTTP/1.1", "X-Version: 6.7.15", "X-Sversion: 1.1.0", "x-pcs-request-id: 0123456789abcdef0123456789abcdef", "X-ToUType: Client/Dmss_Android", "Authorization: WSSE", "X-WSSE:", "Content-Length: 7"} {
+		if !strings.Contains(wire, required) { t.Fatalf("DMSS request missing %q: %s", required, wire) }
+	}
+	if !(strings.Index(wire, "X-Version:") < strings.Index(wire, "x-pcs-request-id:") &&
+		strings.Index(wire, "x-pcs-request-id:") < strings.Index(wire, "X-ToUType:") &&
+		strings.Index(wire, "X-ToUType:") < strings.Index(wire, "CSeq:") &&
+		strings.Index(wire, "CSeq:") < strings.Index(wire, "Authorization:")) {
+		t.Fatalf("DMSS header order mismatch: %s", wire)
+	}
+	var cseq string
+	for _, line := range strings.Split(wire, "\r\n") {
+		if strings.HasPrefix(line, "CSeq:") { cseq = strings.TrimSpace(strings.TrimPrefix(line, "CSeq:")) }
+	}
+	got, err := strconv.ParseInt(cseq, 10, 32)
+	if err != nil || uint32(int32(got)) != seq { t.Fatalf("signed CSeq mismatch: wire=%q seq=%d err=%v", cseq, seq, err) }
+
+	reply := fmt.Sprintf("HTTP/1.1 200 OK\r\nCSeq: %s\r\nContent-Length: 0\r\n\r\n", cseq)
+	if _, err := server.WriteToUDP([]byte(reply), peer); err != nil { t.Fatal(err) }
+	response, err := client.ReadFinal(seq)
+	if err != nil { t.Fatalf("ReadFinal signed CSeq: %v", err) }
+	if response.Code != 200 { t.Fatalf("response code=%d", response.Code) }
+}
+
+func TestDMSSWarmupOmitsAuthAndVersionHeaders(t *testing.T) {
+	server, err := net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: 0})
+	if err != nil { t.Fatal(err) }
+	defer server.Close()
+	client, err := NewUDPClientPortProfile(time.Second, 0, ProfileDMSS)
+	if err != nil { t.Fatal(err) }
+	defer client.Close()
+	addr := server.LocalAddr().(*net.UDPAddr)
+	if err := client.Connect("127.0.0.1", addr.Port); err != nil { t.Fatal(err) }
+	if _, err := client.RequestWithOptions("/online/stun", "", RequestOptions{Warmup:true}); err != nil { t.Fatal(err) }
+	_ = server.SetReadDeadline(time.Now().Add(time.Second))
+	buf := make([]byte, 2048)
+	n, _, err := server.ReadFromUDP(buf)
+	if err != nil { t.Fatal(err) }
+	wire := string(buf[:n])
+	if !strings.Contains(wire, "X-ToUType: Client/Dmss_Android") { t.Fatalf("warmup missing ToUType: %s", wire) }
+	for _, forbidden := range []string{"Authorization:", "X-WSSE:", "X-Version:", "X-Sversion:"} {
+		if strings.Contains(wire, forbidden) { t.Fatalf("warmup unexpectedly contains %q: %s", forbidden, wire) }
+	}
+}

@@ -2,6 +2,7 @@ package dh
 
 import (
 	"crypto/sha1"
+	"errors"
 	"encoding/base64"
 	"encoding/binary"
 	"fmt"
