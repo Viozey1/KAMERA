@@ -184,7 +184,12 @@ class MainActivity : AppCompatActivity() {
                     showAddCameraP2pScreen(
                         initialSerial = parsed.serial, initialName = parsed.serial,
                         initialUser = parsed.username.ifBlank { "admin" },
-                        initialPassword = parsed.password, autoConnect = true
+                        initialPassword = parsed.password, autoConnect = true,
+                        initialAppProfile = when (parsed.appProfileHint) {
+                            DahuaQrPayloadDecoder.AppProfileHint.DMSS -> "dmss"
+                            DahuaQrPayloadDecoder.AppProfileHint.SMARTPSS -> "smartpss"
+                            DahuaQrPayloadDecoder.AppProfileHint.UNKNOWN -> null
+                        }
                     )
                 }
             }
