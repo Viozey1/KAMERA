@@ -42,5 +42,5 @@ func TestMissingInfoDiagnosticIsSanitized(t *testing.T) {
 	if err != nil { t.Fatal(err) }
 	summary := infoPayloadSummary(payload, fields)
 	if strings.Contains(summary, "PRIVATE") { t.Fatalf("diagnostic leaked payload values: %s", summary) }
-	if !strings.Contains(summary, "bytes=") || !strings.Contains(summary, "fields=") { t.Fatalf("incomplete summary: %s", summary) }
+	if !strings.Contains(summary, "bytes=") || !strings.Contains(summary, "fields=") || !strings.Contains(summary, "wirehex=") { t.Fatalf("incomplete summary: %s", summary) }
 }
