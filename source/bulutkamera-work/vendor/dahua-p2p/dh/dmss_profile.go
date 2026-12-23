@@ -85,9 +85,9 @@ func Handshake(opts HandshakeOptions) (*HandshakeResult, error) {
 			if result != nil { result.Profile = ProfileSmartPSS }
 			return result, nil
 		}
-		// A missing SN or an unavailable SmartPSS lookup is not an
-		// authorization denial. Try the separate DMSS cloud identity only
-		// for those discovery failures; never retry a 401/403 with another ID.
+		// A SmartPSS 401/403 before the device-authenticated P2P channel is a
+		// cloud-profile rejection, not proof that the DVR password is wrong.
+		// Retry the distinct DMSS cloud identity; never retry after P2P_CHANNEL.
 		if !errors.Is(err, ErrDeviceNotFound) && !errors.Is(err, ErrTimeout) && !errors.Is(err, ErrProfileAuthorizationRejected) { return nil, err }
 		opts.trace("SmartPSS profile did not authorize this recorder; trying DMSS profile")
 		result, dmssErr := HandshakeDMSS(opts)
