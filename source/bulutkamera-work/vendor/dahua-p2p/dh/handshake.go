@@ -74,6 +74,8 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 		opts.Timeout = DefaultTimeout
 	}
 
+	stage := func(name string) { opts.trace("handshake stage %s", name) }
+	stage("CLOUD_PROBE")
 	var mainClient, deviceClient *UDPClient
 	defer func() {
 		if err == nil {
@@ -103,15 +105,16 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 	if err = mainClient.Request("/probe/p2psrv", ""); err != nil {
 		return nil, fmt.Errorf("failed to probe p2psrv: %w", err)
 	}
-	if _, err = mainClient.Read(); err != nil {
+	if _, err = mainClient.ReadFinal(mainClient.cseq); err != nil {
 		return nil, fmt.Errorf("failed to read probe response: %w", err)
 	}
 
+	stage("DEVICE_LOOKUP")
 	// Get P2P server for device
 	if err = mainClient.Request(fmt.Sprintf("/online/p2psrv/%s", opts.Serial), ""); err != nil {
 		return nil, fmt.Errorf("failed to get p2psrv: %w", err)
 	}
-	p2pResp, err := mainClient.Read()
+	p2pResp, err := mainClient.ReadFinal(mainClient.cseq)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read p2psrv response: %w", err)
 	}
@@ -134,19 +137,21 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 		return nil, fmt.Errorf("failed to connect to p2p server: %w", err)
 	}
 
+	stage("DEVICE_PROBE")
 	// Probe device
 	if err = mainClient.Request(fmt.Sprintf("/probe/device/%s", opts.Serial), ""); err != nil {
 		return nil, fmt.Errorf("failed to probe device: %w", err)
 	}
-	if _, err = mainClient.Read(); err != nil {
+	if _, err = mainClient.ReadFinal(mainClient.cseq); err != nil {
 		return nil, fmt.Errorf("failed to read device probe response: %w", err)
 	}
 
+	stage("DEVICE_INFO")
 	// Query device info to get randsalt
 	if err = mainClient.Request(fmt.Sprintf("/info/device/%s", opts.Serial), ""); err != nil {
 		return nil, fmt.Errorf("failed to request device info: %w", err)
 	}
-	infoResp, err := mainClient.Read()
+	infoResp, err := mainClient.ReadFinal(mainClient.cseq)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read device info response: %w", err)
 	}
@@ -170,25 +175,32 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 		return nil, fmt.Errorf("authenticated device information unavailable: %w", ErrAuthenticationFailed)
 	}
 
+	stage("RELAY_LOOKUP")
 	// Step 3: Return to the main server on the same UDP socket.
 	if err = mainClient.Connect(MainServer, MainPort); err != nil {
 		return nil, fmt.Errorf("failed to reconnect main socket: %w", err)
 	}
-	if err = mainClient.Request("/online/relay", ""); err != nil {
-		return nil, fmt.Errorf("failed to get relay: %w", err)
+	udpSetupStage := "RELAY_LOOKUP"
+	var relayAddr string
+	udpSetupErr := func() error {
+		if err := mainClient.Request("/online/relay", ""); err != nil {
+			return err
+		}
+		relayResp, err := mainClient.ReadFinal(mainClient.cseq)
+		if err != nil {
+			return err
+		}
+		relayAddr = relayResp.Body["body/Address"]
+		if relayAddr == "" {
+			return ErrInvalidResponse
+		}
+		return nil
+	}()
+	if errors.Is(udpSetupErr, ErrAuthenticationFailed) {
+		return nil, udpSetupErr
 	}
-	relayResp, err := mainClient.Read()
-	if err != nil {
-		return nil, fmt.Errorf("failed to read relay response: %w", err)
-	}
-
-	relayAddr, ok := relayResp.Body["body/Address"]
-	if !ok {
-		err = ErrInvalidResponse
-		return nil, err
-	}
-
-	opts.trace("relay server %s", relayAddr)
+	// A failed UDP dispatcher cannot grant access. Continue to the ordinary
+	// authenticated device channel solely to learn whether TCP is permitted.
 
 	// Step 4: Keep the same UDP socket for channel, relay-agent and media traffic.
 	// The local source port advertised in LocalAddr must remain stable.
@@ -235,59 +247,53 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 		}
 	}
 
-	// Start the relay agent while the main-server channel response may still
-	// be in flight. UDPClient queues packets from other peers until Connect()
-	// selects that peer again.
-	// Step 5: Allocate and start the relay agent.
-	// Step 5: Connect to relay and get agent info
-	opts.trace("step 5: connecting to relay %s for agent info", relayAddr)
-	relayHost, relayPort, err := splitHostPort(relayAddr)
-	if err != nil {
-		return nil, fmt.Errorf("invalid relay address %q: %w", relayAddr, err)
+	channelSeq := deviceClient.cseq
+	var agentAddr, agentHost string
+	var agentPort int
+	if udpSetupErr == nil {
+		udpSetupErr = func() error {
+			udpSetupStage = "RELAY_AGENT"
+			stage(udpSetupStage)
+			relayHost, relayPort, err := splitHostPort(relayAddr)
+			if err != nil {
+				return err
+			}
+			if err = deviceClient.Connect(relayHost, relayPort); err != nil {
+				return err
+			}
+			if err = deviceClient.Request("/relay/agent", ""); err != nil {
+				return err
+			}
+			agentResp, err := deviceClient.ReadFinal(deviceClient.cseq)
+			if err != nil {
+				return err
+			}
+			token := agentResp.Body["body/Token"]
+			agentAddr = agentResp.Body["body/Agent"]
+			if token == "" || agentAddr == "" {
+				return ErrInvalidResponse
+			}
+			agentHost, agentPort, err = splitHostPort(agentAddr)
+			if err != nil {
+				return err
+			}
+			udpSetupStage = "RELAY_START"
+			stage(udpSetupStage)
+			if err = deviceClient.Connect(agentHost, agentPort); err != nil {
+				return err
+			}
+			if err = deviceClient.Request(fmt.Sprintf("/relay/start/%s", token), "<body><Client>:0</Client></body>"); err != nil {
+				return err
+			}
+			_, err = deviceClient.ReadFinal(deviceClient.cseq)
+			return err
+		}()
 	}
-
-	if err = deviceClient.Connect(relayHost, relayPort); err != nil {
-		return nil, fmt.Errorf("failed to connect to relay: %w", err)
+	if errors.Is(udpSetupErr, ErrAuthenticationFailed) {
+		return nil, udpSetupErr
 	}
-
-	if err = deviceClient.Request("/relay/agent", ""); err != nil {
-		return nil, fmt.Errorf("failed to request relay agent: %w", err)
-	}
-	agentResp, err := deviceClient.Read()
-	if err != nil {
-		return nil, fmt.Errorf("failed to read agent response: %w", err)
-	}
-
-	token, ok := agentResp.Body["body/Token"]
-	if !ok {
-		err = ErrInvalidResponse
-		return nil, err
-	}
-	agentAddr, ok := agentResp.Body["body/Agent"]
-	if !ok {
-		err = ErrInvalidResponse
-		return nil, err
-	}
-
-	opts.trace("agent info agent=%s", agentAddr)
-
-	// Step 6: Connect to agent and start relay
-	opts.trace("step 6: connecting to agent %s", agentAddr)
-	agentHost, agentPort, err := splitHostPort(agentAddr)
-	if err != nil {
-		return nil, fmt.Errorf("invalid agent address %q: %w", agentAddr, err)
-	}
-
-	if err = deviceClient.Connect(agentHost, agentPort); err != nil {
-		return nil, fmt.Errorf("failed to connect to agent: %w", err)
-	}
-
-	opts.trace("step 6: starting relay")
-	if err = deviceClient.Request(fmt.Sprintf("/relay/start/%s", token), "<body><Client>:0</Client></body>"); err != nil {
-		return nil, fmt.Errorf("failed to start relay: %w", err)
-	}
-	if _, err = deviceClient.Read(); err != nil {
-		return nil, fmt.Errorf("failed to read relay start response: %w", err)
+	if udpSetupErr != nil {
+		opts.trace("UDP relay setup unavailable; awaiting authenticated channel")
 	}
 
 	// Return to the main server; any channel response received while the
@@ -298,26 +304,14 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 
 	// Step 7: Read P2P channel response from device
 	opts.trace("step 7: reading P2P channel response from device")
-	channelResp, err := deviceClient.Read()
+	stage("P2P_CHANNEL")
+	channelResp, err := deviceClient.ReadFinal(channelSeq)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read p2p channel response: %w", err)
 	}
 
-	// Handle 100 Continue
-	if channelResp.Code == 100 {
-		channelResp, err = deviceClient.Read()
-		if err != nil {
-			return nil, fmt.Errorf("failed to read final p2p channel response: %w", err)
-		}
-	}
-
-	if channelResp.Code >= 400 {
-		if channelResp.Code == 403 {
-			err = ErrAuthenticationFailed
-			return nil, err
-		}
-		err = fmt.Errorf("p2p channel error: %s", channelResp.Status)
-		return nil, err
+	if channelResp.Code != 200 {
+		return nil, ErrInvalidResponse
 	}
 
 	deviceLAddr, ok := channelResp.Body["body/LocalAddr"]
@@ -356,10 +350,34 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 		return nil, fmt.Errorf("invalid device address %q: %w", devicePubAddr, err)
 	}
 
+	tryTCP := func(udpErr error) (*HandshakeResult, error) {
+		if !canFallbackTCP(udpErr, needsAuth, channelResp) {
+			return nil, udpErr
+		}
+		stage("TCP_RELAY")
+		opts.trace("UDP paths unavailable; requesting authorized TCP relay")
+		tcpRelay, tcpErr := requestTCPRelay(deviceClient, opts, deviceKey, randsalt, rtspPort)
+		if tcpErr != nil {
+			return nil, fmt.Errorf("TCP relay fallback failed: %w", tcpErr)
+		}
+		_ = deviceClient.Close()
+		deviceClient = nil
+		opts.trace("TCP relay channel established")
+		return &HandshakeResult{TCPRelay: tcpRelay, RTSPPort: rtspPort, Transport: "tcp"}, nil
+	}
+
+	if udpSetupErr != nil {
+		// Never request a TCP grant without a fresh authenticated channel
+		// carrying an explicit TCP policy.
+		stage(udpSetupStage)
+		return tryTCP(udpSetupErr)
+	}
+
 	// A remembered TCP path is a preference only. Fresh device auth and an
 	// explicit TCP relay policy/grant remain mandatory.
 	if opts.PreferredTransport == "tcp" && needsAuth && channelResp.Code == 200 &&
 		permitsTCPRelay(channelResp.Body["body/Policy"]) {
+		stage("TCP_RELAY")
 		tcpRelay, tcpErr := requestTCPRelay(deviceClient, opts, deviceKey, randsalt, rtspPort)
 		if tcpErr == nil {
 			_ = deviceClient.Close()
@@ -372,6 +390,7 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 		opts.trace("preferred TCP relay unavailable; normal discovery")
 	}
 
+	stage("RELAY_CHANNEL")
 	// Connect deviceClient to device public address
 	opts.trace("step 8: connecting to device public address %s", devicePubAddr)
 	if err = deviceClient.Connect(deviceHost, devicePort); err != nil {
@@ -397,23 +416,22 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 		return nil, fmt.Errorf("failed to request relay channel: %w", err)
 	}
 
+	relaySeq := deviceClient.cseq
+	controlPeer := deviceClient.raddr
 	// Step 9: Connect to agent for PTCP session
 	opts.trace("step 10: connecting to agent %s for PTCP", agentAddr)
 	if err = deviceClient.Connect(agentHost, agentPort); err != nil {
 		return nil, fmt.Errorf("failed to connect to agent for PTCP: %w", err)
 	}
 
-	// The relay may already have a device-side session. Obtain the optional
-	// direct-path sign when possible, but do not let a missing agent response
-	// prevent the relay media path from being attempted below.
+	// The first engine's observed relay-channel flow waits for final 200
+	// from the agent. 100 is only a dispatch acknowledgement.
+	if ackErr := deviceClient.readRelayAck(relaySeq, controlPeer); ackErr != nil {
+		return tryTCP(fmt.Errorf("relay-channel acknowledgement: %w", ackErr))
+	}
+	stage("UDP_MEDIA")
 	var sign []byte
-	opts.trace("step 10: reading agent NAT info")
-	if _, agentInfoErr := deviceClient.ReadRaw(opts.Timeout); agentInfoErr != nil {
-		if errors.Is(agentInfoErr, ErrAuthenticationFailed) {
-			return nil, agentInfoErr
-		}
-		opts.trace("agent NAT info unavailable; direct sign path skipped: %s", agentInfoErr)
-	} else {
+	{
 		if opts.PreferredTransport == "udp" {
 			preferredSession, preferredErr := performRelayHandshake(deviceClient, agentHost, agentPort, opts)
 			if preferredErr == nil {
@@ -479,20 +497,6 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 
 	// Relay media does not need the direct-path sign. If the agent does not
 	// provide it, skip direct punching and use the already-authorized relay.
-	tryTCP := func(udpErr error) (*HandshakeResult, error) {
-		if !canFallbackTCP(udpErr, needsAuth, channelResp) {
-			return nil, udpErr
-		}
-		opts.trace("UDP paths unavailable; requesting authorized TCP relay")
-		tcpRelay, tcpErr := requestTCPRelay(deviceClient, opts, deviceKey, randsalt, rtspPort)
-		if tcpErr != nil {
-			return nil, fmt.Errorf("TCP relay fallback failed: %w", tcpErr)
-		}
-		_ = deviceClient.Close()
-		deviceClient = nil
-		opts.trace("TCP relay channel established")
-		return &HandshakeResult{TCPRelay: tcpRelay, RTSPPort: rtspPort, Transport: "tcp"}, nil
-	}
 	var session *ptcp.Session
 	transport := "direct"
 	if sign == nil {
@@ -505,6 +509,7 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 	} else {
 		opts.trace("got sign")
 		// Try direct first; retain the relay agent as a real media fallback.
+		stage("DIRECT_MEDIA")
 		const directRetries = 3
 		for attempt := 1; attempt <= directRetries; attempt++ {
 			opts.trace("step 12: attempting direct connection attempt=%d", attempt)
@@ -519,6 +524,7 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 		}
 		if err != nil {
 			opts.trace("direct P2P failed after %d attempts; trying authorized relay path: %s", directRetries, err)
+			stage("UDP_MEDIA")
 			var relayErr error
 			session, relayErr = performRelayHandshake(deviceClient, agentHost, agentPort, opts)
 			if relayErr != nil {

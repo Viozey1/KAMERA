@@ -110,6 +110,21 @@ object DahuaTunnelManager {
         @Volatile private var ports = emptySet<Int>()
         @Volatile private var mediaRoute: DahuaRoute.Transport? = null
         @Volatile private var remoteRtspPort = 554
+        private var handshakeStage = ""
+        private val stageLabels = mapOf(
+            "CLOUD_PROBE" to "Easy4IP sunucusu",
+            "DEVICE_LOOKUP" to "Cihaz sunucusu sorgusu",
+            "DEVICE_PROBE" to "Cihaz çevrimiçi kontrolü",
+            "DEVICE_INFO" to "Cihaz kimlik bilgisi",
+            "RELAY_LOOKUP" to "Relay sunucusu sorgusu",
+            "RELAY_AGENT" to "Relay agent",
+            "RELAY_START" to "Relay oturumu",
+            "P2P_CHANNEL" to "P2P kanal doğrulaması",
+            "RELAY_CHANNEL" to "Relay kanal onayı",
+            "UDP_MEDIA" to "UDP relay / PTCP",
+            "DIRECT_MEDIA" to "Doğrudan P2P",
+            "TCP_RELAY" to "TCP relay"
+        )
         private val lines = ArrayDeque<String>()
 
         private fun executable(context: Context) =
@@ -125,6 +140,7 @@ object DahuaTunnelManager {
             lines.clear()
             mediaRoute = null
             remoteRtspPort = 554
+            handshakeStage = ""
             reason = ""
             ports = emptySet()
             if (!available(context) || serial.isBlank() || user.isBlank() || password.isBlank()) {
@@ -152,6 +168,12 @@ object DahuaTunnelManager {
                                     if (process !== child) return@synchronized
                                     when {
                                         line == "BK_PROGRESS HANDSHAKE" -> addLine("Easy4IP bağlantısı kuruluyor")
+                                        line.startsWith("BK_STAGE ") -> {
+                                            stageLabels[line.removePrefix("BK_STAGE ")]?.let {
+                                                handshakeStage = it
+                                                addLine("Aşama: $it")
+                                            }
+                                        }
                                         line == "BK_PROGRESS LINK_UNSTABLE" -> addLine("PTCP bağlantı sağlığı bozuldu")
                                         line.startsWith("BK_HEALTH ") && HEALTH.matchEntire(line) != null -> addLine(line.removePrefix("BK_HEALTH "))
                                         line.startsWith("BK_ROUTE ") -> {
@@ -185,11 +207,16 @@ object DahuaTunnelManager {
                                             reason = when (line.removePrefix("BK_ERROR ")) {
                                                 "AUTHORIZATION_DENIED" -> "AUTHORIZATION_DENIED: cihaz kimlik doğrulaması reddedildi"
                                                 "HANDSHAKE_FAILED" -> "Easy4IP bağlantısı kurulamadı"
+                                                "HANDSHAKE_TIMEOUT" -> "Bağlantı zaman aşımı"
+                                                "DNS_FAILED" -> "Sunucu adı çözümlenemedi"
+                                                "DEVICE_NOT_FOUND" -> "Cihaz sunucuda bulunamadı"
+                                                "INVALID_RESPONSE" -> "Sunucudan geçersiz yanıt"
                                                 "PORT_UNAVAILABLE" -> "Gerekli yerel bağlantı portları kullanılıyor"
                                                 "INVALID_CONFIG" -> "İkinci motor bağlantı bilgileri geçersiz"
                                                 "TUNNEL_CLOSED" -> "İkinci motor bağlantısı kapandı"
                                                 else -> "İkinci motor hatası"
                                             }
+                                            if (handshakeStage.isNotBlank()) reason += " | Aşama: $handshakeStage"
                                             state = STATUS_ERROR
                                             addLine(reason)
                                         }
@@ -206,7 +233,7 @@ object DahuaTunnelManager {
                                 if (reason.isBlank()) reason = "İkinci motor işlemi kapandı"
                                 state = STATUS_ERROR
                                 ports = emptySet()
-                                addLine(reason)
+                                if (lines.lastOrNull() != reason) addLine(reason)
                             }
                         }
                     }

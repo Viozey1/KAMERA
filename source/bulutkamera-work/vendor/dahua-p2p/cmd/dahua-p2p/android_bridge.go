@@ -52,6 +52,37 @@ func androidError(code string) int {
 	return 1
 }
 
+// Only these fixed labels are allowed across the Android process boundary.
+func androidHandshakeStage(stage string) bool {
+	switch stage {
+	case "CLOUD_PROBE", "DEVICE_LOOKUP", "DEVICE_PROBE", "DEVICE_INFO", "RELAY_LOOKUP", "RELAY_AGENT", "RELAY_START", "P2P_CHANNEL", "RELAY_CHANNEL", "UDP_MEDIA", "DIRECT_MEDIA", "TCP_RELAY":
+		return true
+	}
+	return false
+}
+
+func androidHandshakeError(err error) string {
+	switch {
+	case errors.Is(err, dh.ErrAuthenticationFailed):
+		return "AUTHORIZATION_DENIED"
+	case errors.Is(err, dh.ErrDeviceNotFound):
+		return "DEVICE_NOT_FOUND"
+	case errors.Is(err, dh.ErrInvalidResponse):
+		return "INVALID_RESPONSE"
+	case errors.Is(err, dh.ErrTimeout):
+		return "HANDSHAKE_TIMEOUT"
+	}
+	var dnsErr *net.DNSError
+	if errors.As(err, &dnsErr) {
+		return "DNS_FAILED"
+	}
+	var netErr net.Error
+	if errors.As(err, &netErr) && netErr.Timeout() {
+		return "HANDSHAKE_TIMEOUT"
+	}
+	return "HANDSHAKE_FAILED"
+}
+
 func runAndroid() int {
 	// All process output is fixed, structured status; never print the upstream
 	// request, device credential, response body, network address or raw error.
@@ -106,6 +137,11 @@ func runAndroid() int {
 		RequireDeviceAuth:  true,
 		PreferredTransport: cfg.PreferredTransport,
 		Trace: func(format string, args ...any) {
+			if format == "handshake stage %s" && len(args) == 1 {
+				if stage, ok := args[0].(string); ok && androidHandshakeStage(stage) {
+					fmt.Println("BK_STAGE " + stage)
+				}
+			}
 			// The upstream health report contains numeric counters only.
 			if strings.HasPrefix(format, "ptcp counters ") && len(args) == 8 {
 				fmt.Printf("BK_HEALTH "+format+"\n", args...)
@@ -121,10 +157,7 @@ func runAndroid() int {
 		},
 	})
 	if err != nil {
-		if errors.Is(err, dh.ErrAuthenticationFailed) {
-			return androidError("AUTHORIZATION_DENIED")
-		}
-		return androidError("HANDSHAKE_FAILED")
+		return androidError(androidHandshakeError(err))
 	}
 	b := &bridge{
 		client: client, cancel: cancel,

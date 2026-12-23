@@ -116,8 +116,8 @@ func ParseResponse(data string) (*Response, error) {
 	// Parse headers
 	headers := make(map[string]string)
 	for _, line := range lines[1:] {
-		if idx := strings.Index(line, ": "); idx > 0 {
-			headers[line[:idx]] = line[idx+2:]
+		if idx := strings.Index(line, ":"); idx > 0 {
+			headers[strings.TrimSpace(line[:idx])] = strings.TrimSpace(line[idx+1:])
 		}
 	}
 
@@ -352,11 +352,116 @@ func (c *UDPClient) Read() (*Response, error) {
 	return checkedResponse(data)
 }
 
+// ReadFinal waits for a final response to the selected request. The channel
+// response may arrive after other requests on the same UDP socket, so callers
+// pass its original sequence number rather than the most recent one.
+func (c *UDPClient) ReadFinal(expected uint32) (*Response, error) {
+	deadline := time.Now().Add(c.timeout)
+	for {
+		remaining := time.Until(deadline)
+		if remaining <= 0 {
+			return nil, ErrTimeout
+		}
+		data, err := c.Recv(remaining)
+		if err != nil {
+			return nil, err
+		}
+		if authorizationDenied(data) {
+			return nil, ErrAuthenticationFailed
+		}
+		r, err := ParseResponse(string(data))
+		if err != nil {
+			return nil, err
+		}
+		if !strings.HasPrefix(r.Version, "HTTP/") && !strings.HasPrefix(r.Version, "DHP2P/") && !strings.HasPrefix(r.Version, "DHHTTP/") {
+			return nil, ErrInvalidResponse
+		}
+		for k, value := range r.Headers {
+			if strings.EqualFold(k, "CSeq") && value != strconv.FormatUint(uint64(expected), 10) {
+				r = nil
+				break
+			}
+		}
+		if r == nil || r.Code >= 100 && r.Code < 200 {
+			continue
+		}
+		return checkedResponse(data)
+	}
+}
+
+// readRelayAck requires the device/agent's terminal acknowledgement, not just
+// an intermediate dispatch response. Main-server denials queued while waiting
+// for the agent are also terminal. No media is opened on a provisional reply.
+func (c *UDPClient) readRelayAck(expected uint32, control *net.UDPAddr) error {
+	deadline := time.Now().Add(c.timeout)
+	for {
+		for !sameUDPAddr(control, c.raddr) {
+			data, ok := c.takePending(control)
+			if !ok {
+				break
+			}
+			if authorizationDenied(data) {
+				return ErrAuthenticationFailed
+			}
+		}
+		remaining := time.Until(deadline)
+		if remaining <= 0 {
+			return ErrTimeout
+		}
+		var data []byte
+		var peer *net.UDPAddr
+		if queued, ok := c.takePending(c.raddr); ok {
+			data, peer = queued, c.raddr
+		} else {
+			var err error
+			data, peer, err = c.RecvFrom(remaining)
+			if err != nil {
+				return err
+			}
+		}
+		if !sameUDPAddr(peer, c.raddr) && !sameUDPAddr(peer, control) {
+			c.queuePending(peer, data)
+			continue
+		}
+		if authorizationDenied(data) {
+			return ErrAuthenticationFailed
+		}
+		// The final relay acknowledgement is from the selected agent.
+		if !sameUDPAddr(peer, c.raddr) {
+			continue
+		}
+		r, err := ParseResponse(string(data))
+		if err != nil {
+			continue
+		}
+		if !strings.HasPrefix(r.Version, "HTTP/") && !strings.HasPrefix(r.Version, "DHP2P/") && !strings.HasPrefix(r.Version, "DHHTTP/") {
+			continue
+		}
+		match := true
+		for k, value := range r.Headers {
+			if strings.EqualFold(k, "CSeq") && value != "0" && value != strconv.FormatUint(uint64(expected), 10) {
+				match = false
+			}
+		}
+		if !match || r.Code >= 100 && r.Code < 200 {
+			continue
+		}
+		if r.Code != 200 {
+			return fmt.Errorf("relay acknowledgement HTTP %d", r.Code)
+		}
+		return nil
+	}
+}
+
 // Authorization rejection cannot be interpreted as a missing field or timeout.
 func checkedResponse(data []byte) (*Response, error) {
-	if authorizationDenied(data) { return nil, ErrAuthenticationFailed }
+	if authorizationDenied(data) {
+		return nil, ErrAuthenticationFailed
+	}
 	response, err := ParseResponse(string(data))
-	if err != nil { return nil, err }
+	if err != nil {
+		return nil, err
+	}
 	if response.Code != 100 && (response.Code < 200 || response.Code >= 300) {
 		return nil, fmt.Errorf("cloud HTTP %d", response.Code)
 	}
@@ -372,7 +477,9 @@ func authorizationDenied(data []byte) bool {
 // ReadRaw reads raw data
 func (c *UDPClient) ReadRaw(timeout time.Duration) ([]byte, error) {
 	data, err := c.Recv(timeout)
-	if err == nil && authorizationDenied(data) { return nil, ErrAuthenticationFailed }
+	if err == nil && authorizationDenied(data) {
+		return nil, ErrAuthenticationFailed
+	}
 	return data, err
 }
 

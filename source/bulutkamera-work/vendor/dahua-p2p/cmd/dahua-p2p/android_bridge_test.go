@@ -1,6 +1,10 @@
 package main
 
 import (
+	"errors"
+	"fmt"
+	"github.com/blackjid/dahua-p2p/dh"
+	"net"
 	"strings"
 	"testing"
 )
@@ -33,5 +37,26 @@ func TestAndroidRememberedTransport(t *testing.T) {
 		if !valid && err == nil {
 			t.Fatalf("invalid hint %q accepted", hint)
 		}
+	}
+}
+
+func TestAndroidHandshakeDiagnosticsAreSanitized(t *testing.T) {
+	for _, tc := range []struct {
+		err  error
+		code string
+	}{
+		{fmt.Errorf("private detail: %w", dh.ErrAuthenticationFailed), "AUTHORIZATION_DENIED"},
+		{dh.ErrTimeout, "HANDSHAKE_TIMEOUT"},
+		{dh.ErrInvalidResponse, "INVALID_RESPONSE"},
+		{dh.ErrDeviceNotFound, "DEVICE_NOT_FOUND"},
+		{&net.DNSError{Name: "private.example"}, "DNS_FAILED"},
+		{errors.New("secret"), "HANDSHAKE_FAILED"},
+	} {
+		if got := androidHandshakeError(tc.err); got != tc.code {
+			t.Fatalf("got %q want %q", got, tc.code)
+		}
+	}
+	if !androidHandshakeStage("RELAY_CHANNEL") || androidHandshakeStage("secret.example") {
+		t.Fatal("stage allowlist failed")
 	}
 }
