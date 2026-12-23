@@ -3264,7 +3264,7 @@ class MainActivity : AppCompatActivity() {
                             return
                         }
                         if (err.contains("gerekli portlar eksik", ignoreCase = true) && portRetry < 2) {
-                            startTunnel(serial, username, password, relay, tcpRelay, deviceType, portRetry + 1, rtspPortCount, app, reconnect, onReady)
+                            startTunnel(serial, username, password, relay, tcpRelay, deviceType, portRetry + 1, rtspPortCount, app, reconnect, appRelay = appRelay, onReady = onReady)
                             return
                         }
                         val legacyTypeNeeded = deviceType == 1 && !p2pLegacyTypeRetried &&
