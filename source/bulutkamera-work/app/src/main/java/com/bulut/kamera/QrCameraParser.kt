@@ -84,15 +84,16 @@ object QrCameraParser {
     }
 
     private fun parseShareCode(raw: String): QrCamera.ShareCode? {
-        val uri = runCatching { Uri.parse(raw) }.getOrNull() ?: return null
-        if (uri.scheme.isNullOrBlank()) return null
-        val keys = listOf("sharecode", "share_code", "shareid", "share_id", "sharetoken", "share_token", "shareinfo")
-        val values = keys.mapNotNull { key -> uri.getQueryParameter(key)?.takeIf { it.isNotBlank() } }.distinct()
-        val code = values.singleOrNull() ?: return null
-        val host = uri.host.orEmpty().lowercase()
+        val shareKeys = setOf("sharecode", "share_code", "shareid", "share_id", "sharetoken", "share_token", "shareinfo", "sharekey")
+        val jsonCode = findJsonValue(raw, shareKeys)?.takeIf { it.isNotBlank() }
+        val uri = runCatching { Uri.parse(raw) }.getOrNull()
+        val urlCode = if (uri?.scheme.isNullOrBlank()) null else
+            shareKeys.mapNotNull { key -> uri?.getQueryParameter(key)?.takeIf { it.isNotBlank() } }.distinct().singleOrNull()
+        val code = jsonCode ?: urlCode ?: return null
+        val host = uri?.host.orEmpty().lowercase()
         val provider = when {
-            host.contains("icsee") -> "iCSee"
-            host.contains("jfapp") || host.contains("xmeye") -> "XMEye"
+            host.contains("icsee") || raw.contains("icsee", true) -> "iCSee"
+            host.contains("jfapp") || host.contains("xmeye") || raw.contains("xmeye", true) -> "XMEye"
             else -> "Genel üretici paylaşımı"
         }
         return QrCamera.ShareCode(provider, code)
