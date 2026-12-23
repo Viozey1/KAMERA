@@ -32,7 +32,12 @@ object QrCameraParser {
             }
         if (isXmeyeShare(raw)) return decodeXmeye() ?: QrCamera.XmeyeShareError
         if (raw.isEmpty()) return QrCamera.Unknown(rawInput)
-        DahuaQrPayloadDecoder.decode(rawInput)?.serial?.let { return QrCamera.DahuaSerial(it) }
+        val dahuaPayload = DahuaQrPayloadDecoder.decode(rawInput)
+        dahuaPayload?.serial?.let { return QrCamera.DahuaSerial(it) }
+        if (dahuaPayload?.kind == DahuaQrPayloadDecoder.Kind.DEVICE_SHARE ||
+            dahuaPayload?.kind == DahuaQrPayloadDecoder.Kind.TEMP_PASSWORD) {
+            return QrCamera.Unknown(rawInput)
+        }
         parseWifi(raw)?.let { return it }
 
         findJsonValue(raw, streamKeys)?.let { parseRtsp(it)?.let { camera -> return camera } }
