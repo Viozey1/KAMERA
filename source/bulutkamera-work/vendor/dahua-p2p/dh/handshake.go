@@ -433,34 +433,42 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 		}
 	}
 
-	if sign == nil {
-		err = fmt.Errorf("could not get sign from agent")
-		return nil, err
-	}
-
-	opts.trace("got sign")
-
-	// Step 12: punch a hole directly to the device, then fall back to relay.
-
-	const directRetries = 3
+	// Relay media does not need the direct-path sign. If the agent does not
+	// provide it, skip direct punching and use the already-authorized relay.
 	var session *ptcp.Session
 	transport := "direct"
-	for attempt := 1; attempt <= directRetries; attempt++ {
-		opts.trace("step 12: attempting direct connection attempt=%d", attempt)
-		session, err = performDirectHandshake(deviceClient, cid, devicePubAddr, deviceLAddr, sign, opts)
-		if err == nil {
-			break
-		}
-		if errors.Is(err, ErrAuthenticationFailed) { return nil, err }
-		opts.trace("direct connection attempt %d/%d failed: %s", attempt, directRetries, err)
-	}
-	if err != nil {
-		opts.trace("direct P2P failed after %d attempts; trying authorized relay path: %s", directRetries, err)
-		session, relayErr := performRelayHandshake(deviceClient, agentHost, agentPort, opts)
-		if relayErr != nil {
-			return nil, fmt.Errorf("direct P2P failed (%v); relay fallback failed: %w", err, relayErr)
+	if sign == nil {
+		opts.trace("direct-path sign unavailable; trying authorized relay media path")
+		session, err = performRelayHandshake(deviceClient, agentHost, agentPort, opts)
+		if err != nil {
+			return nil, fmt.Errorf("direct sign unavailable and relay fallback failed: %w", err)
 		}
 		transport = "relay"
+	} else {
+		opts.trace("got sign")
+		// Try direct first; retain the relay agent as a real media fallback.
+		const directRetries = 3
+		for attempt := 1; attempt <= directRetries; attempt++ {
+			opts.trace("step 12: attempting direct connection attempt=%d", attempt)
+			session, err = performDirectHandshake(deviceClient, cid, devicePubAddr, deviceLAddr, sign, opts)
+			if err == nil {
+				break
+			}
+			if errors.Is(err, ErrAuthenticationFailed) {
+				return nil, err
+			}
+			opts.trace("direct connection attempt %d/%d failed: %s", attempt, directRetries, err)
+		}
+		if err != nil {
+			opts.trace("direct P2P failed after %d attempts; trying authorized relay path: %s", directRetries, err)
+			session, relayErr := performRelayHandshake(deviceClient, agentHost, agentPort, opts)
+			if relayErr != nil {
+				return nil, fmt.Errorf("direct P2P failed (%v); relay fallback failed: %w", err, relayErr)
+			}
+			transport = "relay"
+		}
+	}
+	if transport == "relay" {
 		opts.trace("relay PTCP media path established serial=%s agent=%s", opts.Serial, agentAddr)
 	}
 
