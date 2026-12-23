@@ -26,7 +26,6 @@ internal object DahuaQrPayloadDecoder {
     private val serialPattern = Regex("(?i)^[A-Z0-9]{15}$")
     private val serialKeys = setOf("sn", "serial", "serialnumber", "devicesn", "devsn", "devserial")
     private val tokenKeys = setOf("sharecode", "shareinfo", "sharetoken", "qrcontent", "qrcode", "content", "data")
-    private val userKeys = setOf("username", "user", "deviceuser", "loginuser")
     private val passwordKeys = setOf("password", "passwd", "pwd", "devicepassword")
     private val kindKeys = setOf("type", "qrtype", "qrcode_type", "devicetype", "source")
 
@@ -130,8 +129,7 @@ internal object DahuaQrPayloadDecoder {
         val query = value.substringAfter('?', value)
         return query.split('&', ';').mapNotNull { part ->
             val index = part.indexOf('=')
-            if (index <= 0) null else URLDecoder.decode(part.substring(0, index), "UTF-8") to
-                URLDecoder.decode(part.substring(index + 1), "UTF-8")
+            if (index <= 0) null else runCatching { URLDecoder.decode(part.substring(0, index), "UTF-8") to URLDecoder.decode(part.substring(index + 1), "UTF-8") }.getOrNull()
         }.toMap()
     }
 
