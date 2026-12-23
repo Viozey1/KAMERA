@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -153,6 +154,13 @@ type UDPClient struct {
 	pendingMu    sync.Mutex
 	pending      map[string][][]byte
 	pendingCount int
+
+	// Last request metadata allows one safe WSSE retry after a 401/403
+	// teaches us the cloud server's clock. Device-authenticated bodies are
+	// deliberately never replayed because their nonce/HMAC must be rebuilt.
+	lastRequestPath    string
+	lastRequestBody    string
+	lastRequestOptions RequestOptions
 }
 
 const maxPendingPeerDatagrams = 64
@@ -321,7 +329,7 @@ func sameUDPAddr(a, b *net.UDPAddr) bool {
 func generateAuth() string {
 	nonceBytes := RandomBytes(4)
 	nonce := binary.BigEndian.Uint32(nonceBytes)
-	currDate := time.Now().UTC().Format("2006-01-02T15:04:05Z")
+	currDate := nowAdjusted().UTC().Format("2006-01-02T15:04:05Z")
 
 	// Generate password digest: SHA1(nonce + date + "DHP2P:" + username + ":" + userkey)
 	pwd := fmt.Sprintf("%d%sDHP2P:%s:%s", nonce, currDate, Username, UserKey)
@@ -341,6 +349,7 @@ func (c *UDPClient) Request(path string, body string) error {
 }
 
 func (c *UDPClient) RequestWithOptions(path, body string, options RequestOptions) (uint32, error) {
+	c.lastRequestPath, c.lastRequestBody, c.lastRequestOptions = path, body, options
 	if c.profile != ProfileDMSS {
 		c.cseq++
 		method := options.Method
@@ -377,6 +386,7 @@ func (c *UDPClient) Read() (*Response, error) {
 // pass its original sequence number rather than the most recent one.
 func (c *UDPClient) ReadFinal(expected uint32) (*Response, error) {
 	deadline := time.Now().Add(c.timeout)
+	retriedAfterClockSync := false
 	for {
 		remaining := time.Until(deadline)
 		if remaining <= 0 {
@@ -387,12 +397,28 @@ func (c *UDPClient) ReadFinal(expected uint32) (*Response, error) {
 			return nil, err
 		}
 		if authorizationDenied(data) {
+			clockUpdated := updateServerTimeFromResponse(data)
+			if clockUpdated && !retriedAfterClockSync && c.lastRequestBody == "" && c.lastRequestPath != "" {
+				opts := c.lastRequestOptions
+				if c.profile == ProfileDMSS {
+					opts.Sequence, opts.ReuseSequence = expected, true
+				}
+				seq, sendErr := c.RequestWithOptions(c.lastRequestPath, "", opts)
+				if sendErr != nil {
+					return nil, sendErr
+				}
+				expected = seq
+				retriedAfterClockSync = true
+				deadline = time.Now().Add(c.timeout)
+				continue
+			}
 			return nil, ErrAuthenticationFailed
 		}
 		r, err := ParseResponse(string(data))
 		if err != nil {
 			return nil, err
 		}
+		updateServerTimeFromResponse(data)
 		if !strings.HasPrefix(r.Version, "HTTP/") && !strings.HasPrefix(r.Version, "DHP2P/") && !strings.HasPrefix(r.Version, "DHHTTP/") {
 			return nil, ErrInvalidResponse
 		}
@@ -408,6 +434,59 @@ func (c *UDPClient) ReadFinal(expected uint32) (*Response, error) {
 		return checkedResponse(data)
 	}
 }
+
+// updateServerTimeFromResponse reads ServerTime from a response header or XML body.
+func updateServerTimeFromResponse(data []byte) bool {
+	response, err := ParseResponse(string(data))
+	if err != nil || response == nil {
+		return false
+	}
+	for key, value := range response.Headers {
+		if strings.EqualFold(strings.TrimSpace(key), "ServerTime") {
+			return updateServerTime(value)
+		}
+	}
+	for key, value := range response.Body {
+		leaf := key
+		if i := strings.LastIndex(leaf, "/"); i >= 0 {
+			leaf = leaf[i+1:]
+		}
+		if strings.EqualFold(leaf, "ServerTime") {
+			return updateServerTime(value)
+		}
+	}
+	return false
+}
+
+func updateServerTime(value string) bool {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return false
+	}
+	var serverTime time.Time
+	var err error
+	for _, layout := range []string{"2006-01-02T15:04:05", time.RFC3339, "2006-01-02 15:04:05"} {
+		if layout == "2006-01-02T15:04:05" || layout == "2006-01-02 15:04:05" {
+			serverTime, err = time.ParseInLocation(layout, value, time.Local)
+		} else {
+			serverTime, err = time.Parse(layout, value)
+		}
+		if err == nil {
+			break
+		}
+	}
+	if err != nil {
+		return false
+	}
+	serverTimeOffset.Store(int64(time.Since(serverTime).Round(time.Second) / time.Second))
+	return true
+}
+
+func nowAdjusted() time.Time {
+	return time.Now().Add(-time.Duration(serverTimeOffset.Load()) * time.Second)
+}
+
+var serverTimeOffset atomic.Int64
 
 func (c *UDPClient) formatCSeq(value uint32) string {
 	if c.profile == ProfileDMSS { return strconv.FormatInt(int64(int32(value)), 10) }
