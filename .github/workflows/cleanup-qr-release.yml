@@ -15,4 +15,4 @@ jobs:
       - name: Remove accidental temporary release from feature build
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release delete build-1759 --cleanup-tag --yes
+        run: gh release delete build-1759 --repo Viozey1/KAMERA --cleanup-tag --yes
