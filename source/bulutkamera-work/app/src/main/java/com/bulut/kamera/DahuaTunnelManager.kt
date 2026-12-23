@@ -28,7 +28,7 @@ object DahuaTunnelManager {
     fun start(context: Context, serial: String, username: String, password: String,
               relay: Boolean, tcpRelay: Boolean, deviceType: Int, rtspPortCount: Int = 9,
               app: String? = null, reconnect: Boolean = false): Boolean {
-        if (!Secondary.stop()) { second = true; return false }
+        Secondary.stop()
         second = false
         primaryDenied = false
         return P2pTunnel.start(context, serial, username, password, relay, tcpRelay,
@@ -124,7 +124,6 @@ object DahuaTunnelManager {
 
     @Synchronized
     fun status(): Int {
-        if (second) return Secondary.status()
         observePrimaryAuthorization()
         return P2pTunnel.status()
     }
