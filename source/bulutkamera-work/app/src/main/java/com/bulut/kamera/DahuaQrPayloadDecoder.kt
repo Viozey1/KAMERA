@@ -57,7 +57,7 @@ object DahuaQrPayloadDecoder {
     private val hostKeys = setOf("ip", "host", "address", "deviceip", "localip")
     private val portKeys = setOf("port", "httpport", "rtspport", "serviceport")
     private val typeKeys = setOf("type", "devicetype", "dt", "model", "producttype")
-    private val kindKeys = setOf("type", "qrtype", "qrcodetype", "devicetype", "source", "mode", "addway", "iscloud")
+    private val kindKeys = setOf("type", "qrtype", "qrcodetype", "devicetype", "mode", "addway", "iscloud")
 
     fun decode(input: String): Result? {
         val normalizedInput = input.trim()
@@ -375,7 +375,7 @@ object DahuaQrPayloadDecoder {
                 labels.contains("verifycode") -> Kind.TEMP_PASSWORD
             labels.contains("share") || params.keys.any { normalizeKey(it) in shareKeys } -> Kind.DEVICE_SHARE
             labels.contains("local") -> Kind.LOCAL_DEVICE
-            labels.contains("cloud") || labels.contains("dmss") || labels.contains("easy4ip") -> Kind.CLOUD_DEVICE
+            labels.contains("cloud") -> Kind.CLOUD_DEVICE
             findSerial(value) != null || findValue(json, serialKeys) != null -> Kind.DEVICE_SERIAL
             else -> Kind.OPAQUE_OR_UNKNOWN
         }
