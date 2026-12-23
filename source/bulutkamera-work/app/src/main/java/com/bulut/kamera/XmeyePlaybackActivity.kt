@@ -24,6 +24,11 @@ class XmeyePlaybackActivity : Activity() {
     private var config: XmeyeViewerLaunch.Session? = null
     private var connection: XmeyeFunSdkConnection? = null
     private val handler = Handler(Looper.getMainLooper())
+    private lateinit var videoContainer: FrameLayout
+    private lateinit var detailBody: LinearLayout
+    private lateinit var detailRoot: FrameLayout
+    private lateinit var expandButton: TextView
+    private lateinit var liveIndicator: TextView
     private lateinit var viewer: FrameLayout
     private lateinit var header: LinearLayout
     private lateinit var controls: ScrollView
@@ -98,58 +103,104 @@ class XmeyePlaybackActivity : Activity() {
             else window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         }
         BulutUi.systemBars(window)
-        val body = BulutUi.screen(this)
-        header = BulutUi.column(this, pad = 0f).apply {
-            addView(BulutUi.button(this@XmeyePlaybackActivity, "‹ Geri", onClick = { finish() }))
-            addView(BulutUi.label(this@XmeyePlaybackActivity, cfg.name, bold = true))
-            info = BulutUi.label(this@XmeyePlaybackActivity, "XMEye P2P")
-            addView(info)
-        }
+        // bulut:video-begin (restore shared camera detail layout)
+        val root = BulutUi.mainScreen(this)
+        fun dp(v: Int) = BulutUi.dpi(this, v.toFloat())
+        val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(12), dp(18), dp(12)) }
+        header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL; setPadding(0, dp(3), 0, dp(12)) }
+        header.addView(BulutUi.chip(this, "‹", size = 31f, padH = 0f, padV = 0f, onClick = { if (full) setFullscreen(false) else finish() }), LinearLayout.LayoutParams(dp(44), dp(44)))
+        val titles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), 0, 0, 0) }
+        titles.addView(BulutUi.label(this, cfg.name, size = 19f, bold = true).apply { maxLines = 1 })
+        titles.addView(BulutUi.label(this, "P2P kamera", size = 12f, color = BulutTokens.textDim, padT = 3f))
+        header.addView(titles, LinearLayout.LayoutParams(0, -2, 1f))
+        val live = BulutUi.chip(this, "● ÇEVRİMDIŞI", size = 9f, padH = 8f, padV = 7f)
+        live.setTextColor(BulutTokens.statusOfflineText)
+        header.addView(live, LinearLayout.LayoutParams(-2, dp(38)))
         body.addView(header)
-        viewer = FrameLayout(this)
-        body.addView(viewer, LinearLayout.LayoutParams(-1, 0, 1f))
-        status = BulutUi.label(this, "XMEye hazırlanıyor…")
-        body.addView(status)
-        val actions = BulutUi.column(this, pad = 0f)
-        fun action(label: String, call: () -> Unit) {
-            actions.addView(BulutUi.button(this, label, onClick = call))
+        val video = object : FrameLayout(this) {
+            override fun onMeasure(w: Int, h: Int) {
+                val width = View.MeasureSpec.getSize(w)
+                super.onMeasure(w, if (!full && width > 0) View.MeasureSpec.makeMeasureSpec((width * 9f / 16f).toInt(), View.MeasureSpec.EXACTLY) else h)
+            }
         }
-        action("Tam ekran") { setFullscreen(true) }
-        action("Ses") {
+        video.setBackgroundColor(android.graphics.Color.BLACK)
+        viewer = FrameLayout(this)
+        video.addView(viewer, FrameLayout.LayoutParams(-1, -1))
+        val expand = BulutUi.chip(this, "⛶", size = 23f, padH = 0f, padV = 0f, onClick = { setFullscreen(!full) })
+        video.addView(expand, FrameLayout.LayoutParams(dp(44), dp(44), android.view.Gravity.TOP or android.view.Gravity.END).apply { topMargin = dp(10); rightMargin = dp(10) })
+        body.addView(video, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(18) })
+        status = BulutUi.label(this, "XMEye hazırlanıyor…", size = 12f, color = BulutTokens.textDim, gravity = android.view.Gravity.CENTER)
+        body.addView(status)
+        val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER; setPadding(0, dp(8), 0, dp(8)) }
+        val details = BulutUi.card(this, padH = 15f, padV = 11f)
+        details.addView(BulutUi.label(this, "Bağlantı bilgileri", size = 14f, bold = true, padB = 6f))
+        fun row(label: String, value: String): TextView {
+            val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
+            line.addView(BulutUi.label(this, label, size = 11f), LinearLayout.LayoutParams(0, -2, 1f))
+            val text = BulutUi.label(this, value, size = 11f, gravity = android.view.Gravity.END)
+            line.addView(text); details.addView(line); return text
+        }
+        info = row("Durum", "Bağlanıyor")
+        row("Bağlantı türü", "P2P")
+        row("Görüntü", "Canlı yayın alanı")
+        fun action(glyph: String, label: String, call: () -> Unit) {
+            val item = BulutUi.card(this, clickable = true, padH = 0f, padV = 0f).apply {
+                gravity = android.view.Gravity.CENTER
+                isFocusable = true; setOnClickListener { call() }
+            }
+            item.addView(BulutUi.label(this, glyph, size = 21f, gravity = android.view.Gravity.CENTER))
+            item.addView(BulutUi.label(this, label, size = 10f, padT = 3f, gravity = android.view.Gravity.CENTER))
+            actions.addView(item, LinearLayout.LayoutParams(0, dp(60), 1f).apply { leftMargin = dp(4); rightMargin = dp(4) })
+        }
+        fun extra(label: String, call: () -> Unit) { details.addView(BulutUi.button(this, label, onClick = call)) }
+        action("◖))", "Ses") {
             val next = !muted
             if (connection?.setMuted(next) == true) {
                 muted = next
                 toast(if (muted) "Ses kapatma isteği gönderildi" else "Ses açma isteği gönderildi")
             } else toast("Önce canlı kanala bağlanın.")
         }
-        action("Fotoğraf") { takePhoto() }
-        action("Video kaydı") { connection?.toggleNativeRecording() ?: toast("Önce kameraya bağlanın.") }
-        action("Kayıtlar") {
-            BulutUi.dialog(this).setTitle("Kayıtlar").setItems(arrayOf("Telefondaki kayıtlar", "Kayıt cihazındaki geçmiş görüntüler")) { _, which ->
-                if (which == 0) startActivity(Intent(this, RecordingLibraryActivity::class.java))
-                else if (connection?.showRemoteArchive() != true) toast("Önce kameraya bağlanın.")
-            }.setNegativeButton("Kapat", null).show()
-        }
-        action("Görüntü kalitesi") { sub = !sub; restart(); toast(if (sub) "Akıcı" else "Yüksek kalite") }
-        action("PTZ") { if (connection?.showPtzControl() != true) toast("Keşfedilmiş canlı bir kanal seçin.") }
-        action("Hareket algılama") {
+        action("▣", "Fotoğraf") { takePhoto() }
+        action("◉", "Hareket") {
             motion = !motion
             samples = null
             handler.removeCallbacks(motionTick)
             if (motion) handler.post(motionTick)
             toast(if (motion) "Hareket algılama başladı" else "Hareket algılama kapatıldı")
         }
-        action("Bağlantı tanılaması") {
+        action("●", "Kayıt") { connection?.toggleNativeRecording() ?: toast("Önce kameraya bağlanın.") }
+        action("▤", "Kayıtlar") {
+            BulutUi.dialog(this).setTitle("Kayıtlar").setItems(arrayOf("Telefondaki kayıtlar", "Kayıt cihazındaki geçmiş görüntüler")) { _, which ->
+                if (which == 0) startActivity(Intent(this, RecordingLibraryActivity::class.java))
+                else if (connection?.showRemoteArchive() != true) toast("Önce kameraya bağlanın.")
+            }.setNegativeButton("Kapat", null).show()
+        }
+        action("HD", "Kalite") { sub = !sub; restart(); toast(if (sub) "Akıcı" else "Yüksek kalite") }
+        extra("XMEye yön kontrolü") { if (connection?.showPtzControl() != true) toast("Keşfedilmiş canlı bir kanal seçin.") }
+        extra("XMEye tanılama") {
             val report = connection?.diagnosticReport() ?: "Oturum açık değil."
             BulutUi.dialog(this).setTitle("XMEye tanılama").setMessage(report).setPositiveButton("Kopyala") { _, _ ->
                 val clipboard = getSystemService(CLIPBOARD_SERVICE) as? android.content.ClipboardManager
                 clipboard?.setPrimaryClip(android.content.ClipData.newPlainText("XMEye tanılama", report))
             }.setNegativeButton("Kapat", null).show()
         }
-        action("Yeniden bağlan") { restart() }
-        controls = ScrollView(this).apply { addView(actions) }
-        body.addView(controls, LinearLayout.LayoutParams(-1, BulutUi.dpi(this, 220f)))
-        setContentView(body)
+        extra("Yeniden bağlan") { restart() }
+        controls = ScrollView(this).apply {
+            addView(LinearLayout(this@XmeyePlaybackActivity).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(actions)
+                addView(details, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6); bottomMargin = dp(8) })
+            })
+        }
+        body.addView(controls, LinearLayout.LayoutParams(-1, 0, 1f))
+        root.addView(body, FrameLayout.LayoutParams(-1, -1))
+        videoContainer = video
+        detailBody = body
+        detailRoot = root
+        expandButton = expand
+        liveIndicator = live
+        setContentView(root)
+        // bulut:video-end
         updateInfo()
     }
 
@@ -181,8 +232,8 @@ class XmeyePlaybackActivity : Activity() {
         if (!started || connection != null || !::viewer.isInitialized) return
         val session = XmeyeFunSdkConnection(this, cfg.uid, cfg.username, cfg.password, cfg.channel,
             onStatus = { status.text = it },
-            onReady = { status.text = "Canlı görüntü" },
-            onDisconnected = { status.text = "Bağlantı kapalı" },
+            onReady = { status.text = "Canlı görüntü"; liveIndicator.text = "● CANLI" },
+            onDisconnected = { status.text = "Bağlantı kapalı"; liveIndicator.text = "● ÇEVRİMDIŞI" },
             onChannelCount = {
                 count = it
                 setResult(RESULT_OK, Intent().putExtra(XmeyeViewerLaunch.RESULT_CHANNEL_COUNT, it))
@@ -297,6 +348,15 @@ class XmeyePlaybackActivity : Activity() {
     // bulut:video-begin (fullscreen video; not theme styling)
     private fun setFullscreen(value: Boolean) {
         full = value
+        if (value && videoContainer.parent === detailBody) {
+            detailBody.removeView(videoContainer)
+            detailRoot.addView(videoContainer, FrameLayout.LayoutParams(-1, -1))
+        } else if (!value && videoContainer.parent === detailRoot) {
+            detailRoot.removeView(videoContainer)
+            detailBody.addView(videoContainer, 1, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = BulutUi.dpi(this@XmeyePlaybackActivity, 18f) })
+        }
+        expandButton.text = if (value) "×" else "⛶"
+        videoContainer.requestLayout()
         header.visibility = if (value) View.GONE else View.VISIBLE
         controls.visibility = if (value) View.GONE else View.VISIBLE
         status.visibility = if (value) View.GONE else View.VISIBLE
