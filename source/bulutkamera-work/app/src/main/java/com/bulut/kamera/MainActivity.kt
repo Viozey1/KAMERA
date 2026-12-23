@@ -172,6 +172,16 @@ class MainActivity : AppCompatActivity() {
 
     private fun handleParsedQr(raw: String, parsed: QrCamera) {
         when (parsed) {
+            is QrCamera.ShareCode -> {
+                BulutUi.dialog(this)
+                    .setTitle("${parsed.provider} paylaşım QR kodu")
+                    .setMessage("Paylaşım kodu tanındı.\n\nKod: ${parsed.code}\n\nBu paylaşım biçiminin cihaz bağlantı protokolü henüz doğrulanmadı. Kod otomatik olarak P2P UID kabul edilmeyecek.")
+                    .setPositiveButton("Kodu kopyala") { _, _ ->
+                        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Paylaşım kodu", parsed.code))
+                    }
+                    .setNegativeButton("Kapat", null).show()
+            }
             is QrCamera.HikvisionExport -> {
                 val details = parsed.devices.mapIndexed { index, device ->
                     "${index + 1}. ${device.name}\nIP: ${device.ip}\nPort: ${device.port}\nKullanıcı/parola: QR içinde şifreli alanlar (açılmadı)"
