@@ -110,11 +110,12 @@ func probeCloud(ctx context.Context, serial string, p *appProfile) error {
 	}
 	defer device.Close()
 	_, err = discoveryGet(device, p, "/probe/device/"+serial, false)
-	if errors.Is(err, errDeviceNotFound) {
-		return err
-	}
-	// Treat timeout / unsupported probe responses as advisory. The real
-	// channel handshake in verifyDevice decides whether this profile works.
+	// Once /online/p2psrv/<SN> has succeeded, this cloud has resolved the
+	// serial. /probe/device is only an optional capability probe: some
+	// DMSS-bound devices/cloud dialects answer 404 here even though the
+	// P2P channel is available. Do not turn that endpoint-specific 404 into
+	// "SN not found"; the authenticated channel preflight is authoritative.
+	_ = err
 	return nil
 }
 
