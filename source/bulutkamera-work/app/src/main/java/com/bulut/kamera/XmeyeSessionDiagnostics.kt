@@ -30,6 +30,7 @@ internal class XmeyeSessionDiagnostics(context: Context) {
             txStart = readCounter { TrafficStats.getUidTxBytes(uid) }
         }
         attempts++
+        val manager = this.manager
         if (Build.VERSION.SDK_INT >= 30 && !nativeMarked && manager != null) {
             nativeMarked = runCatching {
                 manager.setProcessStateSummary(MARKER.toByteArray(Charsets.UTF_8))
@@ -44,6 +45,7 @@ internal class XmeyeSessionDiagnostics(context: Context) {
     }
 
     fun endAttempt() {
+        val manager = this.manager
         if (Build.VERSION.SDK_INT >= 30 && nativeMarked && manager != null) {
             // Clear only the marker this instance successfully installed, after native teardown.
             if (runCatching { manager.setProcessStateSummary(null); true }.getOrDefault(false)) {
@@ -74,6 +76,7 @@ internal class XmeyeSessionDiagnostics(context: Context) {
     private fun readCounter(block: () -> Long): Long = runCatching(block).getOrDefault(-1)
 
     private fun previousExit(): String {
+        val manager = this.manager
         if (Build.VERSION.SDK_INT < 30 || manager == null) return "Android sürümünde kullanılamıyor"
         return runCatching {
             val processName = Application.getProcessName()
