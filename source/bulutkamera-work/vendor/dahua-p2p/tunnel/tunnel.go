@@ -41,6 +41,9 @@ type Tunnel struct {
 	rtspPort  uint32
 	transport string
 	profile string
+	relayAgentHost string
+	relayAgentPort int
+	relayToken string
 	closed    bool
 	// retired tunnels refuse new realms but keep serving the ones they
 	// already have, so a device that stops granting BINDs does not take
@@ -156,6 +159,9 @@ func New(cfg Config) (*Tunnel, error) {
 		rtspPort:  result.RTSPPort,
 		transport: result.Transport,
 		profile: result.Profile,
+		relayAgentHost: result.RelayAgentHost,
+		relayAgentPort: result.RelayAgentPort,
+		relayToken: result.RelayToken,
 		done:      make(chan struct{}),
 		realms:    make(map[uint32]*Conn),
 		connCh:    make(map[uint32]chan bool),
@@ -432,7 +438,13 @@ func (t *Tunnel) Close() error {
 		err = t.client.Close()
 	}
 	onClose := t.onClose
+	relayHost, relayPort, relayToken, profile := t.relayAgentHost, t.relayAgentPort, t.relayToken, t.profile
+	t.relayAgentHost, t.relayAgentPort, t.relayToken = "", 0, ""
 	t.mu.Unlock()
+
+	if relayToken != "" {
+		dh.UnbindRelayAgent(relayHost, relayPort, relayToken, profile)
+	}
 
 	if onClose != nil {
 		onClose()

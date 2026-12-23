@@ -19,6 +19,9 @@ type HandshakeResult struct {
 	RTSPPort  uint32
 	Transport string // direct, udp, or tcp
 	Profile string // smartpss or dmss
+	RelayAgentHost string
+	RelayAgentPort int
+	RelayToken string
 }
 
 // HandshakeOptions contains options for the P2P handshake
@@ -254,6 +257,7 @@ func handshakeSmartPSS(opts HandshakeOptions) (result *HandshakeResult, err erro
 	channelSeq := deviceClient.cseq
 	var agentAddr, agentHost string
 	var agentPort int
+	var agentToken string
 	if udpSetupErr == nil {
 		udpSetupErr = func() error {
 			udpSetupStage = "RELAY_AGENT"
@@ -272,7 +276,8 @@ func handshakeSmartPSS(opts HandshakeOptions) (result *HandshakeResult, err erro
 			if err != nil {
 				return err
 			}
-			token := agentResp.Body["body/Token"]
+			agentToken = agentResp.Body["body/Token"]
+			token := agentToken
 			agentAddr = agentResp.Body["body/Agent"]
 			if token == "" || agentAddr == "" {
 				return ErrInvalidResponse
@@ -367,7 +372,7 @@ func handshakeSmartPSS(opts HandshakeOptions) (result *HandshakeResult, err erro
 		_ = deviceClient.Close()
 		deviceClient = nil
 		opts.trace("TCP relay channel established")
-		return &HandshakeResult{TCPRelay: tcpRelay, RTSPPort: rtspPort, Transport: "tcp"}, nil
+		return &HandshakeResult{TCPRelay: tcpRelay, RTSPPort: rtspPort, Transport: "tcp", RelayAgentHost: agentHost, RelayAgentPort: agentPort, RelayToken: agentToken}, nil
 	}
 
 	if udpSetupErr != nil {
@@ -386,7 +391,7 @@ func handshakeSmartPSS(opts HandshakeOptions) (result *HandshakeResult, err erro
 		if tcpErr == nil {
 			_ = deviceClient.Close()
 			deviceClient = nil
-			return &HandshakeResult{TCPRelay: tcpRelay, RTSPPort: rtspPort, Transport: "tcp"}, nil
+			return &HandshakeResult{TCPRelay: tcpRelay, RTSPPort: rtspPort, Transport: "tcp", RelayAgentHost: agentHost, RelayAgentPort: agentPort, RelayToken: agentToken}, nil
 		}
 		if errors.Is(tcpErr, ErrAuthenticationFailed) {
 			return nil, tcpErr
@@ -545,7 +550,7 @@ func handshakeSmartPSS(opts HandshakeOptions) (result *HandshakeResult, err erro
 	keptDeviceClient := deviceClient
 	deviceClient = nil
 	opts.trace("%s P2P media connection established serial=%s", transport, opts.Serial)
-	return &HandshakeResult{Client: keptDeviceClient, Session: session, RTSPPort: rtspPort, Transport: transport}, nil
+	return &HandshakeResult{Client: keptDeviceClient, Session: session, RTSPPort: rtspPort, Transport: transport, RelayAgentHost: agentHost, RelayAgentPort: agentPort, RelayToken: agentToken}, nil
 }
 
 // performRelayHandshake establishes the media PTCP session through Dahua relay.

@@ -376,3 +376,17 @@ func requestTCPRelayOnPeer(c *UDPClient, opts HandshakeOptions, key []byte, salt
 	}
 	return nil, ErrTimeout
 }
+
+
+// UnbindRelayAgent releases an allocated relay token on tunnel shutdown.
+// It is best-effort and bounded; a missing response must never block teardown.
+func UnbindRelayAgent(host string, port int, token, profile string) {
+	if host == "" || port < 1 || port > 65535 || token == "" { return }
+	if profile != ProfileDMSS { profile = ProfileSmartPSS }
+	c, err := NewUDPClientPortProfile(time.Second, 0, profile)
+	if err != nil { return }
+	defer c.Close()
+	if c.Connect(host, port) != nil { return }
+	seq, err := c.RequestWithOptions("/relay/unbind/"+token, "", RequestOptions{})
+	if err == nil { _, _ = c.ReadFinal(seq) }
+}
