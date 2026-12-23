@@ -1397,10 +1397,10 @@ class MainActivity : AppCompatActivity() {
                                 P2pTunnel.stop()
                                 if(result.isFailure){ add.isEnabled=true; add.text="Tekrar dene"; info.text="Doğrulama başarısız: ${result.exceptionOrNull()?.message}"; return@runOnUiThread }
                                 val foundChannels = result.getOrNull().orEmpty()
-                                val selectedMode = if (relay.isChecked) 1 else 0
+                                val selectedMode = if (activeTcpRelay) 2 else if (activeRelay) 1 else 0
                                 val profile=CameraProfile(
                                     id=java.util.UUID.randomUUID().toString(),name=deviceName,brand="Dahua / Imou",
-                                    host="P2P",username=u,isP2p=true,serialNumber=serial,relay=relay.isChecked,
+                                    host="P2P",username=u,isP2p=true,serialNumber=serial,relay=activeRelay,
                                     p2pType=activeType,p2pMode=selectedMode,p2pApp=winningApp,channelsJson=encodeChannels(foundChannels)
                                 )
                                 runCatching { cameraRepository.upsert(profile,pw) }.onSuccess {
