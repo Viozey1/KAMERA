@@ -24,7 +24,10 @@ object DahuaQrPayloadDecoder {
         val deviceType: String? = null,
         val shareToken: String? = null,
         val temporaryPassword: String? = null,
-        val isCloud: Boolean? = null
+        val isCloud: Boolean? = null,
+        val sharePayloadEncoding: String? = null,
+        val sharePayloadFormat: String? = null,
+        val sharePayloadByteLength: Int? = null
     )
 
     enum class Kind {
@@ -115,7 +118,10 @@ object DahuaQrPayloadDecoder {
             deviceType = deviceType,
             shareToken = shareToken,
             temporaryPassword = temporaryPassword,
-            isCloud = isCloud
+            isCloud = isCloud,
+            sharePayloadEncoding = inspectSharePayload(shareToken)?.encoding,
+            sharePayloadFormat = inspectSharePayload(shareToken)?.format,
+            sharePayloadByteLength = inspectSharePayload(shareToken)?.byteLength
         )
     }
 
@@ -241,6 +247,51 @@ object DahuaQrPayloadDecoder {
             result[key] = item
         }
         return result
+    }
+
+    /**
+     * Non-invasive fingerprint for opaque DMSS share blobs.
+     *
+     * This deliberately reports only transport/container metadata. It never
+     * exposes payload bytes or claims to decrypt proprietary ciphertext.
+     */
+    private data class SharePayloadInfo(
+        val encoding: String,
+        val format: String,
+        val byteLength: Int
+    )
+
+    private fun inspectSharePayload(token: String?): SharePayloadInfo? {
+        val value = token?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        val compact = value.replace("-", "").replace("_", "").replace("=", "")
+        if (compact.length < 8 || compact.length % 4 == 1 ||
+            !value.matches(Regex("[A-Za-z0-9+/_-]+={0,2}"))) {
+            return SharePayloadInfo("TEXT", "OPAQUE_TEXT", value.toByteArray(Charsets.UTF_8).size)
+        }
+        val normalized = value.replace('-', '+').replace('_', '/')
+        val padded = normalized + "=".repeat((4 - normalized.length % 4) % 4)
+        val bytes = runCatching { Base64.getDecoder().decode(padded) }.getOrNull()
+            ?: return SharePayloadInfo("TEXT", "OPAQUE_TEXT", value.toByteArray(Charsets.UTF_8).size)
+        if (bytes.isEmpty()) return SharePayloadInfo("BASE64", "EMPTY", 0)
+        val format = when {
+            bytes.size >= 2 && bytes[0] == 0x1f.toByte() && bytes[1] == 0x8b.toByte() -> "GZIP"
+            bytes.size >= 4 && bytes[0] == 0x50.toByte() && bytes[1] == 0x4b.toByte() -> "ZIP"
+            bytes.size >= 2 && bytes[0] == 0x78.toByte() &&
+                (bytes[1].toInt() and 0xff) in setOf(0x01, 0x5e, 0x9c, 0xda) -> "ZLIB"
+            bytes.toString(Charsets.UTF_8).trimStart().let { it.startsWith("{") || it.startsWith("[") } -> "JSON_TEXT"
+            else -> {
+                val printable = bytes.count { b ->
+                    val c = b.toInt() and 0xff
+                    c == 9 || c == 10 || c == 13 || c in 32..126
+                }.toDouble() / bytes.size
+                if (printable >= 0.85) "BASE64_TEXT" else "BINARY_OR_ENCRYPTED"
+            }
+        }
+        return SharePayloadInfo(
+            if (value.contains('-') || value.contains('_')) "BASE64URL" else "BASE64",
+            format,
+            bytes.size
+        )
     }
 
     private fun kindPriority(kind: Kind): Int = when (kind) {
