@@ -47,6 +47,12 @@ class XmeyeSessionPolicyTest {
         assertEquals(0L, XmeyeSessionPolicy.gridOpenDelay(2, 0L, 1000L, 1400L))
     }
 
+    @Test fun reducedLoadSerializesHandshakeWithoutReducingChannelCapacity() {
+        assertEquals(null, XmeyeSessionPolicy.gridOpenDelay(1, 0L, 1000L, 2000L, true))
+        assertEquals(900L, XmeyeSessionPolicy.gridOpenDelay(0, 0L, 1000L, 1100L, true))
+        assertEquals(0L, XmeyeSessionPolicy.gridOpenDelay(0, 0L, 1000L, 2000L, true))
+    }
+
     @Test fun sdkLinkageErrorsDoNotTriggerNetworkRetries() {
         assertTrue(XmeyeSessionPolicy.isSdkLinkageFailure(UnsatisfiedLinkError()))
         assertTrue(XmeyeSessionPolicy.isSdkLinkageFailure(NoClassDefFoundError()))

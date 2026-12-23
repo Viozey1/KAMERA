@@ -76,7 +76,7 @@ object XmeyeFunSdkQrDecoder {
             val nativeLoad = runCatching { System.loadLibrary("FunSDK") }
             if (nativeLoad.isFailure) {
                 lastDiagnostic = "FunSDK native kütüphanesi yüklenemedi: ${nativeLoad.exceptionOrNull()?.javaClass?.simpleName}"
-                Log.w(TAG, lastDiagnostic, nativeLoad.exceptionOrNull())
+                Log.w(TAG, lastDiagnostic)
                 return null
             }
             val sdk = try {

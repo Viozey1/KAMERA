@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import com.lib.FunSDK
@@ -17,7 +18,7 @@ internal class XmeyePtzController(
     private val deviceId: String,
     private val userHandle: () -> Int,
     private val nextSequence: () -> Int,
-    private val allowed: () -> XmeyeDeviceCapabilities.Directions
+    private val target: () -> XmeyePtzTarget?
 ) {
     private val handler = Handler(Looper.getMainLooper())
     private val intType = Int::class.javaPrimitiveType!!
@@ -27,16 +28,11 @@ internal class XmeyePtzController(
     private var blocked = false
     private var generation = 0
     private var verificationRunning = false
-    private data class Movement(val direction: Direction, val startSeq: Int, var stopSeq: Int? = null, var uncertain: Boolean = false)
-
-    enum class Direction(val command: Int, val label: String) {
-        UP(0, "Yukarı"), DOWN(1, "Aşağı"), LEFT(2, "Sol"), RIGHT(3, "Sağ")
-    }
+    private data class Movement(val channel: Int, val direction: XmeyePtzCommand, val startSeq: Int, var stopSeq: Int? = null, var uncertain: Boolean = false)
 
     fun show(): Boolean {
         if (userHandle() < 0 || dialog != null || verificationRunning) return false
-        val directions = allowed()
-        if (!directions.horizontal && !directions.vertical) return false
+        val selected = target() ?: return false
         val version = ++generation
         verificationRunning = true
         Thread {
@@ -48,29 +44,37 @@ internal class XmeyePtzController(
                     Toast.makeText(context, "Bu FunSDK kitaplığında PTZ hareketi doğrulanmadı.", Toast.LENGTH_LONG).show()
                     return@post
                 }
-                if (userHandle() >= 0 && allowed().let { it.horizontal || it.vertical }) showControls()
+                if (userHandle() >= 0 && target()?.channel == selected.channel) showControls(selected)
             }
         }.start()
         return true
     }
 
-    private fun showControls() {
-        val directions = allowed()
+    private fun showControls(selected: XmeyePtzTarget) {
+        val reported = selected.reportedDirections
         val body = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             BulutUi.padPx(this, 24, 8, 24, 8)
-            addView(BulutUi.label(context, "Her dokunuş kısa bir hareket isteği gönderir. Ağ kesilirse durdurma isteğinin cihaza ulaştığı garanti edilemez."))
+            addView(BulutUi.label(context, "Kanal ${selected.channel + 1}. Yalnız bu kamerada fiziksel olarak desteklendiğini bildiğiniz işlevleri işaretleyin. Ağ kesilirse durdurma isteğinin ulaştığı garanti edilemez."))
             status = BulutUi.label(context, if (blocked) "Durdurma doğrulanmadı; yeniden bağlanın." else "Hazır")
             addView(requireNotNull(status))
-            for (direction in Direction.values()) {
-                val permitted = if (direction == Direction.LEFT || direction == Direction.RIGHT)
-                    directions.horizontal else directions.vertical
-                if (permitted) addView(BulutUi.button(context, direction.label, onClick = { move(direction) }))
+            val horizontal = BulutUi.check(context, "Yatay yön desteği").apply { isChecked = reported.horizontal }
+            val vertical = BulutUi.check(context, "Dikey yön desteği").apply { isChecked = reported.vertical }
+            val optical = BulutUi.check(context, "Optik yakınlaştırma desteği")
+            addView(horizontal)
+            addView(vertical)
+            addView(optical)
+            for (direction in XmeyePtzCommand.values()) {
+                addView(BulutUi.button(context, direction.label, onClick = {
+                    if (direction.permitted(horizontal.isChecked, vertical.isChecked, optical.isChecked)) {
+                        move(selected.channel, direction)
+                    } else status?.text = "Önce kameranın ilgili donanım desteğini doğrulayın."
+                }))
             }
-            addView(BulutUi.button(context, "Durdur", onClick = { sendStop(retryUncertain = true) }))
         }
-        val next = BulutUi.dialog(context).setTitle("XMEye yön kontrolü")
-            .setView(body).setNegativeButton("Kapat", null).create()
+        val next = BulutUi.dialog(context).setTitle("XMEye PTZ • Kanal ${selected.channel + 1}")
+            .setView(ScrollView(context).apply { addView(body) })
+            .setNeutralButton("Durdur", null).setNegativeButton("Kapat", null).create()
         dialog = next
         next.setOnDismissListener {
             if (dialog === next) {
@@ -80,30 +84,30 @@ internal class XmeyePtzController(
             }
         }
         next.show()
+        next.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener { sendStop(retryUncertain = true) }
     }
 
-    private fun move(direction: Direction) {
+    private fun move(channel: Int, direction: XmeyePtzCommand) {
         if (blocked || movement != null || dialog == null || userHandle() < 0) return
-        val directions = allowed()
-        val permitted = if (direction == Direction.LEFT || direction == Direction.RIGHT)
-            directions.horizontal else directions.vertical
-        if (!permitted) return
-        val item = Movement(direction, nextSequence())
+        if (target()?.channel != channel) {
+            status?.text = "Kanal artık hazır değil; kontrolü yeniden açın."
+            return
+        }
+        val item = Movement(channel, direction, nextSequence())
         movement = item
         status?.text = "${direction.label} hareket isteği gönderiliyor…"
-        // Schedule the stop before sending the start; never rely on a touch-up event.
         handler.postDelayed({ if (movement === item) sendStop() }, PULSE_MS)
-        if (!invoke(item.direction, stop = false, seq = item.startSeq)) sendStop()
+        if (!invoke(item, stop = false, seq = item.startSeq)) sendStop()
     }
 
-    private fun invoke(direction: Direction, stop: Boolean, seq: Int): Boolean =
+    private fun invoke(item: Movement, stop: Boolean, seq: Int): Boolean =
         runCatching {
             val handle = userHandle()
             if (handle < 0) return@runCatching false
             val method = FunSDK::class.java.getMethod("DevPTZControl", intType, String::class.java,
                 intType, intType, intType, intType, intType)
-            // Verified SDK 2.1 ARM64 JNI: int != 0 becomes native bool bStop.
-            val result = method.invoke(null, handle, deviceId, 0, direction.command,
+            // The target channel and command are frozen for both start and stop.
+            val result = method.invoke(null, handle, deviceId, item.channel, item.direction.command,
                 if (stop) STOP else START, SPEED, seq)
             result is Number && result.toInt() >= 0
         }.getOrDefault(false)
@@ -118,7 +122,7 @@ internal class XmeyePtzController(
         if (item.stopSeq != null) return
         val seq = nextSequence()
         item.stopSeq = seq
-        if (!invoke(item.direction, stop = true, seq = seq)) {
+        if (!invoke(item, stop = true, seq = seq)) {
             uncertain()
             return
         }

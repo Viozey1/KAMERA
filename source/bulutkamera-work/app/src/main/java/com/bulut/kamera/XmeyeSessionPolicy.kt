@@ -27,9 +27,9 @@ internal object XmeyeSessionPolicy {
     const val MIN_OPEN_INTERVAL_MS = 350L
 
     /** null means no handshake slot or no queued stream; ready channels are not counted. */
-    fun gridOpenDelay(opening: Int, readyAtMs: Long?, lastOpenedMs: Long, nowMs: Long): Long? {
-        if (opening >= MAX_OPENING_STREAMS || readyAtMs == null) return null
-        val earliest = if (lastOpenedMs == 0L) readyAtMs else maxOf(readyAtMs, lastOpenedMs + MIN_OPEN_INTERVAL_MS)
+    fun gridOpenDelay(opening: Int, readyAtMs: Long?, lastOpenedMs: Long, nowMs: Long, reducedLoad: Boolean = false): Long? {
+        if (opening >= (if (reducedLoad) 1 else MAX_OPENING_STREAMS) || readyAtMs == null) return null
+        val earliest = if (lastOpenedMs == 0L) readyAtMs else maxOf(readyAtMs, lastOpenedMs + (if (reducedLoad) 1000L else MIN_OPEN_INTERVAL_MS))
         return (earliest - nowMs).coerceAtLeast(0L)
     }
 

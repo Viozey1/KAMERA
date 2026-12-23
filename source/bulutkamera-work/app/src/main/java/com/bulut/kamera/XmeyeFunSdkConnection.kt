@@ -88,7 +88,7 @@ class XmeyeFunSdkConnection(
     private var archivePausedPlan: XmeyeGridPlan? = null
     private val ptzController = XmeyePtzController(
         context, deviceId, { if (loginComplete) userHandle else -1 }, { nextSequence() },
-        { availablePtzDirections() }
+        { availablePtzTarget() }
     )
     private val remoteArchive = XmeyeRemoteArchive(
         context, deviceId, { if (loginComplete && !stopped) userHandle else -1 }, { nextSequence() },
@@ -403,7 +403,7 @@ class XmeyeFunSdkConnection(
         if (!loginComplete || stopped || activePlan == null) return
         val opening = streams.values.count { it.phase == Phase.OPENING || it.phase == Phase.ACCEPTED }
         val next = streams.values.filter { it.phase == Phase.QUEUED }.minOfOrNull { it.readyAtMs }
-        val delay = XmeyeSessionPolicy.gridOpenDelay(opening, next, lastStreamOpenMs, SystemClock.elapsedRealtime())
+        val delay = XmeyeSessionPolicy.gridOpenDelay(opening, next, lastStreamOpenMs, SystemClock.elapsedRealtime(), diagnostics.reducedLoad())
             ?: return
         callbackHandler.postDelayed(gridPump, delay)
     }
@@ -413,7 +413,7 @@ class XmeyeFunSdkConnection(
         val now = SystemClock.elapsedRealtime()
         val opening = streams.values.count { it.phase == Phase.OPENING || it.phase == Phase.ACCEPTED }
         val next = streams.values.filter { it.phase == Phase.QUEUED }.minByOrNull { it.readyAtMs } ?: return
-        val delay = XmeyeSessionPolicy.gridOpenDelay(opening, next.readyAtMs, lastStreamOpenMs, now) ?: return
+        val delay = XmeyeSessionPolicy.gridOpenDelay(opening, next.readyAtMs, lastStreamOpenMs, now, diagnostics.reducedLoad()) ?: return
         if (delay > 0L) {
             scheduleGridPump()
             return
@@ -636,7 +636,7 @@ class XmeyeFunSdkConnection(
     private fun selectChannel(channel: Int) {
         selectedChannel = channel
         streams.values.forEach { applySound(it) }
-        onStatus("Kanal ${channel + 1} seçildi • Ses, fotoğraf ve yeni kayıt bu kanalı kullanır")
+        onStatus("Kanal ${channel + 1} seçildi • Ses, PTZ, fotoğraf ve yeni kayıt bu kanalı kullanır")
     }
 
     private fun applySound(stream: Stream): Boolean {
@@ -660,13 +660,15 @@ class XmeyeFunSdkConnection(
         return accepted
     }
 
-    private fun availablePtzDirections(): XmeyeDeviceCapabilities.Directions {
-        // Recorder-wide capabilities cannot establish support of an attached channel.
-        // Until per-channel capabilities are verified, allow only a confirmed single-channel device.
-        if (!loginComplete || stopped || !channelCountVerified || knownChannelCount != 1 || selectedChannel != 0 ||
-            streams.values.none { it.channel == 0 && it.phase == Phase.READY } ||
-            nativeRecording.busy || archivePausedPlan != null) return XmeyeDeviceCapabilities.Directions()
-        return ptzDirections
+    private fun availablePtzTarget(): XmeyePtzTarget? {
+        val count = knownChannelCount ?: return null
+        if (!loginComplete || stopped || !channelCountVerified || selectedChannel !in 0 until count ||
+            streams.values.none { it.channel == selectedChannel && it.phase == Phase.READY } ||
+            nativeRecording.busy || archivePausedPlan != null) return null
+        // Recorder-wide flags are not proof of per-camera capabilities; require explicit
+        // operator confirmation on every multi-channel target.
+        val reported = if (count == 1) ptzDirections else XmeyeDeviceCapabilities.Directions()
+        return XmeyePtzTarget(selectedChannel, reported)
     }
 
     fun showPtzControl(): Boolean = ptzController.show()
@@ -785,12 +787,12 @@ class XmeyeFunSdkConnection(
             }
             if (p2pEncryptMethod != null) {
                 runCatching { p2pEncryptMethod.invoke(null, 1) }
-                    .onFailure { Log.w("XmeyeFunSDK", "SetP2PDataEncryptEnable failed", it) }
+                    .onFailure { Log.w("XmeyeFunSDK", "SetP2PDataEncryptEnable: ${it.javaClass.simpleName}") }
             } else {
                 Log.w("XmeyeFunSDK", "SetP2PDataEncryptEnable is not exposed by this FunSDK build")
             }
             runCatching { FunSDK.SetFunIntAttr(26, 1) }
-                .onFailure { Log.w("XmeyeFunSDK", "SET_RPS_DATA_ENCRYPT_ENABLE failed", it) }
+                .onFailure { Log.w("XmeyeFunSDK", "SET_RPS_DATA_ENCRYPT_ENABLE: ${it.javaClass.simpleName}") }
 
             val appPath = File(appContext.filesDir, "funsdk").apply { mkdirs() }
             val configPath = File(appPath, "local").apply { mkdirs() }

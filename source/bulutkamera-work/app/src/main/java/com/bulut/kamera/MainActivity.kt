@@ -1942,7 +1942,7 @@ class MainActivity : AppCompatActivity() {
             visibility = View.GONE
             setOnClickListener {
                 if (xmeyeConnection?.showPtzControl() != true)
-                    android.widget.Toast.makeText(this@MainActivity, "Yön kontrolü için destek bildiren tek kanallı canlı cihaz gerekli.", android.widget.Toast.LENGTH_LONG).show()
+                    android.widget.Toast.makeText(this@MainActivity, "PTZ için kanal keşfi tamamlanmış, canlı bir kanal seçin.", android.widget.Toast.LENGTH_LONG).show()
             }
         }
         detailInfo.addView(detailXmeyePtzButton)

@@ -12,6 +12,12 @@ class XmeyeSessionDiagnosticsTest {
         assertNull(XmeyeSessionDiagnostics.counterDelta(512L, 100L))
     }
 
+    @Test fun batteryChargeChangePreservesChargingSignAndMissingValues() {
+        assertEquals("-1.0 mAh", XmeyeSessionDiagnostics.chargeChange(5000L, 4000L))
+        assertEquals("+1.0 mAh", XmeyeSessionDiagnostics.chargeChange(4000L, 5000L))
+        assertEquals("ölçülemedi", XmeyeSessionDiagnostics.chargeChange(null, 5000L))
+    }
+
     @Test fun formattingDistinguishesUnavailableAndZero() {
         assertEquals("ölçülemedi", XmeyeSessionDiagnostics.formatBytes(null))
         assertEquals("ölçülemedi", XmeyeSessionDiagnostics.formatBytes(-1L))

@@ -27,14 +27,14 @@ Bu dal deneyseldir. main ile birleştirilmemiştir. "Kod" işaretli maddeler uyg
 | 21 | Son görüntü önizlemesi | Kod: seçili veya ilk hazır kanalın video yüzeyinden PixelCopy, AtomicFile; eski kare üstüne yazılır. PixelCopy olmazsa SDK MediaSnapImage ile geçici JPEG kullanılır, temizlenir. SDK ve SurfaceView uyumu açık. |
 | 22 | Fotoğraf | Kod: seçili kanalda MediaSnapImage ile yerel JPEG öncelikli, PixelCopy yedek; dosya seçiciden önce kare alınır. İptal ve kayıt testi gerekli. |
 | 23 | Video kaydı | Kod: seçilen kanal için MediaStartRecord / MediaStopRecord ile MP4; dosya MediaMetadataRetriever ve MediaExtractor ile doğrulanır, sonra MediaStore arşivine alınır. Kesilen kayıt ayrı etiketlenir. SDK ve gerçek kayıt testi gerekli. |
-| 24 | PTZ | Kısmi: 1742 numaralı başarılı main APK'sının FunSDK 2.1 ARM64 JNI sarmalayıcısında int bStop sıfır dışı -> native true dönüşümü, EPTZCMD yön sabitleri (0–3) ve 5105 callback doğrulandı. Yalnız doğrulanmış native SHA-256, cihazın bildirimi ve güncel tek kanal keşfi ile kısa yön hareketi (300 ms) ve açık durdurma komutu; durdurma doğrulanmazsa yeni hareket engellenir. Fiziksel hareket/durdurma testi, çok kanallı PTZ ve optik zoom açık. |
+| 24 | PTZ | Kod: 1744 APK DEX'inde yön 0–3, ZOOM_IN=9, ZOOM_OUT=8 ve ARM64 native kitaplık hash'i doğrulandı. Hazır ve keşfedilmiş kanal üzerinde 300 ms kısa hareket; tek kanallı bildirilen eksenler ön işaretli, çok kanallı cihaz ve optik zoom için kullanıcının donanım desteğini açıkça doğrulaması gerekir. Başlatma/durdurma aynı sabit kanal ve komuta yönlenir. Fiziksel duruş/hareket doğrulaması gerekli. |
 | 25 | Geçmiş kayıtlar | Kod: seçili kanal ve cihazın yerel tarihiyle DevFindFile sorgusu (en fazla 128 sonuç), SDK kendi struct serileştiricisi ile doğrulama ve MediaNetRecordPlay ile uzaktan oynatma. Canlı yayın geçici kapatılır, diyalog kapanınca yeniden açılır; aktif MP4 kayıt kesilmez. SDK 2.1 wrapper, cihaz tarihi, sonuç yapısı ve gerçek oynatma testi gerekli. |
 | 26 | Cihaz / kanal bilgisi | Kod: DevGetChnName dönüşünden kanal sayısı; SystemInfo callback NetType üzerinden P2P/aktarım/doğrudan IP bilgisi; kanal adları varsayılan, 1/4/8/16/32 otomatik grid kodu; 64 kanallı cihazda ilk 32 gösterilir. |
 | 27 | Native çökme koruması | Kısmi: QR ayrı süreci korundu; Android 11+ işlem durum işareti ve geçmiş işlem çıkışı üzerinden XMEye açıkken oluşan native çökme/ANR/düşük bellek raporlanabilir. Canlı JNI ayrı süreçte izole değil ve çökme nedeni kesinleşmiş sayılmaz. |
 | 28 | Gizli veri günlüğü | Kod: XMEye günlüklerinde ham QR, kimlik bilgisi ve hata metni azaltıldı; SDK'nın kendi logları açık. |
 | 29 | Kaynak sızıntısı | Kod: tek oturum temizliği, callback iptali, görüntü bitmap geri dönüşümü; uzun süreli test gerekli. |
 | 30 | Arka plan ve geri dönüş | Kod: onStop temizliği, görünür detay aynıysa onResume yeniden bağlanır. |
-| 31 | Pil ve ağ | Kısmi: kademeli açılış 350 ms aralık ve en fazla 3 eşzamanlı açılış/decoder handshake ile sınırlandı; canlı kanal kapasitesi 32 olarak korundu. XMEye tanılama ekranı ilk hazır kanal süresini, giriş sayısını, kanal durumlarını, uygulama UID ağ sayaçlarını ve anlık PSS belleğini gösterir. Pil, 32 kanal, Wi-Fi/hücresel uzun süreli ölçümleri açık. |
+| 31 | Pil ve ağ | Kod: normalde 350 ms aralık ve 3 eşzamanlı açılış; pil tasarrufu, ciddi termal durum veya önceki işaretli native çökme/ANR/düşük bellek durumunda 1 sn aralık ve tek eşzamanlı açılış. 32 canlı kanal sınırı korunur. Tanılama cihazın pil yük değişimi, uygulama ağ sayaçları, PSS ve kanal durumunu verir; gerçek yük ve pil ölçümü test edilmeli. |
 | 32 | Tema kapısı | Değiştirilmedi; tüm ilgili depodaki kaynaklarda strict kontrol başarılı; GitHub Actions #1744 tema kapısı ve Android derlemesi başarılı. |
 | 33 | Android derlemesi | Geçti: GitHub Actions #1744, testDebugUnitTest ve assembleDebug başarılı, imzalı APK artifact oluşturuldu. |
 | 34 | Gerçek XMEye/iCSee | Açık: her iki markadan en az bir cihaz. |
@@ -64,7 +64,7 @@ Her cihaz testinde cihaz modeli, Android sürümü, beklenen ve gerçek sonucu n
 7. Wi-Fi → mobil veri → Wi-Fi, tamamen ağsız durum, geri dönüş, ekranı kilitle/aç. Kayıt kesilirse arşivdeki dosya geçerli ve kesilmiş olarak işaretlenmeli.
 8. XMEye tanılama: başta ve 15 dakika sonra raporu kopyala; kanal durumları, ağ sayaçları ve bellek ölçümlerini karşılaştır. Bu ölçüm tüm uygulamaya aittir. Android pil tüketimi ayrıca sistem ayarlarından ölçülmeli.
 9. Mevcut Dahua P2P, DMSS, RTSP, ONVIF ve diğer QR ekleme/oynatma akışlarını aynı cihazlarla önceki sürüme karşı dene.
-10. PTZ: doğrulanmış ARM64 SDK, tek kanal ve destek bildirimi ile güvenli yönde tek kısa hareket dene; cihaz fiziksel olarak durmalı. Ağ kesilirse komut teslimi garanti edilmez. Durdurma yanıtı belirsizse yeni hareket engellenmeli. Çok kanallı ve optik zoom henüz etkin değil.
+10. PTZ: doğrulanmış ARM64 SDK, canlı seçili kanal ve açık donanım desteği ile güvenli yönde tek kısa hareket dene; cihaz fiziksel olarak durmalı. Ağ kesilirse komut teslimi garanti edilmez. Durdurma yanıtı belirsizse yeni hareket engellenmeli. Çok kanallı cihazda seçili kanalın uygun eksenlerini açıkça işaretle; optik zoom destekli kamerada yakınlaştır/uzaklaştır düğmelerini ayrı ayrı dene. Her hareket sonrası cihazın durduğunu doğrula.
 
 Her adım için geçti/kaldı ve gözlenen hata not edilir. Donanım veya SDK davranışı test edilmeden 36/36 yazılmaz.
 
@@ -78,3 +78,7 @@ Her adım için geçti/kaldı ve gözlenen hata not edilir. Donanım veya SDK da
 - APK artifact: https://github.com/Viozey1/KAMERA/actions/runs/51206876563/artifacts/17609483808 (Bulut-Kamera-1.5-bk-1744).
 - #1743 derlemesinde XmeyeSessionDiagnostics.kt içindeki üç nullable ActivityManager erişimi Kotlin derlemesini durdurdu; 4f61239cd1dcd4770a12903712b5a45368ff4061 commit'i üç erişimin yerel kararlı değer olarak yakalanmasını sağladı, #1744 başarılı oldu.
 - OTA/delta ve release yayınları deney dalında atlandı. Gerçek kamera testleri yapılmadı; çok cihazlı PTZ, optik zoom ve canlı JNI ayrı süreç izolasyonu tamamlanmış değildir.
+
+### 1744 SDK üzerinde ek geliştirmeler
+- 1744 APK'sında libFunSDK.so ARM64 SHA-256 önceki doğrulanmış sürümle eşleşti. DEX EPTZCMD: ZOOM_IN=9, ZOOM_OUT=8, UP/DOWN/LEFT/RIGHT=0/1/2/3. SDK'nın kanal numarası alanı kullanıldı; kullanıcı donanım desteğini onaylamadan bilinmeyen eksen/zoom komutu gönderilmez.
+- Pil yük değişimi cihaz geneline aittir; azaltılmış açılış yükü gerçek kamera performansıyla test edilmelidir. Java hata günlüklerinde SDK istisna metni/stack trace çıkarıldı; kapalı kaynak SDK'nın kendi günlükleri ve canlı JNI ayrı süreç izolasyonu hâlâ açık.
