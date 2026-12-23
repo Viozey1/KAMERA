@@ -291,12 +291,31 @@ func (c *UDPClient) Read() (*Response, error) {
 	if err != nil {
 		return nil, err
 	}
-	return ParseResponse(string(data))
+	return checkedResponse(data)
+}
+
+// Authorization rejection cannot be interpreted as a missing field or timeout.
+func checkedResponse(data []byte) (*Response, error) {
+	if authorizationDenied(data) { return nil, ErrAuthenticationFailed }
+	response, err := ParseResponse(string(data))
+	if err != nil { return nil, err }
+	if response.Code != 100 && (response.Code < 200 || response.Code >= 300) {
+		return nil, fmt.Errorf("cloud HTTP %d", response.Code)
+	}
+	return response, nil
+}
+
+func authorizationDenied(data []byte) bool {
+	line, _, _ := strings.Cut(string(data), "\n")
+	fields := strings.Fields(line)
+	return len(fields) >= 2 && (strings.HasPrefix(fields[0], "HTTP/") || strings.HasPrefix(fields[0], "DHP2P/") || strings.HasPrefix(fields[0], "DHHTTP/")) && (fields[1] == "401" || fields[1] == "403")
 }
 
 // ReadRaw reads raw data
 func (c *UDPClient) ReadRaw(timeout time.Duration) ([]byte, error) {
-	return c.Recv(timeout)
+	data, err := c.Recv(timeout)
+	if err == nil && authorizationDenied(data) { return nil, ErrAuthenticationFailed }
+	return data, err
 }
 
 // splitHostPort validates a host:port address received from the P2P service.

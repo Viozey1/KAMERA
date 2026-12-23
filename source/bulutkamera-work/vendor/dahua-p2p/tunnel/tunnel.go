@@ -115,6 +115,7 @@ type Config struct {
 	Password string
 	Timeout  time.Duration
 	P2PPort  int // Fixed local UDP port for P2P (0 = random)
+	RequireDeviceAuth bool
 
 	// Trace and Error report protocol activity. This package owns no logger,
 	// so the caller wires them to one; while nil, nothing is formatted.
@@ -134,6 +135,7 @@ func New(cfg Config) (*Tunnel, error) {
 		DeviceUsername: cfg.Username,
 		DevicePassword: cfg.Password,
 		P2PPort:        cfg.P2PPort,
+		RequireDeviceAuth: cfg.RequireDeviceAuth,
 		Trace:          cfg.Trace,
 	})
 	if err != nil {

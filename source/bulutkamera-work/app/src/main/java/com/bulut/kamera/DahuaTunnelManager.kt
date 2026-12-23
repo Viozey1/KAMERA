@@ -1,0 +1,209 @@
+package com.bulut.kamera
+
+import android.content.Context
+import org.json.JSONObject
+import java.io.File
+import java.util.concurrent.TimeUnit
+
+/**
+ * The original dh-fwd implementation stays untouched. At most one motor is
+ * selected at a time. A second attempt is explicitly authorized by the policy
+ * at the end of the existing retry sequence, never by the transport itself.
+ */
+object DahuaTunnelManager {
+    const val STATUS_IDLE = P2pTunnel.STATUS_IDLE
+    const val STATUS_CONNECTING = P2pTunnel.STATUS_CONNECTING
+    const val STATUS_READY = P2pTunnel.STATUS_READY
+    const val STATUS_ERROR = P2pTunnel.STATUS_ERROR
+    const val LOCAL_PORT = P2pTunnel.LOCAL_PORT
+    const val SECOND_TIMEOUT_MS = 210_000L
+
+    @Volatile private var second = false
+    @Volatile private var primaryDenied = false
+
+    fun available(context: Context) = P2pTunnel.available(context)
+    fun secondaryAvailable(context: Context) = Secondary.available(context)
+
+    @Synchronized
+    fun start(context: Context, serial: String, username: String, password: String,
+              relay: Boolean, tcpRelay: Boolean, deviceType: Int, rtspPortCount: Int = 9,
+              app: String? = null, reconnect: Boolean = false): Boolean {
+        if (!Secondary.stop()) { second = true; return false }
+        second = false
+        primaryDenied = false
+        return P2pTunnel.start(context, serial, username, password, relay, tcpRelay,
+            deviceType, rtspPortCount, app, reconnect)
+    }
+
+    @Synchronized
+    fun startSecond(context: Context, serial: String, username: String, password: String,
+                    rtspPortCount: Int, primaryDetails: String, deadlineReached: Boolean = false): Boolean {
+        observePrimaryAuthorization()
+        if (second || primaryDenied || !DahuaEnginePolicy.mayTrySecond(primaryDetails, deadlineReached) ||
+            !secondaryAvailable(context)) return false
+        P2pTunnel.stop()
+        observePrimaryAuthorization()
+        if (primaryDenied) return false
+        second = true
+        return Secondary.start(context, serial, username, password, rtspPortCount)
+    }
+
+    @Synchronized fun stop() {
+        P2pTunnel.stop()
+        if (Secondary.stop()) second = false
+    }
+
+    private fun observePrimaryAuthorization() {
+        if (!second && !primaryDenied) {
+            val details = P2pTunnel.lastError() + "\n" + P2pTunnel.diagnostics()
+            if (DahuaEnginePolicy.authorizationDenied(details)) primaryDenied = true
+        }
+    }
+
+    fun status(): Int {
+        if (second) return Secondary.status()
+        observePrimaryAuthorization()
+        return P2pTunnel.status()
+    }
+    fun activeRtspPortCount() = if (second) Secondary.activeCount() else P2pTunnel.activeRtspPortCount()
+    fun detectedAppProfile() = if (second) "" else P2pTunnel.detectedAppProfile()
+    fun portStatus() = if (second) Secondary.portStatus() else P2pTunnel.portStatus()
+    fun lastError() = if (second) Secondary.error() else P2pTunnel.lastError()
+    fun diagnostics() = if (second) Secondary.diagnostics() else
+        "Motor: dh-fwd\n" + (if (primaryDenied) "AUTHORIZATION_DENIED: önceki yetkilendirme reddi\n" else "") + P2pTunnel.diagnostics()
+
+    private object Secondary {
+        private const val MAX_STREAMS = 7
+        private val HEALTH = Regex("""BK_HEALTH ptcp counters sent=\d+ peer_recv=\d+ out_unacked=-?\d+ out_msgs=-?\d+ recv=\d+ peer_sent=\d+ in_skew=-?\d+ realms=\d+""")
+        @Volatile private var process: Process? = null
+        @Volatile private var state = STATUS_IDLE
+        @Volatile private var reason = ""
+        @Volatile private var ports = emptySet<Int>()
+        private val lines = ArrayDeque<String>()
+
+        private fun executable(context: Context) =
+            File(context.applicationInfo.nativeLibraryDir, "libdahuasecond.so")
+
+        fun available(context: Context) = executable(context).let { it.isFile && it.canExecute() }
+
+        @Synchronized
+        fun start(context: Context, serial: String, user: String, password: String, count: Int): Boolean {
+            if (!stop()) return false
+            val streamCount = count.coerceIn(1, MAX_STREAMS)
+            val expectedPorts = (0 until streamCount).map { LOCAL_PORT + it }.toSet() + 18080
+            lines.clear()
+            reason = ""
+            ports = emptySet()
+            if (!available(context) || serial.isBlank() || user.isBlank() || password.isBlank()) {
+                state = STATUS_ERROR
+                reason = "İkinci motor veya gerekli bağlantı bilgileri bulunamadı"
+                return false
+            }
+            state = STATUS_CONNECTING
+            return try {
+                val child = ProcessBuilder(executable(context).absolutePath, "--bulut-android")
+                    .redirectErrorStream(true).start()
+                process = child
+                // Never carry credentials in command arguments or diagnostics.
+                val config = JSONObject().put("Serial", serial).put("Username", user)
+                    .put("Password", password).put("Streams", streamCount).toString()
+                child.outputStream.write((config + "\n").toByteArray(Charsets.UTF_8))
+                child.outputStream.flush()
+                // Keep stdin open as a lifetime token; the Go process shuts down on EOF.
+                Thread({
+                    try {
+                        child.inputStream.bufferedReader().useLines { output ->
+                            output.forEach { line ->
+                                synchronized(this) {
+                                    if (process !== child) return@synchronized
+                                    when {
+                                        line == "BK_PROGRESS HANDSHAKE" -> addLine("Easy4IP bağlantısı kuruluyor")
+                                        line == "BK_PROGRESS LINK_UNSTABLE" -> addLine("PTCP bağlantı sağlığı bozuldu")
+                                        line.startsWith("BK_HEALTH ") && HEALTH.matchEntire(line) != null -> addLine(line.removePrefix("BK_HEALTH "))
+                                        line.startsWith("BK_READY ") -> {
+                                            val actual = line.removePrefix("BK_READY ").split(',')
+                                                .mapNotNull { it.toIntOrNull() }.toSet()
+                                            if (actual == expectedPorts) {
+                                                ports = actual
+                                                state = STATUS_READY
+                                                addLine("RTSP ve HTTP portları hazır")
+                                            } else {
+                                                reason = "İkinci motor gerekli portları açamadı"
+                                                state = STATUS_ERROR
+                                                child.destroy()
+                                            }
+                                        }
+                                        line.startsWith("BK_ERROR ") -> {
+                                            reason = when (line.removePrefix("BK_ERROR ")) {
+                                                "AUTHORIZATION_DENIED" -> "AUTHORIZATION_DENIED: cihaz kimlik doğrulaması reddedildi"
+                                                "HANDSHAKE_FAILED" -> "Easy4IP bağlantısı kurulamadı"
+                                                "PORT_UNAVAILABLE" -> "Gerekli yerel bağlantı portları kullanılıyor"
+                                                "INVALID_CONFIG" -> "İkinci motor bağlantı bilgileri geçersiz"
+                                                "TUNNEL_CLOSED" -> "İkinci motor bağlantısı kapandı"
+                                                else -> "İkinci motor hatası"
+                                            }
+                                            state = STATUS_ERROR
+                                            addLine(reason)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        child.waitFor()
+                    } catch (_: Exception) {
+                        // Do not surface arbitrary process exceptions or stdout.
+                    } finally {
+                        synchronized(this) {
+                            if (process === child) {
+                                if (reason.isBlank()) reason = "İkinci motor işlemi kapandı"
+                                state = STATUS_ERROR
+                                ports = emptySet()
+                                addLine(reason)
+                            }
+                        }
+                    }
+                }, "dahua-second-log").apply { isDaemon = true; start() }
+                true
+            } catch (_: Exception) {
+                stop()
+                state = STATUS_ERROR
+                reason = "İkinci motor başlatılamadı"
+                false
+            }
+        }
+
+        @Synchronized private fun addLine(line: String) {
+            lines.addLast(line)
+            while (lines.size > 12) lines.removeFirst()
+        }
+
+        @Synchronized fun stop(): Boolean {
+            val child = process
+            if (child != null) {
+                runCatching { child.outputStream.close() }
+                runCatching { child.destroy() }
+                runCatching {
+                    if (!child.waitFor(700, TimeUnit.MILLISECONDS)) {
+                        child.destroyForcibly()
+                        child.waitFor(700, TimeUnit.MILLISECONDS)
+                    }
+                }
+                if (child.isAlive) {
+                    state = STATUS_ERROR
+                    reason = "İkinci motor işlemi kapatılamadı"
+                    return false
+                }
+            }
+            process = null
+            state = STATUS_IDLE
+            ports = emptySet()
+            return true
+        }
+
+        fun status() = state
+        fun activeCount() = ports.count { it in LOCAL_PORT until LOCAL_PORT + MAX_STREAMS }
+        fun portStatus() = "Ayakta portlar: " + ports.sorted().joinToString(", ").ifBlank { "yok" }
+        fun error() = reason.ifBlank { "İkinci motor bağlantısı kurulamadı" } + " | " + portStatus()
+        @Synchronized fun diagnostics() = "Motor: dahua-p2p (Easy4IP)\n" + lines.joinToString("\n")
+    }
+}

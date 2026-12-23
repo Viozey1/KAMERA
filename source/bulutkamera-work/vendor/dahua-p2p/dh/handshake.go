@@ -25,6 +25,7 @@ type HandshakeOptions struct {
 	// Device authentication credentials (required for devices with per-device randsalt)
 	DeviceUsername string
 	DevicePassword string
+	RequireDeviceAuth bool
 
 	// P2PPort is the local UDP port for the device connection.
 	// Use a fixed port with k8s hostPort to bypass pod-level NAT.
@@ -160,6 +161,10 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 			}
 			opts.trace("device info randsalt_present=%t rtspport=%d", randsalt != "", deviceInfo.RTSPPort)
 		}
+	}
+
+	if opts.RequireDeviceAuth && (opts.DeviceUsername == "" || opts.DevicePassword == "" || randsalt == "") {
+		return nil, fmt.Errorf("authenticated device information unavailable: %w", ErrAuthenticationFailed)
 	}
 
 	// Step 3: Get relay server info
@@ -405,6 +410,7 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 	for i := 0; i < 5; i++ {
 		signResp, readErr := p2pClient.ReadRaw(opts.Timeout)
 		if readErr != nil {
+			if errors.Is(readErr, ErrAuthenticationFailed) { return nil, readErr }
 			opts.trace("sign read timeout attempt=%d, resending request: %s", i+1, readErr)
 			signReqPacket = agentSession.Send(ptcp.NewCommandBody(signRequestCmd))
 			if sendErr := p2pClient.Send(signReqPacket.Serialize()); sendErr != nil {
@@ -448,6 +454,7 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 		if err == nil {
 			break
 		}
+		if errors.Is(err, ErrAuthenticationFailed) { return nil, err }
 		opts.trace("direct connection attempt %d/%d failed: %s", attempt, directRetries, err)
 	}
 	if err != nil {
@@ -516,6 +523,7 @@ func performDirectHandshake(client *UDPClient, cid []byte, devicePubAddr, device
 			return nil, fmt.Errorf("timeout waiting for device response (try relay mode): %w", ErrTimeout)
 		}
 		if sameUDPAddr(respAddr, client.raddr) || sameUDPAddr(respAddr, localAddr) {
+			if authorizationDenied(resp) { return nil, ErrAuthenticationFailed }
 			break
 		}
 	}
@@ -548,6 +556,7 @@ func performDirectHandshake(client *UDPClient, cid []byte, devicePubAddr, device
 	for i := 0; i < 5; i++ {
 		_, err := client.ReadRaw(500 * time.Millisecond)
 		if err != nil {
+			if errors.Is(err, ErrAuthenticationFailed) { return nil, err }
 			break
 		}
 	}
@@ -592,6 +601,7 @@ func performDirectHandshake(client *UDPClient, cid []byte, devicePubAddr, device
 	for i := 0; i < 5 && !authOK; i++ {
 		authResp, readErr := client.ReadRaw(opts.Timeout)
 		if readErr != nil {
+			if errors.Is(readErr, ErrAuthenticationFailed) { return nil, readErr }
 			continue
 		}
 		authRespPacket, parseErr := ptcp.ParsePacket(authResp)
@@ -617,7 +627,9 @@ func performDirectHandshake(client *UDPClient, cid []byte, devicePubAddr, device
 
 	// Read final ack response and update session state so recv/rmid
 	// counters stay in sync with the device (critical for subsequent packets)
-	if ackResp, err := client.ReadRaw(opts.Timeout); err == nil {
+	if ackResp, err := client.ReadRaw(opts.Timeout); errors.Is(err, ErrAuthenticationFailed) {
+		return nil, err
+	} else if err == nil {
 		if ackRespPacket, err := ptcp.ParsePacket(ackResp); err == nil {
 			session.Recv(ackRespPacket)
 		}
@@ -627,6 +639,7 @@ func performDirectHandshake(client *UDPClient, cid []byte, devicePubAddr, device
 	for i := 0; i < 3; i++ {
 		extra, err := client.ReadRaw(500 * time.Millisecond)
 		if err != nil {
+			if errors.Is(err, ErrAuthenticationFailed) { return nil, err }
 			break
 		}
 		if pkt, err := ptcp.ParsePacket(extra); err == nil {

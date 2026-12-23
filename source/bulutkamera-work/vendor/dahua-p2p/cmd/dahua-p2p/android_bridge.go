@@ -1,0 +1,183 @@
+package main
+
+// Android process adapter. The upstream RTSP proxy is reused; HTTP is passed
+// through to the device's own CGI authentication without altering responses.
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"log"
+	"net"
+	"os"
+	"os/signal"
+	"strconv"
+	"strings"
+	"sync"
+	"syscall"
+	"time"
+
+	"github.com/blackjid/dahua-p2p"
+	"github.com/blackjid/dahua-p2p/dh"
+)
+
+const androidMaxStreams = 7 // Reserve one of the upstream default eight realms for HTTP.
+
+type androidConfig struct {
+	Serial string
+	Username string
+	Password string
+	Streams int
+}
+
+type androidListener struct {
+	net.Listener
+	http bool
+}
+
+func readAndroidConfig(input io.Reader) (androidConfig, error) {
+	var cfg androidConfig
+	err := json.NewDecoder(input).Decode(&cfg)
+	if err != nil || strings.TrimSpace(cfg.Serial) == "" || strings.TrimSpace(cfg.Username) == "" ||
+		cfg.Password == "" || cfg.Streams < 1 || cfg.Streams > androidMaxStreams {
+		return androidConfig{}, errors.New("invalid config")
+	}
+	return cfg, nil
+}
+
+func androidError(code string) int {
+	fmt.Println("BK_ERROR " + code)
+	return 1
+}
+
+func runAndroid() int {
+	// All process output is fixed, structured status; never print the upstream
+	// request, device credential, response body, network address or raw error.
+	log.SetOutput(io.Discard)
+	cfg, err := readAndroidConfig(os.Stdin)
+	if err != nil { return androidError("INVALID_CONFIG") }
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+
+	// Android keeps stdin open for the lifetime of this child. EOF also
+	// handles abrupt parent termination. Bound cleanup even during handshake.
+	go func() {
+		_, _ = io.Copy(io.Discard, os.Stdin)
+		cancel()
+	}()
+	go func() {
+		<-ctx.Done()
+		time.Sleep(2 * time.Second)
+		os.Exit(0)
+	}()
+
+	var listeners []androidListener
+	var ports []string
+	closeListeners := func() {
+		for _, l := range listeners { _ = l.Close() }
+	}
+	defer closeListeners()
+	for i := 0; i <= cfg.Streams; i++ {
+		port := 1554+i
+		isHTTP := i == cfg.Streams
+		if isHTTP { port = 18080 }
+		l, err := net.Listen("tcp4", "127.0.0.1:"+strconv.Itoa(port))
+		if err != nil { return androidError("PORT_UNAVAILABLE") }
+		listeners = append(listeners, androidListener{l, isHTTP})
+		ports = append(ports, strconv.Itoa(port))
+	}
+	fmt.Println("BK_PROGRESS HANDSHAKE")
+
+	client, err := dahua.ConnectWithConfig(dahua.Config{
+		Serial: cfg.Serial, Username: cfg.Username, Password: cfg.Password,
+		Timeout: 6*time.Second, MaxRealms: dahua.DefaultMaxRealmsPerTunnel,
+		RequireDeviceAuth: true,
+		Trace: func(format string, args ...any) {
+			// The upstream health report contains numeric counters only.
+			if strings.HasPrefix(format, "ptcp counters ") && len(args) == 8 {
+				fmt.Printf("BK_HEALTH "+format+"\n", args...)
+			}
+		},
+		Error: func(format string, _ ...any) {
+			if strings.HasPrefix(format, "too many missed heartbeats") ||
+				strings.HasPrefix(format, "device stopped consuming") ||
+				strings.HasPrefix(format, "payload channel full") ||
+				strings.HasPrefix(format, "too many read errors") {
+				fmt.Println("BK_PROGRESS LINK_UNSTABLE")
+			}
+		},
+	})
+	if err != nil {
+		if errors.Is(err, dh.ErrAuthenticationFailed) { return androidError("AUTHORIZATION_DENIED") }
+		return androidError("HANDSHAKE_FAILED")
+	}
+	b := &bridge{
+		client: client, cancel: cancel,
+		slots: make(chan struct{}, dahua.DefaultMaxRealmsPerTunnel),
+		connections: make(map[net.Conn]struct{}),
+	}
+	defer b.shutdown()
+	client.SetOnClose(cancel)
+	if ctx.Err() != nil { return androidError("TUNNEL_CLOSED") }
+
+	fmt.Println("BK_READY " + strings.Join(ports, ","))
+	go func() { <-ctx.Done(); closeListeners() }()
+	var wg sync.WaitGroup
+	for _, listener := range listeners {
+		wg.Add(1)
+		go func(l androidListener) {
+			defer wg.Done()
+			defer cancel()
+			serveAndroid(ctx, b, l)
+		}(listener)
+	}
+	wg.Wait()
+	return androidError("TUNNEL_CLOSED")
+}
+
+func serveAndroid(ctx context.Context, b *bridge, listener androidListener) {
+	for {
+		conn, err := listener.Accept()
+		if err != nil { return }
+		select {
+		case b.slots <- struct{}{}:
+			b.track(conn)
+			b.wg.Add(1)
+			go func() {
+				defer func() {
+					_ = conn.Close()
+					b.untrack(conn)
+					<-b.slots
+					b.wg.Done()
+				}()
+				if listener.http { handleAndroidHTTP(ctx, b, conn) } else { b.handle(ctx, conn) }
+			}()
+		default:
+			_ = conn.Close()
+		}
+	}
+}
+
+func handleAndroidHTTP(ctx context.Context, b *bridge, local net.Conn) {
+	// Serialize realm establishment with upstream RTSP negotiation. The
+	// original HTTP request (including Digest Authorization) is unchanged.
+	lockCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	if b.client.LockNegotiate(lockCtx) != nil { return }
+	b.client.WaitSettle()
+	remote, err := b.client.Dial(80)
+	b.client.DoneNegotiate()
+	b.client.UnlockNegotiate()
+	if err != nil {
+		if b.client.IsClosed() || b.client.IsRetired() { b.cancel() }
+		return
+	}
+	defer remote.Close()
+	deadline := time.Now().Add(30*time.Second)
+	_ = local.SetDeadline(deadline)
+	_ = remote.SetDeadline(deadline)
+	_ = copyBoth(local, local, remote, remote)
+}

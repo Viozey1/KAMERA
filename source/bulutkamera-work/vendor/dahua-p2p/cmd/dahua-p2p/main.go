@@ -49,6 +49,9 @@ type bridge struct {
 }
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "--bulut-android" {
+		os.Exit(runAndroid())
+	}
 	if err := run(); err != nil {
 		log.Fatal(err)
 	}
