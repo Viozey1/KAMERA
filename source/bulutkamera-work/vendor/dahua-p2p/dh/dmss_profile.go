@@ -85,10 +85,10 @@ func Handshake(opts HandshakeOptions) (*HandshakeResult, error) {
 			if result != nil { result.Profile = ProfileSmartPSS }
 			return result, nil
 		}
-		// A SmartPSS 401/403 before the device-authenticated P2P channel is a
-		// cloud-profile rejection, not proof that the DVR password is wrong.
-		// Retry the distinct DMSS cloud identity; never retry after P2P_CHANNEL.
-		if !errors.Is(err, ErrDeviceNotFound) && !errors.Is(err, ErrTimeout) && !errors.Is(err, ErrProfileAuthorizationRejected) { return nil, err }
+		// A SmartPSS 401/403 or missing RandSalt before the device-authenticated
+		// P2P channel is not proof that the DVR password is wrong. Retry the
+		// distinct DMSS cloud identity; never retry after P2P_CHANNEL.
+		if !errors.Is(err, ErrDeviceNotFound) && !errors.Is(err, ErrTimeout) && !errors.Is(err, ErrProfileAuthorizationRejected) && !errors.Is(err, ErrDeviceInfoUnavailable) { return nil, err }
 		opts.trace("SmartPSS profile did not authorize this recorder; trying DMSS profile")
 		result, dmssErr := HandshakeDMSS(opts)
 		if result != nil { result.Profile = ProfileDMSS }
