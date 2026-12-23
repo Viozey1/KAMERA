@@ -224,6 +224,62 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 		}
 	}
 
+	// Start the relay agent while the main-server channel response may still
+	// be in flight. UDPClient queues packets from other peers until Connect()
+	// selects that peer again.
+	// Step 5: Allocate and start the relay agent.
+	// Step 5: Allocate and start the relay agent.
+	// Step 5: Connect to relay and get agent info
+	opts.trace("step 5: connecting to relay %s for agent info", relayAddr)
+	relayHost, relayPort, err := splitHostPort(relayAddr)
+	if err != nil {
+		return nil, fmt.Errorf("invalid relay address %q: %w", relayAddr, err)
+	}
+
+	if err = deviceClient.Connect(relayHost, relayPort); err != nil {
+		return nil, fmt.Errorf("failed to connect to relay: %w", err)
+	}
+
+	if err = deviceClient.Request("/relay/agent", ""); err != nil {
+		return nil, fmt.Errorf("failed to request relay agent: %w", err)
+	}
+	agentResp, err := deviceClient.Read()
+	if err != nil {
+		return nil, fmt.Errorf("failed to read agent response: %w", err)
+	}
+
+	token, ok := agentResp.Body["body/Token"]
+	if !ok {
+		err = ErrInvalidResponse
+		return nil, err
+	}
+	agentAddr, ok := agentResp.Body["body/Agent"]
+	if !ok {
+		err = ErrInvalidResponse
+		return nil, err
+	}
+
+	opts.trace("agent info agent=%s", agentAddr)
+
+	// Step 6: Connect to agent and start relay
+	opts.trace("step 6: connecting to agent %s", agentAddr)
+	agentHost, agentPort, err := splitHostPort(agentAddr)
+	if err != nil {
+		return nil, fmt.Errorf("invalid agent address %q: %w", agentAddr, err)
+	}
+
+	if err = deviceClient.Connect(agentHost, agentPort); err != nil {
+		return nil, fmt.Errorf("failed to connect to agent: %w", err)
+	}
+
+	opts.trace("step 6: starting relay")
+	if err = deviceClient.Request(fmt.Sprintf("/relay/start/%s", token), "<body><Client>:0</Client></body>"); err != nil {
+		return nil, fmt.Errorf("failed to start relay: %w", err)
+	}
+	if _, err = deviceClient.Read(); err != nil {
+		return nil, fmt.Errorf("failed to read relay start response: %w", err)
+	}
+
 	// Step 7: Read P2P channel response from device
 	opts.trace("step 7: reading P2P channel response from device")
 	channelResp, err := deviceClient.Read()
@@ -278,61 +334,6 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 	}
 
 	opts.trace("device address pub=%s local=%s", devicePubAddr, deviceLAddr)
-
-	// Fetch the asynchronous p2p-channel response before switching the
-	// single UDP socket to the relay host. UDPClient filters by its current
-	// peer, so reading it after /relay/start could discard the main-server reply.
-	// Step 5: Allocate and start the relay agent.
-	// Step 5: Connect to relay and get agent info
-	opts.trace("step 5: connecting to relay %s for agent info", relayAddr)
-	relayHost, relayPort, err := splitHostPort(relayAddr)
-	if err != nil {
-		return nil, fmt.Errorf("invalid relay address %q: %w", relayAddr, err)
-	}
-
-	if err = deviceClient.Connect(relayHost, relayPort); err != nil {
-		return nil, fmt.Errorf("failed to connect to relay: %w", err)
-	}
-
-	if err = deviceClient.Request("/relay/agent", ""); err != nil {
-		return nil, fmt.Errorf("failed to request relay agent: %w", err)
-	}
-	agentResp, err := deviceClient.Read()
-	if err != nil {
-		return nil, fmt.Errorf("failed to read agent response: %w", err)
-	}
-
-	token, ok := agentResp.Body["body/Token"]
-	if !ok {
-		err = ErrInvalidResponse
-		return nil, err
-	}
-	agentAddr, ok := agentResp.Body["body/Agent"]
-	if !ok {
-		err = ErrInvalidResponse
-		return nil, err
-	}
-
-	opts.trace("agent info agent=%s", agentAddr)
-
-	// Step 6: Connect to agent and start relay
-	opts.trace("step 6: connecting to agent %s", agentAddr)
-	agentHost, agentPort, err := splitHostPort(agentAddr)
-	if err != nil {
-		return nil, fmt.Errorf("invalid agent address %q: %w", agentAddr, err)
-	}
-
-	if err = deviceClient.Connect(agentHost, agentPort); err != nil {
-		return nil, fmt.Errorf("failed to connect to agent: %w", err)
-	}
-
-	opts.trace("step 6: starting relay")
-	if err = deviceClient.Request(fmt.Sprintf("/relay/start/%s", token), "<body><Client>:0</Client></body>"); err != nil {
-		return nil, fmt.Errorf("failed to start relay: %w", err)
-	}
-	if _, err = deviceClient.Read(); err != nil {
-		return nil, fmt.Errorf("failed to read relay start response: %w", err)
-	}
 
 	deviceHost, devicePort, err := splitHostPort(devicePubAddr)
 	if err != nil {
