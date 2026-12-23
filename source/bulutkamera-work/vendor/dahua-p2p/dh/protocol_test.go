@@ -191,3 +191,90 @@ func TestHandshakeSocketsKeepIndependentSourcePorts(t *testing.T) {
 		t.Fatalf("relay socket local port changed: got %d, want %d", got, relayPort)
 	}
 }
+
+func TestDevicePortCandidatesUseBoundedObservedWindow(t *testing.T) {
+	ports := devicePortCandidates(8800)
+	if len(ports) != 41 {
+		t.Fatalf("candidate count = %d, want 41", len(ports))
+	}
+	if ports[0] != 8775 || ports[len(ports)-1] != 8815 {
+		t.Fatalf("candidate range = %d..%d, want 8775..8815", ports[0], ports[len(ports)-1])
+	}
+}
+
+func TestDevicePortCandidatesClipAtValidUDPRange(t *testing.T) {
+	low := devicePortCandidates(10)
+	if len(low) != 26 || low[0] != 1 || low[len(low)-1] != 25 {
+		t.Fatalf("low-bound candidates = %v", low)
+	}
+	high := devicePortCandidates(65530)
+	if len(high) != 31 || high[0] != 65505 || high[len(high)-1] != 65535 {
+		t.Fatalf("high-bound candidates = %v", high)
+	}
+	if devicePortCandidates(0) != nil || devicePortCandidates(65536) != nil {
+		t.Fatal("invalid base port must produce no candidates")
+	}
+}
+
+func TestBuildPunchProbeEncodesEachExactCandidateAddress(t *testing.T) {
+	cookie := []byte{1, 2, 3, 4}
+	transID := make([]byte, 12)
+	invertedCID := make([]byte, 8)
+	first, err := buildPunchProbe(cookie, transID, invertedCID, "192.0.2.10:8775")
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := buildPunchProbe(cookie, transID, invertedCID, "192.0.2.10:8776")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(first) != 44 || len(second) != 44 {
+		t.Fatalf("probe lengths = %d and %d, want 44", len(first), len(second))
+	}
+	if string(first[:4]) != punchProbeMagic || string(second[:4]) != punchProbeMagic {
+		t.Fatal("probe magic is incorrect")
+	}
+	if string(first[38:]) == string(second[38:]) {
+		t.Fatal("candidate-specific encoded destination port was reused")
+	}
+	want, err := ipToBytes("192.0.2.10:8775")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(first[38:]) != string(want) {
+		t.Fatal("probe does not encode its exact destination")
+	}
+}
+
+func TestValidPunchResponseAndExpectedPeerFiltering(t *testing.T) {
+	if !validPunchResponse(append([]byte(punchResponseMagic), make([]byte, 16)...)) {
+		t.Fatal("valid device response magic was rejected")
+	}
+	if validPunchResponse([]byte("HTTP/1.0 200")) {
+		t.Fatal("unrelated packet was accepted as a punch response")
+	}
+	public, _ := net.ResolveUDPAddr("udp", "192.0.2.10:8800")
+	local, _ := net.ResolveUDPAddr("udp", "192.168.1.10:554")
+	candidate, _ := net.ResolveUDPAddr("udp", "192.0.2.10:8799")
+	wrongPort, _ := net.ResolveUDPAddr("udp", "192.0.2.10:9000")
+	wrongHost, _ := net.ResolveUDPAddr("udp", "192.0.2.11:8799")
+	ports := devicePortCandidates(public.Port)
+	if !isExpectedPunchPeer(candidate, public, ports, local) ||
+		!isExpectedPunchPeer(local, public, ports, local) {
+		t.Fatal("valid public candidate or LAN peer was rejected")
+	}
+	if isExpectedPunchPeer(wrongPort, public, ports, local) ||
+		isExpectedPunchPeer(wrongHost, public, ports, local) ||
+		isExpectedPunchPeer(nil, public, ports, local) {
+		t.Fatal("unrelated peer was accepted")
+	}
+}
+
+func TestBuildPunchProbeRejectsMalformedIdentifiers(t *testing.T) {
+	if _, err := buildPunchProbe([]byte{1}, make([]byte, 12), make([]byte, 8), "192.0.2.10:554"); err == nil {
+		t.Fatal("expected malformed cookie to be rejected")
+	}
+	if _, err := buildPunchProbe(make([]byte, 4), make([]byte, 12), make([]byte, 8), "hostname:554"); err == nil {
+		t.Fatal("expected non-IPv4 destination to be rejected")
+	}
+}
