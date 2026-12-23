@@ -181,6 +181,20 @@ class MainActivity : AppCompatActivity() {
                 initialSerial = parsed.serial, initialName = parsed.serial,
                 initialUser = "admin", autoConnect = true
             )
+            is QrCamera.DahuaPayload -> {
+                val title = when (parsed.kind) {
+                    DahuaQrPayloadDecoder.Kind.DEVICE_SHARE -> "Dahua cihaz paylaşım QR kodu"
+                    DahuaQrPayloadDecoder.Kind.TEMP_PASSWORD -> "Dahua geçici parola QR kodu"
+                    DahuaQrPayloadDecoder.Kind.LOCAL_DEVICE -> "Dahua yerel cihaz QR kodu"
+                    DahuaQrPayloadDecoder.Kind.CLOUD_DEVICE -> "Dahua bulut cihaz QR kodu"
+                    else -> "Dahua QR kodu"
+                }
+                BulutUi.dialog(this)
+                    .setTitle(title)
+                    .setMessage("QR türü tanındı ancak içerik şifreli veya eksik olduğu için cihaz seri numarası güvenilir biçimde çıkarılamadı. DMSS hesabına giriş yapmadan bu kodu çözmek için gerekli şifreleme anahtarı/protokol bilgisi mevcut değil. Cihazın seri numarasını ve cihaz kullanıcı adı/şifresini kullanarak manuel ekleyebilirsin.")
+                    .setPositiveButton("Seri numarasıyla ekle") { _, _ -> showAddCameraP2pScreen() }
+                    .setNegativeButton("Kapat", null).show()
+            }
             is QrCamera.Rtsp -> addRtspCameraFromQr(parsed)
             is QrCamera.Xmeye -> showAddXmeyeScreen(parsed)
             is QrCamera.XmeyeShareError -> BulutUi.dialog(this)
