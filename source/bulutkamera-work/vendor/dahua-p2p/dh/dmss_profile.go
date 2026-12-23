@@ -26,7 +26,7 @@ const (
 func generateDMSSAuth() string {
 	nonce := int32(binary.BigEndian.Uint32(RandomBytes(4)))
 	ns := strconv.FormatInt(int64(nonce), 10)
-	created := time.Now().Format("2006-01-02T15:04:05-07:00")
+	created := nowAdjusted().Format("2006-01-02T15:04:05-07:00")
 	sum := sha1.Sum([]byte(ns + created + "DHP2P:" + DMSSWSSEUsername + ":" + DMSSWSSEUserKey))
 	digest := base64.StdEncoding.EncodeToString(sum[:])
 	return fmt.Sprintf("Authorization: WSSE profile=\"UsernameToken\"\r\nX-WSSE: UsernameToken Username=\"%s\", PasswordDigest=\"%s\", Nonce=\"%s\", Created=\"%s\"\r\n", DMSSWSSEUsername, digest, ns, created)
@@ -143,7 +143,7 @@ func HandshakeDMSS(opts HandshakeOptions) (result *HandshakeResult, err error) {
 	localAddr := dmssLocalAddr(dmssEgressIP(p2pHost,p2pPort), client.LocalPort())
 	key := GetDeviceKey(opts.DeviceUsername,opts.DevicePassword,randsalt)
 	identify, pcsID, clientID := formatIdentify(aid), dmssHex(16), dmssHex(16)+":554"
-	created := time.Now().Unix()
+	created := nowAdjusted().Unix()
 	var channelSeq uint32
 	var channel *Response
 	for attempt:=0; attempt<3; attempt++ {
