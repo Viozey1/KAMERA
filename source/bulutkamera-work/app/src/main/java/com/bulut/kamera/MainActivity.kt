@@ -1002,7 +1002,7 @@ class MainActivity : AppCompatActivity() {
         saveCameraBtn.setOnClickListener { saveCameraProfile() }
         multiViewBtn.setOnClickListener {
             if (multiPlayers.isNotEmpty()) stopPlayback()
-            else startMultiCameraPlayback()
+            else showMultiPlaybackChoice()
         }
 
         discoverBtn.setOnClickListener {
@@ -2014,6 +2014,12 @@ class MainActivity : AppCompatActivity() {
     @Deprecated("Compatibility with current app setup")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == XmeyeViewerLaunch.MULTI_REQUEST) {
+            xmeyeMultiViewerOpen = false
+            renderSavedCameras()
+            if (resultCode != RESULT_OK) android.widget.Toast.makeText(this, "XMEye çoklu izleme ekranı kapandı.", android.widget.Toast.LENGTH_SHORT).show()
+            return
+        }
         if (requestCode == XmeyeViewerLaunch.REQUEST) {
             finishXmeyeViewer(resultCode, data)
             return
@@ -2820,6 +2826,61 @@ class MainActivity : AppCompatActivity() {
 
     private fun encodeChannels(channels: List<DahuaChannelDiscovery.Channel>): String =
         org.json.JSONArray().apply { channels.forEach { put(org.json.JSONObject().put("number", it.number).put("name", it.name)) } }.toString()
+
+    private var xmeyeMultiViewerOpen = false
+
+    private fun showMultiPlaybackChoice() {
+        val cameras = cameraRepository.all().filter { it.isP2p && it.brand.equals("XMEye", true) && it.serialNumber.isNotBlank() }
+            .distinctBy { XmeyeMultiPolicy.normalized(it.serialNumber) }
+        if (cameras.size < 2) {
+            startMultiCameraPlayback()
+            return
+        }
+        BulutUi.dialog(this).setTitle("Çoklu görüntüleme")
+            .setItems(arrayOf("IP / RTSP", "XMEye / iCSee")) { _, which ->
+                if (which == 0) startMultiCameraPlayback()
+                else selectXmeyeMulti(cameras)
+            }.setNegativeButton("Vazgeç", null).show()
+    }
+
+    private fun selectXmeyeMulti(cameras: List<CameraProfile>) {
+        val checked = BooleanArray(cameras.size) { it < minOf(2, cameras.size) }
+        val dialog = BulutUi.dialog(this).setTitle("2–4 XMEye cihazı seçin")
+            .setMultiChoiceItems(cameras.map { it.name }.toTypedArray(), checked) { _, index, value -> checked[index] = value }
+            .setPositiveButton("İzle", null).setNegativeButton("Vazgeç", null).create()
+        dialog.setOnShowListener {
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val selected = cameras.filterIndexed { index, _ -> checked[index] }
+                if (!XmeyeMultiPolicy.valid(selected.map { it.serialNumber })) {
+                    android.widget.Toast.makeText(this, "2–4 farklı cihaz seçin.", android.widget.Toast.LENGTH_SHORT).show()
+                } else {
+                    dialog.dismiss()
+                    launchXmeyeMulti(selected)
+                }
+            }
+        }
+        dialog.show()
+    }
+
+    private fun launchXmeyeMulti(profiles: List<CameraProfile>) {
+        if (xmeyeMultiViewerOpen || pendingXmeyeViewerProfileId != null) return
+        if (::detailOverlay.isInitialized && detailOverlay.visibility == View.VISIBLE) closeCameraDetail()
+        else stopPlayback()
+        val sessions = profiles.map { profile ->
+            val count = decodeSavedChannels(profile.channelsJson).size.takeIf { it in 1..64 } ?: 0
+            XmeyeViewerLaunch.Session(profile.id, profile.name, profile.serialNumber, profile.username,
+                cameraRepository.readPassword(profile.id), (profile.channel - 1).coerceIn(0, 63), count,
+                true, true, autoReconnect(), prefs.getBoolean("setting_keep_screen", true), 0L,
+                prefs.getBoolean("setting_hide_recents", false))
+        }
+        xmeyeMultiViewerOpen = true
+        try {
+            startActivityForResult(XmeyeViewerLaunch.multiIntent(this, sessions), XmeyeViewerLaunch.MULTI_REQUEST)
+        } catch (_: Exception) {
+            xmeyeMultiViewerOpen = false
+            android.widget.Toast.makeText(this, "XMEye çoklu izleme ekranı açılamadı.", android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
 
     private var pendingXmeyeViewerProfileId: String? = null
 

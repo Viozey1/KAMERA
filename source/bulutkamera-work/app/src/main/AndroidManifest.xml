@@ -36,6 +36,9 @@
         <activity android:name=".XmeyePlaybackActivity" android:exported="false"
             android:process=":funsdk_live" android:configChanges="orientation|screenSize|keyboardHidden" />
 
+        <activity android:name=".XmeyeMultiPlaybackActivity" android:exported="false"
+            android:process=":funsdk_multi" android:configChanges="orientation|screenSize|keyboardHidden" />
+
         <activity android:name=".BulutQrCaptureActivity" android:exported="false" android:screenOrientation="fullSensor" />
         <activity android:name=".CameraBackupActivity" android:exported="false" />
         <activity android:name=".RecordingLibraryActivity" android:exported="false" />

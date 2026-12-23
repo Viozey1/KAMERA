@@ -11,6 +11,13 @@ internal data class XmeyeGridPlan(
     companion object {
         const val MAX_CHANNELS = 32
 
+        /** One stream per distinct device in multi-device monitoring. */
+        fun previewChannel(reportedCount: Int?, requested: Int): XmeyeGridPlan {
+            val count = reportedCount?.takeIf { it in 1..64 }
+            val channel = if (count != null) requested.coerceIn(0, count - 1) else requested.coerceIn(0, 63)
+            return XmeyeGridPlan(listOf(channel), 1, 1)
+        }
+
         fun forDevice(reportedCount: Int?, fallbackIndex: Int): XmeyeGridPlan {
             val count = reportedCount?.takeIf { it in 1..64 }
                 ?: return XmeyeGridPlan(listOf(fallbackIndex.coerceAtLeast(0)), 1, 1)

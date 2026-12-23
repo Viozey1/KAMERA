@@ -1,5 +1,5 @@
 import unittest
-from verify_xmeye_branch_scope import MAIN, TEST, MANIFEST, VIEWER_ENTRY, changed_methods, manifest_matches, unexpected
+from verify_xmeye_branch_scope import MAIN, TEST, MANIFEST, VIEWER_ENTRY, MULTI_ENTRY, changed_methods, manifest_matches, unexpected
 
 
 class ScopeTest(unittest.TestCase):
@@ -12,7 +12,7 @@ class ScopeTest(unittest.TestCase):
 
     def test_manifest_only_allows_the_private_viewer_entry(self):
         base = "<application>\n</application>"
-        head = base.replace("</application>", VIEWER_ENTRY + "</application>")
+        head = base.replace("</application>", VIEWER_ENTRY + MULTI_ENTRY + "</application>")
         self.assertTrue(manifest_matches(base, head))
         self.assertFalse(manifest_matches(base, head.replace('exported="false"', 'exported="true"')))
         self.assertFalse(manifest_matches(base, head + VIEWER_ENTRY))

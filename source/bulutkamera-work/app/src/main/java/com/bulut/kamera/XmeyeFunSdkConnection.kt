@@ -45,7 +45,8 @@ class XmeyeFunSdkConnection(
     initiallyMuted: Boolean = true,
     private val cachedChannelCount: Int? = null,
     private val onPtzCapability: (XmeyeDeviceCapabilities.Ptz) -> Unit = {},
-    private val onNetworkRoute: (XmeyeDeviceCapabilities.Route) -> Unit = {}
+    private val onNetworkRoute: (XmeyeDeviceCapabilities.Route) -> Unit = {},
+    private val multiPreviewOnly: Boolean = false
 ) : FrameLayout(context) {
 
     private val appContext = context.applicationContext
@@ -270,7 +271,8 @@ class XmeyeFunSdkConnection(
             sdkCallback = receiver
             userHandle = FunSDK.RegUser(receiver)
             if (userHandle < 0) throw IllegalStateException("SDK registration: $userHandle")
-            FunSDK.SetFunIntAttr(EFUN_ATTR.FUN_MSG_HANDLE, userHandle)
+            // Multi-device mode uses explicit registration handles only; never reassign the global callback.
+            if (!multiPreviewOnly) FunSDK.SetFunIntAttr(EFUN_ATTR.FUN_MSG_HANDLE, userHandle)
             stateMessage = runCatching { EUIMSG::class.java.getField("SYS_GET_DEV_STATE").getInt(null) }.getOrNull()
             runCatching { FunSDK.SysGetDevState(userHandle, deviceId, stateSeq) }
             onStatus("XMEye cihazına giriş yapılıyor…")
@@ -317,7 +319,7 @@ class XmeyeFunSdkConnection(
                 knownChannelCount = code
                 channelCountVerified = true
                 onChannelCount(code)
-                val discovered = XmeyeGridPlan.forDevice(code, channelIndex)
+                val discovered = planForDevice(code)
                 val current = activePlan
                 if (archivePausedPlan != null) {
                     archivePausedPlan = discovered
@@ -342,9 +344,9 @@ class XmeyeFunSdkConnection(
             onStatus("XMEye girişi başarılı; kanal sayısı sorgulanıyor…")
             if (queryChannelCount()) {
                 callbackHandler.postDelayed({
-                    if (isCurrent(generation) && activePlan == null && archivePausedPlan == null) beginGrid(XmeyeGridPlan.forDevice(knownChannelCount, channelIndex))
+                    if (isCurrent(generation) && activePlan == null && archivePausedPlan == null) beginGrid(planForDevice(knownChannelCount))
                 }, 2_500L)
-            } else beginGrid(XmeyeGridPlan.forDevice(knownChannelCount, channelIndex))
+            } else beginGrid(planForDevice(knownChannelCount))
             return
         }
 
@@ -354,7 +356,7 @@ class XmeyeFunSdkConnection(
         val target = XmeyeMediaRoute.resolve(
             candidates.map { XmeyeMediaRoute.Target(it.sequence, it.handle) },
             seq, if (sender == userHandle || sender == 0) null else sender,
-            allowSingleFallback = activePlan?.channels?.size == 1 && !gridRebuilt
+            allowSingleFallback = !multiPreviewOnly && activePlan?.channels?.size == 1 && !gridRebuilt
         ) ?: return
         val stream = streams[target.sequence] ?: return
         when (what) {
@@ -386,6 +388,10 @@ class XmeyeFunSdkConnection(
                 failStream(stream, "Bağlantı kesildi ($code)")
         }
     }
+
+    private fun planForDevice(count: Int?): XmeyeGridPlan =
+        if (multiPreviewOnly) XmeyeGridPlan.previewChannel(count, channelIndex)
+        else XmeyeGridPlan.forDevice(count, channelIndex)
 
     private fun beginGrid(plan: XmeyeGridPlan) {
         releaseStreams()
@@ -662,7 +668,7 @@ class XmeyeFunSdkConnection(
 
     private fun availablePtzTarget(): XmeyePtzTarget? {
         val count = knownChannelCount ?: return null
-        if (!loginComplete || stopped || !channelCountVerified || selectedChannel !in 0 until count ||
+        if (multiPreviewOnly || !loginComplete || stopped || !channelCountVerified || selectedChannel !in 0 until count ||
             streams.values.none { it.channel == selectedChannel && it.phase == Phase.READY } ||
             nativeRecording.busy || archivePausedPlan != null) return null
         // Recorder-wide flags are not proof of per-camera capabilities; require explicit
@@ -682,7 +688,7 @@ class XmeyeFunSdkConnection(
     )
 
     fun showRemoteArchive(): Boolean {
-        if (!loginComplete || stopped || activePlan == null) return false
+        if (multiPreviewOnly || !loginComplete || stopped || activePlan == null) return false
         remoteArchive.showSearch(selectedChannel)
         return true
     }
@@ -703,6 +709,7 @@ class XmeyeFunSdkConnection(
     }
 
     fun toggleNativeRecording() {
+        if (multiPreviewOnly) return
         val selected = streams.values.firstOrNull { it.channel == selectedChannel && it.phase == Phase.READY }
         nativeRecording.toggle(selected?.handle, selected?.channel)
     }

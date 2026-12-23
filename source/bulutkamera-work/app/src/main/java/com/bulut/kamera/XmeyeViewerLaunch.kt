@@ -12,6 +12,7 @@ import android.os.SystemClock
 /** One-use, same-UID IPC. Credentials never become Intent strings or saved activity state. */
 internal object XmeyeViewerLaunch {
     const val REQUEST = 7542
+    const val MULTI_REQUEST = 7544
     const val RESULT_CHANNEL_COUNT = "xmeye.channelCount"
     private const val KEY = "xmeye.session"
     private const val DESCRIPTOR = "com.bulut.kamera.XmeyeViewerLaunch"
@@ -25,39 +26,57 @@ internal object XmeyeViewerLaunch {
     )
 
     fun intent(context: Context, session: Session): Intent =
-        Intent(context, XmeyePlaybackActivity::class.java).putExtras(Bundle().apply {
+        makeIntent(context, listOf(session), XmeyePlaybackActivity::class.java)
+
+    fun multiIntent(context: Context, sessions: List<Session>): Intent {
+        require(XmeyeMultiPolicy.valid(sessions.map { it.uid }))
+        return makeIntent(context, sessions, XmeyeMultiPlaybackActivity::class.java)
+    }
+
+    private fun makeIntent(context: Context, sessions: List<Session>, activity: Class<*>): Intent =
+        Intent(context, activity).putExtras(Bundle().apply {
             putBinder(KEY, object : Binder() {
-                private var pending: Session? = session
+                private var pending: List<Session>? = sessions.toList()
                 private val deadline = SystemClock.elapsedRealtime() + 60_000L
                 override fun onTransact(code: Int, data: Parcel, reply: Parcel?, flags: Int): Boolean {
                     if (code != READ) return super.onTransact(code, data, reply, flags)
                     if (Binder.getCallingUid() != Process.myUid() || reply == null) return false
                     data.enforceInterface(DESCRIPTOR)
                     synchronized(this) {
-                        val value = pending ?: return false
+                        val values = pending ?: return false
                         pending = null
                         if (SystemClock.elapsedRealtime() > deadline) return false
                         reply.writeNoException()
-                        reply.writeString(value.id)
-                        reply.writeString(value.name)
-                        reply.writeString(value.uid)
-                        reply.writeString(value.username)
-                        reply.writeString(value.password)
-                        reply.writeInt(value.channel)
-                        reply.writeInt(value.cachedCount)
-                        reply.writeInt(if (value.sub) 1 else 0)
-                        reply.writeInt(if (value.muted) 1 else 0)
-                        reply.writeInt(if (value.reconnect) 1 else 0)
-                        reply.writeInt(if (value.keepScreen) 1 else 0)
-                        reply.writeLong(value.previewSeconds)
-                        reply.writeInt(if (value.hideRecents) 1 else 0)
+                        reply.writeInt(values.size)
+                        for (value in values) writeSession(reply, value)
                     }
                     return true
                 }
             })
         })
 
-    fun consume(intent: Intent): Session? {
+    private fun writeSession(reply: Parcel, value: Session) {
+        reply.writeString(value.id)
+        reply.writeString(value.name)
+        reply.writeString(value.uid)
+        reply.writeString(value.username)
+        reply.writeString(value.password)
+        reply.writeInt(value.channel)
+        reply.writeInt(value.cachedCount)
+        reply.writeInt(if (value.sub) 1 else 0)
+        reply.writeInt(if (value.muted) 1 else 0)
+        reply.writeInt(if (value.reconnect) 1 else 0)
+        reply.writeInt(if (value.keepScreen) 1 else 0)
+        reply.writeLong(value.previewSeconds)
+        reply.writeInt(if (value.hideRecents) 1 else 0)
+    }
+
+    fun consume(intent: Intent): Session? = consumeList(intent)?.singleOrNull()
+
+    fun consumeMulti(intent: Intent): List<Session>? = consumeList(intent)
+        ?.takeIf { XmeyeMultiPolicy.valid(it.map { item -> item.uid }) }
+
+    private fun consumeList(intent: Intent): List<Session>? {
         val token = intent.extras?.getBinder(KEY) ?: return null
         intent.removeExtra(KEY)
         val data = Parcel.obtain()
@@ -66,13 +85,15 @@ internal object XmeyeViewerLaunch {
             data.writeInterfaceToken(DESCRIPTOR)
             if (!token.transact(READ, data, reply, 0)) return null
             reply.readException()
-            Session(
+            val count = reply.readInt()
+            if (count !in 1..XmeyeMultiPolicy.MAX_DEVICES) return null
+            List(count) { Session(
                 reply.readString().orEmpty(), reply.readString().orEmpty(),
                 reply.readString().orEmpty(), reply.readString().orEmpty(),
                 reply.readString().orEmpty(), reply.readInt(), reply.readInt(),
                 reply.readInt() != 0, reply.readInt() != 0, reply.readInt() != 0,
                 reply.readInt() != 0, reply.readLong(), reply.readInt() != 0
-            ).takeIf { it.id.isNotBlank() && it.uid.isNotBlank() && it.channel in 0..63 }
+            ) }.takeIf { list -> list.all { it.id.isNotBlank() && it.uid.isNotBlank() && it.channel in 0..63 } }
         } catch (_: Exception) {
             null
         } finally {

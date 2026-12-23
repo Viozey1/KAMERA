@@ -18,7 +18,7 @@ Bu dal deneyseldir. main ile birleştirilmemiştir. "Kod" işaretli maddeler uyg
 | 12 | Görüntü kalitesi | Kod: akış değişince XMEye oturumu yeniden başlar, seçilen kalite tüm kanallara uygulanır. |
 | 13 | Ses | Kod: belgelenmiş MediaSetSound API çağrısı; wrapper ve ses seviyesi cihazda doğrulanmalı. |
 | 14 | Çok kanallı kayıt cihazı | Kod: tek cihaz girişi, kanal başına ayrı yayın handle/sequence, kademeli açılış ve kanal bazında hata/yeniden bağlantı; fiziksel cihaz ve 32 kanal yük testi gerekli. |
-| 15 | Tam ekran / çoklu kamera | Kod: aynı kayıt cihazındaki kanallar otomatik grid ile gösterilir, mevcut büyütme düğmesi korunur. Birden fazla bağımsız XMEye cihazını aynı anda izleme açık. |
+| 15 | Tam ekran / çoklu kamera | Kod: aynı cihazın otomatik grid'i ve ayrıca 2–4 ayrı XMEye cihazı için özel :funsdk_multi ekranı. Cihaz başına seçili tek kanal ve sessiz alt akış, farklı SDK kullanıcı handle'ları ve global callback'e dayanmayan sıkı olay eşlemesi. Fiziksel eşzamanlı yayın testi gerekli. |
 | 16 | QR yönlendirme | Kod: tanınan paylaşım adresi yalnız XMEye yoluna gider; diğer QR akışlarını test et. |
 | 17 | QR paylaşım süresi | Kısmi: tanınan shareInfo yalnız DecGeneralDevInfo ile çözümlenir; açık SDK başarısızlığı başka decoder ile aşılmaz. Arayüz paylaşım süresinin doğrulanmadığını belirtir. infoTime birimi, geçerlilik ve gerçek cihaz yetkilendirmesi hâlâ doğrulanmalı. |
 | 18 | Ekleme formu | Kod: kamera adı, UID, cihaz kullanıcı adı, cihaz şifresi. |
@@ -91,3 +91,7 @@ Her adım için geçti/kaldı ve gözlenen hata not edilir. Donanım veya SDK da
 ### Canlı FunSDK süreç izolasyonu — derleme bekliyor
 - XMEye kamera kartı özel :funsdk_live izleme ekranını açar. Mevcut bağlantı motoru yeniden kullanılmaktadır. Tek kullanımlık 60 saniyelik aynı UID Binder ana süreçten bağlantı bilgilerini taşır. Kanal sayısı sonuç olarak ana süreçte kaydedilir. Eski önizleme aynı AtomicFile üzerine yazılır. Fotoğraf, yerel video kaydı, geçmiş kayıt, PTZ, ses, kalite, tam ekran, tanılama ve görüntü temelli hareket kontrolü yeni ekranda vardır.
 - Manifest kapsam kontrolü yalnız sabit, exported=false XMEye Activity eklemesine izin verir; diğer manifest satırları birebir korunur. Tema kapısı ve 6 Python testi geçti. Android derlemesi, PIN/biometri, Android 16, yaşam döngüsü, işlem çökmesi ve gerçek cihaz testleri bekliyor. Yeni ekran tasarımı önceki detay ekranından farklıdır. Birden çok bağımsız cihaz eşzamanlı yayın hâlâ açık; QR paylaşım süresi ve SDK günlükleri konusunda kesin üretici doğrulaması yoktur.
+
+### Bağımsız XMEye çoklu izleme
+- Çoklu görüntüle düğmesinde XMEye/iCSee seçeneği, 2–4 farklı UID seçimi ve ayrı :funsdk_multi Activity eklendi. Cihaz başına bir alt akış, sessiz, 1200 ms aralıklı giriş. Aynı kayıt cihazına çift oturum açılmaz. Gerçek SDK'nın eşzamanlı RegUser/DevLogin davranışı henüz fiziksel olarak doğrulanmadı.
+- Manifest kapsam kontrolü yalnız iki özel XMEye Activity satır grubunu kabul eder. Dokuz korunan MainActivity yordamından biri mevcut RTSP çoklu izleme yordamıdır; birebir korunmuştur. Yerel Python kontrolleri 6/6 ve strict tema kapısı geçti. Android derlemesi bekliyor.

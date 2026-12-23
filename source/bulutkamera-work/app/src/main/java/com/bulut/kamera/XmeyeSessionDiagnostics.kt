@@ -38,10 +38,13 @@ internal class XmeyeSessionDiagnostics(context: Context) {
         attempts++
         val manager = this.manager
         if (Build.VERSION.SDK_INT >= 30 && !nativeMarked && manager != null) {
-            nativeMarked = runCatching {
-                manager.setProcessStateSummary(MARKER.toByteArray(Charsets.UTF_8))
-                true
-            }.getOrDefault(false)
+            synchronized(MARKER_LOCK) {
+                nativeMarked = if (activeMarkers > 0) true else runCatching {
+                    manager.setProcessStateSummary(MARKER.toByteArray(Charsets.UTF_8))
+                    true
+                }.getOrDefault(false)
+                if (nativeMarked) activeMarkers++
+            }
         }
     }
 
@@ -53,9 +56,11 @@ internal class XmeyeSessionDiagnostics(context: Context) {
     fun endAttempt() {
         val manager = this.manager
         if (Build.VERSION.SDK_INT >= 30 && nativeMarked && manager != null) {
-            // Clear only the marker this instance successfully installed, after native teardown.
-            if (runCatching { manager.setProcessStateSummary(null); true }.getOrDefault(false)) {
+            synchronized(MARKER_LOCK) {
+                // Keep the process marker while any other device session remains open.
+                activeMarkers = (activeMarkers - 1).coerceAtLeast(0)
                 nativeMarked = false
+                if (activeMarkers == 0) runCatching { manager.setProcessStateSummary(null) }
             }
         }
     }
@@ -122,6 +127,8 @@ internal class XmeyeSessionDiagnostics(context: Context) {
     }
 
     companion object {
+        private val MARKER_LOCK = Any()
+        private var activeMarkers = 0
         private const val MARKER = "BULUT_XMEYE_SESSION_V1"
         internal fun chargeChange(start: Long?, end: Long?): String =
             if (start == null || end == null || start < 0 || end < 0) "ölçülemedi"

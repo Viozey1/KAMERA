@@ -9,6 +9,7 @@ BASE = "976f014c149001cf2a98ec0c9f5d5f68a25c38a0"
 ROOT = "source/bulutkamera-work/app/src/"
 MANIFEST = ROOT + "main/AndroidManifest.xml"
 VIEWER_ENTRY = '        <activity android:name=".XmeyePlaybackActivity" android:exported="false"\n            android:process=":funsdk_live" android:configChanges="orientation|screenSize|keyboardHidden" />\n\n'
+MULTI_ENTRY = '        <activity android:name=".XmeyeMultiPlaybackActivity" android:exported="false"\n            android:process=":funsdk_multi" android:configChanges="orientation|screenSize|keyboardHidden" />\n\n'
 MAIN = ROOT + "main/java/com/bulut/kamera/"
 TEST = ROOT + "test/java/com/bulut/kamera/"
 ALLOWED = {
@@ -42,7 +43,7 @@ def unexpected(paths):
 # must remain exactly as in the pinned reference (including their following comments).
 PROTECTED_METHODS = (
     "addRtspCameraFromQr", "showAddCameraP2pScreen", "startDahuaChannelGrid",
-    "buildRtspUrl", "isP2p", "discoverDahuaChannels", "failP2p", "playRtsp",
+    "buildRtspUrl", "isP2p", "discoverDahuaChannels", "failP2p", "playRtsp", "startMultiCameraPlayback",
 )
 DECLARATION = re.compile(r"^    (?:private |override |internal |public )?(?:fun|val|var|companion object|class|object)\b.*$", re.M)
 
@@ -78,7 +79,8 @@ def qr_shared_part(source):
 
 
 def manifest_matches(base, head):
-    return head.count(VIEWER_ENTRY) == 1 and head.replace(VIEWER_ENTRY, "", 1) == base
+    return (head.count(VIEWER_ENTRY) == 1 and head.count(MULTI_ENTRY) == 1
+            and head.replace(VIEWER_ENTRY, "", 1).replace(MULTI_ENTRY, "", 1) == base)
 
 
 def git_source(commit, path):
