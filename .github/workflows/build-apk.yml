@@ -3,7 +3,7 @@ name: Build Bulut Kamera APK # requested UI correction validation
 on:
   workflow_dispatch:
   push:
-    branches: [main, feature/theme-gate, feature/bake-patched-source, feature/step3-buttons, fix/nav-green-repaint, feature/step4-all-ui, feature/logo-reset-audit, feature/xmeye-improvements]
+    branches: [main, feature/theme-gate, feature/bake-patched-source, feature/step3-buttons, fix/nav-green-repaint, feature/step4-all-ui, feature/logo-reset-audit]
 
 permissions:
   contents: write
