@@ -88,8 +88,8 @@ func Handshake(opts HandshakeOptions) (*HandshakeResult, error) {
 		// A missing SN or an unavailable SmartPSS lookup is not an
 		// authorization denial. Try the separate DMSS cloud identity only
 		// for those discovery failures; never retry a 401/403 with another ID.
-		if !errors.Is(err, ErrDeviceNotFound) && !errors.Is(err, ErrTimeout) { return nil, err }
-		opts.trace("SmartPSS discovery did not locate the recorder; trying DMSS profile")
+		if !errors.Is(err, ErrDeviceNotFound) && !errors.Is(err, ErrTimeout) && !errors.Is(err, ErrProfileAuthorizationRejected) { return nil, err }
+		opts.trace("SmartPSS profile did not authorize this recorder; trying DMSS profile")
 		result, dmssErr := HandshakeDMSS(opts)
 		if result != nil { result.Profile = ProfileDMSS }
 		return result, dmssErr
@@ -120,12 +120,12 @@ func HandshakeDMSS(opts HandshakeOptions) (result *HandshakeResult, err error) {
 	stage("DEVICE_PROBE")
 	seq, err = client.RequestWithOptions("/probe/device/"+opts.Serial, "", RequestOptions{})
 	if err != nil { return nil, err }
-	if _, err = client.ReadFinal(seq); err != nil { return nil, fmt.Errorf("DMSS device probe: %w", err) }
+	if _, err = client.ReadFinal(seq); err != nil { if errors.Is(err, ErrAuthenticationFailed) { return nil, fmt.Errorf("DMSS device probe rejected: %w", ErrProfileAuthorizationRejected) }; return nil, fmt.Errorf("DMSS device probe: %w", err) }
 	stage("DEVICE_INFO")
 	seq, err = client.RequestWithOptions("/info/device/"+opts.Serial, "", RequestOptions{})
 	if err != nil { return nil, err }
 	infoResp, err := client.ReadFinal(seq)
-	if err != nil { return nil, fmt.Errorf("DMSS device info: %w", err) }
+	if err != nil { if errors.Is(err, ErrAuthenticationFailed) { return nil, fmt.Errorf("DMSS device info rejected: %w", ErrProfileAuthorizationRejected) }; return nil, fmt.Errorf("DMSS device info: %w", err) }
 	rtspPort := uint32(554)
 	randsalt := ""
 	if field := infoResp.Body["body/Info"]; field != "" {
@@ -135,7 +135,7 @@ func HandshakeDMSS(opts HandshakeOptions) (result *HandshakeResult, err error) {
 		} else { opts.trace("DMSS Info decrypt unavailable: %s", e) }
 	}
 	if opts.RequireDeviceAuth && (opts.DeviceUsername == "" || opts.DevicePassword == "" || randsalt == "") {
-		return nil, fmt.Errorf("DMSS credentials or RandSalt unavailable: %w", ErrAuthenticationFailed)
+		return nil, ErrDeviceInfoUnavailable
 	}
 	if err = client.Connect(DMSSMainServer, DMSSMainPort); err != nil { return nil, err }
 	stage("P2P_CHANNEL")
