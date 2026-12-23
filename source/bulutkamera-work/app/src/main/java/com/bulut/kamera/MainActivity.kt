@@ -1753,6 +1753,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openSavedCamera(profile: CameraProfile) {
+        if (profile.isP2p && profile.brand.equals("XMEye", true)) {
+            startXmeyePlayback(profile, cameraRepository.readPassword(profile.id), defaultSubStream(profile.useSubStream))
+            return
+        }
         cameraNameInput.setText(profile.name)
         userInput.setText(profile.username)
         passInput.setText(cameraRepository.readPassword(profile.id))
@@ -2010,6 +2014,10 @@ class MainActivity : AppCompatActivity() {
     @Deprecated("Compatibility with current app setup")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == XmeyeViewerLaunch.REQUEST) {
+            finishXmeyeViewer(resultCode, data)
+            return
+        }
         if (requestCode != SNAPSHOT_CREATE_REQUEST) return
         if (xmeyeSnapshotPending) {
             val bitmap = pendingXmeyeSnapshot
@@ -2813,68 +2821,48 @@ class MainActivity : AppCompatActivity() {
     private fun encodeChannels(channels: List<DahuaChannelDiscovery.Channel>): String =
         org.json.JSONArray().apply { channels.forEach { put(org.json.JSONObject().put("number", it.number).put("name", it.name)) } }.toString()
 
+    private var pendingXmeyeViewerProfileId: String? = null
+
     private fun startXmeyePlayback(profile: CameraProfile, password: String, sub: Boolean) {
-        xmeyeConnection?.let { old ->
-            old.stop()
-            (old.parent as? ViewGroup)?.removeView(old)
-        }
+        if (pendingXmeyeViewerProfileId != null) return
+        // The UI process never starts FunSDK live JNI. Camera credentials travel once via Binder.
+        if (::detailOverlay.isInitialized && detailOverlay.visibility == View.VISIBLE) closeCameraDetail()
+        else stopPlayback()
         setLive(profile.id, false)
-        playerView.player = null
-        playerView.visibility = View.GONE
-        multiCameraGrid.visibility = View.GONE
-        val cachedCount = decodeSavedChannels(profile.channelsJson).size.takeIf { it in 1..64 }
-        if (cachedCount != null) detailTypeValue.text = "XMEye P2P • $cachedCount kanal"
-        val session = XmeyeFunSdkConnection(
-            this, profile.serialNumber, profile.username, password,
-            (profile.channel - 1).coerceAtLeast(0),
-            onStatus = { message ->
-                if (activeProfileId == profile.id) {
-                    statusView.text = message
-                    if (::detailStateValue.isInitialized) detailStateValue.text = message
-                }
-            },
-            onReady = { if (activeProfileId == profile.id) markLive() },
-            onDisconnected = { setLive(profile.id, false) },
-            onChannelCount = { count ->
-                val fresh = cameraRepository.all().firstOrNull { it.id == profile.id }
-                if (fresh != null) {
-                    val channels = org.json.JSONArray()
-                    for (number in 1..count) channels.put(org.json.JSONObject().put("number", number).put("name", "Kanal $number"))
-                    runCatching { cameraRepository.upsert(fresh.copy(channelsJson = channels.toString())) }
-                    if (activeProfileId == profile.id) detailTypeValue.text = "XMEye P2P • $count kanal"
-                    renderSavedCameras()
-                }
-            },
-            onDeviceReachability = { online ->
-                if (activeProfileId == profile.id && ::detailSubtitle.isInitialized) {
-                    detailSubtitle.text = if (online == true) "XMEye P2P • Cihaz çevrimiçi" else "XMEye P2P • Cihaz durumu doğrulanamadı"
-                }
-            },
-            useSubStream = sub,
-            reconnectEnabled = autoReconnect(),
-            initiallyMuted = playbackMuted,
-            cachedChannelCount = cachedCount,
-            onPtzCapability = { capability ->
-                if (activeProfileId == profile.id) detailXmeyePtzValue.text = when (capability) {
-                    XmeyeDeviceCapabilities.Ptz.REPORTED -> "Cihaz destek bildiriyor"
-                    XmeyeDeviceCapabilities.Ptz.NOT_REPORTED -> "Destek bildirmiyor"
-                    XmeyeDeviceCapabilities.Ptz.UNKNOWN -> "Doğrulanamadı"
-                }
-            },
-            onNetworkRoute = { route ->
-                if (activeProfileId == profile.id) detailXmeyeRouteValue.text = when (route) {
-                    XmeyeDeviceCapabilities.Route.P2P -> "P2P"
-                    XmeyeDeviceCapabilities.Route.RELAY -> "Aktarım sunucusu"
-                    XmeyeDeviceCapabilities.Route.DIRECT_IP -> "Doğrudan IP"
-                    XmeyeDeviceCapabilities.Route.UNKNOWN -> "Doğrulanamadı"
-                }
-            }
+        val count = decodeSavedChannels(profile.channelsJson).size.takeIf { it in 1..64 } ?: 0
+        val session = XmeyeViewerLaunch.Session(
+            profile.id, profile.name, profile.serialNumber, profile.username, password,
+            (profile.channel - 1).coerceIn(0, 63), count, sub, !prefs.getBoolean("setting_audio", false),
+            autoReconnect(), prefs.getBoolean("setting_keep_screen", true),
+            prefs.getString("setting_preview_seconds", "3")?.toLongOrNull() ?: 3L,
+            prefs.getBoolean("setting_hide_recents", false)
         )
-        xmeyeConnection = session
-        detailViewer.addView(session, FrameLayout.LayoutParams(-1, -1))
-        detailExpandButton.bringToFront()
-        connectBtn.text = "Durdur"
-        session.start()
+        pendingXmeyeViewerProfileId = profile.id
+        try {
+            startActivityForResult(XmeyeViewerLaunch.intent(this, session), XmeyeViewerLaunch.REQUEST)
+        } catch (_: Exception) {
+            pendingXmeyeViewerProfileId = null
+            android.widget.Toast.makeText(this, "XMEye izleme ekranı açılamadı.", android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun finishXmeyeViewer(resultCode: Int, data: Intent?) {
+        val id = pendingXmeyeViewerProfileId ?: return
+        pendingXmeyeViewerProfileId = null
+        val count = data?.getIntExtra(XmeyeViewerLaunch.RESULT_CHANNEL_COUNT, 0) ?: 0
+        if (resultCode == RESULT_OK && count in 1..64) {
+            val fresh = cameraRepository.all().firstOrNull { it.id == id }
+            if (fresh != null) {
+                val channels = org.json.JSONArray()
+                for (number in 1..count) channels.put(org.json.JSONObject().put("number", number).put("name", "Kanal $number"))
+                runCatching { cameraRepository.upsert(fresh.copy(channelsJson = channels.toString())) }
+            }
+        }
+        setLive(id, false)
+        renderSavedCameras()
+        if (resultCode != RESULT_OK) {
+            android.widget.Toast.makeText(this, "XMEye izleme ekranı kapandı. Kamerayı yeniden açabilirsiniz.", android.widget.Toast.LENGTH_LONG).show()
+        }
     }
 
     // P2P_SPEED_RELIABILITY_V2

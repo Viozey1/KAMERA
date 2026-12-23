@@ -7,9 +7,12 @@ import sys
 
 BASE = "976f014c149001cf2a98ec0c9f5d5f68a25c38a0"
 ROOT = "source/bulutkamera-work/app/src/"
+MANIFEST = ROOT + "main/AndroidManifest.xml"
+VIEWER_ENTRY = '        <activity android:name=".XmeyePlaybackActivity" android:exported="false"\n            android:process=":funsdk_live" android:configChanges="orientation|screenSize|keyboardHidden" />\n\n'
 MAIN = ROOT + "main/java/com/bulut/kamera/"
 TEST = ROOT + "test/java/com/bulut/kamera/"
 ALLOWED = {
+    MANIFEST,
     ".github/workflows/build-apk.yml",
     "docs/XMEYE_VALIDATION_CHECKLIST.md",
     "scripts/check_xmeye_native_apk.py",
@@ -74,6 +77,10 @@ def qr_shared_part(source):
     return source[start:end + len(last)], source[tail:]
 
 
+def manifest_matches(base, head):
+    return head.count(VIEWER_ENTRY) == 1 and head.replace(VIEWER_ENTRY, "", 1) == base
+
+
 def git_source(commit, path):
     return subprocess.check_output(["git", "show", f"{commit}:{path}"]).decode("utf-8")
 
@@ -90,6 +97,9 @@ def main():
     if unapproved:
         for path in unapproved:
             print(f"Out of XMEye branch scope: {path}", file=sys.stderr)
+        return 1
+    if not manifest_matches(git_source(args.base, MANIFEST), git_source(args.head, MANIFEST)):
+        print("Manifest differs beyond the private XMEye viewer entry", file=sys.stderr)
         return 1
     main_path = MAIN + "MainActivity.kt"
     modified = changed_methods(git_source(args.base, main_path), git_source(args.head, main_path), PROTECTED_METHODS)
