@@ -71,7 +71,7 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 		if mainClient != nil {
 			mainClient.Close()
 		}
-		if p2pClient != nil {
+		if p2pClient != nil && p2pClient != deviceClient {
 			p2pClient.Close()
 		}
 		if deviceClient != nil {
@@ -122,7 +122,7 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 		return nil, fmt.Errorf("invalid P2P server address %q: %w", p2psrv, err)
 	}
 
-	p2pClient, err = NewUDPClient(opts.Timeout)
+	p2pClient, err = NewUDPClientPort(opts.Timeout, opts.P2PPort)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create p2p client: %w", err)
 	}
@@ -186,10 +186,10 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 
 	// Step 4: Create device connection client and request P2P channel
 	opts.trace("step 4: requesting P2P channel from device")
-	deviceClient, err = NewUDPClientPort(opts.Timeout, opts.P2PPort)
-	if err != nil {
-		return nil, fmt.Errorf("failed to create device client: %w", err)
-	}
+	// Dahua requires the P2P-channel request, relay-agent negotiation and
+	// device hole-punch to originate from the same UDP source port. Reuse the
+	// already-bound P2P socket instead of opening a second ephemeral socket.
+	deviceClient = p2pClient
 
 	if err = deviceClient.Connect(MainServer, MainPort); err != nil {
 		return nil, fmt.Errorf("failed to connect device client: %w", err)
@@ -315,11 +315,18 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 	if needsAuth {
 		respNonceStr := channelResp.Body["body/Nonce"]
 		if respNonceStr != "" {
-			respNonce, _ := strconv.Atoi(respNonceStr)
-			decAddr, decErr := DecryptAddr(deviceKey, respNonce, deviceLAddr)
-			if decErr == nil {
-				deviceLAddr = decAddr
+			if respNonceStr == "" {
+				return nil, fmt.Errorf("authenticated P2P response omitted nonce: %w", ErrAuthenticationFailed)
 			}
+			respNonce, nonceErr := strconv.Atoi(respNonceStr)
+			if nonceErr != nil {
+				return nil, fmt.Errorf("invalid authenticated P2P nonce: %w", ErrAuthenticationFailed)
+			}
+			decAddr, decErr := DecryptAddr(deviceKey, respNonce, deviceLAddr)
+			if decErr != nil {
+				return nil, fmt.Errorf("could not decrypt authenticated device address: %w", ErrAuthenticationFailed)
+			}
+			deviceLAddr = decAddr
 		}
 	}
 
@@ -351,7 +358,13 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 	var relayChannelBody string
 	if needsAuth {
 		respNonceStr := channelResp.Body["body/Nonce"]
-		respNonce, _ := strconv.Atoi(respNonceStr)
+		if respNonceStr == "" {
+			return nil, fmt.Errorf("authenticated relay response omitted nonce: %w", ErrAuthenticationFailed)
+		}
+		respNonce, nonceErr := strconv.Atoi(respNonceStr)
+		if nonceErr != nil {
+			return nil, fmt.Errorf("invalid authenticated relay nonce: %w", ErrAuthenticationFailed)
+		}
 		relayAuth := GetDeviceAuth(opts.DeviceUsername, deviceKey, respNonce, randsalt, "")
 		relayChannelBody = fmt.Sprintf("<body>%s<agentAddr>%s</agentAddr></body>", relayAuth, agentAddr)
 	} else {
@@ -443,7 +456,8 @@ func Handshake(opts HandshakeOptions) (result *HandshakeResult, err error) {
 	// doesn't double-close.
 	mainClient.Close()
 	mainClient = nil
-	p2pClient.Close()
+	// p2pClient and deviceClient intentionally refer to the same UDP socket.
+	// Keep it open for the direct device handshake and transfer ownership below.
 	p2pClient = nil
 
 	const directRetries = 3
