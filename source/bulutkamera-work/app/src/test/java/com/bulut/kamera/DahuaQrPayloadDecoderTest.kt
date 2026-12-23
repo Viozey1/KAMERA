@@ -68,4 +68,27 @@ class DahuaQrPayloadDecoderTest {
             DahuaQrPayloadDecoder.decode("""{"source":"dmss","deviceId":"AABBCCDDEEFF"}""")?.kind)
     }
 
+
+    @Test fun extractsDeviceCredentialsAndNetworkFieldsFromQrJson() {
+        val result = DahuaQrPayloadDecoder.decode(
+            """{"deviceInfo":{"serialNumber":"ABC123456789012","userName":"admin","pwd":"camera-pass","ip":"192.168.1.80","rtspPort":8554,"deviceType":"NVR","isCloud":false}}"""
+        )
+        assertEquals("ABC123456789012", result?.serial)
+        assertEquals("admin", result?.username)
+        assertEquals("camera-pass", result?.password)
+        assertEquals("192.168.1.80", result?.host)
+        assertEquals(8554, result?.port)
+        assertEquals("NVR", result?.deviceType)
+        assertEquals(false, result?.isCloud)
+    }
+
+    @Test fun recognizesOpaqueDeviceIdAndTemporaryPasswordSeparately() {
+        val device = DahuaQrPayloadDecoder.decode("""{"deviceId":"AABBCCDDEEFF00112233"}""")
+        assertEquals(DahuaQrPayloadDecoder.Kind.DEVICE_ID, device?.kind)
+        assertEquals("AABBCCDDEEFF00112233", device?.deviceId)
+
+        val temp = DahuaQrPayloadDecoder.decode("https://example.invalid/device?tempPassword=123456")
+        assertEquals("123456", temp?.temporaryPassword)
+        assertEquals(DahuaQrPayloadDecoder.Kind.TEMP_PASSWORD, temp?.kind)
+    }
 }
