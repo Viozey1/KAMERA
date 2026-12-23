@@ -4,7 +4,7 @@ The QR scanner keeps payload decoding separate from vendor connection engines.
 
 ## Implemented locally
 
-- Plain identifiers: DID, UID, SN, serial, device ID, P2P UID, CID, camera ID, cloud ID, MAC and common OEM aliases.
+- Plain identifiers: DID, UID, SN, serial, device ID, P2P UID, CID, camera ID, cloud ID, MAC and common OEM aliases. A 15-character generic `uid`/`deviceId` is not automatically treated as Dahua; the Dahua shortcut is limited to explicit serial-number fields or a raw standalone 15-character serial.
 - JSON and JSON-array traversal for identifier, stream and share-code fields.
 - URL query values for serial numbers, Hik-Connect verification codes and share tokens.
 - RTSP URLs and Wi-Fi setup QR strings.
