@@ -9,6 +9,7 @@ sealed class QrCamera {
     data class Xmeye(val userId: String, val deviceId: String, val username: String, val password: String, val deviceType: Int, val infoTime: Int) : QrCamera()
     object XmeyeShareError : QrCamera()
     data class DahuaSerial(val serial: String) : QrCamera()
+    data class DahuaPayload(val kind: DahuaQrPayloadDecoder.Kind) : QrCamera()
     data class Rtsp(val host: String, val port: Int, val user: String, val pass: String, val path: String) : QrCamera()
     data class Wifi(val ssid: String, val security: String) : QrCamera()
     data class Unknown(val raw: String) : QrCamera()
@@ -34,9 +35,14 @@ object QrCameraParser {
         if (raw.isEmpty()) return QrCamera.Unknown(rawInput)
         val dahuaPayload = DahuaQrPayloadDecoder.decode(rawInput)
         dahuaPayload?.serial?.let { return QrCamera.DahuaSerial(it) }
-        if (dahuaPayload?.kind == DahuaQrPayloadDecoder.Kind.DEVICE_SHARE ||
-            dahuaPayload?.kind == DahuaQrPayloadDecoder.Kind.TEMP_PASSWORD) {
-            return QrCamera.Unknown(rawInput)
+        if (dahuaPayload != null && dahuaPayload.serial == null &&
+            dahuaPayload.kind in setOf(
+                DahuaQrPayloadDecoder.Kind.DEVICE_SHARE,
+                DahuaQrPayloadDecoder.Kind.TEMP_PASSWORD,
+                DahuaQrPayloadDecoder.Kind.LOCAL_DEVICE,
+                DahuaQrPayloadDecoder.Kind.CLOUD_DEVICE
+            )) {
+            return QrCamera.DahuaPayload(dahuaPayload.kind)
         }
         parseWifi(raw)?.let { return it }
 
