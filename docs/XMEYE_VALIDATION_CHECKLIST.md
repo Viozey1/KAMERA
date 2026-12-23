@@ -36,7 +36,7 @@ Bu dal deneyseldir. main ile birleştirilmemiştir. "Kod" işaretli maddeler uyg
 | 30 | Arka plan ve geri dönüş | Kod: onStop temizliği, görünür detay aynıysa onResume yeniden bağlanır. |
 | 31 | Pil ve ağ | Kod: normalde 350 ms aralık ve 3 eşzamanlı açılış; pil tasarrufu, ciddi termal durum veya önceki işaretli native çökme/ANR/düşük bellek durumunda 1 sn aralık ve tek eşzamanlı açılış. 32 canlı kanal sınırı korunur. Tanılama cihazın pil yük değişimi, uygulama ağ sayaçları, PSS ve kanal durumunu verir; gerçek yük ve pil ölçümü test edilmeli. |
 | 32 | Tema kapısı | Değiştirilmedi; tüm ilgili depodaki kaynaklarda strict kontrol başarılı; GitHub Actions #1744 tema kapısı ve Android derlemesi başarılı. |
-| 33 | Android derlemesi | Geçti: GitHub Actions #1744, testDebugUnitTest ve assembleDebug başarılı, imzalı APK artifact oluşturuldu. |
+| 33 | Android derlemesi | Geçti: GitHub Actions #1745, testDebugUnitTest ve assembleDebug başarılı, imzalı APK artifact oluşturuldu. |
 | 34 | Gerçek XMEye/iCSee | Açık: her iki markadan en az bir cihaz. |
 | 35 | Wi-Fi / mobil veri | Kod: Android 24+ varsayılan ağ değişimi izlenir; ağ yoksa beklenir, yeni ağ geldiğinde oturum tek sefer yenilenir. Otomatik bağlantı kapalıysa veya giriş hatası kalıcıysa uygulanmaz. Wi-Fi/mobil geçişi ve gerçek cihazda kayıt kesintisi testi gerekli. |
 | 36 | Dahua, RTSP, diğer QR regresyonları | Kısmi: main referansına karşı deney dalının değişen dosya izin listesi kontrolü ve otomatik testler eklendi. MainActivity içindeki sekiz mevcut P2P/Dahua/RTSP yordamı ile Wi-Fi/RTSP/Dahua/UID QR ayrıştırma bölümü ayrıca birebir karşılaştırılır. Diğer ortak entegrasyon ve gerçek Dahua/RTSP/QR cihaz regresyon testleri açık. |
@@ -82,3 +82,8 @@ Her adım için geçti/kaldı ve gözlenen hata not edilir. Donanım veya SDK da
 ### 1744 SDK üzerinde ek geliştirmeler
 - 1744 APK'sında libFunSDK.so ARM64 SHA-256 önceki doğrulanmış sürümle eşleşti. DEX EPTZCMD: ZOOM_IN=9, ZOOM_OUT=8, UP/DOWN/LEFT/RIGHT=0/1/2/3. SDK'nın kanal numarası alanı kullanıldı; kullanıcı donanım desteğini onaylamadan bilinmeyen eksen/zoom komutu gönderilmez.
 - Pil yük değişimi cihaz geneline aittir; azaltılmış açılış yükü gerçek kamera performansıyla test edilmelidir. Java hata günlüklerinde SDK istisna metni/stack trace çıkarıldı; kapalı kaynak SDK'nın kendi günlükleri ve canlı JNI ayrı süreç izolasyonu hâlâ açık.
+
+### 1745 deney dalı doğrulaması (2026-12-23)
+- https://github.com/Viozey1/KAMERA/actions/runs/51209218778 — başarılı; kapsam, korunan QR/P2P, tema, Android birim testleri, APK oluşturma ve native paket kontrolü geçti.
+- APK artifact: https://github.com/Viozey1/KAMERA/actions/runs/51209218778/artifacts/17610267991. OTA yayını yok, main değişmedi.
+- Yeni PTZ, yük azaltma ve pil ölçümü birim testleri derlendi ve geçti. Optik/çok kanal hareketi ve pil davranışı gerçek donanımda doğrulanmadı; canlı JNI ayrı süreç izolasyonu ve paylaşım süresi semantiği hâlâ çözülmedi. 36/36 olarak işaretlenmez.
