@@ -46,6 +46,8 @@ func TestAndroidHandshakeDiagnosticsAreSanitized(t *testing.T) {
 		code string
 	}{
 		{fmt.Errorf("private detail: %w", dh.ErrAuthenticationFailed), "AUTHORIZATION_DENIED"},
+		{fmt.Errorf("profile detail: %w", dh.ErrProfileAuthorizationRejected), "PROFILE_AUTHORIZATION_DENIED"},
+		{dh.ErrDeviceInfoUnavailable, "DEVICE_INFO_UNAVAILABLE"},
 		{dh.ErrTimeout, "HANDSHAKE_TIMEOUT"},
 		{dh.ErrInvalidResponse, "INVALID_RESPONSE"},
 		{dh.ErrDeviceNotFound, "DEVICE_NOT_FOUND"},
