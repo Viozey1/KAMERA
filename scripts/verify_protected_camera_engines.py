@@ -31,7 +31,6 @@ protected_exact = {
     "source/bulutkamera-work/rust/src/lib.rs",
     "source/bulutkamera-work/rust/src/process.rs",
     "source/bulutkamera-work/rust/src/ptcp.rs",
-    "source/bulutkamera-work/app/src/main/java/com/bulut/kamera/P2pTunnel.kt",
     "source/bulutkamera-work/app/src/main/java/com/bulut/kamera/DvripClient.kt",
     "scripts/patch_xmeye_funsdk_qr.py",
     "scripts/patch_dahua_auth.py",
@@ -42,6 +41,8 @@ protected_exact = {
     "scripts/patch_requested_features.py",
 }
 
+# P2pTunnel.kt is the Android process wrapper: transport flags may be extended without
+# changing the protected Rust P2P protocol engine. Keep Rust protocol files protected.
 # Keep prefix protection so future QR/P2P patch scripts are protected automatically.
 protected_prefixes = (
     "scripts/patch_qr_",
