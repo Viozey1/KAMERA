@@ -227,7 +227,12 @@ class MainActivity : AppCompatActivity() {
                                 initialName = payload.serial,
                                 initialUser = payload.username?.ifBlank { "admin" } ?: "admin",
                                 initialPassword = payload.password.orEmpty(),
-                                autoConnect = true
+                                autoConnect = true,
+                                initialAppProfile = when (payload.appProfileHint) {
+                                    DahuaQrPayloadDecoder.AppProfileHint.DMSS -> "dmss"
+                                    DahuaQrPayloadDecoder.AppProfileHint.SMARTPSS -> "smartpss"
+                                    DahuaQrPayloadDecoder.AppProfileHint.UNKNOWN -> null
+                                }
                             )
                         } else {
                             showAddCameraP2pScreen()
@@ -1318,7 +1323,8 @@ class MainActivity : AppCompatActivity() {
     private fun showAddCameraP2pScreen(
         initialSerial: String = "", initialName: String = "",
         initialUser: String = "admin", initialPassword: String = "",
-        autoConnect: Boolean = false
+        autoConnect: Boolean = false,
+        initialAppProfile: String? = null
     ) {
         val d=Dialog(this); val pad=(22*resources.displayMetrics.density).toInt()
         var addingP2p = false
@@ -1379,7 +1385,7 @@ class MainActivity : AppCompatActivity() {
                 // A delayed stop from the previous camera must not close this new tunnel.
                 deferredP2pStop?.let(handler::removeCallbacks)
                 deferredP2pStop = null
-                if(!DahuaTunnelManager.start(this,serial,u,pw,relay.isChecked,false,1)){
+                if(!DahuaTunnelManager.start(this,serial,u,pw,relay.isChecked,false,1, app = initialAppProfile)){
                     val firstError=dahuaP2pFailureDetails()
                     DahuaTunnelManager.stop()
                     add.isEnabled=true; add.text="Tekrar dene"; info.text="P2P motoru başlatılamadı: $firstError"; return
@@ -1390,7 +1396,7 @@ class MainActivity : AppCompatActivity() {
                     if (secondAttempt || !DahuaEnginePolicy.mayTrySecond(details, deadlineReached) ||
                         !DahuaTunnelManager.secondaryAvailable(this@MainActivity)) return false
                     secondAttempt = true
-                    if (!DahuaTunnelManager.startSecond(this@MainActivity, serial, u, pw, 9, details, deadlineReached)) return false
+                    if (!DahuaTunnelManager.startSecond(this@MainActivity, serial, u, pw, 9, details, deadlineReached, initialAppProfile)) return false
                     begin = android.os.SystemClock.elapsedRealtime()
                     info.text = "Dahua P2P alternatif bulut profili deneniyor..."
                     return true
