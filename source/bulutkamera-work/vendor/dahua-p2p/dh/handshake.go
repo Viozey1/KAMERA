@@ -112,6 +112,7 @@ func handshakeSmartPSS(opts HandshakeOptions) (result *HandshakeResult, err erro
 		return nil, fmt.Errorf("failed to probe p2psrv: %w", err)
 	}
 	if _, err = mainClient.ReadFinal(mainClient.cseq); err != nil {
+		if errors.Is(err, ErrAuthenticationFailed) { return nil, fmt.Errorf("SmartPSS cloud probe rejected: %w", ErrProfileAuthorizationRejected) }
 		return nil, fmt.Errorf("failed to read probe response: %w", err)
 	}
 
@@ -123,6 +124,7 @@ func handshakeSmartPSS(opts HandshakeOptions) (result *HandshakeResult, err erro
 	p2pResp, err := mainClient.ReadFinal(mainClient.cseq)
 	if err != nil {
 		if strings.Contains(err.Error(), "cloud HTTP 404") { return nil, ErrDeviceNotFound }
+		if errors.Is(err, ErrAuthenticationFailed) { return nil, fmt.Errorf("SmartPSS device lookup rejected: %w", ErrProfileAuthorizationRejected) }
 		return nil, fmt.Errorf("failed to read p2psrv response: %w", err)
 	}
 
@@ -150,6 +152,7 @@ func handshakeSmartPSS(opts HandshakeOptions) (result *HandshakeResult, err erro
 		return nil, fmt.Errorf("failed to probe device: %w", err)
 	}
 	if _, err = mainClient.ReadFinal(mainClient.cseq); err != nil {
+		if errors.Is(err, ErrAuthenticationFailed) { return nil, fmt.Errorf("SmartPSS device probe rejected: %w", ErrProfileAuthorizationRejected) }
 		return nil, fmt.Errorf("failed to read device probe response: %w", err)
 	}
 
@@ -160,6 +163,7 @@ func handshakeSmartPSS(opts HandshakeOptions) (result *HandshakeResult, err erro
 	}
 	infoResp, err := mainClient.ReadFinal(mainClient.cseq)
 	if err != nil {
+		if errors.Is(err, ErrAuthenticationFailed) { return nil, fmt.Errorf("SmartPSS device info rejected: %w", ErrProfileAuthorizationRejected) }
 		return nil, fmt.Errorf("failed to read device info response: %w", err)
 	}
 
@@ -179,7 +183,7 @@ func handshakeSmartPSS(opts HandshakeOptions) (result *HandshakeResult, err erro
 	}
 
 	if opts.RequireDeviceAuth && (opts.DeviceUsername == "" || opts.DevicePassword == "" || randsalt == "") {
-		return nil, fmt.Errorf("authenticated device information unavailable: %w", ErrAuthenticationFailed)
+		return nil, ErrDeviceInfoUnavailable
 	}
 
 	stage("RELAY_LOOKUP")
