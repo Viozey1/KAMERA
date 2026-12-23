@@ -1,0 +1,18 @@
+name: Clean temporary QR feature release
+
+on:
+  push:
+    branches:
+      - feature/qr-payload-decoder-expansion
+
+permissions:
+  contents: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Remove accidental temporary release from feature build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release delete build-1759 --cleanup-tag --yes
