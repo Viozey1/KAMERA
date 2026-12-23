@@ -47,6 +47,25 @@ class QrPayloadDecoderTest {
     }
 
     @Test
+    fun expandsGzipAndZlibBase64Layers() {
+        val plain = """{"uid":"8M07F8APAZ8C15A"}""".toByteArray(Charsets.UTF_8)
+
+        val gzipBytes = java.io.ByteArrayOutputStream().use { output ->
+            java.util.zip.GZIPOutputStream(output).use { it.write(plain) }
+            output.toByteArray()
+        }
+        val gzipQr = java.util.Base64.getEncoder().encodeToString(gzipBytes)
+        assertTrue(QrPayloadDecoder.expand(gzipQr).any { it.contains("8M07F8APAZ8C15A") })
+
+        val zlibBytes = java.io.ByteArrayOutputStream().use { output ->
+            java.util.zip.DeflaterOutputStream(output).use { it.write(plain) }
+            output.toByteArray()
+        }
+        val zlibQr = java.util.Base64.getEncoder().encodeToString(zlibBytes)
+        assertTrue(QrPayloadDecoder.expand(zlibQr).any { it.contains("8M07F8APAZ8C15A") })
+    }
+
+    @Test
     fun rejectsUnknownAndOversizedPayloads() {
         assertEquals(null, QrPayloadDecoder.decodeHikvisionExport("QRC99999999abc"))
         assertTrue(QrPayloadDecoder.expand("x".repeat(70 * 1024)).size == 1)
