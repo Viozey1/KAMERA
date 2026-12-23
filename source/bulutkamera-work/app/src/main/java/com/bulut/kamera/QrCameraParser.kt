@@ -11,6 +11,7 @@ sealed class QrCamera {
     data class DahuaSerial(val serial: String) : QrCamera()
     data class HikvisionSerial(val serial: String, val verificationCode: String?, val manufacturer: String) : QrCamera()
     data class HikvisionExport(val header: String, val devices: List<QrPayloadDecoder.HikvisionDevice>) : QrCamera()
+    data class ShareCode(val provider: String, val code: String) : QrCamera()
     data class Rtsp(val host: String, val port: Int, val user: String, val pass: String, val path: String) : QrCamera()
     data class Wifi(val ssid: String, val security: String) : QrCamera()
     data class Unknown(val raw: String) : QrCamera()
@@ -42,6 +43,7 @@ object QrCameraParser {
                 QrCamera.Xmeye(decoded.userId, decoded.deviceId, decoded.username, decoded.password, decoded.deviceType, decoded.infoTime)
             }
         if (isXmeyeShare(raw)) return decodeXmeye() ?: QrCamera.XmeyeShareError
+        parseShareCode(raw)?.let { return it }
         if (raw.isEmpty()) return QrCamera.Unknown(rawInput)
         parseWifi(raw)?.let { return it }
 
@@ -81,16 +83,31 @@ object QrCameraParser {
         }
     }
 
+    private fun parseShareCode(raw: String): QrCamera.ShareCode? {
+        val uri = runCatching { Uri.parse(raw) }.getOrNull() ?: return null
+        if (uri.scheme.isNullOrBlank()) return null
+        val keys = listOf("sharecode", "share_code", "shareid", "share_id", "sharetoken", "share_token", "shareinfo")
+        val values = keys.mapNotNull { key -> uri.getQueryParameter(key)?.takeIf { it.isNotBlank() } }.distinct()
+        val code = values.singleOrNull() ?: return null
+        val host = uri.host.orEmpty().lowercase()
+        val provider = when {
+            host.contains("icsee") -> "iCSee"
+            host.contains("jfapp") || host.contains("xmeye") -> "XMEye"
+            else -> "Genel üretici paylaşımı"
+        }
+        return QrCamera.ShareCode(provider, code)
+    }
+
     private fun parseHikvisionSerial(raw: String): QrCamera.HikvisionSerial? {
         val vendorHint = Regex("(?i)\\b(HIKVISION|HIK-CONNECT|HIKCONNECT|HILOOK)\\b").containsMatchIn(raw)
         val serial = findJsonValue(raw, setOf("serial", "serialnumber", "serialno", "sn", "deviceid"))
-            ?: Regex("""(?i)(?:HIKVISION|HIK-CONNECT|HILOOK)?\\s*(?:S/?N|SERIAL(?:_?NUMBER)?|DEVICE[_ -]?ID)\\s*[:=：" ]+([A-Z0-9-]{8,32})""")
+            ?: Regex("""(?i)(?:HIKVISION|HIK-CONNECT|HILOOK)?\s*(?:S/?N|SERIAL(?:_?NUMBER)?|DEVICE[_ -]?ID)\\s*[:=：" ]+([A-Z0-9-]{8,32})""")
                 .find(raw)?.groupValues?.getOrNull(1)
             ?: return null
         val normalized = serial.trim().uppercase()
         if (!normalized.matches(Regex("^[A-Z0-9-]{8,32}$"))) return null
         val verification = findJsonValue(raw, setOf("verificationcode", "verifycode", "verification_code", "securitycode", "safetycode", "vc"))
-            ?: Regex("""(?i)(?:VERIFICATION[_ -]?CODE|VERIFY[_ -]?CODE|SECURITY[_ -]?CODE|VC)\\s*[:=：" ]+([A-Z0-9]{4,32})""")
+            ?: Regex("""(?i)(?:VERIFICATION[_ -]?CODE|VERIFY[_ -]?CODE|SECURITY[_ -]?CODE|VC)\s*[:=：" ]+([A-Z0-9]{4,32})""")
                 .find(raw)?.groupValues?.getOrNull(1)
         if (!vendorHint && verification == null) return null
         return QrCamera.HikvisionSerial(normalized, verification, if (raw.contains("HILOOK", true)) "HiLook" else "Hikvision")
