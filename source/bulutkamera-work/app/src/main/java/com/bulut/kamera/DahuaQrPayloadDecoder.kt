@@ -1,6 +1,6 @@
 package com.bulut.kamera
 
-import android.util.Base64
+import java.util.Base64
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayInputStream
@@ -24,8 +24,8 @@ internal object DahuaQrPayloadDecoder {
     enum class Kind { DEVICE_SERIAL, DEVICE_SHARE, LOCAL_DEVICE, CLOUD_DEVICE, TEMP_PASSWORD, OPAQUE_OR_UNKNOWN }
 
     private val serialPattern = Regex("(?i)^[A-Z0-9]{15}$")
-    private val serialKeys = setOf("sn", "serial", "serialnumber", "device_sn", "devicesn", "devsn", "devserial", "deviceSerial".lowercase())
-    private val tokenKeys = setOf("sharecode", "share_code", "shareinfo", "share_info", "sharetoken", "share_token", "qrcontent", "qrcode", "content", "data")
+    private val serialKeys = setOf("sn", "serial", "serialnumber", "devicesn", "devsn", "devserial")
+    private val tokenKeys = setOf("sharecode", "shareinfo", "sharetoken", "qrcontent", "qrcode", "content", "data")
     private val userKeys = setOf("username", "user", "deviceuser", "loginuser")
     private val passwordKeys = setOf("password", "passwd", "pwd", "devicepassword")
     private val kindKeys = setOf("type", "qrtype", "qrcode_type", "devicetype", "source")
@@ -72,7 +72,7 @@ internal object DahuaQrPayloadDecoder {
             else {
                 val token = current.substringAfterLast('/').substringBefore('?').trim()
                 val bytes = runCatching {
-                    Base64.decode(token, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
+                    Base64.getUrlDecoder().decode(token)
                 }.getOrNull()
                 if (bytes != null && bytes.isNotEmpty()) {
                     val text = bytes.toString(Charsets.UTF_8).takeIf { s ->
