@@ -23,7 +23,7 @@ import (
 	"github.com/blackjid/dahua-p2p/dh"
 )
 
-const androidMaxStreams = 9 // Nine RTSP streams plus one HTTP control realm.
+const androidMaxStreams = 9 // RTSP streams plus HTTP and private control realms.
 
 type androidConfig struct {
 	VideoToken string
@@ -39,6 +39,7 @@ type androidConfig struct {
 type androidListener struct {
 	net.Listener
 	http bool
+	private bool
 }
 
 func readAndroidConfig(input io.Reader) (androidConfig, error) {
@@ -136,9 +137,13 @@ func runAndroid() int {
 		if err != nil {
 			return androidError("PORT_UNAVAILABLE")
 		}
-		listeners = append(listeners, androidListener{l, isHTTP})
+		listeners = append(listeners, androidListener{Listener:l,http:isHTTP})
 		ports = append(ports, strconv.Itoa(port))
 	}
+	privateListener,err:=net.Listen("tcp4","127.0.0.1:13777")
+	if err!=nil {return androidError("PORT_UNAVAILABLE")}
+	listeners=append(listeners,androidListener{Listener:privateListener,private:true})
+	ports=append(ports,"13777")
 	videoListener, err := net.Listen("tcp4", "127.0.0.1:"+strconv.Itoa(videoPort))
 	if err != nil { return androidError("PORT_UNAVAILABLE") }
 	defer videoListener.Close()
@@ -150,7 +155,7 @@ func runAndroid() int {
 
 	client, err := dahua.ConnectWithConfig(dahua.Config{
 		Serial: cfg.Serial, Username: cfg.Username, Password: cfg.Password,
-		Timeout: 6 * time.Second, MaxRealms: cfg.Streams + 1,
+		Timeout: 6 * time.Second, MaxRealms: cfg.Streams + 2,
 		RequireDeviceAuth:  cfg.DeviceAuthType == 1,
 		ForceLegacyAuth:    cfg.DeviceAuthType == 0,
 		PreferredTransport: cfg.PreferredTransport,
@@ -187,7 +192,7 @@ func runAndroid() int {
 	}
 	b := &bridge{
 		client: client, cancel: cancel,
-		slots:       make(chan struct{}, cfg.Streams+1),
+		slots:       make(chan struct{}, cfg.Streams+2),
 		connections: make(map[net.Conn]struct{}),
 	}
 	defer b.shutdown()
@@ -232,7 +237,9 @@ func serveAndroid(ctx context.Context, b *bridge, listener androidListener) {
 					b.wg.Done()
 				}()
 				if listener.http {
-					handleAndroidHTTP(ctx, b, conn)
+					handleAndroidControl(ctx, b, conn,b.client.HTTPPort())
+				} else if listener.private {
+					handleAndroidControl(ctx,b,conn,b.client.PrivPort())
 				} else {
 					b.handle(ctx, conn)
 				}
@@ -243,7 +250,7 @@ func serveAndroid(ctx context.Context, b *bridge, listener androidListener) {
 	}
 }
 
-func handleAndroidHTTP(ctx context.Context, b *bridge, local net.Conn) {
+func handleAndroidControl(ctx context.Context, b *bridge, local net.Conn, remotePort uint32) {
 	// Serialize realm establishment with upstream RTSP negotiation. The
 	// original HTTP request (including Digest Authorization) is unchanged.
 	lockCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
@@ -252,7 +259,7 @@ func handleAndroidHTTP(ctx context.Context, b *bridge, local net.Conn) {
 		return
 	}
 	b.client.WaitSettle()
-	remote, err := b.client.Dial(80)
+	remote, err := b.client.Dial(remotePort)
 	b.client.DoneNegotiate()
 	b.client.UnlockNegotiate()
 	if err != nil {

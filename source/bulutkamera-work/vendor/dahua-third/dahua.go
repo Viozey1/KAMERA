@@ -205,6 +205,8 @@ func (c *Client) Profile() string { return c.tunnel.Profile() }
 func (c *Client) RTSPPort() uint32 {
 	return c.tunnel.RTSPPort()
 }
+func (c *Client) HTTPPort() uint32 {return c.tunnel.HTTPPort()}
+func (c *Client) PrivPort() uint32 {return c.tunnel.PrivPort()}
 
 // Dial opens a new realm to the given port on the device. It closes a silent
 // tunnel or retires one that repeatedly refuses new realms, allowing the next

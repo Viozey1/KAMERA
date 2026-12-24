@@ -114,7 +114,7 @@ object DahuaTunnelManager {
             activeDeviceType = deviceType.coerceIn(0, 1)
             launchConfig = LaunchConfig(context.applicationContext, serial, user, password, streamCount, preferred, appProfile, activeDeviceType, reconnect)
             reconnectEnabled = reconnect
-            val expectedPorts = (0 until streamCount).map { LOCAL_PORT + it }.toSet() + 18080 + VIDEO_PORT
+            val expectedPorts = (0 until streamCount).map { LOCAL_PORT + it }.toSet() + 18080 + VIDEO_PORT + 13777
             lines.clear()
             mediaRoute = null
             remoteRtspPort = 554

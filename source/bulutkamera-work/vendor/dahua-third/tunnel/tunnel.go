@@ -41,6 +41,8 @@ type Tunnel struct {
 	session   *ptcp.Session
 	outbound *ptcp.OutboundQueue
 	rtspPort  uint32
+	httpPort uint32
+	privPort uint32
 	segmentMax int
 	transport string
 	profile string
@@ -170,6 +172,8 @@ func New(cfg Config) (*Tunnel, error) {
 		client:    result.Client,
 		session:   result.Session,
 		rtspPort:  result.RTSPPort,
+		httpPort: result.HTTPPort,
+		privPort: result.PrivPort,
 		segmentMax: maxPayloadSize,
 		transport: result.Transport,
 		profile: result.Profile,
@@ -234,6 +238,8 @@ func (t *Tunnel) Stats() ptcp.Stats {
 
 // RTSPPort returns the device's advertised RTSP port.
 func (t *Tunnel) RTSPPort() uint32 { return t.rtspPort }
+func (t *Tunnel) HTTPPort() uint32 { if t.httpPort==0 {return 80};return t.httpPort }
+func (t *Tunnel) PrivPort() uint32 { if t.privPort==0 {return 37777};return t.privPort }
 
 func (t *Tunnel) Transport() string { return t.transport }
 

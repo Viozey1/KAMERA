@@ -25,6 +25,8 @@ type HandshakeResult struct {
 	TCPRelay  *TCPRelay
 	Session   *ptcp.Session
 	RTSPPort  uint32
+	HTTPPort uint32
+	PrivPort uint32
 	Transport string // direct, udp, or tcp
 	Profile string // smartpss or dmss
 	RelayAgentHost string
@@ -36,6 +38,7 @@ type HandshakeResult struct {
 type HandshakeOptions struct {
 	DirectRecovery     *DirectRecovery
 	preparedPunch *directPunchPlan
+	discovered *cloudDiscovery
 	Serial             string
 	Timeout            time.Duration
 	PreferredTransport string // empty = normal discovery
@@ -98,112 +101,24 @@ func handshakeSmartPSS(opts HandshakeOptions) (result *HandshakeResult, err erro
 
 	stage := func(name string) { opts.trace("handshake stage %s", name) }
 	stage("CLOUD_PROBE")
-	var mainClient, deviceClient *UDPClient
-	defer func() {
-		if err == nil {
-			return
-		}
-		if mainClient != nil {
-			mainClient.Close()
-		}
-		if deviceClient != nil {
-			deviceClient.Close()
-		}
-	}()
-
-	// Step 1: Connect to main server and get P2P server info
-	mainClient, err = NewUDPClientPort(opts.Timeout, opts.P2PPort)
-	if err != nil {
-		return nil, fmt.Errorf("failed to create main client: %w", err)
-	}
-
-	if err = mainClient.Connect(MainServer, MainPort); err != nil {
-		return nil, fmt.Errorf("failed to connect to main server: %w", err)
-	}
-
-	opts.trace("connected to main server %s:%d", MainServer, MainPort)
-
-	// Probe P2P server
-	if err = mainClient.Request("/probe/p2psrv", ""); err != nil {
-		return nil, fmt.Errorf("failed to probe p2psrv: %w", err)
-	}
-	if _, err = mainClient.ReadFinal(mainClient.cseq); err != nil {
-		if errors.Is(err, ErrAuthenticationFailed) { return nil, fmt.Errorf("SmartPSS cloud probe rejected: %w", ErrProfileAuthorizationRejected) }
-		return nil, fmt.Errorf("failed to read probe response: %w", err)
-	}
-
-	stage("DEVICE_LOOKUP")
-	// Get P2P server for device
-	if err = mainClient.Request(fmt.Sprintf("/online/p2psrv/%s", opts.Serial), ""); err != nil {
-		return nil, fmt.Errorf("failed to get p2psrv: %w", err)
-	}
-	p2pResp, err := mainClient.ReadFinal(mainClient.cseq)
-	if err != nil {
-		if strings.Contains(err.Error(), "cloud HTTP 404") { return nil, ErrDeviceNotFound }
-		if errors.Is(err, ErrAuthenticationFailed) { return nil, fmt.Errorf("SmartPSS device lookup rejected: %w", ErrProfileAuthorizationRejected) }
-		return nil, fmt.Errorf("failed to read p2psrv response: %w", err)
-	}
-
-	p2psrv, ok := p2pResp.Body["body/US"]
-	if !ok {
-		err = ErrDeviceNotFound
-		return nil, err
-	}
-
-	opts.trace("P2P server %s", p2psrv)
-
-	// Step 2: Connect to P2P server and probe device
-	p2pHost, p2pPort, err := splitHostPort(p2psrv)
-	if err != nil {
-		return nil, fmt.Errorf("invalid P2P server address %q: %w", p2psrv, err)
-	}
-
-	if err = mainClient.Connect(p2pHost, p2pPort); err != nil {
-		return nil, fmt.Errorf("failed to connect to p2p server: %w", err)
-	}
-
-	stage("DEVICE_PROBE")
-	// Probe device
-	if err = mainClient.Request(fmt.Sprintf("/probe/device/%s", opts.Serial), ""); err != nil {
-		return nil, fmt.Errorf("failed to probe device: %w", err)
-	}
-	if _, err = mainClient.ReadFinal(mainClient.cseq); err != nil {
-		if errors.Is(err, ErrAuthenticationFailed) { return nil, fmt.Errorf("SmartPSS device probe rejected: %w", ErrProfileAuthorizationRejected) }
-		return nil, fmt.Errorf("failed to read device probe response: %w", err)
-	}
-
-	stage("DEVICE_INFO")
-	// Query device info to get randsalt
-	if err = mainClient.Request(fmt.Sprintf("/info/device/%s", opts.Serial), ""); err != nil {
-		return nil, fmt.Errorf("failed to request device info: %w", err)
-	}
-	infoResp, err := mainClient.ReadFinal(mainClient.cseq)
-	if err != nil {
-		if errors.Is(err, ErrAuthenticationFailed) { return nil, fmt.Errorf("SmartPSS device info rejected: %w", ErrProfileAuthorizationRejected) }
-		return nil, fmt.Errorf("failed to read device info response: %w", err)
-	}
-
-	rtspPort := uint32(554)
-	var randsalt string
-	if infoField, ok := infoResp.Body["body/Info"]; ok && infoField != "" {
-		deviceInfo, decErr := DecryptDeviceInfo(infoField)
-		if decErr != nil {
-			opts.trace("could not decrypt device info: %s", decErr)
-		} else {
-			randsalt = deviceInfo.RandSalt
-			if deviceInfo.RTSPPort > 0 && deviceInfo.RTSPPort <= 65535 {
-				rtspPort = uint32(deviceInfo.RTSPPort)
-			}
-			opts.trace("device info randsalt_present=%t rtspport=%d", randsalt != "", deviceInfo.RTSPPort)
-		}
-	}
-
-	if opts.RequireDeviceAuth && (opts.DeviceUsername == "" || opts.DevicePassword == "" || randsalt == "") {
-		return nil, ErrDeviceInfoUnavailable
-	}
+    var mainClient, deviceClient *UDPClient
+    defer func() {
+        if mainClient!=nil && (result==nil || result.Client!=mainClient) { _=mainClient.Close() }
+        if deviceClient!=nil && (result==nil || result.Client!=deviceClient) { _=deviceClient.Close() }
+    }()
+    discovered,err:=discoveryFor(opts,ProfileSmartPSS)
+    if err!=nil {return nil,err}
+    metadata,err:=probeDeviceMetadata(opts,discovered)
+    if err!=nil {return nil,err}
+    rtspPort,randsalt:=metadata.rtsp,metadata.salt
+    defer func(){if result!=nil {result.HTTPPort=metadata.http;result.PrivPort=metadata.priv}}()
+    // Match the known-good reference: the cloud/relay agent has its own
+    // socket; the device channel owns the advertised fixed or ephemeral port.
+    mainClient,err=NewUDPClientPort(opts.Timeout,0)
+    if err!=nil {return nil,err}
 
 	stage("RELAY_LOOKUP")
-	// Step 3: Return to the main server on the same UDP socket.
+	// Cloud/relay control socket is independent of the device data socket.
 	if err = mainClient.Connect(MainServer, MainPort); err != nil {
 		return nil, fmt.Errorf("failed to reconnect main socket: %w", err)
 	}
@@ -230,12 +145,9 @@ func handshakeSmartPSS(opts HandshakeOptions) (result *HandshakeResult, err erro
 	// A failed UDP dispatcher cannot grant access. Continue to the ordinary
 	// authenticated device channel solely to learn whether TCP is permitted.
 
-	// Step 4: Keep the same UDP socket for channel, relay-agent and media traffic.
-	// The local source port advertised in LocalAddr must remain stable.
-	opts.trace("step 4: requesting P2P channel from main socket port=%d", mainClient.LocalPort())
-	deviceClient = mainClient
-	mainClient = nil // ownership transferred; cleanup now happens through deviceClient
-
+    deviceClient,err=NewUDPClientPort(opts.Timeout,opts.P2PPort)
+    if err!=nil {return nil,err}
+    opts.trace("device channel uses its own UDP source port")
 	if err = deviceClient.Connect(MainServer, MainPort); err != nil {
 		return nil, fmt.Errorf("failed to connect device client: %w", err)
 	}
@@ -276,6 +188,7 @@ func handshakeSmartPSS(opts HandshakeOptions) (result *HandshakeResult, err erro
 	}
 
 	channelSeq := deviceClient.cseq
+	deviceControlPeer := deviceClient.raddr
 	var agentAddr, agentHost string
 	var agentPort int
 	var agentToken string
@@ -298,12 +211,12 @@ func handshakeSmartPSS(opts HandshakeOptions) (result *HandshakeResult, err erro
 				}
 				relayHost, relayPort, splitErr := splitHostPort(dispatcher)
 				if splitErr != nil { penalizeRelayDispatcher(dispatcher); lastErr=splitErr; continue }
-				if err=deviceClient.Connect(relayHost,relayPort); err!=nil { penalizeRelayDispatcher(dispatcher); lastErr=err; continue }
-				if err=deviceClient.Request("/relay/agent",""); err!=nil { penalizeRelayDispatcher(dispatcher); lastErr=err; continue }
-				oldAllocTimeout := deviceClient.timeout
-				deviceClient.timeout = relayAgentAllocTimeout
-				agentResp, readErr := deviceClient.ReadFinal(deviceClient.cseq)
-				deviceClient.timeout = oldAllocTimeout
+				if err=mainClient.Connect(relayHost,relayPort); err!=nil { penalizeRelayDispatcher(dispatcher); lastErr=err; continue }
+				if err=mainClient.Request("/relay/agent",""); err!=nil { penalizeRelayDispatcher(dispatcher); lastErr=err; continue }
+				oldAllocTimeout := mainClient.timeout
+				mainClient.timeout = relayAgentAllocTimeout
+				agentResp, readErr := mainClient.ReadFinal(mainClient.cseq)
+				mainClient.timeout = oldAllocTimeout
 				if readErr!=nil {
 					if errors.Is(readErr,ErrAuthenticationFailed) { return readErr }
 					penalizeRelayDispatcher(dispatcher); lastErr=readErr; continue
@@ -314,20 +227,20 @@ func handshakeSmartPSS(opts HandshakeOptions) (result *HandshakeResult, err erro
 				if parseErr!=nil { penalizeRelayDispatcher(dispatcher); lastErr=parseErr; continue }
 				udpSetupStage="RELAY_START"
 				stage(udpSetupStage)
-				if err=deviceClient.Connect(candidateHost,candidatePort); err!=nil { UnbindRelayAgent(candidateHost,candidatePort,token,ProfileSmartPSS); penalizeRelayDispatcher(dispatcher); lastErr=err; continue }
-				localIP,ipErr:=deviceClient.LocalIPFor(candidateHost,candidatePort)
+				if err=mainClient.Connect(candidateHost,candidatePort); err!=nil { UnbindRelayAgent(candidateHost,candidatePort,token,ProfileSmartPSS); penalizeRelayDispatcher(dispatcher); lastErr=err; continue }
+				localIP,ipErr:=mainClient.LocalIPFor(candidateHost,candidatePort)
 				if ipErr!=nil { UnbindRelayAgent(candidateHost,candidatePort,token,ProfileSmartPSS); penalizeRelayDispatcher(dispatcher); lastErr=ipErr; continue }
-				body:=fmt.Sprintf("<body><Client>%s:%d</Client></body>",localIP,deviceClient.LocalPort())
+				body:=fmt.Sprintf("<body><Client>%s:%d</Client></body>",localIP,mainClient.LocalPort())
 				started := false
 				for attempt := 0; attempt < relayStartRetries; attempt++ {
-					if err = deviceClient.Request(fmt.Sprintf("/relay/start/%s", token), body); err != nil {
+					if err = mainClient.Request(fmt.Sprintf("/relay/start/%s", token), body); err != nil {
 						lastErr = err
 						break
 					}
-					oldTimeout := deviceClient.timeout
-					deviceClient.timeout = relayStartRetransDelay
-					_, startErr := deviceClient.ReadFinal(deviceClient.cseq)
-					deviceClient.timeout = oldTimeout
+					oldTimeout := mainClient.timeout
+					mainClient.timeout = relayStartRetransDelay
+					_, startErr := mainClient.ReadFinal(mainClient.cseq)
+					mainClient.timeout = oldTimeout
 					if startErr == nil {
 						started = true
 						break
@@ -466,7 +379,7 @@ func handshakeSmartPSS(opts HandshakeOptions) (result *HandshakeResult, err erro
 
 	// Step 8: Request relay channel
 	opts.trace("step 9: requesting relay channel")
-	if err = deviceClient.Connect(MainServer, MainPort); err != nil {
+	if err = mainClient.Connect(MainServer, MainPort); err != nil {
 		return nil, fmt.Errorf("failed to reconnect to main server: %w", err)
 	}
 
@@ -479,15 +392,15 @@ func handshakeSmartPSS(opts HandshakeOptions) (result *HandshakeResult, err erro
 	} else {
 		relayChannelBody = fmt.Sprintf("<body><agentAddr>%s</agentAddr></body>", agentAddr)
 	}
-	if err = deviceClient.Request(fmt.Sprintf("/device/%s/relay-channel", opts.Serial), relayChannelBody); err != nil {
+	if err = mainClient.Request(fmt.Sprintf("/device/%s/relay-channel", opts.Serial), relayChannelBody); err != nil {
 		return nil, fmt.Errorf("failed to request relay channel: %w", err)
 	}
 
-	relaySeq := deviceClient.cseq
-	controlPeer := deviceClient.raddr
+	relaySeq := mainClient.cseq
+	controlPeer := mainClient.raddr
 	// Step 9: Connect to agent for PTCP session
 	opts.trace("step 10: connecting to agent %s for PTCP", agentAddr)
-	if err = deviceClient.Connect(agentHost, agentPort); err != nil {
+	if err = mainClient.Connect(agentHost, agentPort); err != nil {
 		return nil, fmt.Errorf("failed to connect to agent for PTCP: %w", err)
 	}
 
@@ -495,14 +408,14 @@ func handshakeSmartPSS(opts HandshakeOptions) (result *HandshakeResult, err erro
 	// from the agent. 100 is only a dispatch acknowledgement.
 	// Once the authenticated device channel is acknowledged we can send NAT
 	// probes while the relay agent finalizes its grant and returns the sign.
-	// There is still exactly one reader on this UDP socket.
+	// Separate sockets keep early device STUN replies away from relay control.
 	if opts.PreferredTransport == "" && (channelResp.Body["body/Policy"] == "" || policyAllows(channelResp.Body["body/Policy"], "p2p")) {
 		if plan, e := newDirectPunchPlan(cid, devicePubAddr, deviceLAddr); e == nil {
 			opts.preparedPunch = plan
 			plan.send(deviceClient, opts)
 		}
 	}
-	if ackErr := waitRelayChannelAck(deviceClient, relaySeq, controlPeer, agentHost, agentPort,
+	if ackErr := waitRelayChannelAck(mainClient, relaySeq, controlPeer, agentHost, agentPort,
 		fmt.Sprintf("/device/%s/relay-channel", opts.Serial), func() string {
 			if !needsAuth { return relayChannelBody }
 			return fmt.Sprintf("<body>%s<agentAddr>%s</agentAddr></body>", GetDeviceAuth(opts.DeviceUsername, deviceKey, GetDeviceNonce(), randsalt, ""), agentAddr)
@@ -514,10 +427,10 @@ func handshakeSmartPSS(opts HandshakeOptions) (result *HandshakeResult, err erro
 	var sign []byte
 	{
 		if opts.PreferredTransport == "udp" {
-			preferredSession, preferredErr := performRelayHandshake(deviceClient, agentHost, agentPort, opts)
+			preferredSession, preferredErr := performRelayHandshake(mainClient, agentHost, agentPort, opts)
 			if preferredErr == nil {
-				kept := deviceClient
-				deviceClient = nil
+				kept := mainClient
+				if pendingControlDenial(deviceClient,deviceControlPeer) || pendingControlDenial(mainClient,controlPeer) { return nil,ErrAuthenticationFailed }
 				return &HandshakeResult{Client: kept, Session: preferredSession, RTSPPort: rtspPort, Transport: "udp", RelayAgentHost: agentHost, RelayAgentPort: agentPort, RelayToken: agentToken}, nil
 			}
 			if errors.Is(preferredErr, ErrAuthenticationFailed) {
@@ -528,9 +441,9 @@ func handshakeSmartPSS(opts HandshakeOptions) (result *HandshakeResult, err erro
 		agentSession := ptcp.NewSession()
 		opts.trace("step 10: PTCP sync with agent")
 		syncPacket := agentSession.Send(ptcp.NewSyncBody())
-		if sendErr := deviceClient.Send(syncPacket.Serialize()); sendErr != nil {
+		if sendErr := mainClient.Send(syncPacket.Serialize()); sendErr != nil {
 			opts.trace("agent PTCP sync send failed; relay media will be tried: %s", sendErr)
-		} else if syncResp, readErr := deviceClient.ReadRaw(opts.Timeout); readErr != nil {
+		} else if syncResp, readErr := mainClient.ReadRaw(opts.Timeout); readErr != nil {
 			if errors.Is(readErr, ErrAuthenticationFailed) {
 				return nil, readErr
 			}
@@ -543,11 +456,11 @@ func handshakeSmartPSS(opts HandshakeOptions) (result *HandshakeResult, err erro
 			// Step 11: Request sign from agent (command 0x17).
 			signRequestCmd := []byte{0x17, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}
 			signReqPacket := agentSession.Send(ptcp.NewCommandBody(signRequestCmd))
-			if sendErr := deviceClient.Send(signReqPacket.Serialize()); sendErr != nil {
+			if sendErr := mainClient.Send(signReqPacket.Serialize()); sendErr != nil {
 				opts.trace("sign request send failed; relay media will be tried: %s", sendErr)
 			} else {
 				for i := 0; i < 5; i++ {
-					signResp, readErr := deviceClient.ReadRaw(opts.Timeout)
+					signResp, readErr := mainClient.ReadRaw(opts.Timeout)
 					if readErr != nil {
 						if errors.Is(readErr, ErrAuthenticationFailed) {
 							return nil, readErr
@@ -555,7 +468,7 @@ func handshakeSmartPSS(opts HandshakeOptions) (result *HandshakeResult, err erro
 						opts.trace("sign read timeout attempt=%d: %s", i+1, readErr)
 						if i < 4 {
 							signReqPacket = agentSession.Send(ptcp.NewCommandBody(signRequestCmd))
-							if sendErr := deviceClient.Send(signReqPacket.Serialize()); sendErr != nil {
+							if sendErr := mainClient.Send(signReqPacket.Serialize()); sendErr != nil {
 								opts.trace("sign request resend failed: %s", sendErr)
 							}
 						}
@@ -584,7 +497,7 @@ func handshakeSmartPSS(opts HandshakeOptions) (result *HandshakeResult, err erro
 	transport := "direct"
 	if sign == nil {
 		opts.trace("direct-path sign unavailable; trying authorized relay media path")
-		session, err = performRelayHandshake(deviceClient, agentHost, agentPort, opts)
+		session, err = performRelayHandshake(mainClient, agentHost, agentPort, opts)
 		if err != nil {
 			return tryTCP(fmt.Errorf("direct sign unavailable and relay fallback failed: %w", err))
 		}
@@ -603,7 +516,7 @@ func handshakeSmartPSS(opts HandshakeOptions) (result *HandshakeResult, err erro
 			if err == nil {
 				// The control peer can deliver a late rejection while direct PTCP
 				// is being negotiated. Do not mask that rejection with a route success.
-				for { pending, ok := deviceClient.takePending(controlPeer); if !ok { break }; if authorizationDenied(pending) { return nil, ErrAuthenticationFailed } }
+				if pendingControlDenial(deviceClient,deviceControlPeer) || pendingControlDenial(mainClient,controlPeer) { return nil,ErrAuthenticationFailed }
 				break
 			}
 			if errors.Is(err, ErrAuthenticationFailed) {
@@ -615,7 +528,7 @@ func handshakeSmartPSS(opts HandshakeOptions) (result *HandshakeResult, err erro
 			opts.trace("direct P2P failed after %d attempts; trying authorized relay path: %s", directRetries, err)
 			stage("UDP_MEDIA")
 			var relayErr error
-			session, relayErr = performRelayHandshake(deviceClient, agentHost, agentPort, opts)
+			session, relayErr = performRelayHandshake(mainClient, agentHost, agentPort, opts)
 			if relayErr != nil {
 				return tryTCP(fmt.Errorf("direct P2P failed (%v); relay fallback failed: %w", err, relayErr))
 			}
@@ -628,7 +541,8 @@ func handshakeSmartPSS(opts HandshakeOptions) (result *HandshakeResult, err erro
 
 	// Success: hand ownership of deviceClient to the caller.
 	keptDeviceClient := deviceClient
-	deviceClient = nil
+	if transport=="udp" { keptDeviceClient=mainClient }
+	if pendingControlDenial(deviceClient,deviceControlPeer) || pendingControlDenial(mainClient,controlPeer) { return nil,ErrAuthenticationFailed }
 	opts.trace("%s P2P media connection established serial=%s", transport, opts.Serial)
 	var recovery *DirectRecovery
 	if transport == "direct" {

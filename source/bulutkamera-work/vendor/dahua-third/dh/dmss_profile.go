@@ -69,34 +69,23 @@ func dmssLocalEndpoint(value string) *net.UDPAddr {
 	return addr
 }
 
-func Handshake(opts HandshakeOptions) (*HandshakeResult, error) {
-	switch strings.ToLower(strings.TrimSpace(opts.AppProfile)) {
-	case ProfileSmartPSS:
-		result, err := retryRelayHandshake(opts, handshakeSmartPSS)
-		if result != nil { result.Profile = ProfileSmartPSS }
-		return result, err
-	case ProfileDMSS:
-		result, err := retryRelayHandshake(opts, HandshakeDMSS)
-		if result != nil { result.Profile = ProfileDMSS }
-		return result, err
-	case "":
-		result, err := retryRelayHandshake(opts, handshakeSmartPSS)
-		if err == nil {
-			if result != nil { result.Profile = ProfileSmartPSS }
-			return result, nil
-		}
-		// A SmartPSS 401/403 or missing RandSalt before the device-authenticated
-		// P2P channel is not proof that the DVR password is wrong. Retry the
-		// distinct DMSS cloud identity; never retry after P2P_CHANNEL.
-		if errors.Is(err, ErrAuthenticationFailed) || errors.Is(err, ErrRelayJoinUnconfirmed) { return nil, err }
-		if !errors.Is(err, ErrDeviceNotFound) && !errors.Is(err, ErrTimeout) && !errors.Is(err, ErrProfileAuthorizationRejected) && !errors.Is(err, ErrDeviceInfoUnavailable) { return nil, err }
-		opts.trace("SmartPSS profile did not authorize this recorder; trying DMSS profile")
-		result, dmssErr := retryRelayHandshake(opts, HandshakeDMSS)
-		if result != nil { result.Profile = ProfileDMSS }
-		return result, dmssErr
-	default:
-		return nil, fmt.Errorf("unsupported Dahua app profile %q", opts.AppProfile)
-	}
+func Handshake(opts HandshakeOptions) (*HandshakeResult,error) {
+    switch strings.ToLower(strings.TrimSpace(opts.AppProfile)) {
+    case ProfileSmartPSS:
+        result,err:=retryRelayHandshake(opts,handshakeSmartPSS)
+        if result!=nil {result.Profile=ProfileSmartPSS}
+        return result,err
+    case ProfileDMSS:
+        result,err:=retryRelayHandshake(opts,HandshakeDMSS)
+        if result!=nil {result.Profile=ProfileDMSS}
+        return result,err
+    case "":
+        opts.trace("handshake stage %s","CLOUD_PROBE")
+        results:=discoverCloudProfiles(opts.Serial,[]string{ProfileSmartPSS,ProfileDMSS},discoverOne)
+        return handshakeDiscovered(opts,results,Handshake)
+    default:
+        return nil,ErrInvalidResponse
+    }
 }
 
 // HandshakeDMSS implements the DMSS/Dolynk request dialect and direct STUN→PTCP path.
@@ -104,54 +93,31 @@ func HandshakeDMSS(opts HandshakeOptions) (result *HandshakeResult, err error) {
 	if !ValidPreferredTransport(opts.PreferredTransport) { return nil, ErrInvalidResponse }
 	if opts.Timeout <= 0 { opts.Timeout = DefaultTimeout }
 	stage := func(s string) { opts.trace("handshake stage %s", s) }
-	stage("CLOUD_PROBE")
-	client, err := NewUDPClientPortProfile(opts.Timeout, opts.P2PPort, ProfileDMSS)
-	if err != nil { return nil, err }
-	defer func(){ if err != nil { _ = client.Close() } }()
-	if err = client.Connect(DMSSMainServer, DMSSMainPort); err != nil { return nil, err }
-	seq, warmErr := client.RequestWithOptions("/online/stun", "", RequestOptions{Warmup:true})
-	if warmErr == nil { _, _ = client.ReadFinal(seq) }
-	stage("DEVICE_LOOKUP")
-	seq, err = client.RequestWithOptions("/online/p2psrv/"+opts.Serial, "", RequestOptions{})
-	if err != nil { return nil, fmt.Errorf("DMSS device lookup: %w", err) }
-	lookup, err := client.ReadFinal(seq)
-	if err != nil { return nil, fmt.Errorf("DMSS lookup response: %w", err) }
-	p2pHost, p2pPort, err := splitHostPort(lookup.Body["body/US"])
-	if err != nil { return nil, fmt.Errorf("DMSS device not found: %w", ErrDeviceNotFound) }
-	if err = client.Connect(p2pHost, p2pPort); err != nil { return nil, err }
-	stage("DEVICE_PROBE")
-	seq, err = client.RequestWithOptions("/probe/device/"+opts.Serial, "", RequestOptions{})
-	if err != nil { return nil, err }
-	if _, err = client.ReadFinal(seq); err != nil { if errors.Is(err, ErrAuthenticationFailed) { return nil, fmt.Errorf("DMSS device probe rejected: %w", ErrProfileAuthorizationRejected) }; return nil, fmt.Errorf("DMSS device probe: %w", err) }
-	stage("DEVICE_INFO")
-	seq, err = client.RequestWithOptions("/info/device/"+opts.Serial, "", RequestOptions{})
-	if err != nil { return nil, err }
-	infoResp, err := client.ReadFinal(seq)
-	if err != nil { if errors.Is(err, ErrAuthenticationFailed) { return nil, fmt.Errorf("DMSS device info rejected: %w", ErrProfileAuthorizationRejected) }; return nil, fmt.Errorf("DMSS device info: %w", err) }
-	rtspPort := uint32(554)
-	randsalt := ""
-	if field := infoResp.Body["body/Info"]; field != "" {
-		if info, e := DecryptDeviceInfo(field); e == nil {
-			randsalt = info.RandSalt
-			if info.RTSPPort > 0 && info.RTSPPort <= 65535 { rtspPort = uint32(info.RTSPPort) }
-		} else { opts.trace("DMSS Info decrypt unavailable: %s", e) }
-	}
-	if opts.RequireDeviceAuth && (opts.DeviceUsername == "" || opts.DevicePassword == "" || randsalt == "") {
-		return nil, ErrDeviceInfoUnavailable
-	}
+    stage("CLOUD_PROBE")
+    discovered,err:=discoveryFor(opts,ProfileDMSS)
+    if err!=nil {return nil,err}
+    metadata,err:=probeDeviceMetadata(opts,discovered)
+    if err!=nil {return nil,err}
+    defer func(){if result!=nil {result.HTTPPort=metadata.http;result.PrivPort=metadata.priv}}()
+    rtspPort,randsalt:=metadata.rtsp,metadata.salt
+    p2pHost,p2pPort:=discovered.host,discovered.port
+    // The main channel starts on a clean socket after metadata acquisition.
+    client,err:=NewUDPClientPortProfile(opts.Timeout,opts.P2PPort,ProfileDMSS)
+    if err!=nil {return nil,err}
+    defer func(){if result==nil || result.Client!=client { _=client.Close() }}()
+
 	if err = client.Connect(DMSSMainServer, DMSSMainPort); err != nil { return nil, err }
 	stage("P2P_CHANNEL")
 	aid := RandomBytes(8)
 	localAddr := dmssLocalAddr(dmssEgressIP(p2pHost,p2pPort), client.LocalPort())
 	key := GetDeviceKey(opts.DeviceUsername,opts.DevicePassword,randsalt)
-	identify, pcsID, clientID := formatIdentify(aid), dmssHex(16), dmssHex(16)+":554"
-	created := nowAdjusted().Unix()
+	identify, pcsID, clientID := formatIdentify(aid), dmssHex(16), dmssHex(16)+":"+strconv.Itoa(int(rtspPort))
 	var channelSeq uint32
 	var channel *Response
 	for attempt:=0; attempt<3; attempt++ {
 		nonce := int32(binary.BigEndian.Uint32(RandomBytes(4)))
 		encryptedAddr, e := EncryptAddr(key,int(nonce),localAddr); if e != nil { return nil,e }
-		auth := GetDeviceAuthAt(opts.DeviceUsername,key,int(nonce),randsalt,encryptedAddr,created)
+		auth := GetDeviceAuthAt(opts.DeviceUsername,key,int(nonce),randsalt,encryptedAddr,nowAdjusted().Unix())
 		body := fmt.Sprintf("<body>%s<Identify>%s</Identify><IpEncrptV2>true</IpEncrptV2><NatValueT>0</NatValueT><version>6.7.15</version><sVersion>1.1.0</sVersion><LocalAddr>%s</LocalAddr><Pid>0</Pid><ClientId>%s</ClientId></body>",auth,identify,encryptedAddr,clientID)
 		reqOpts := RequestOptions{PCSRequestID:pcsID}
 		if attempt>0 { reqOpts.Sequence=channelSeq; reqOpts.ReuseSequence=true }
@@ -192,13 +158,17 @@ func HandshakeDMSS(opts HandshakeOptions) (result *HandshakeResult, err error) {
     // preferences continue to use ordered discovery.
     if opts.PreferredTransport == "" && hasTransport(order,"direct") && hasTransport(order,"udp") {
         opts = serializeMediaTrace(opts)
+        gate:=&relayPreparationGate{}
         direct := func() (*HandshakeResult,error) {
-            return connectDMSSDirect(client, aid, devicePublic, deviceLocal, natValue, opts, rtspPort)
+            result,e:=connectDMSSDirect(client, aid, devicePublic, deviceLocal, natValue, opts, rtspPort)
+            if e==nil { gate.cancelBeforeGrant() }
+            return result,e
         }
         relay := func() (*HandshakeResult,error) {
             relayClient, e := NewUDPClientPortProfile(opts.Timeout,0,ProfileDMSS)
             if e != nil { return nil,e }
-            res,e := requestDMSSUDPRelay(relayClient,opts,key,randsalt,rtspPort)
+            if !gate.register(relayClient) { _=relayClient.Close();return nil,ErrRelayPreparationUnavailable }
+            res,e := requestDMSSUDPRelayWithGate(relayClient,opts,key,randsalt,rtspPort,gate)
             if e != nil { _ = relayClient.Close() }
             return res,e
         }

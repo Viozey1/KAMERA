@@ -9,6 +9,8 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"strings"
+	"bytes"
 	"time"
 )
 
@@ -46,12 +48,28 @@ func DecryptDeviceInfo(infoB64 string) (*DeviceInfo, error) {
 	plainText := make([]byte, len(cipherText))
 	stream.XORKeyStream(plainText, cipherText)
 
-	var info DeviceInfo
-	if err := json.Unmarshal(plainText, &info); err != nil {
-		return nil, fmt.Errorf("failed to parse device info JSON: %w", err)
-	}
-
-	return &info, nil
+	// Older firmware sometimes encodes port numbers as JSON strings. Malformed
+    // port fields must not make an otherwise valid RandSalt unusable.
+    var fields map[string]json.RawMessage
+    if err:=json.Unmarshal(bytes.TrimRight(plainText,"\x00"),&fields);err!=nil {return nil,fmt.Errorf("failed to parse device info JSON: %w",err)}
+    var info DeviceInfo
+    for key,value:=range fields {
+        switch strings.ToLower(key) {
+        case "randsalt": _=json.Unmarshal(value,&info.RandSalt)
+        case "httpport","privport","rtspport","tlsprivport":
+            raw:=string(value)
+            var str string
+            if json.Unmarshal(value,&str)==nil {raw=str}
+            port:=int(validatedPort(raw))
+            switch strings.ToLower(key) {
+            case "httpport":info.HTTPPort=port
+            case "privport":info.PrivPort=port
+            case "rtspport":info.RTSPPort=port
+            case "tlsprivport":info.TLSPrivPort=port
+            }
+        }
+    }
+    return &info,nil
 }
 
 // GetDeviceKey computes the device authentication key from username, password and randsalt

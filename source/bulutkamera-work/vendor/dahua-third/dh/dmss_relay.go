@@ -38,8 +38,17 @@ func dmssTransportOrder(preferred, policy string, authenticated bool) []string {
 
 // Invoked only after a successful device-authenticated P2P channel explicitly
 // advertised UDP relay. Each stage must receive a real successful response.
-func requestDMSSUDPRelay(c *UDPClient, opts HandshakeOptions, key []byte, salt string, rtspPort uint32) (_ *HandshakeResult, err error) {
+func requestDMSSUDPRelay(c *UDPClient,opts HandshakeOptions,key []byte,salt string,rtspPort uint32)(*HandshakeResult,error) {
+    return requestDMSSUDPRelayWithGate(c,opts,key,salt,rtspPort,nil)
+}
+func requestDMSSUDPRelayWithGate(c *UDPClient, opts HandshakeOptions, key []byte, salt string, rtspPort uint32, gate *relayPreparationGate) (_ *HandshakeResult, err error) {
     if len(key) == 0 || salt == "" || opts.DeviceUsername == "" || opts.DevicePassword == "" { return nil, ErrAuthenticationFailed }
+    // A denial from the optional dispatcher is not a device-channel denial.
+    // Never use that relay. An already authorized direct channel may survive.
+    grantStarted:=false
+    defer func(){ if err!=nil && !grantStarted {
+        if errors.Is(err,ErrAuthenticationFailed) || (gate!=nil && gate.cancelled()) {err=ErrRelayPreparationUnavailable}
+    } }()
     release, err := acquireRelayAllocation(4*time.Second)
     if err != nil { return nil, err }
     defer release()
@@ -73,7 +82,9 @@ func requestDMSSUDPRelay(c *UDPClient, opts HandshakeOptions, key []byte, salt s
     if err = c.Connect(DMSSMainServer, DMSSMainPort); err != nil { return nil, err }
     control := c.raddr
     // Check queued denials before a new signed grant request.
-    for { pending, ok := c.takePending(control); if !ok { break }; if authorizationDenied(pending) { return nil, ErrAuthenticationFailed } }
+    for { pending, ok := c.takePending(control); if !ok { break }; if authorizationDenied(pending) { grantStarted=true; return nil, ErrAuthenticationFailed } }
+    if gate!=nil && !gate.beginGrant() {return nil,ErrRelayPreparationUnavailable}
+    grantStarted=true
     nonce := int(int32(binary.BigEndian.Uint32(RandomBytes(4))))
     body := fmt.Sprintf("<body>%s<agentAddr>%s</agentAddr></body>", GetDeviceAuth(opts.DeviceUsername, key, nonce, salt, ""), address)
     opts.trace("handshake stage %s", "RELAY_CHANNEL")
