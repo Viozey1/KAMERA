@@ -141,7 +141,13 @@ func discoverCloud(serial string, clouds []cloudFamily, timeout time.Duration, i
 			}
 		}
 		if len(found) > 0 {
-			cloud.profiles = found
+			// A successful device probe identifies the cloud family, not the
+			// only valid application dialect. Some Dahua devices answer the
+			// SmartPSS probe but accept the channel handshake only under the
+			// DMSS identity (and vice versa). Keep every profile in this
+			// family as a candidate; runMulti/verifyDevice will try them in
+			// preference order and select the dialect that completes the
+			// authenticated channel handshake.
 			matches = append(matches, cloud)
 		}
 	}
