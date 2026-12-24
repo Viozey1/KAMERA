@@ -2406,10 +2406,17 @@ class MainActivity : AppCompatActivity() {
     private fun startDahuaChannelGrid(
         host: String, port: Int, user: String, pass: String,
         channels: List<DahuaChannelDiscovery.Channel>, sub: Boolean,
-        pathOverride: String? = null, p2p: Boolean = false
+        pathOverride: String? = null, p2p: Boolean = false,
+        p2pStreamRoute: P2pStreamRoute? = null
     ) {
+        // Keep engine-specific socket allocation outside the player. The player
+        // consumes only this route, whether the engine uses per-channel or shared ports.
+        val streamRoute = if (p2p) {
+            p2pStreamRoute ?: P2pStreamRoute.dhFwd(P2pTunnel.activeRtspPortCount().coerceAtLeast(1))
+        } else null
+        val streamHost = streamRoute?.host ?: host
         val maxGridStreams = if (p2p) {
-            P2pTunnel.activeRtspPortCount().coerceAtLeast(1)
+            streamRoute!!.channelCount
         } else remoteUiSettings.maxChannels
         val streams = channels.ifEmpty { listOf(DahuaChannelDiscovery.Channel(1, "Kanal 1")) }
             .take(minOf(remoteUiSettings.maxChannels, maxGridStreams))
@@ -2493,6 +2500,7 @@ class MainActivity : AppCompatActivity() {
             var alternateStreamTried = false
             var directUdpTried = false // Generic IP/RTSP only; P2P remains TCP.
             var firstStreamError = ""
+            val streamPort = if (p2p) streamRoute!!.rtspPortForChannelIndex(index) else port
             var channelRetryCount = 0
             val retryDelays = longArrayOf(1500L, 3000L, 5000L)
             tile.setOnClickListener {
@@ -2514,7 +2522,7 @@ class MainActivity : AppCompatActivity() {
                         Player.STATE_READY -> {
                             loading.visibility = View.GONE
                             errorOverlay.visibility = View.GONE
-                            if (p2p) statusView.text = "P2P RTSP hazır: kanal ${channel.number}, yerel port ${P2pTunnel.LOCAL_PORT + index}. Video boyutu bekleniyor."
+                            if (p2p) statusView.text = "P2P RTSP hazır: kanal ${channel.number}, yerel port ${streamPort}. Video boyutu bekleniyor."
                         }
                         Player.STATE_ENDED -> {
                             activeProfileId?.let { setLive(it, false) }
@@ -2558,9 +2566,9 @@ class MainActivity : AppCompatActivity() {
                         statusView.text = "Kanal ${channel.number}: ${channelRetryCount}. yeniden deneme (${delay / 1000.0} sn)"
                         handler.postDelayed({
                             if (multiPlayers.any { it.second === exo }) {
-                                val retryPort = if (p2p) P2pTunnel.LOCAL_PORT + index else port
+                                val retryPort = streamPort
                                 val retrySub = if (p2p && alternateStreamTried) !sub else sub
-                                val retryUrl = buildRtspUrl(host, retryPort, user, pass, channel.number, retrySub, pathOverride,
+                                val retryUrl = buildRtspUrl(streamHost, retryPort, user, pass, channel.number, retrySub, pathOverride,
                                     brandSpinner.selectedItem?.toString() ?: "Dahua / Imou")
                                 exo.setMediaSource(RtspMediaSource.Factory().setForceUseRtpTcp(!directUdpTried)
                                     .createMediaSource(MediaItem.fromUri(retryUrl)))
@@ -2586,9 +2594,9 @@ class MainActivity : AppCompatActivity() {
                         loading.visibility = View.VISIBLE
                         errorOverlay.visibility = View.GONE
                         statusView.text = "Kanal ${channel.number}: ilk akış açılamadı; alternatif akış deneniyor..."
-                        val fallbackPort = P2pTunnel.LOCAL_PORT + index
+                        val fallbackPort = streamPort
                         val fallbackUrl = buildRtspUrl(
-                            host, fallbackPort, user, pass, channel.number, !sub, pathOverride,
+                            streamHost, fallbackPort, user, pass, channel.number, !sub, pathOverride,
                             brandSpinner.selectedItem?.toString() ?: "Dahua / Imou"
                         )
                         exo.setMediaSource(
@@ -2607,9 +2615,8 @@ class MainActivity : AppCompatActivity() {
                 }
             })
 
-            val streamPort = if (p2p) P2pTunnel.LOCAL_PORT + index else port
-            val url = buildRtspUrl(
-                host, streamPort, user, pass, channel.number, sub, pathOverride,
+                        val url = buildRtspUrl(
+                streamHost, streamPort, user, pass, channel.number, sub, pathOverride,
                 brandSpinner.selectedItem?.toString() ?: "Dahua / Imou"
             )
             exo.setMediaSource(
