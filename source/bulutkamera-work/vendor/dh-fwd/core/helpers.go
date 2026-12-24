@@ -719,19 +719,6 @@ type reqOpts struct {
 	warmup bool   // stun-style probe: ToUType only, no version headers
 }
 
-// requestVerb selects the profile's normal verb unless a protocol-specific
-// request needs an explicit override (for example, Dahua DLL device-info
-// discovery uses DHGET even when the surrounding DMSS cloud dialect uses NFGET).
-func requestVerb(prof *appProfile, body, override string) string {
-	if override != "" {
-		return override
-	}
-	if body != "" {
-		return prof.verbPost
-	}
-	return prof.verbGet
-}
-
 // Request sends one DHGET/DHPOST transaction with WSSE cloud auth.
 func (u *UDP) Request(path, body string, auth, shouldRead bool) (*DHResponse, error) {
 	return u.RequestEx(path, body, auth, shouldRead, reqOpts{})
@@ -744,7 +731,13 @@ func (u *UDP) RequestEx(path, body string, auth, shouldRead bool, ex reqOpts) (*
 		myCseq = nextCSeqFor(u.profile)
 	}
 
-	method := requestVerb(u.profile, body, ex.verb)
+	method := ex.verb
+	if method == "" {
+		method = u.profile.verbGet
+		if body != "" {
+			method = u.profile.verbPost
+		}
+	}
 
 	req := buildDHRequest(method, path, body, auth, myCseq, u.profile, ex.pcsID, ex.warmup)
 
