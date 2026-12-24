@@ -1,0 +1,37 @@
+name: Validate independent third Dahua engine (no APK)
+on:
+  push:
+    branches: [feature/dahua-third-engine]
+    paths:
+      - 'source/bulutkamera-work/vendor/dahua-third/**'
+      - 'scripts/build_dahua_third_engine.sh'
+      - '.github/workflows/validate-dahua-third-engine.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Guard original files
+        run: |
+          git diff --exit-code a5959b57ab50b3db722567404f7e8119baa1742f HEAD -- source/bulutkamera-work/app source/bulutkamera-work/vendor/dahua-p2p source/bulutkamera-work/vendor/dh-fwd source/bulutkamera-work/rust
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25.0'
+          cache: false
+      - name: Third native unit and race tests
+        run: go -C source/bulutkamera-work/vendor/dahua-third test -race ./...
+      - name: Baseline native tests
+        run: go -C source/bulutkamera-work/vendor/dahua-p2p test ./...
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - run: sdkmanager "ndk;27.2.12479018"
+      - name: Build third native executable only
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
+        run: bash scripts/build_dahua_third_engine.sh "$RUNNER_TEMP/libdahuathird.so"
