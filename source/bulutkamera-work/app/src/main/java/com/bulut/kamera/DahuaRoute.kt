@@ -11,14 +11,14 @@ internal data class DahuaRoute(
     val streams: Int,
     val remoteRtspPort: Int = 554
 ) {
-    enum class Engine { PRIMARY, SECONDARY }
+    enum class Engine { PRIMARY, SECONDARY, THIRD }
     enum class Transport { AUTO, DIRECT, UDP, TCP }
 
     init {
         require(type in 0..1)
-        require(streams in 1..(if (engine == Engine.SECONDARY) 7 else 9))
+        require(streams in 1..(if (engine != Engine.PRIMARY) 7 else 9))
         require(remoteRtspPort in 1..65535)
-        require(if (engine == Engine.SECONDARY) profile in setOf("easy4ip", "smartpss", "dmss") && type == 1
+        require(if (engine != Engine.PRIMARY) profile in setOf("easy4ip", "smartpss", "dmss") && type == 1
             else profile in setOf("smartpss", "dmss", ""))
     }
 

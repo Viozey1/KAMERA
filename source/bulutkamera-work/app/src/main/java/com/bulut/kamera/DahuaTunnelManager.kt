@@ -19,16 +19,19 @@ object DahuaTunnelManager {
     const val SECOND_TIMEOUT_MS = 210_000L
 
     @Volatile private var second = false
+    @Volatile private var third = false
     @Volatile private var primaryDenied = false
 
     fun available(context: Context) = P2pTunnel.available(context)
     fun secondaryAvailable(context: Context) = P2pTunnel.available(context)
+    fun thirdAvailable(context: Context) = Third.available(context)
 
     @Synchronized
     fun start(context: Context, serial: String, username: String, password: String,
               relay: Boolean, tcpRelay: Boolean, deviceType: Int, rtspPortCount: Int = 9,
               app: String? = null, reconnect: Boolean = false): Boolean {
-        Secondary.stop()
+        if (!Third.stop()) return false
+        third = false
         second = false
         primaryDenied = false
         return P2pTunnel.start(context, serial, username, password, relay, tcpRelay,
@@ -38,7 +41,7 @@ object DahuaTunnelManager {
     @Synchronized
     fun startSecond(context: Context, serial: String, username: String, password: String,
                     rtspPortCount: Int, primaryDetails: String, deadlineReached: Boolean = false, appProfile: String? = null): Boolean {
-        if (second) return false
+        if (second || third) return false
         observePrimaryAuthorization()
         // Keep an explicit denial from the caller as well as the native logs.
         // A later timeout must not erase either observation.
@@ -56,6 +59,8 @@ object DahuaTunnelManager {
         // complete device-info and channel authentication. Retry with the same
         // authenticated Type-1 parameters and let dh-fwd evaluate every profile.
         P2pTunnel.stop()
+        observePrimaryAuthorization()
+        if (primaryDenied) return false
         second = true
         primaryDenied = false
         return P2pTunnel.start(
@@ -72,7 +77,8 @@ object DahuaTunnelManager {
                                        route: DahuaRoute): Boolean {
         require(route.engine == DahuaRoute.Engine.SECONDARY)
         P2pTunnel.stop()
-        Secondary.stop()
+        if (!Third.stop()) return false
+        third = false
         primaryDenied = false
         second = true
         val profile = when (route.profile.lowercase()) {
@@ -88,8 +94,36 @@ object DahuaTunnelManager {
     }
 
     @Synchronized
+    internal fun startThird(context: Context, serial: String, username: String, password: String,
+                            count: Int, details: String, deadlineReached: Boolean = false): Boolean {
+        if (third || !second || !thirdAvailable(context)) return false
+        val combined = details + "\n" + P2pTunnel.lastError() + "\n" + P2pTunnel.diagnostics()
+        if (primaryDenied || DahuaEnginePolicy.authorizationDenied(combined) ||
+            !DahuaEnginePolicy.mayTrySecond(combined, deadlineReached)) return false
+        P2pTunnel.stop()
+        if (DahuaEnginePolicy.authorizationDenied(P2pTunnel.lastError() + "\n" + P2pTunnel.diagnostics())) return false
+        third = true
+        return Third.start(context, serial, username, password, count)
+    }
+
+    @Synchronized
+    internal fun startRememberedThird(context: Context, serial: String, username: String, password: String,
+                                      route: DahuaRoute): Boolean {
+        require(route.engine == DahuaRoute.Engine.THIRD)
+        P2pTunnel.stop()
+        if (!Third.stop()) return false
+        primaryDenied = false
+        second = false
+        third = true
+        return Third.start(context, serial, username, password, route.streams, route.preferredWire(), route.profile)
+    }
+
+    @Synchronized
+    internal fun confirmedThirdRoute(): DahuaRoute? = if (third) Third.route() else null
+
+    @Synchronized
     internal fun confirmedSecondaryRoute(): DahuaRoute? {
-        if (!second || P2pTunnel.status() != STATUS_READY) return null
+        if (third || !second || P2pTunnel.status() != STATUS_READY) return null
         val logs = P2pTunnel.diagnostics()
         val profile = P2pTunnel.detectedAppProfile().lowercase().let {
             if (it.contains("dmss")) "dmss" else "smartpss"
@@ -103,14 +137,14 @@ object DahuaTunnelManager {
 
     @Synchronized fun stop() {
         P2pTunnel.stop()
-        Secondary.stop()
+        if (Third.stop()) third = false
         second = false
         primaryDenied = false
     }
 
     @Synchronized
     private fun observePrimaryAuthorization() {
-        if (!second && !primaryDenied) {
+        if (!third && !primaryDenied) {
             val details = P2pTunnel.lastError() + "\n" + P2pTunnel.diagnostics()
             if (DahuaEnginePolicy.authorizationDenied(details)) primaryDenied = true
         }
@@ -118,24 +152,27 @@ object DahuaTunnelManager {
 
     @Synchronized
     fun status(): Int {
+        if (third) return Third.status()
         observePrimaryAuthorization()
         return if (primaryDenied) STATUS_ERROR else P2pTunnel.status()
     }
-    fun activeRtspPortCount() = DahuaEnginePolicy.contiguousRtspPortCount(P2pTunnel.portStatus(), LOCAL_PORT)
-    fun detectedAppProfile() = P2pTunnel.detectedAppProfile()
-    fun portStatus() = P2pTunnel.portStatus()
+    fun activeRtspPortCount() = if (third) Third.activeCount() else DahuaEnginePolicy.contiguousRtspPortCount(P2pTunnel.portStatus(), LOCAL_PORT)
+    fun detectedAppProfile() = if (third) Third.profile() else P2pTunnel.detectedAppProfile()
+    fun portStatus() = if (third) Third.portStatus() else P2pTunnel.portStatus()
     @Synchronized fun lastError(): String {
+        if (third) return Third.error()
         observePrimaryAuthorization()
         return if (primaryDenied) "AUTHORIZATION_DENIED | " + P2pTunnel.lastError() else P2pTunnel.lastError()
     }
     @Synchronized
     fun diagnostics(): String {
+        if (third) return Third.diagnostics()
         observePrimaryAuthorization()
         return (if (second) "Motor: dh-fwd (alternatif profil)\n" else "Motor: dh-fwd\n") +
             P2pTunnel.diagnostics()
     }
 
-    private object Secondary {
+    private object Third {
         private const val MAX_STREAMS = 7
         private val HEALTH = Regex("""BK_HEALTH ptcp counters sent=\d+ peer_recv=\d+ out_unacked=-?\d+ out_msgs=-?\d+ recv=\d+ peer_sent=\d+ in_skew=-?\d+ realms=\d+""")
         @Volatile private var process: Process? = null
@@ -163,7 +200,7 @@ object DahuaTunnelManager {
         private val lines = ArrayDeque<String>()
 
         private fun executable(context: Context) =
-            File(context.applicationInfo.nativeLibraryDir, "libdahuasecond.so")
+            File(context.applicationInfo.nativeLibraryDir, "libdahuathird.so")
 
         fun available(context: Context) = executable(context).let { it.isFile && it.canExecute() }
 
@@ -181,7 +218,7 @@ object DahuaTunnelManager {
             ports = emptySet()
             if (!available(context) || serial.isBlank() || user.isBlank() || password.isBlank()) {
                 state = STATUS_ERROR
-                reason = "İkinci motor veya gerekli bağlantı bilgileri bulunamadı"
+                reason = "Üçüncü motor veya gerekli bağlantı bilgileri bulunamadı"
                 return false
             }
             state = STATUS_CONNECTING
@@ -238,7 +275,7 @@ object DahuaTunnelManager {
                                                 state = STATUS_READY
                                                 addLine("RTSP ve HTTP portları hazır")
                                             } else {
-                                                reason = "İkinci motor gerekli portları açamadı"
+                                                reason = "Üçüncü motor gerekli portları açamadı"
                                                 state = STATUS_ERROR
                                                 child.destroy()
                                             }
@@ -254,9 +291,9 @@ object DahuaTunnelManager {
                                                 "DEVICE_NOT_FOUND" -> "Cihaz sunucuda bulunamadı"
                                                 "INVALID_RESPONSE" -> "Sunucudan geçersiz yanıt"
                                                 "PORT_UNAVAILABLE" -> "Gerekli yerel bağlantı portları kullanılıyor"
-                                                "INVALID_CONFIG" -> "İkinci motor bağlantı bilgileri geçersiz"
-                                                "TUNNEL_CLOSED" -> "İkinci motor bağlantısı kapandı"
-                                                else -> "İkinci motor hatası"
+                                                "INVALID_CONFIG" -> "Üçüncü motor bağlantı bilgileri geçersiz"
+                                                "TUNNEL_CLOSED" -> "Üçüncü motor bağlantısı kapandı"
+                                                else -> "Üçüncü motor hatası"
                                             }
                                             if (handshakeStage.isNotBlank()) reason += " | Aşama: $handshakeStage"
                                             state = STATUS_ERROR
@@ -272,19 +309,19 @@ object DahuaTunnelManager {
                     } finally {
                         synchronized(this) {
                             if (process === child) {
-                                if (reason.isBlank()) reason = "İkinci motor işlemi kapandı"
+                                if (reason.isBlank()) reason = "Üçüncü motor işlemi kapandı"
                                 state = STATUS_ERROR
                                 ports = emptySet()
                                 if (lines.lastOrNull() != reason) addLine(reason)
                             }
                         }
                     }
-                }, "dahua-second-log").apply { isDaemon = true; start() }
+                }, "dahua-third-log").apply { isDaemon = true; start() }
                 true
             } catch (_: Exception) {
                 stop()
                 state = STATUS_ERROR
-                reason = "İkinci motor başlatılamadı"
+                reason = "Üçüncü motor başlatılamadı"
                 false
             }
         }
@@ -307,7 +344,7 @@ object DahuaTunnelManager {
                 }
                 if (child.isAlive) {
                     state = STATUS_ERROR
-                    reason = "İkinci motor işlemi kapatılamadı"
+                    reason = "Üçüncü motor işlemi kapatılamadı"
                     return false
                 }
             }
@@ -321,13 +358,14 @@ object DahuaTunnelManager {
         fun route(): DahuaRoute? {
             val transport = mediaRoute ?: return null
             if (state != STATUS_READY || activeCount() <= 0) return null
-            return DahuaRoute(DahuaRoute.Engine.SECONDARY, activeProfile.ifBlank { "smartpss" }, transport, 1, activeCount(), remoteRtspPort)
+            return DahuaRoute(DahuaRoute.Engine.THIRD, activeProfile.ifBlank { "smartpss" }, transport, 1, activeCount(), remoteRtspPort)
         }
 
+        fun profile() = activeProfile
         fun status() = state
         fun activeCount() = ports.count { it in LOCAL_PORT until LOCAL_PORT + MAX_STREAMS }
         fun portStatus() = "Ayakta portlar: " + ports.sorted().joinToString(", ").ifBlank { "yok" }
-        fun error() = reason.ifBlank { "İkinci motor bağlantısı kurulamadı" } + " | " + portStatus()
-        @Synchronized fun diagnostics() = "Motor: dahua-p2p ($activeProfile)\n" + lines.joinToString("\n")
+        fun error() = if (state == STATUS_READY && reason.isBlank()) "" else reason.ifBlank { "Üçüncü motor bağlantısı kurulamadı" } + " | " + portStatus()
+        @Synchronized fun diagnostics() = "Motor: dahua-third ($activeProfile)\n" + lines.joinToString("\n")
     }
 }

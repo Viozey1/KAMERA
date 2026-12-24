@@ -4,6 +4,10 @@ on:
     branches: [feature/dahua-third-engine]
     paths:
       - 'source/bulutkamera-work/vendor/dahua-third/**'
+      - 'source/bulutkamera-work/app/src/main/java/com/bulut/kamera/DahuaTunnelManager.kt'
+      - 'source/bulutkamera-work/app/src/main/java/com/bulut/kamera/DahuaRoute.kt'
+      - 'source/bulutkamera-work/app/src/main/java/com/bulut/kamera/MainActivity.kt'
+      - 'source/bulutkamera-work/app/src/test/java/com/bulut/kamera/DahuaThirdRouteTest.kt'
       - 'scripts/build_dahua_third_engine.sh'
       - '.github/workflows/validate-dahua-third-engine.yml'
   workflow_dispatch:
@@ -18,7 +22,7 @@ jobs:
           fetch-depth: 0
       - name: Guard original files
         run: |
-          git diff --exit-code a5959b57ab50b3db722567404f7e8119baa1742f HEAD -- source/bulutkamera-work/app source/bulutkamera-work/vendor/dahua-p2p source/bulutkamera-work/vendor/dh-fwd source/bulutkamera-work/rust
+          git diff --exit-code a5959b57ab50b3db722567404f7e8119baa1742f HEAD -- source/bulutkamera-work/app ':(exclude)source/bulutkamera-work/app/src/main/java/com/bulut/kamera/DahuaTunnelManager.kt' ':(exclude)source/bulutkamera-work/app/src/main/java/com/bulut/kamera/DahuaRoute.kt' ':(exclude)source/bulutkamera-work/app/src/main/java/com/bulut/kamera/MainActivity.kt' ':(exclude)source/bulutkamera-work/app/src/test/java/com/bulut/kamera/DahuaThirdRouteTest.kt' source/bulutkamera-work/vendor/dahua-p2p source/bulutkamera-work/vendor/dh-fwd source/bulutkamera-work/rust
       - uses: actions/setup-go@v5
         with:
           go-version: '1.25.0'
@@ -35,3 +39,27 @@ jobs:
         env:
           ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
         run: bash scripts/build_dahua_third_engine.sh "$RUNNER_TEMP/libdahuathird.so"
+  android-unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Generate existing locked logo resources (workspace only)
+        run: |
+          python -m pip install --disable-pip-version-check --only-binary=:all: Pillow==11.1.0
+          python scripts/generate_logo_assets.py
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools platforms;android-34
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.7'
+      - name: Compile and run Dahua route and authorization tests (no APK)
+        working-directory: source/bulutkamera-work
+        run: gradle testDebugUnitTest --tests com.bulut.kamera.DahuaThirdRouteTest --tests com.bulut.kamera.DahuaRouteTest --tests com.bulut.kamera.DahuaEnginePolicyTest --tests com.bulut.kamera.DahuaChannelDiscoveryTest

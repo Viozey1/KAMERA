@@ -147,6 +147,14 @@ jobs:
           bash scripts/build_dahua_second_engine.sh
           cp source/bulutkamera-work/vendor/dahua-p2p/LICENSE source/bulutkamera-work/app/src/main/assets/dahua-p2p-LICENSE.txt
 
+      - name: Build experimental third Dahua engine for Android arm64
+        if: github.ref == 'refs/heads/feature/dahua-third-engine'
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
+        run: |
+          bash scripts/build_dahua_third_engine.sh
+          cp source/bulutkamera-work/vendor/dahua-third/LICENSE source/bulutkamera-work/app/src/main/assets/dahua-third-LICENSE.txt
+
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
         with:

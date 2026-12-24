@@ -1386,6 +1386,7 @@ class MainActivity : AppCompatActivity() {
                 var activeType=1
                 var type1Error=""
                 var secondAttempt=false
+                var thirdAttempt=false
                 var primaryDiscoveryFailure=""
                 // A delayed stop from the previous camera must not close this new tunnel.
                 deferredP2pStop?.let(handler::removeCallbacks)
@@ -1400,8 +1401,16 @@ class MainActivity : AppCompatActivity() {
                 addingP2p = true
                 var begin=android.os.SystemClock.elapsedRealtime()
                 fun trySecond(details: String, deadlineReached: Boolean = false): Boolean {
-                    if (secondAttempt || !DahuaEnginePolicy.mayTrySecond(details, deadlineReached) ||
-                        !DahuaTunnelManager.secondaryAvailable(this@MainActivity)) return false
+                    if (!DahuaEnginePolicy.mayTrySecond(details, deadlineReached)) return false
+                    if (secondAttempt) {
+                        if (thirdAttempt || !DahuaTunnelManager.thirdAvailable(this@MainActivity)) return false
+                        thirdAttempt = true
+                        if (!DahuaTunnelManager.startThird(this@MainActivity, serial, u, pw, 9, details, deadlineReached)) return false
+                        begin = android.os.SystemClock.elapsedRealtime()
+                        info.text = "Üçüncü Dahua P2P motoru deneniyor..."
+                        return true
+                    }
+                    if (!DahuaTunnelManager.secondaryAvailable(this@MainActivity)) return false
                     secondAttempt = true
                     // Keep the same automatic profile negotiation on the retry; never pin a QR hint.
                     if (!DahuaTunnelManager.startSecond(this@MainActivity, serial, u, pw, 9, details, deadlineReached, null)) return false
@@ -1426,7 +1435,7 @@ class MainActivity : AppCompatActivity() {
                                     val failure = dahuaP2pFailureDetails()
                                     val discoveryMessage = discoveryError.message.orEmpty()
                                     val denied = dahuaP2pAuthorizationDenied("$discoveryMessage\n$failure")
-                                    if (!denied && !secondAttempt && DahuaEnginePolicy.discoveryTransportFailure(discoveryError)) {
+                                    if (!denied && !thirdAttempt && DahuaEnginePolicy.discoveryTransportFailure(discoveryError)) {
                                         primaryDiscoveryFailure = discoveryMessage
                                         if (trySecond("P2P_DISCOVERY_TRANSPORT_FAILURE: $discoveryMessage\n$failure")) {
                                             handler.postDelayed(this, 300)
@@ -1487,7 +1496,7 @@ class MainActivity : AppCompatActivity() {
                                 DahuaTunnelManager.stop()
                                 add.isEnabled=true; add.text="Tekrar dene"
                                 val type1Detail=if(activeType==0 && type1Error.isNotBlank()) "\nType 1 ayrıntısı: $type1Error" else ""
-                                info.text=if (secondAttempt) "İkinci P2P motoru hatası: $firstError$type1Detail" else "P2P hatası (Type $activeType): $firstError$type1Detail"
+                                info.text=if (thirdAttempt) "Üçüncü P2P motoru hatası: $firstError$type1Detail" else if (secondAttempt) "İkinci P2P motoru hatası: $firstError$type1Detail" else "P2P hatası (Type $activeType): $firstError$type1Detail"
                             }
                         }
                         else -> {
@@ -1503,7 +1512,7 @@ class MainActivity : AppCompatActivity() {
                                 add.isEnabled=true; add.text="Tekrar dene"
                                 info.text=if (dahuaP2pAuthorizationDenied(details)) dahuaP2pAuthorizationMessage(details) else "P2P bağlantı zaman aşımı.\n" + details.ifBlank { "Motor henüz yanıt vermedi." }
                             } else {
-                                info.text=if (secondAttempt) "İkinci P2P motoru bağlanıyor (${elapsed / 1000} sn)" else dahuaP2pProgress(activeType, elapsed)
+                                info.text=if (thirdAttempt) "Üçüncü P2P motoru bağlanıyor (${elapsed / 1000} sn)" else if (secondAttempt) "İkinci P2P motoru bağlanıyor (${elapsed / 1000} sn)" else dahuaP2pProgress(activeType, elapsed)
                                 handler.postDelayed(this,300)
                             }
                         }
@@ -3171,7 +3180,8 @@ class MainActivity : AppCompatActivity() {
         val cameraId = cachedP2p?.id
         val savedRoute = cameraId?.let { cameraRepository.dahuaRoute(it, serial, user, pass) }
         if (!DahuaTunnelManager.available(this) &&
-            !(savedRoute?.engine == DahuaRoute.Engine.SECONDARY && DahuaTunnelManager.secondaryAvailable(this))) {
+            !(savedRoute?.engine == DahuaRoute.Engine.SECONDARY && DahuaTunnelManager.secondaryAvailable(this)) &&
+            !(savedRoute?.engine == DahuaRoute.Engine.THIRD && DahuaTunnelManager.thirdAvailable(this))) {
             statusView.text = "Hata: P2P kutuphanesi (libdhp2p.so) APK icinde yok. README'ye bakin."
             connectBtn.text = "Baglan"
             return
@@ -3212,7 +3222,7 @@ class MainActivity : AppCompatActivity() {
                 rtspPortCount = savedRoute.streams, app = savedRoute.profile.takeIf {
                     savedRoute.engine == DahuaRoute.Engine.PRIMARY && it.isNotBlank()
                 }, reconnect = true, secondEngine = savedRoute.engine == DahuaRoute.Engine.SECONDARY,
-                remembered = savedRoute, onReady = ready)
+                thirdEngine = savedRoute.engine == DahuaRoute.Engine.THIRD, remembered = savedRoute, onReady = ready)
         } else {
             cachedRouteFallback = null
             p2pRelayRetried = relay
@@ -3312,19 +3322,24 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Tuneli acar, hazir olunca onReady'yi cagirir. Dogrudan P2P olmazsa bir kez role ile dener. */
-    private fun startTunnel(serial: String, username: String, password: String, relay: Boolean, tcpRelay: Boolean, deviceType: Int, portRetry: Int = 0, rtspPortCount: Int = 9, app: String? = null, reconnect: Boolean = false, secondEngine: Boolean = false, primaryFailure: String = "", primaryDeadline: Boolean = false, remembered: DahuaRoute? = null, onReady: () -> Unit) {
+    private fun startTunnel(serial: String, username: String, password: String, relay: Boolean, tcpRelay: Boolean, deviceType: Int, portRetry: Int = 0, rtspPortCount: Int = 9, app: String? = null, reconnect: Boolean = false, secondEngine: Boolean = false, thirdEngine: Boolean = false, primaryFailure: String = "", primaryDeadline: Boolean = false, remembered: DahuaRoute? = null, onReady: () -> Unit) {
         val generation = ++dahuaRouteGeneration
         pendingDahuaRoute = null
         routeAuthorizationDenied = false
         p2pActive = true
         statusView.text = when {
+            thirdEngine -> "Durum: Üçüncü Dahua P2P motoru bağlanıyor..."
             secondEngine -> "Durum: Dahua P2P alternatif profili bağlanıyor..."
             deviceType == 0 -> "Durum: Eski tip Dahua P2P baglaniyor..."
             tcpRelay -> "Durum: P2P TCP relay baglaniyor..."
             relay -> "Durum: P2P UDP relay baglaniyor..."
             else -> "Durum: P2P dogrudan baglaniyor..."
         }
-        val started = if (remembered?.engine == DahuaRoute.Engine.SECONDARY) {
+        val started = if (remembered?.engine == DahuaRoute.Engine.THIRD) {
+            DahuaTunnelManager.startRememberedThird(this@MainActivity, serial, username, password, remembered)
+        } else if (thirdEngine) {
+            DahuaTunnelManager.startThird(this@MainActivity, serial, username, password, rtspPortCount, primaryFailure, primaryDeadline)
+        } else if (remembered?.engine == DahuaRoute.Engine.SECONDARY) {
             DahuaTunnelManager.startRememberedSecond(this@MainActivity, serial, username, password, remembered)
         } else if (secondEngine) {
             DahuaTunnelManager.startSecond(this@MainActivity, serial, username, password,
@@ -3354,8 +3369,15 @@ class MainActivity : AppCompatActivity() {
         }
 
         fun trySecond(details: String, deadlineReached: Boolean = false): Boolean {
-            if (secondEngine || !DahuaEnginePolicy.mayTrySecond(details, deadlineReached) ||
-                !DahuaTunnelManager.secondaryAvailable(this@MainActivity)) return false
+            if (thirdEngine || !DahuaEnginePolicy.mayTrySecond(details, deadlineReached)) return false
+            if (secondEngine) {
+                if (!DahuaTunnelManager.thirdAvailable(this@MainActivity)) return false
+                startTunnel(serial, username, password, relay, tcpRelay, deviceType,
+                    rtspPortCount = rtspPortCount, app = app, reconnect = reconnect,
+                    thirdEngine = true, primaryFailure = details, primaryDeadline = deadlineReached, onReady = onReady)
+                return true
+            }
+            if (!DahuaTunnelManager.secondaryAvailable(this@MainActivity)) return false
             startTunnel(serial, username, password, relay, tcpRelay, deviceType,
                 rtspPortCount = rtspPortCount, app = app, reconnect = reconnect,
                 secondEngine = true, primaryFailure = details, primaryDeadline = deadlineReached, onReady = onReady)
@@ -3374,7 +3396,7 @@ class MainActivity : AppCompatActivity() {
                             failP2p(dahuaP2pAuthorizationMessage(details))
                             return
                         }
-                        pendingDahuaRoute = if (secondEngine) DahuaTunnelManager.confirmedSecondaryRoute() else {
+                        pendingDahuaRoute = if (thirdEngine) DahuaTunnelManager.confirmedThirdRoute() else if (secondEngine) DahuaTunnelManager.confirmedSecondaryRoute() else {
                             val winner = DahuaTunnelManager.detectedAppProfile().lowercase()
                                 .takeIf { it == "smartpss" || it == "dmss" }
                                 ?: app?.lowercase()?.takeIf { it == "smartpss" || it == "dmss" }.orEmpty()
@@ -3383,6 +3405,15 @@ class MainActivity : AppCompatActivity() {
                             DahuaRoute(DahuaRoute.Engine.PRIMARY, winner,
                                 DahuaRoute.primaryTransport(DahuaTunnelManager.diagnostics(), preference),
                                 deviceType, DahuaTunnelManager.activeRtspPortCount().coerceIn(1, 9))
+                        }
+                        if (!thirdEngine && remembered == null && (if (secondEngine) DahuaTunnelManager.thirdAvailable(this@MainActivity) else DahuaTunnelManager.secondaryAvailable(this@MainActivity))) {
+                            cachedRouteFallback = {
+                                if (generation == dahuaRouteGeneration && !routeAuthorizationDenied) {
+                                    releaseMultiPlayers()
+                                    val failure = "PTCP video timeout: no rendered frame\n" + dahuaP2pFailureDetails()
+                                    if (!trySecond(failure, deadlineReached = true)) failP2p(failure)
+                                }
+                            }
                         }
                         onReady()
                         watchTunnel(generation)
@@ -3396,8 +3427,8 @@ class MainActivity : AppCompatActivity() {
                             return
                         }
                         if (retryRemembered(err)) return
-                        if (secondEngine) {
-                            failP2p("İkinci P2P motoru bağlantı kuramadı: $err")
+                        if (thirdEngine || secondEngine) {
+                            if (!trySecond(err)) failP2p("Dahua P2P motoru bağlantı kuramadı: $err")
                             return
                         }
                         if (err.contains("gerekli portlar eksik", ignoreCase = true) && portRetry < 2) {
@@ -3427,7 +3458,7 @@ class MainActivity : AppCompatActivity() {
                     }
                     else -> {
                         val elapsed = android.os.SystemClock.elapsedRealtime() - startedAt
-                        if (elapsed > (if (secondEngine) DahuaTunnelManager.SECOND_TIMEOUT_MS else dahuaP2pTimeoutMs(deviceType))) {
+                        if (elapsed > (if (secondEngine || thirdEngine) DahuaTunnelManager.SECOND_TIMEOUT_MS else dahuaP2pTimeoutMs(deviceType))) {
                             val details = dahuaP2pFailureDetails()
                             if (dahuaP2pAuthorizationDenied(details)) {
                                 activeProfileId?.let(cameraRepository::forgetDahuaRoute)
@@ -3435,7 +3466,7 @@ class MainActivity : AppCompatActivity() {
                             } else if (retryRemembered(details)) return
                             else if (!trySecond(details, deadlineReached = true)) failP2p("P2P zaman aşımı.\n" + details.ifBlank { "Motor henüz yanıt vermedi." })
                         } else {
-                            statusView.text = if (secondEngine) "İkinci P2P motoru bağlanıyor (${elapsed / 1000} sn)" else dahuaP2pProgress(deviceType, elapsed)
+                            statusView.text = if (thirdEngine) "Üçüncü P2P motoru bağlanıyor (${elapsed / 1000} sn)" else if (secondEngine) "İkinci P2P motoru bağlanıyor (${elapsed / 1000} sn)" else dahuaP2pProgress(deviceType, elapsed)
                             handler.postDelayed(this, 300)
                         }
                     }
