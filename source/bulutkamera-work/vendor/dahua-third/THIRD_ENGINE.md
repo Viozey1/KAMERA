@@ -1,8 +1,18 @@
-# Independent third Dahua engine — experimental
-Baseline: Viozey1/KAMERA commit a5959b57ab50b3db722567404f7e8119baa1742f, existing MIT Blackjid-derived Go module (LICENSE and UPSTREAM.md retained). Original engine sources remain unchanged.
+# Unified Dahua P2P engine
 
-The candidate retains the authorized direct PTCP, UDP relay, TCP relay / TOU and Android loopback bridge. Bounded ordered reception suppresses duplicates, buffers future packets and ACKs only contiguous bytes. The outbound queue retains original byte offsets and packet IDs, retries with fresh message IDs and current ACKs, and closes on an exhausted retry budget. TCP relay framing and handshake credentials are unchanged. Android selects the third motor only for eligible connectivity failures (including no rendered frame), never after explicit authorization rejection. The successful path is cached only after a real rendered frame, not after local TCP listen readiness.
+The third engine is the single active Dahua transport used by the Android app. The second engine's Go source is already represented in this module: all 30 second-engine source files have counterparts here; 27 are byte-identical, while the third-engine versions add ordered receive handling, bounded retransmission, and the live video pipeline. The second engine is therefore not built into the APK.
 
-Validation: go test -race ./..., existing authorization/bridge tests, ordered receiver and outbound queue tests, Kotlin route/policy tests and Android ARM64 native executable alignment. No APK assembly on automatic CI.
+The original `dh-fwd` engine remains in the repository as legacy/reference source, but the Android connection manager no longer selects it. Its relevant Dahua behaviors are carried by the unified engine as follows:
 
-Remaining hardware gates: authenticated direct/UDP/TCP connections on real devices; main/sub stream and multi-channel first-frame delivery; H.264/H.265 playback on target hardware; controlled loss and reconnect measurements; busy-session recovery and legacy device support. The candidate is not verified as a comprehensive replacement until these gates pass. No claim that HTTP 403 is solved. No device secrets in logs or fixtures.
+- SmartPSS and DMSS cloud profiles remain supported.
+- Explicit Type-0 legacy channel negotiation and authenticated Type-1/RandSalt negotiation are selectable by the Android connection flow.
+- Direct PTCP, UDP relay, and policy-authorized TCP relay paths remain in the third engine.
+- Ordered PTCP receive, bounded outbound retransmission, tunnel health reporting, and optional process-level reconnect are handled by the unified path.
+- UID/QR decoding remains in the Android parser and supplies the device identifier and profile hints to the unified connection flow.
+- The third engine's RTSP-to-MPEG-TS video pipeline is used for Dahua playback; existing non-Dahua camera engines remain separate.
+
+The legacy first engine also contains OEM cloud-family profiles for Amcrest and CP Plus. Those are not Dahua profiles and have not been ported into this Dahua-only engine. The first engine's exact in-place STUN re-punch implementation is also not copied byte-for-byte; the unified engine uses ordered retransmission plus a fresh handshake on reconnect instead.
+
+## Validation status
+
+Source changes and unit tests describe intended behavior; they do not prove compatibility with physical recorders. Hardware gates remain: authenticated Type-0/Type-1 connections, direct/UDP/TCP path selection, first-frame delivery for main/sub streams and multiple channels, H.264/H.265 decoding on target Android devices, and reconnect under controlled packet loss. No APK build or physical-camera test is claimed by this change.
