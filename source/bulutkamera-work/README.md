@@ -23,7 +23,7 @@ Android uygulaması: mevcut Dahua Easy4ip P2P tüneli ve RTSP oynatıcı korunar
 
 ## Bu sürümde gerçekten bulunanlar
 
-- Dahua Easy4ip P2P için mevcut Rust/JNI tüneli (`rust/`, `P2pTunnel.kt`).
+- Dahua Easy4ip P2P için tek aktif Go motoru: `vendor/dahua-third/` (`libdahuathird.so`). Eski Rust/JNI ve `dh-fwd` çalışma motorları kaldırıldı.
 - Doğrudan RTSP oynatma: varsayılan Dahua `cam/realmonitor` şablonu korunur; IP bağlantısında RTSP yolu elle girilerek Hikvision/HiLook (`/Streaming/Channels/101`) veya üreticiye özgü yollar denenebilir. Bu, otomatik marka tanıma değildir.
 - Yerel ağda WS-Discovery multicast Probe ile ONVIF cihazı arama; bulunan ilk cihazın IP'si doğrudan bağlantı alanına aktarılır.
 - Kamera parolaları Android Keystore AES-256/GCM anahtarıyla şifrelenir. Önceki sürümdeki düz metin `pass` alanı okunduğunda bir defaya mahsus şifrelenerek taşınır ve eski alan silinir.
@@ -50,21 +50,16 @@ Android uygulaması: mevcut Dahua Easy4ip P2P tüneli ve RTSP oynatıcı korunar
 
 ## Derleme
 
-Gereksinimler: JDK 17, Android SDK, Android NDK, Gradle 8.7 ve Rust stable. Rust Android hedefleri ve `cargo-ndk` kurulu olmalıdır.
+Gereksinimler: JDK 17, Android SDK/NDK 27.2.12479018, Go 1.25 ve Gradle 8.7.
 
 ```bash
-rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
-cargo install cargo-ndk --locked
-cd rust
-cargo ndk --platform 24 -t arm64-v8a -t armeabi-v7a -t x86_64 \
-  -o ../app/src/main/jniLibs build --release
-cd ..
+bash scripts/build_dahua_third_engine.sh
 gradle assembleDebug
 ```
 
 APK: `app/build/outputs/apk/debug/app-debug.apk`.
 
-GitHub Actions workflow `.github/workflows/build-apk.yml` de Rust JNI kütüphanesini ve debug APK'yı üretmek üzere yapılandırılmıştır.
+GitHub Actions workflow `.github/workflows/build-apk.yml` tek Dahua Go motorunu ve debug APK'yı üretir.
 
 ## Araştırılan açık kaynaklar ve lisans değerlendirmesi
 
@@ -83,7 +78,7 @@ GitHub Actions workflow `.github/workflows/build-apk.yml` de Rust JNI kütüphan
 
 ## Test durumu
 
-Aşağıdaki geliştirme ortamında derleme denemesi yapılamadı: `gradle` ve `cargo` çalıştırılabilir dosyaları kurulu değil; Android SDK/NDK yolu da tanımlı değildi. Dolayısıyla APK üretilmedi ve Kotlin/Rust derlemesi doğrulanmadı.
+Aşağıdaki geliştirme ortamında derleme denemesi yapılamadı: `gradle` ve Go derleme araçları kurulu değildi; Android SDK/NDK yolu da tanımlı değildi. Dolayısıyla APK üretilmedi ve Kotlin/Go derlemesi doğrulanmadı.
 
 Fiziksel kamera bulunmadığından ONVIF keşif yanıtı, RTSP akışı, Dahua P2P, Hikvision/HiLook, DVRIP, mobil veri/uzaktan erişim ve çoklu kamera testleri yapılmadı. Kaynak kodu değişiklikleri cihaz üzerinde doğrulanmış özellik olarak sunulmaz.
 

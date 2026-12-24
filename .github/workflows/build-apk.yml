@@ -17,14 +17,14 @@ jobs:
       - name: Inspect committed baked source tree
         run: |
           mkdir -p inspect
-          RUST_DIR="source/bulutkamera-work/rust/src"
+          ENGINE_DIR="source/bulutkamera-work/vendor/dahua-third"
           APP_DIR="source/bulutkamera-work/app/src/main"
           echo "=== copied source directories ===" > inspect/source-layout.txt
           find source/bulutkamera-work -maxdepth 5 -type d | sort >> inspect/source-layout.txt
-          cp -R "$RUST_DIR" inspect/rust-src
+          cp -R "$ENGINE_DIR" inspect/dahua-third
           cp -R "$APP_DIR" inspect/android-main
-          grep -RniE -C 8 'p2p-channel|Easy4ip|RandSalt|DevAuth|relay-channel|online/p2psrv|nonce|localaddr' "$RUST_DIR" > inspect/dahua-p2p-matches.txt || true
-          echo "Rust source: $RUST_DIR" >> inspect/source-layout.txt
+          grep -RniE -C 8 'p2p-channel|Easy4ip|RandSalt|DevAuth|relay-channel|online/p2psrv|nonce|localaddr' "$ENGINE_DIR" > inspect/dahua-p2p-matches.txt || true
+          echo "Unified Dahua engine: $ENGINE_DIR" >> inspect/source-layout.txt
           echo "Android source: $APP_DIR" >> inspect/source-layout.txt
       - name: Upload P2P source inspection bundle
         uses: actions/upload-artifact@v4
@@ -66,9 +66,9 @@ jobs:
         working-directory: source/bulutkamera-work
         run: |
           echo "=== P2P-related source files ==="
-          find rust/src app/src/main -type f | sort
+          find vendor/dahua-third app/src/main -type f | sort
           echo "=== Dahua protocol references ==="
-          grep -RniE -C 8 'p2p-channel|Easy4ip|RandSalt|DevAuth|relay-channel|online/p2psrv' rust/src app/src/main || true
+          grep -RniE -C 8 'p2p-channel|Easy4ip|RandSalt|DevAuth|relay-channel|online/p2psrv' vendor/dahua-third app/src/main || true
 
       - name: Theme gate
         run: python3 scripts/check_theme_gate.py --root source/bulutkamera-work --strict
@@ -77,7 +77,7 @@ jobs:
         working-directory: source/bulutkamera-work
         run: |
           mkdir -p ../../inspect-patched
-          cp -R rust/src ../../inspect-patched/rust-src
+          cp -R vendor/dahua-third ../../inspect-patched/dahua-third
           cp -R app/src/main ../../inspect-patched/android-main
           mkdir -p ../../inspect-patched/gradle-config
           for f in build.gradle build.gradle.kts settings.gradle settings.gradle.kts gradle.properties app/build.gradle app/build.gradle.kts; do
@@ -145,38 +145,6 @@ jobs:
         env:
           ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
         run: bash scripts/build_v380_engine.sh
-
-      - name: Set up Rust
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
-
-      - name: Cache Rust dependencies and build outputs
-        uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: |
-            source/bulutkamera-work/rust -> target
-          cache-on-failure: true
-
-      - name: Cache cargo-ndk installation
-        id: cargo-ndk-cache
-        uses: actions/cache@v4
-        with:
-          path: ~/.cargo/bin/cargo-ndk
-          key: ${{ runner.os }}-cargo-ndk-locked-v1
-
-      - name: Install cargo-ndk
-        if: steps.cargo-ndk-cache.outputs.cache-hit != 'true'
-        run: cargo install cargo-ndk --locked
-
-      - name: Build Rust native library
-        working-directory: source/bulutkamera-work/rust
-        env:
-          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
-          RUSTFLAGS: "-C link-arg=-Wl,-z,max-page-size=16384"
-        run: |
-          cargo ndk --platform 24 -t arm64-v8a -t armeabi-v7a -t x86_64 \
-            -o ../app/src/main/jniLibs build --release
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6

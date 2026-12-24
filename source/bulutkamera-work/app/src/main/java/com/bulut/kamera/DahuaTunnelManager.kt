@@ -14,15 +14,14 @@ import java.util.concurrent.TimeUnit
 /**
  * One active Dahua engine. The third engine contains the second engine's
  * transport core plus ordered delivery, retransmission and the video pipeline.
- * The original dh-fwd and second-engine sources remain as legacy/reference code,
- * but are not selected by the live connection path.
+ * All Dahua connection entry points are routed through this single Go engine.
  */
 object DahuaTunnelManager {
-    const val STATUS_IDLE = P2pTunnel.STATUS_IDLE
-    const val STATUS_CONNECTING = P2pTunnel.STATUS_CONNECTING
-    const val STATUS_READY = P2pTunnel.STATUS_READY
-    const val STATUS_ERROR = P2pTunnel.STATUS_ERROR
-    const val LOCAL_PORT = P2pTunnel.LOCAL_PORT
+    const val STATUS_IDLE = 0
+    const val STATUS_CONNECTING = 1
+    const val STATUS_READY = 2
+    const val STATUS_ERROR = 3
+    const val LOCAL_PORT = 1554
     const val SECOND_TIMEOUT_MS = 210_000L
 
     @Volatile private var third = false
@@ -38,7 +37,7 @@ object DahuaTunnelManager {
     fun start(context: Context, serial: String, username: String, password: String,
               relay: Boolean, tcpRelay: Boolean, deviceType: Int, rtspPortCount: Int = 9,
               app: String? = null, reconnect: Boolean = false): Boolean {
-        P2pTunnel.stop()
+        
         if (!Third.stop()) return false
         third = true
         val preferred = when {
@@ -61,7 +60,7 @@ object DahuaTunnelManager {
         if (DahuaEnginePolicy.authorizationDenied(primaryDetails) ||
             !DahuaEnginePolicy.mayTrySecond(primaryDetails, deadlineReached) ||
             !thirdAvailable(context)) return false
-        P2pTunnel.stop()
+        
         third = true
         val started = Third.start(context, serial, username, password,
             rtspPortCount, "", appProfile.orEmpty(), 1)
@@ -73,7 +72,7 @@ object DahuaTunnelManager {
     internal fun startRememberedSecond(context: Context, serial: String, username: String, password: String,
                                        route: DahuaRoute): Boolean {
         require(route.engine == DahuaRoute.Engine.SECONDARY)
-        P2pTunnel.stop()
+        
         third = true
         val profile = if (route.type == 0) "smartpss" else route.profile
         val started = Third.start(context, serial, username, password,
@@ -88,7 +87,7 @@ object DahuaTunnelManager {
         if (DahuaEnginePolicy.authorizationDenied(details) ||
             !DahuaEnginePolicy.mayTrySecond(details, deadlineReached) ||
             !thirdAvailable(context)) return false
-        P2pTunnel.stop()
+        
         third = true
         val started = Third.start(context, serial, username, password, count)
         if (!started) third = false
@@ -99,7 +98,7 @@ object DahuaTunnelManager {
     internal fun startRememberedThird(context: Context, serial: String, username: String, password: String,
                                       route: DahuaRoute): Boolean {
         require(route.engine == DahuaRoute.Engine.THIRD)
-        P2pTunnel.stop()
+        
         third = true
         val started = Third.start(context, serial, username, password,
             route.streams, route.preferredWire(), route.profile, route.type)
@@ -115,7 +114,7 @@ object DahuaTunnelManager {
     internal fun confirmedSecondaryRoute(): DahuaRoute? = if (third) Third.route() else null
 
     @Synchronized fun stop() {
-        P2pTunnel.stop()
+        
         if (Third.stop()) third = false
     }
 

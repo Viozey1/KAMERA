@@ -27,11 +27,6 @@ changed = subprocess.check_output(
 
 # ZIP-derived camera-engine files that must remain unchanged.
 protected_exact = {
-    "source/bulutkamera-work/rust/src/dh.rs",
-    "source/bulutkamera-work/rust/src/lib.rs",
-    "source/bulutkamera-work/rust/src/process.rs",
-    "source/bulutkamera-work/rust/src/ptcp.rs",
-    "source/bulutkamera-work/app/src/main/java/com/bulut/kamera/P2pTunnel.kt",
     "source/bulutkamera-work/app/src/main/java/com/bulut/kamera/DvripClient.kt",
     "scripts/patch_xmeye_funsdk_qr.py",
     "scripts/patch_dahua_auth.py",
