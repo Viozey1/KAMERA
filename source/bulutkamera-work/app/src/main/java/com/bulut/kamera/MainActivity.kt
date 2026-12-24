@@ -2794,6 +2794,7 @@ class MainActivity : AppCompatActivity() {
         var listener: Player.Listener? = null
         var exhausted = false
         var everRendered = false
+        val attemptFailures = mutableListOf<String>()
 
         fun active() = p2pActive && generation == dahuaRouteGeneration &&
             cameraId == activeProfileId && multiPlayers.any { it.second === exo }
@@ -2828,7 +2829,8 @@ class MainActivity : AppCompatActivity() {
             if (multiPlayers.none { it.second !== exo && it.second.isPlaying && it.second.videoSize.width > 0 })
                 cameraId?.let { setLive(it, false) }
             loading.visibility = View.GONE
-            errorOverlay.text = "Görüntü gelmedi\n127.0.0.1:$port\n$detail"
+            val summary = attemptFailures.ifEmpty { listOf(detail) }.joinToString("\n")
+            errorOverlay.text = "Görüntü gelmedi\n127.0.0.1:$port\n$summary"
             errorOverlay.visibility = View.VISIBLE
             statusView.text = "P2P kanal $channel: $detail"
         }
@@ -2847,6 +2849,7 @@ class MainActivity : AppCompatActivity() {
             fun failed(reason: String, denialDetails: String = "") {
                 if (!current()) return
                 if (authorizationDenied(denialDetails)) { deny(); return }
+                attemptFailures.add(reason)
                 // Invalidate callbacks before scheduling the next source on the main thread.
                 stopAttempt()
                 if (rendered && !autoReconnect()) {
@@ -2911,7 +2914,12 @@ class MainActivity : AppCompatActivity() {
                 override fun onPlayerError(error: PlaybackException) {
                     val causes = generateSequence(error as Throwable?) { it.cause }
                         .take(8).joinToString(" ") { it.message.orEmpty() }
-                    failed("$label: ${error.errorCodeName}", causes)
+                    val httpStatus = generateSequence(error as Throwable?) { it.cause }
+                        .take(8).filterIsInstance<androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException>()
+                        .firstOrNull()?.responseCode
+                    val protocolStatus = DahuaPlaybackPlan.protocolStatus(causes, httpStatus)
+                    val detail = protocolStatus?.let { " ($it)" }.orEmpty()
+                    failed("$label: ${error.errorCodeName}$detail", "$causes $detail")
                 }
             }
             listener?.let(exo::addListener)
@@ -2927,6 +2935,7 @@ class MainActivity : AppCompatActivity() {
             if (exhausted && active() && !routeAuthorizationDenied) {
                 exhausted = false
                 everRendered = false
+                attemptFailures.clear()
                 plan = DahuaPlaybackPlan(requestedSub, null)
                 advance("Yeniden deneme")
             }

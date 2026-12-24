@@ -5,16 +5,15 @@ internal enum class DahuaPlaybackMethod { DIRECT_RTSP, HTTP_MPEG_TS }
 
 internal data class DahuaPlaybackAttempt(val method: DahuaPlaybackMethod, val sub: Boolean)
 
-internal class DahuaPlaybackPlan(requestedSub: Boolean, remembered: DahuaPlaybackMethod?) {
-    private val first = remembered ?: DahuaPlaybackMethod.DIRECT_RTSP
-    private val second = if (first == DahuaPlaybackMethod.DIRECT_RTSP)
-        DahuaPlaybackMethod.HTTP_MPEG_TS else DahuaPlaybackMethod.DIRECT_RTSP
-
+internal class DahuaPlaybackPlan(requestedSub: Boolean, val rememberedMethod: DahuaPlaybackMethod?) {
+    // Build 147: exhaust both direct Media3 qualities before entering the
+    // additional RTSP -> MPEG-TS -> HTTP pipeline. A cached HTTP success is
+    // still recorded, but must not mask a newly restored direct route.
     val attempts = listOf(
-        DahuaPlaybackAttempt(first, requestedSub),
-        DahuaPlaybackAttempt(second, requestedSub),
-        DahuaPlaybackAttempt(first, !requestedSub),
-        DahuaPlaybackAttempt(second, !requestedSub)
+        DahuaPlaybackAttempt(DahuaPlaybackMethod.DIRECT_RTSP, requestedSub),
+        DahuaPlaybackAttempt(DahuaPlaybackMethod.DIRECT_RTSP, !requestedSub),
+        DahuaPlaybackAttempt(DahuaPlaybackMethod.HTTP_MPEG_TS, requestedSub),
+        DahuaPlaybackAttempt(DahuaPlaybackMethod.HTTP_MPEG_TS, !requestedSub)
     )
     private var nextIndex = 0
 
@@ -30,6 +29,12 @@ internal class DahuaPlaybackPlan(requestedSub: Boolean, remembered: DahuaPlaybac
         private val rtspDenied = Regex("""(?i)\b(?:DESCRIBE|SETUP|PLAY|OPTIONS|GET_PARAMETER)\s+(?:401|403)\b""")
         fun authorizationDenied(details: String): Boolean =
             DahuaEnginePolicy.authorizationDenied(details) || rtspDenied.containsMatchIn(details)
+
+        // Preserve only protocol status (never URLs, passwords or raw response bodies).
+        private val rtspStatus = Regex("""(?i)\b(?:DESCRIBE|SETUP|PLAY|OPTIONS|GET_PARAMETER)\s+[1-5][0-9]{2}\b""")
+        fun protocolStatus(details: String, httpStatus: Int?): String? =
+            httpStatus?.takeIf { it in 100..599 }?.let { "HTTP $it" }
+                ?: rtspStatus.find(details)?.value
 
         const val FIRST_FRAME_TIMEOUT_MS = 25_000L
         const val MAX_ATTEMPTS = 4

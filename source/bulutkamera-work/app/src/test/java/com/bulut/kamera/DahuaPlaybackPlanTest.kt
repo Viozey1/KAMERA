@@ -4,22 +4,25 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class DahuaPlaybackPlanTest {
-    @Test fun directReferenceFirstThenHttpSameQuality() {
-        val plan = DahuaPlaybackPlan(false, null)
-        assertEquals(DahuaPlaybackAttempt(DahuaPlaybackMethod.DIRECT_RTSP, false), plan.next())
-        assertEquals(DahuaPlaybackAttempt(DahuaPlaybackMethod.HTTP_MPEG_TS, false), plan.next())
-        assertEquals(DahuaPlaybackAttempt(DahuaPlaybackMethod.DIRECT_RTSP, true), plan.next())
-        assertEquals(DahuaPlaybackAttempt(DahuaPlaybackMethod.HTTP_MPEG_TS, true), plan.next())
-        assertNull(plan.next())
+    @Test fun directReferenceBothQualitiesThenHttpForEveryCachedMethod() {
+        for (sub in listOf(false, true)) {
+            for (remembered in listOf(null, DahuaPlaybackMethod.DIRECT_RTSP, DahuaPlaybackMethod.HTTP_MPEG_TS)) {
+                val plan = DahuaPlaybackPlan(sub, remembered)
+                assertEquals(remembered, plan.rememberedMethod)
+                assertEquals(DahuaPlaybackAttempt(DahuaPlaybackMethod.DIRECT_RTSP, sub), plan.next())
+                assertEquals(DahuaPlaybackAttempt(DahuaPlaybackMethod.DIRECT_RTSP, !sub), plan.next())
+                assertEquals(DahuaPlaybackAttempt(DahuaPlaybackMethod.HTTP_MPEG_TS, sub), plan.next())
+                assertEquals(DahuaPlaybackAttempt(DahuaPlaybackMethod.HTTP_MPEG_TS, !sub), plan.next())
+                assertNull(plan.next())
+            }
+        }
     }
 
-    @Test fun rememberedHttpFirstButDirectStillAvailable() {
-        val plan = DahuaPlaybackPlan(true, DahuaPlaybackMethod.HTTP_MPEG_TS)
-        assertEquals(DahuaPlaybackAttempt(DahuaPlaybackMethod.HTTP_MPEG_TS, true), plan.next())
-        assertEquals(DahuaPlaybackAttempt(DahuaPlaybackMethod.DIRECT_RTSP, true), plan.next())
-        assertEquals(DahuaPlaybackAttempt(DahuaPlaybackMethod.HTTP_MPEG_TS, false), plan.next())
-        assertEquals(DahuaPlaybackAttempt(DahuaPlaybackMethod.DIRECT_RTSP, false), plan.next())
-        assertNull(plan.next())
+    @Test fun protocolStatusKeepsOnlySafeDiagnostic() {
+        assertEquals("HTTP 502", DahuaPlaybackPlan.protocolStatus("RTSP DESCRIBE failed", 502))
+        assertEquals("HTTP 504", DahuaPlaybackPlan.protocolStatus("", 504))
+        assertEquals("DESCRIBE 404", DahuaPlaybackPlan.protocolStatus("DESCRIBE 404 rtsp://user:password@host", null))
+        assertNull(DahuaPlaybackPlan.protocolStatus("rtsp://user:password@host", null))
     }
 
     @Test fun explicitDenialTerminatesAllFallbacks() {
