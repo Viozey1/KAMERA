@@ -3,7 +3,7 @@ name: Build Bulut Kamera APK # requested UI correction validation
 on:
   workflow_dispatch:
   push:
-    branches: [main, feature/theme-gate, feature/bake-patched-source, feature/step3-buttons, fix/nav-green-repaint, feature/step4-all-ui, feature/logo-reset-audit, feature/dahua-second-engine]
+    branches: [main, feature/theme-gate, feature/bake-patched-source, feature/step3-buttons, fix/nav-green-repaint, feature/step4-all-ui, feature/logo-reset-audit]
 
 permissions:
   contents: write
@@ -139,13 +139,6 @@ jobs:
           mkdir -p source/bulutkamera-work/app/src/main/assets
           cp source/bulutkamera-work/vendor/dh-fwd/LICENSE source/bulutkamera-work/app/src/main/assets/dh-fwd-LICENSE.txt
           chmod 755 source/bulutkamera-work/app/src/main/jniLibs/arm64-v8a/libdhfwd.so
-
-      - name: Build independent Dahua P2P engine for Android arm64
-        env:
-          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
-        run: |
-          bash scripts/build_dahua_second_engine.sh
-          cp source/bulutkamera-work/vendor/dahua-p2p/LICENSE source/bulutkamera-work/app/src/main/assets/dahua-p2p-LICENSE.txt
 
       - name: Build experimental third Dahua engine for Android arm64
         if: github.ref == 'refs/heads/feature/dahua-third-engine'
