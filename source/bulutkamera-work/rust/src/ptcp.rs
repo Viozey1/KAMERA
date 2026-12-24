@@ -320,6 +320,43 @@ impl PTCP for UdpSocket {
         }
     }
 
-        packet
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rejects_short_or_non_ptcp_datagrams() {
+        assert!(PTCPPacket::parse(&[]).is_none());
+        assert!(PTCPPacket::parse(b"not a ptcp packet").is_none());
+        assert!(PTCPPacket::parse(b"PTCP").is_none());
+    }
+
+    #[test]
+    fn rejects_truncated_bind_and_status_bodies() {
+        let mut bind = b"PTCP".to_vec();
+        bind.extend_from_slice(&[0; 20]);
+        bind.extend_from_slice(&[0x11, 0, 0, 0]);
+        assert!(PTCPPacket::parse(&bind).is_none());
+
+        let mut status = b"PTCP".to_vec();
+        status.extend_from_slice(&[0; 20]);
+        status.extend_from_slice(&[0x12, 0, 0, 0]);
+        assert!(PTCPPacket::parse(&status).is_none());
+    }
+
+    #[test]
+    fn rejects_payload_length_and_padding_mismatches() {
+        let mut payload = b"PTCP".to_vec();
+        payload.extend_from_slice(&[0; 20]);
+        payload.extend_from_slice(&[0x10, 0, 0, 5]);
+        payload.extend_from_slice(&[0; 8]);
+        payload.extend_from_slice(b"abc");
+        assert!(PTCPPacket::parse(&payload).is_none());
+
+        payload[35] = 1;
+        assert!(PTCPPacket::parse(&payload).is_none());
     }
 }
