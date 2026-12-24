@@ -3,6 +3,12 @@ package com.bulut.kamera
 import android.content.Context
 import org.json.JSONObject
 import java.io.File
+import java.security.SecureRandom
+import androidx.media3.common.MediaItem
+import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.exoplayer.source.MediaSource
+import androidx.media3.exoplayer.source.ProgressiveMediaSource
+import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import java.util.concurrent.TimeUnit
 
 /**
@@ -25,6 +31,9 @@ object DahuaTunnelManager {
     fun available(context: Context) = P2pTunnel.available(context)
     fun secondaryAvailable(context: Context) = P2pTunnel.available(context)
     fun thirdAvailable(context: Context) = Third.available(context)
+
+    internal fun thirdVideoSource(port: Int, channel: Int, sub: Boolean): MediaSource? =
+        if (third) Third.videoSource(port, channel, sub) else null
 
     @Synchronized
     fun start(context: Context, serial: String, username: String, password: String,
@@ -174,6 +183,8 @@ object DahuaTunnelManager {
 
     private object Third {
         private const val MAX_STREAMS = 7
+        private const val VIDEO_PORT = 18081
+        @Volatile private var videoToken = ""
         private val HEALTH = Regex("""BK_HEALTH ptcp counters sent=\d+ peer_recv=\d+ out_unacked=-?\d+ out_msgs=-?\d+ recv=\d+ peer_sent=\d+ in_skew=-?\d+ realms=\d+""")
         @Volatile private var process: Process? = null
         @Volatile private var state = STATUS_IDLE
@@ -208,7 +219,7 @@ object DahuaTunnelManager {
         fun start(context: Context, serial: String, user: String, password: String, count: Int, preferred: String = "", appProfile: String = ""): Boolean {
             if (!stop()) return false
             val streamCount = count.coerceIn(1, MAX_STREAMS)
-            val expectedPorts = (0 until streamCount).map { LOCAL_PORT + it }.toSet() + 18080
+            val expectedPorts = (0 until streamCount).map { LOCAL_PORT + it }.toSet() + 18080 + VIDEO_PORT
             lines.clear()
             mediaRoute = null
             remoteRtspPort = 554
@@ -223,12 +234,13 @@ object DahuaTunnelManager {
             }
             state = STATUS_CONNECTING
             return try {
+                videoToken = ByteArray(32).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it.toInt() and 0xff) }
                 val child = ProcessBuilder(executable(context).absolutePath, "--bulut-android")
                     .redirectErrorStream(true).start()
                 process = child
                 // Never carry credentials in command arguments or diagnostics.
                 val config = JSONObject().put("Serial", serial).put("Username", user)
-                    .put("Password", password).put("Streams", streamCount)
+                    .put("Password", password).put("Streams", streamCount).put("VideoToken", videoToken)
                     .put("PreferredTransport", preferred).put("AppProfile", activeProfile).toString()
                 child.outputStream.write((config + "\n").toByteArray(Charsets.UTF_8))
                 child.outputStream.flush()
@@ -349,6 +361,7 @@ object DahuaTunnelManager {
                 }
             }
             process = null
+            videoToken = ""
             state = STATUS_IDLE
             ports = emptySet()
             return true
@@ -359,6 +372,19 @@ object DahuaTunnelManager {
             val transport = mediaRoute ?: return null
             if (state != STATUS_READY || activeCount() <= 0) return null
             return DahuaRoute(DahuaRoute.Engine.THIRD, activeProfile.ifBlank { "smartpss" }, transport, 1, activeCount(), remoteRtspPort)
+        }
+
+        @Synchronized
+        fun videoSource(port: Int, channel: Int, sub: Boolean): MediaSource? {
+            if (state != STATUS_READY || port !in ports || port !in LOCAL_PORT until LOCAL_PORT + MAX_STREAMS ||
+                channel !in 1..256 || videoToken.isBlank()) return null
+            val factory = DefaultHttpDataSource.Factory()
+                .setConnectTimeoutMs(10_000).setReadTimeoutMs(40_000)
+                .setDefaultRequestProperties(mapOf("X-BK-Video" to videoToken))
+            val uri = "http://127.0.0.1:$VIDEO_PORT/video.ts?port=$port&channel=$channel&subtype=" + if (sub) "1" else "0"
+            return ProgressiveMediaSource.Factory(factory)
+                .setLoadErrorHandlingPolicy(DefaultLoadErrorHandlingPolicy(0))
+                .createMediaSource(MediaItem.Builder().setUri(uri).setMimeType("video/mp2t").build())
         }
 
         fun profile() = activeProfile

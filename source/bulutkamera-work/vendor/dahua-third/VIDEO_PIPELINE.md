@@ -1,0 +1,6 @@
+# Third-engine video path
+Only the third Dahua native engine uses this video pipeline. Existing RTSP playback routes remain unchanged. Pinned MIT gortsplib v5.3.0 performs RTSP (Digest auth, SDP, TCP-interleaved RTP, SETUP/PLAY/TEARDOWN and keepalive); mediacommon v2.7.0 handles video access units, DTS/PTS and MPEG-TS with Annex B H.264/H.265. The Android player uses its existing Media3 progressive TS extractor and platform MediaCodec decoder, not its RTSP client, for this route. The implementation is video-only.
+
+Native code converts the authenticated tunneled RTSP stream to live MPEG-TS on a loopback HTTP endpoint. The endpoint accepts only bounded device channel, subtype and local tunnel port, requires a per-process 256-bit random capability passed over stdin, and never accepts or logs camera credentials over HTTP. Upstream authentication failures are forwarded as 401/403, not concealed. The original transport and route verification remain in place.
+
+Native CI tests use FFmpeg-generated synthetic AVC and HEVC frames, intentionally fragmented RTP, an embedded Digest-only RTSP server and FFmpeg decoding of the resulting MPEG-TS. Real cameras and target Android hardware still require verification. The automatic validation workflow does not assemble an APK.

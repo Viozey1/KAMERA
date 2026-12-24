@@ -10,6 +10,7 @@ import (
 	"io"
 	"log"
 	"net"
+	"net/http"
 	"os"
 	"os/signal"
 	"strconv"
@@ -25,6 +26,7 @@ import (
 const androidMaxStreams = 7 // Reserve one of the upstream default eight realms for HTTP.
 
 type androidConfig struct {
+	VideoToken string
 	Serial             string
 	Username           string
 	Password           string
@@ -93,7 +95,7 @@ func runAndroid() int {
 	// request, device credential, response body, network address or raw error.
 	log.SetOutput(io.Discard)
 	cfg, err := readAndroidConfig(os.Stdin)
-	if err != nil {
+	if err != nil || !validVideoToken(cfg.VideoToken) {
 		return androidError("INVALID_CONFIG")
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -134,6 +136,13 @@ func runAndroid() int {
 		listeners = append(listeners, androidListener{l, isHTTP})
 		ports = append(ports, strconv.Itoa(port))
 	}
+	videoListener, err := net.Listen("tcp4", "127.0.0.1:"+strconv.Itoa(videoPort))
+	if err != nil { return androidError("PORT_UNAVAILABLE") }
+	defer videoListener.Close()
+	videoServer := &http.Server{Handler:videoHandler(cfg), ReadHeaderTimeout:5*time.Second, MaxHeaderBytes:16<<10,
+		BaseContext:func(net.Listener) context.Context{return ctx}}
+	defer videoServer.Close()
+	ports=append(ports,strconv.Itoa(videoPort))
 	fmt.Println("BK_PROGRESS HANDSHAKE")
 
 	client, err := dahua.ConnectWithConfig(dahua.Config{
@@ -178,8 +187,9 @@ func runAndroid() int {
 
 	fmt.Println("BK_PROFILE " + client.Profile())
 	fmt.Printf("BK_ROUTE %s %d\n", client.Transport(), client.RTSPPort())
+	go func(){ if err:=videoServer.Serve(videoListener); err!=nil && !errors.Is(err,http.ErrServerClosed) {cancel()} }()
 	fmt.Println("BK_READY " + strings.Join(ports, ","))
-	go func() { <-ctx.Done(); closeListeners() }()
+	go func() { <-ctx.Done(); _ = videoServer.Close(); closeListeners() }()
 	var wg sync.WaitGroup
 	for _, listener := range listeners {
 		wg.Add(1)

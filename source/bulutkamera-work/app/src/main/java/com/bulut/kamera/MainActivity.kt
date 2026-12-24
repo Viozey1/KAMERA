@@ -2717,8 +2717,9 @@ class MainActivity : AppCompatActivity() {
                                 val retrySub = if (p2p && alternateStreamTried) !sub else sub
                                 val retryUrl = buildRtspUrl(host, retryPort, user, pass, channel.number, retrySub, pathOverride,
                                     brandSpinner.selectedItem?.toString() ?: "Dahua / Imou")
-                                exo.setMediaSource(RtspMediaSource.Factory().setForceUseRtpTcp(!directUdpTried)
-                                    .createMediaSource(MediaItem.fromUri(retryUrl)))
+                                exo.setMediaSource((if (p2p) DahuaTunnelManager.thirdVideoSource(retryPort, channel.number, retrySub) else null)
+                                    ?: RtspMediaSource.Factory().setForceUseRtpTcp(!directUdpTried)
+                                        .createMediaSource(MediaItem.fromUri(retryUrl)))
                                 exo.prepare()
                             }
                         }, delay)
@@ -2747,8 +2748,9 @@ class MainActivity : AppCompatActivity() {
                             brandSpinner.selectedItem?.toString() ?: "Dahua / Imou"
                         )
                         exo.setMediaSource(
-                            RtspMediaSource.Factory().setForceUseRtpTcp(true)
-                                .createMediaSource(MediaItem.fromUri(fallbackUrl))
+                            DahuaTunnelManager.thirdVideoSource(fallbackPort, channel.number, !sub)
+                                ?: RtspMediaSource.Factory().setForceUseRtpTcp(true)
+                                    .createMediaSource(MediaItem.fromUri(fallbackUrl))
                         )
                         exo.prepare()
                     } else {
@@ -2768,8 +2770,9 @@ class MainActivity : AppCompatActivity() {
                 brandSpinner.selectedItem?.toString() ?: "Dahua / Imou"
             )
             exo.setMediaSource(
-                RtspMediaSource.Factory().setForceUseRtpTcp(true)
-                    .createMediaSource(MediaItem.fromUri(url))
+                (if (p2p) DahuaTunnelManager.thirdVideoSource(streamPort, channel.number, sub) else null)
+                    ?: RtspMediaSource.Factory().setForceUseRtpTcp(true)
+                        .createMediaSource(MediaItem.fromUri(url))
             )
             exo.playWhenReady = true
             // Stagger RTSP handshakes so the recorder/P2P tunnel is not hit by

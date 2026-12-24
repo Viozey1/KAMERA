@@ -27,6 +27,14 @@ jobs:
         with:
           go-version: '1.25.0'
           cache: false
+      - name: Resolve pinned video dependencies
+        run: |
+          go -C source/bulutkamera-work/vendor/dahua-third mod tidy
+          go -C source/bulutkamera-work/vendor/dahua-third mod verify
+          echo 'BEGIN VIDEO GO MOD'; cat source/bulutkamera-work/vendor/dahua-third/go.mod; echo 'END VIDEO GO MOD'
+          echo 'BEGIN VIDEO GO SUM'; cat source/bulutkamera-work/vendor/dahua-third/go.sum; echo 'END VIDEO GO SUM'
+      - name: Verify FFmpeg test decoder
+        run: ffmpeg -version && ffprobe -version
       - name: Third native unit and race tests
         run: go -C source/bulutkamera-work/vendor/dahua-third test -race ./...
       - name: Baseline native tests
