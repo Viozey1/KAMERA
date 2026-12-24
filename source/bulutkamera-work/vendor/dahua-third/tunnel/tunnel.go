@@ -38,6 +38,7 @@ type Tunnel struct {
 	client    *dh.UDPClient
 	tcpRelay  tcpRelayTransport
 	session   *ptcp.Session
+	outbound *ptcp.OutboundQueue
 	rtspPort  uint32
 	transport string
 	profile string
@@ -182,8 +183,10 @@ func New(cfg Config) (*Tunnel, error) {
 		go t.tcpRelayHeartbeat()
 		return t, nil
 	}
-	// Start reader goroutine
+	// Start ordered RX and bounded retransmission only after handshake.
+	t.outbound = ptcp.NewOutboundQueue(t.session)
 	go t.reader()
+	go t.retryOutbound()
 
 	// Start heartbeat
 	t.startHeartbeat()
@@ -298,8 +301,45 @@ func (t *Tunnel) sendPacketFor(body *ptcp.Body, writer *Conn) error {
 			return nil // no PTCP disconnect/ACK is sent over TOU
 		}
 	}
+	if t.outbound != nil {
+		packet, err := t.outbound.Send(body, time.Now())
+		if err != nil { return err }
+		return t.client.Send(packet.Serialize())
+	}
 	packet := t.session.Send(body)
 	return t.client.Send(packet.Serialize())
+}
+
+// retryOutbound uses the same send permit as all ordinary UDP writes.
+func (t *Tunnel) retryOutbound() {
+	ticker := time.NewTicker(100 * time.Millisecond)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-t.done:
+			return
+		case <-ticker.C:
+		}
+		if err := t.acquireSendPermit(nil); err != nil { return }
+		select {
+		case <-t.done:
+			t.sendPermit <- struct{}{}
+			return
+		default:
+		}
+		packets, err := t.outbound.Due(time.Now())
+		if err == nil {
+			for _, packet := range packets {
+				if err = t.client.Send(packet.Serialize()); err != nil { break }
+			}
+		}
+		t.sendPermit <- struct{}{}
+		if err != nil {
+			t.errorf("PTCP retransmission stopped: %s", err)
+			_ = t.Close()
+			return
+		}
+	}
 }
 
 func (t *Tunnel) acquireSendPermit(writer *Conn) error {
