@@ -53,7 +53,7 @@ class CameraRepository(context: Context) {
             channelsJson = "", channelsFetchedAt = 0
         ) else profile
         persist(profiles.values.toList())
-        if (password != null) savePassword(profile.id, password)
+        if (password != null) writePassword(profile.id, password)
     }
 
     /** Merge only into the same existing connection; never revive deleted/edited profiles. */
@@ -86,6 +86,14 @@ class CameraRepository(context: Context) {
 
     @Synchronized
     fun savePassword(cameraId: String, password: String) {
+        val current = all().firstOrNull { it.id == cameraId }
+        if (current != null && current.supportsRouteMemory() && readPassword(cameraId) != password) {
+            persist(all().map { if (it.id == cameraId) it.clearRouteMemory().copy(channelsJson = "", channelsFetchedAt = 0) else it })
+        }
+        writePassword(cameraId, password)
+    }
+
+    private fun writePassword(cameraId: String, password: String) {
         require(cameraId.isNotBlank()) { "Kamera kimliği boş olamaz" }
         val key = passwordKey(cameraId)
         if (password.isEmpty()) {

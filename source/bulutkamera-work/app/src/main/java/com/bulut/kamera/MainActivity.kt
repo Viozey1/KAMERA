@@ -638,6 +638,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        validateRememberedTunnelProfile()
         val resumeXmeye = xmeyeResumeId
         xmeyeResumeId = null
         if (resumeXmeye != null && resumeXmeye == activeProfileId && xmeyeConnection == null &&
@@ -2506,8 +2507,8 @@ class MainActivity : AppCompatActivity() {
             tilePlayerView.player = exo
             exo.volume = if (!playbackMuted && index == 0) 1f else 0f
             var alternateStreamTried = false
-            val brand = brandSpinner.selectedItem?.toString() ?: "Dahua / Imou"
             val saved = session?.profile
+            val brand = if (p2p) "Dahua / Imou" else saved?.brand ?: brandSpinner.selectedItem?.toString() ?: "Dahua / Imou"
             val defaultUrl = buildRtspUrl(streamHost, if (p2p) streamRoute!!.rtspPortForChannelIndex(index) else port,
                 user, pass, channel.number, sub, pathOverride, brand)
             var usingSavedDirect = !p2p && session?.directFast == true && saved != null
@@ -2649,8 +2650,7 @@ class MainActivity : AppCompatActivity() {
                         statusView.text = "Kanal ${channel.number}: ilk akış açılamadı; alternatif akış deneniyor..."
                         val fallbackPort = streamPort
                         val fallbackUrl = buildRtspUrl(
-                            streamHost, fallbackPort, user, pass, channel.number, !sub, pathOverride,
-                            brandSpinner.selectedItem?.toString() ?: "Dahua / Imou"
+                            streamHost, fallbackPort, user, pass, channel.number, !sub, pathOverride, brand
                         )
                         currentUrl = fallbackUrl
                         exo.setMediaSource(
@@ -3039,6 +3039,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         if (user.isEmpty() || (p2p && pass.isEmpty()) || (p2p && serial.isEmpty()) || (!p2p && host.isEmpty())) {
+            stopRememberedTunnel()
             statusView.text = if (p2p) "Durum: Seri no, kullanici adi ve sifre gerekli"
             else "Durum: IP, kullanici adi ve sifre gerekli"
             return
@@ -3089,6 +3090,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         if (!P2pTunnel.available(this)) {
+            stopRememberedTunnel()
             routeSession = null
             statusView.text = "Hata: P2P kutuphanesi (libdhp2p.so) APK icinde yok. README'ye bakin."
             connectBtn.text = "Baglan"
@@ -3153,6 +3155,20 @@ class MainActivity : AppCompatActivity() {
         lastTunnelKey = null
         lastTunnelProfileId = null
         lastTunnelApp = null
+    }
+
+    private fun validateRememberedTunnelProfile() {
+        val id = lastTunnelProfileId ?: return
+        val profile = cameraRepository.all().firstOrNull { it.id == id }
+        if (profile == null || !profile.isP2p || !ConnectionRouteMemory.shouldUseFastPath(profile.savedRoute())) {
+            stopRememberedTunnel()
+            return
+        }
+        val key = ConnectionRouteMemory.tunnelKey(profile.serialNumber, profile.username,
+            ConnectionRouteMemory.sha256(cameraRepository.readPassword(id)), profile.p2pType,
+            profile.p2pMode, P2pTunnel.activeRtspPortCount())
+        if (key != lastTunnelKey || lastTunnelApp != profile.p2pApp.lowercase(java.util.Locale.ROOT) ||
+            !P2pTunnel.isReadyFor(profile.serialNumber)) stopRememberedTunnel()
     }
 
     private fun stopRememberedTunnel() {
@@ -3234,14 +3250,14 @@ class MainActivity : AppCompatActivity() {
             val result = runCatching { DahuaChannelDiscovery.fetch(host, httpPort, username, password) }
             val channels = result.getOrDefault(emptyList())
             handler.post {
-                if (routeSession !== session) return@post
+                if (routeSession !== session && session.profile?.isP2p != false) return@post
                 session.profile?.let { expected ->
                     cameraRepository.updateConnectionProfile(expected, session.password) { current ->
                         current.copy(channelsJson = if (channels.isNotEmpty()) encodeChannels(channels) else current.channelsJson,
                             channelsFetchedAt = System.currentTimeMillis())
                     }
                 }
-                done?.invoke(result)
+                if (routeSession === session) done?.invoke(result)
             }
         }.start()
     }

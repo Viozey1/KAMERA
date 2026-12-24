@@ -67,11 +67,13 @@ object ConnectionRouteMemory {
     }
 
     fun authorizationDenied(details: String): Boolean =
-        Regex("(?i)(?:HTTP(?:/[^ ]+)?|RTSP(?:/[^ ]+)?|status(?: code)?|code|error)[:= ]+\\s*(?:401|403)\\b|\\b(?:401|403)\\s+(?:unauthori[sz]ed|forbidden)|AUTHORIZATION_DENIED|AUTHENTICATION_FAILED|authentication failed|requires authentication|authorization fail(?:ed|ure)|wrong password|invalid password|yanlış parola|yanlis parola|yetkilendirme").containsMatchIn(details) ||
+        Regex("(?i)(?:HTTP(?:/[^ ]+)?|RTSP(?:/[^ ]+)?|OPTIONS|DESCRIBE|SETUP|PLAY|PAUSE|TEARDOWN|GET_PARAMETER|status(?: code)?|code|error)[:= ]+\\s*(?:401|403)\\b|\\b(?:401|403)\\s+(?:unauthori[sz]ed|forbidden)|AUTHORIZATION_DENIED|AUTHENTICATION_(?:FAILED|DENIED)|authentication fail(?:ed|ure)|requires authentication|authorization fail(?:ed|ure)|wrong password|invalid password|yanlış parola|yanlis parola|yetkilendirme").containsMatchIn(details) ||
             details.trim() in setOf("401", "403")
 
     // Do not copy credential-bearing RTSP paths (e.g. XMEye's user/password path) into route memory.
-    fun safeDirectPath(path: String): Boolean =
-        path.startsWith("/") && !path.startsWith("//") && '@' !in path &&
-            !Regex("(?i)(?:password|passwd|pwd|token|secret|authorization|user(?:name)?)\\s*=").containsMatchIn(path)
+    fun safeDirectPath(path: String): Boolean {
+        val decoded = runCatching { java.net.URLDecoder.decode(path, "UTF-8") }.getOrElse { return false }
+        return path.startsWith("/") && !decoded.startsWith("//") && '@' !in decoded &&
+            !Regex("(?i)(?:password|passwd|pwd|token|secret|authorization|user(?:name)?)\\s*=").containsMatchIn(decoded)
+    }
 }

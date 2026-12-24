@@ -56,6 +56,7 @@ class ConnectionRouteMemoryTest {
         assertTrue(ConnectionRouteMemory.shouldUseFastPath(direct, now))
         assertFalse(ConnectionRouteMemory.shouldUseFastPath(direct.copy(rtspPort = 0), now))
         assertFalse(ConnectionRouteMemory.shouldUseFastPath(direct.copy(rtspPath = "/user=admin_password=secret"), now))
+        assertFalse(ConnectionRouteMemory.shouldUseFastPath(direct.copy(rtspPath = "/live?pass%77ord%3Dsecret"), now))
         assertFalse(ConnectionRouteMemory.shouldUseFastPath(direct.copy(transport = "unknown"), now))
     }
 
@@ -68,7 +69,7 @@ class ConnectionRouteMemoryTest {
     }
 
     @Test fun authorizationFailuresAreRecognized() {
-        for (message in listOf("HTTP 403", "401 Unauthorized", "AUTHORIZATION_DENIED", "wrong password", "RTSP/1.0 401 Unauthorized")) {
+        for (message in listOf("HTTP 403", "401 Unauthorized", "AUTHORIZATION_DENIED", "wrong password", "RTSP/1.0 401 Unauthorized", "DESCRIBE 401", "SETUP 403", "PLAY 401")) {
             assertTrue(message, ConnectionRouteMemory.authorizationDenied(message))
         }
         assertFalse(ConnectionRouteMemory.authorizationDenied("PTCP sync timeout; port 403"))
