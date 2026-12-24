@@ -1353,12 +1353,13 @@ class MainActivity : AppCompatActivity() {
                         P2pTunnel.STATUS_ERROR -> {
                             val firstError=dahuaP2pFailureDetails()
                             if(activeType==1) type1Error=firstError
-                            if(dahuaP2pAuthorizationDenied(firstError)){
-                                addingP2p = false
-                                P2pTunnel.stop()
-                                add.isEnabled=true; add.text="Tekrar dene"
-                                info.text=dahuaP2pAuthorizationMessage(firstError)
-                            } else if(activeType==1 && !legacyTypeRetried && dahuaP2pLegacyCompatible(firstError)){
+                            // A 403 from the Type-1 DMSS channel exchange is not
+                            // sufficient to conclude that the entered device password is wrong:
+                            // older Dahua firmware can reject the authenticated dialect but still
+                            // accept the legacy Type-0 channel setup. Try Type 0 once, then let the
+                            // authenticated channel-discovery request validate the actual login.
+                            if(activeType==1 && !legacyTypeRetried &&
+                                (dahuaP2pLegacyCompatible(firstError) || dahuaP2pAuthorizationDenied(firstError))){
                                 legacyTypeRetried=true
                                 P2pTunnel.stop()
                                 activeType=0
@@ -1371,6 +1372,12 @@ class MainActivity : AppCompatActivity() {
                                     add.isEnabled=true; add.text="Tekrar dene"
                                     info.text="Type 1 ve Type 0 başarısız: ${P2pTunnel.lastError()}\nType 1 ayrıntısı: $type1Error"
                                 }
+                            } else if(dahuaP2pAuthorizationDenied(firstError)){
+                                addingP2p = false
+                                P2pTunnel.stop()
+                                add.isEnabled=true; add.text="Tekrar dene"
+                                val type1Detail=if(activeType==0 && type1Error.isNotBlank()) "\nType 1 ayrıntısı: $type1Error" else ""
+                                info.text=dahuaP2pAuthorizationMessage(firstError) + type1Detail
                             } else {
                                 addingP2p = false
                                 P2pTunnel.stop()
