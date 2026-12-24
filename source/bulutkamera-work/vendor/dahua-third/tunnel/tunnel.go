@@ -124,6 +124,7 @@ type Config struct {
 	Timeout            time.Duration
 	P2PPort            int // Fixed local UDP port for P2P (0 = random)
 	RequireDeviceAuth  bool
+	ForceLegacyAuth    bool
 	PreferredTransport string
 	AppProfile string
 
@@ -146,6 +147,7 @@ func New(cfg Config) (*Tunnel, error) {
 		DevicePassword:     cfg.Password,
 		P2PPort:            cfg.P2PPort,
 		RequireDeviceAuth:  cfg.RequireDeviceAuth,
+		ForceLegacyAuth:    cfg.ForceLegacyAuth,
 		PreferredTransport: cfg.PreferredTransport,
 		AppProfile: cfg.AppProfile,
 		Trace:              cfg.Trace,
