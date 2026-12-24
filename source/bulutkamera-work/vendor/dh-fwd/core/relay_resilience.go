@@ -241,6 +241,65 @@ func (t *Tunnel) startRelayAgent(mainRemote *UDP, agentHost string, agentPort in
 	}
 }
 
+
+// directRTSPWatchdog covers the failure mode the relay watchdog cannot see:
+// a punched direct socket can remain open while the camera never returns
+// RTSP DATA. It is deliberately restricted to the RTSP realm so idle HTTP
+// long-polls and DVRIP control sessions are not torn down.
+func (t *Tunnel) directRTSPWatchdog(done chan struct{}) {
+	defer t.readerWG.Done()
+	tick := time.NewTicker(zombieScanEvery)
+	defer tick.Stop()
+	for {
+		select {
+		case <-done:
+			return
+		case <-tick.C:
+		}
+
+		primary := t.getPrimary()
+		if primary == nil || primary != t.deviceRemote {
+			continue
+		}
+
+		rtspPort := t.camRTSP
+		if rtspPort <= 0 {
+			rtspPort = 554
+		}
+		now := time.Now()
+		var (
+			realm uint32
+			up uint64
+			age time.Duration
+		)
+		t.clientsMu.Lock()
+		for id, client := range t.clients {
+			if client.remotePort != rtspPort {
+				continue
+			}
+			sent := atomic.LoadUint64(&client.dataUp)
+			received := atomic.LoadUint64(&client.dataDown)
+			if sent == 0 || received != 0 {
+				continue
+			}
+			lived := now.Sub(client.created)
+			if lived >= 18*time.Second {
+				realm, up, age = id, sent, lived
+				break
+			}
+		}
+		t.clientsMu.Unlock()
+
+		if age > 0 {
+			t.logf("direct RTSP data path silent: realm=%#010x port=%d sent %d bytes, 0 received for %.0fs; retrying through prepared relay",
+				realm, rtspPort, up, age.Seconds())
+			t.forceRelayNext.Store(true)
+			t.fail(fmt.Errorf("direct RTSP data path silent; switching to relay"))
+			return
+		}
+	}
+}
+
 // zombieWatchdog monitors data-path liveness on relay connections:
 // if local clients upload data but remote peer returns 0 bytes for zombieRelayTimeout,
 // marks the relay as a zombie and triggers tunnel reconnection.
