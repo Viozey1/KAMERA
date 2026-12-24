@@ -204,6 +204,7 @@ object DahuaTunnelManager {
                 // Keep stdin open as a lifetime token; the Go process shuts down on EOF.
                 Thread({
                     var restartConfig: LaunchConfig? = null
+                    var forceRelayOnRestart = false
                     try {
                         child.inputStream.bufferedReader().useLines { output ->
                             output.forEach { line ->
@@ -218,6 +219,10 @@ object DahuaTunnelManager {
                                             }
                                         }
                                         line == "BK_PROGRESS LINK_UNSTABLE" -> addLine("PTCP bağlantı sağlığı bozuldu")
+                                        line == "BK_PROGRESS FORCE_RELAY" -> {
+                                            forceRelayOnRestart = true
+                                            addLine("Doğrudan yol yanıt vermedi; yeniden bağlantıda UDP relay denenecek")
+                                        }
                                         line.startsWith("BK_HEALTH ") && HEALTH.matchEntire(line) != null -> addLine(line.removePrefix("BK_HEALTH "))
                                         line.startsWith("BK_PROFILE ") -> {
                                             activeProfile = line.removePrefix("BK_PROFILE ").trim().takeIf { it == "dmss" || it == "smartpss" } ?: "smartpss"
@@ -288,8 +293,9 @@ object DahuaTunnelManager {
                                     reason.contains("portları kullanılıyor", ignoreCase = true)
                                 if (reconnectEnabled && launchConfig != null && !terminal) {
                                     state = STATUS_CONNECTING
-                                    restartConfig = launchConfig
-                                    addLine("Bağlantı kesildi; üçüncü motor yeniden bağlanacak")
+                                    restartConfig = if (forceRelayOnRestart) launchConfig?.copy(preferred = "udp") else launchConfig
+                                    if (forceRelayOnRestart) launchConfig = restartConfig
+                                    addLine(if (forceRelayOnRestart) "Relay üzerinden yeniden bağlanılacak" else "Bağlantı kesildi; üçüncü motor yeniden bağlanacak")
                                 } else {
                                     state = STATUS_ERROR
                                     if (lines.lastOrNull() != reason) addLine(reason)

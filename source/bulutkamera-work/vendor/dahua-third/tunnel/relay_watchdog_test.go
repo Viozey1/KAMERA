@@ -30,3 +30,15 @@ func TestRelayZombieRequiresZeroReturnTraffic(t *testing.T) {
 		t.Fatal("relay path with return traffic was incorrectly classified as zombie")
 	}
 }
+
+func TestDirectPathSilenceUsesLastPTCPPacket(t *testing.T) {
+	tun := &Tunnel{}
+	tun.lastAckTime = time.Now().Add(-20 * time.Second)
+	if tun.directPathSilence() < 19*time.Second {
+		t.Fatal("direct path silence duration was not measured")
+	}
+	tun.lastAckTime = time.Now()
+	if tun.directPathSilence() > time.Second {
+		t.Fatal("recent PTCP packet was treated as stale")
+	}
+}

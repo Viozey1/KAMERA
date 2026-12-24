@@ -165,6 +165,9 @@ func runAndroid() int {
 			}
 		},
 		Error: func(format string, _ ...any) {
+			if strings.HasPrefix(format, "direct RTSP data path silent") || strings.HasPrefix(format, "direct P2P path silent") {
+				fmt.Println("BK_PROGRESS FORCE_RELAY")
+			}
 			if strings.HasPrefix(format, "too many missed heartbeats") ||
 				strings.HasPrefix(format, "device stopped consuming") ||
 				strings.HasPrefix(format, "payload channel full") ||

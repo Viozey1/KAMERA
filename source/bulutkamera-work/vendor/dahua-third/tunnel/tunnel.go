@@ -94,6 +94,14 @@ type Tunnel struct {
 	lastAckTime   time.Time
 	lastAckTimeMu sync.Mutex
 
+	// Direct-path NAT recovery kit captured during the successful STUN punch.
+	rePunchMu       sync.Mutex
+	rePunchPacket   []byte
+	rePunchLocal    *net.UDPAddr
+	rePunchPublic   *net.UDPAddr
+	lastRePunch     time.Time
+	rePunchAttempts int
+
 	// Outbound drain tracking. The device can keep sending us packets while
 	// it has stopped consuming ours; inbound liveness therefore says nothing
 	// about whether the tunnel still works. peerRecv advancing does.
@@ -177,6 +185,14 @@ func New(cfg Config) (*Tunnel, error) {
 	}
 	if cfg.Error != nil {
 		t.errorf = cfg.Error
+	}
+	t.lastAckTimeMu.Lock()
+	t.lastAckTime = time.Now()
+	t.lastAckTimeMu.Unlock()
+	if result.Transport == "direct" && result.RePunch != nil {
+		t.rePunchPacket = append([]byte(nil), result.RePunch.Packet...)
+		t.rePunchLocal = result.RePunch.LocalAddr
+		t.rePunchPublic = result.RePunch.PublicAddr
 	}
 
 	go t.relayWatchdog()

@@ -11,8 +11,16 @@ import (
 	"github.com/blackjid/dahua-p2p/ptcp"
 )
 
+// DirectRecovery is the STUN material needed to re-open a direct NAT path.
+type DirectRecovery struct {
+	Packet     []byte
+	LocalAddr  *net.UDPAddr
+	PublicAddr *net.UDPAddr
+}
+
 // HandshakeResult contains the result of a successful P2P handshake
 type HandshakeResult struct {
+	RePunch   *DirectRecovery
 	Client    *UDPClient
 	TCPRelay  *TCPRelay
 	Session   *ptcp.Session
@@ -26,6 +34,7 @@ type HandshakeResult struct {
 
 // HandshakeOptions contains options for the P2P handshake
 type HandshakeOptions struct {
+	DirectRecovery     *DirectRecovery
 	Serial             string
 	Timeout            time.Duration
 	PreferredTransport string // empty = normal discovery
@@ -556,6 +565,7 @@ func handshakeSmartPSS(opts HandshakeOptions) (result *HandshakeResult, err erro
 	// Relay media does not need the direct-path sign. If the agent does not
 	// provide it, skip direct punching and use the already-authorized relay.
 	var session *ptcp.Session
+	var directRecovery *DirectRecovery
 	transport := "direct"
 	if sign == nil {
 		opts.trace("direct-path sign unavailable; trying authorized relay media path")
@@ -571,6 +581,8 @@ func handshakeSmartPSS(opts HandshakeOptions) (result *HandshakeResult, err erro
 		const directRetries = 3
 		for attempt := 1; attempt <= directRetries; attempt++ {
 			opts.trace("step 12: attempting direct connection attempt=%d", attempt)
+			directRecovery = &DirectRecovery{}
+			opts.DirectRecovery = directRecovery
 			session, err = performDirectHandshake(deviceClient, cid, devicePubAddr, deviceLAddr, sign, opts)
 			if err == nil {
 				break
@@ -599,7 +611,11 @@ func handshakeSmartPSS(opts HandshakeOptions) (result *HandshakeResult, err erro
 	keptDeviceClient := deviceClient
 	deviceClient = nil
 	opts.trace("%s P2P media connection established serial=%s", transport, opts.Serial)
-	return &HandshakeResult{Client: keptDeviceClient, Session: session, RTSPPort: rtspPort, Transport: transport, RelayAgentHost: agentHost, RelayAgentPort: agentPort, RelayToken: agentToken}, nil
+	var recovery *DirectRecovery
+	if transport == "direct" {
+		recovery = directRecovery
+	}
+	return &HandshakeResult{RePunch: recovery, Client: keptDeviceClient, Session: session, RTSPPort: rtspPort, Transport: transport, RelayAgentHost: agentHost, RelayAgentPort: agentPort, RelayToken: agentToken}, nil
 }
 
 // performRelayHandshake establishes the media PTCP session through Dahua relay.
@@ -797,6 +813,20 @@ func performDirectHandshake(client *UDPClient, cid []byte, devicePubAddr, device
 	if respAddr != nil {
 		client.Connect(respAddr.IP.String(), respAddr.Port)
 		opts.trace("STUN response from %s", respAddr)
+	}
+
+	// Keep the successful inverted-STUN probe for later in-place NAT recovery.
+	if opts.DirectRecovery != nil {
+		recoveryPeer := respAddr
+		if recoveryPeer == nil {
+			recoveryPeer = deviceAddr
+		}
+		recoveryProbe, buildErr := buildPunchProbe(cookie, transID, invertedCID, recoveryPeer.String())
+		if buildErr == nil {
+			opts.DirectRecovery.Packet = append([]byte(nil), recoveryProbe...)
+			opts.DirectRecovery.LocalAddr = localAddr
+			opts.DirectRecovery.PublicAddr = recoveryPeer
+		}
 	}
 
 	if len(resp) < 20 {

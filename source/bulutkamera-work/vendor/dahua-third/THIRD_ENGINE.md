@@ -21,3 +21,8 @@ Source changes and unit tests describe intended behavior; they do not prove comp
 ## Android stream bridge capacity
 
 The Android bridge exposes up to nine RTSP listener ports plus a separate HTTP control listener. This restores the former bridge's nine-stream port capacity; it does not guarantee that every recorder firmware grants ten simultaneous realms. The recorder's actual concurrent-session limit remains device-dependent and must be verified on hardware.
+
+
+## Direct-path recovery
+
+On a successful SmartPSS direct punch, the engine retains the exact inverted-STUN probe and the responding peer/local endpoints. If PTCP traffic goes silent, it re-sends that probe every four seconds after the 15-second silence threshold. A continuously silent direct path is rebuilt after 45 seconds; an active RTSP realm that uploads but receives no data is switched to the UDP-relay preference on the Android reconnect path. DMSS remains on its own direct/TCP-relay policy.
