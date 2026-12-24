@@ -52,6 +52,15 @@ class DahuaEnginePolicyTest {
         }
     }
 
+    @Test fun missingMiddlePortDoesNotBecomeReady() {
+        assertEquals(3, DahuaEnginePolicy.contiguousRtspPortCount(
+            "Ayakta portlar: 1554, 1555, 1556, 1558, 18080 | Düşen portlar: 1557", 1554))
+        assertEquals(0, DahuaEnginePolicy.contiguousRtspPortCount(
+            "Ayakta portlar: 1555, 18080 | Düşen portlar: 1554", 1554))
+        assertEquals(4, DahuaEnginePolicy.contiguousRtspPortCount(
+            "Ayakta portlar: 1554, 1555, 1556, 1557, 18080 | Düşen portlar: yok", 1554))
+    }
+
     @Test fun arbitraryNumericFieldsAreNotStatusCodes() {
         assertFalse(DahuaEnginePolicy.authorizationDenied("serial=403123 port=403 counters=401"))
         assertEquals(DahuaEnginePolicy.FailureKind.UNKNOWN,

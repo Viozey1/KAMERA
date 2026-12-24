@@ -42,6 +42,14 @@ internal object DahuaEnginePolicy {
         }
     }
 
+    // Legacy player assigns ports by index, so only the consecutive prefix is usable.
+    // Do not infer port 1557 is listening just because four arbitrary ports are open.
+    fun contiguousRtspPortCount(portStatus: String, basePort: Int): Int {
+        val active = portStatus.substringAfter("Ayakta portlar: ", "")
+            .substringBefore(" | ").split(',').mapNotNull { it.trim().toIntOrNull() }.toSet()
+        return (0 until 9).takeWhile { basePort + it in active }.size
+    }
+
     enum class FailureKind { AUTHORIZATION_DENIED, CONNECTIVITY_OR_PROTOCOL, UNKNOWN }
 
     fun classifyFailure(details: String, deadlineReached: Boolean = false): FailureKind = when {

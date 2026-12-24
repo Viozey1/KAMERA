@@ -37,9 +37,10 @@ var (
 // continuous silence. SmartPSS tolerates exactly this: short stalls recover
 // on the punched path, only a dead device costs a rebuild.
 var (
-	rePunchSilence = 15 * time.Second
-	rePunchEvery   = 4 * time.Second
-	silenceGiveUp  = 45 * time.Second
+	rePunchSilence     = 15 * time.Second
+	rePunchEvery       = 4 * time.Second
+	maxRePunchAttempts = 3
+	silenceGiveUp      = 45 * time.Second
 )
 
 // Bounded reads for the best-effort relay-dispatcher exchange
@@ -1302,7 +1303,7 @@ func (t *Tunnel) establish() error {
 	confirm = append(confirm, []byte{0x7F, 0xD6, 0xFF, 0xF7}...)
 	confirm = append(confirm, invAid...)
 
-	activateDirect := func() {
+	activateDirect := func() error {
 		t.statusf(PhasePTCPHandshake, "PTCP handshake")
 		for range 5 {
 			t.logf("Confirm >>>")
@@ -1321,11 +1322,12 @@ func (t *Tunnel) establish() error {
 		t.logf("direct data path: SYNC only, no link-switch 0x17/0x19 (pure P2P)")
 		deviceRemote.RequestPTCP([]byte{0x00, 0x03, 0x01, 0x00})
 		if _, err := deviceRemote.ReadPTCP(2 * time.Second); err != nil {
-			t.logf("direct ptcp sync: %v (continuing on punched channel)", err)
+			return fmt.Errorf("direct PTCP sync failed: %w", err)
 		}
 		t.statusf(PhasePTCPHandshake, "direct path")
 		t.storeRePunch(stunInit, localIPStr, localPortVal, devParts)
 		t.setPrimary(deviceRemote)
+		return nil
 	}
 
 	// FAST PATH RACE:
@@ -1341,8 +1343,7 @@ func (t *Tunnel) establish() error {
 		case res, ok := <-stunChan:
 			if ok && len(res.data) > 0 {
 				t.logf("Direct STUN punch succeeded!")
-				activateDirect()
-				return nil
+				return activateDirect()
 			}
 			// STUN failed: if relay is also done/failed, break out to TCP relay fallback
 			stunChan = nil
@@ -2606,15 +2607,12 @@ func (t *Tunnel) storeRePunch(packet []byte, laddrIP string, lport int, pubParts
 func (t *Tunnel) tryRePunch() {
 	t.rePunchMu.Lock()
 	defer t.rePunchMu.Unlock()
-	if time.Since(t.lastRePunch) < rePunchEvery {
+	p := t.getPrimary()
+	if p == nil || len(t.rePunchPacket) == 0 || t.rePunchAttempts >= maxRePunchAttempts || time.Since(t.lastRePunch) < rePunchEvery {
 		return
 	}
 	t.lastRePunch = time.Now()
 	t.rePunchAttempts++
-	p := t.getPrimary()
-	if p == nil || len(t.rePunchPacket) == 0 {
-		return
-	}
 	t.logf("data path silent — re-punching STUN (recovery %d)", t.rePunchAttempts)
 	if t.rePunchLaddr != nil {
 		p.SendTo(t.rePunchPacket, t.rePunchLaddr)
@@ -2625,6 +2623,19 @@ func (t *Tunnel) tryRePunch() {
 	// Pure ACK frame to refresh NAT and trigger peer ACK without corrupting stream seq
 	p.CheckRetransmit()
 	p.RequestPTCP(nil)
+}
+
+// Authorization denial remains terminal, including after a previously successful
+// session and when automatic reconnect is enabled.
+func stopRetry(err error, wasConnected, autoReconnect bool) bool {
+	if err == nil {
+		return false
+	}
+	if isAuthError(err) {
+		return true
+	}
+	return !wasConnected && !autoReconnect && (errors.Is(err, errDeviceNotFound) ||
+		strings.Contains(err.Error(), "no listeners available"))
 }
 
 func runWithRetries(t *Tunnel, cp *ConnectProgress, onExhausted func(err error)) {
@@ -2640,18 +2651,15 @@ func runWithRetries(t *Tunnel, cp *ConnectProgress, onExhausted func(err error))
 			return
 		}
 		duration := time.Since(attemptStart)
-		if t.hasServed || duration > 5*time.Second {
+		if t.hasServed {
 			wasConnected = true
 		}
-		if duration > 30*time.Second {
+		if wasConnected && duration > 30*time.Second {
 			// Previous session or reconnection was stable: reset backoff counter
 			attempt = 1
 		}
 
-		terminal := errors.Is(err, errDeviceNotFound) ||
-			isAuthError(err) ||
-			strings.Contains(err.Error(), "no listeners available")
-		if terminal && !wasConnected && !AutoReconnect {
+		if stopRetry(err, wasConnected, AutoReconnect) {
 			if t.reg != nil {
 				for _, idx := range t.specIdx {
 					t.reg.fail(idx, err.Error())

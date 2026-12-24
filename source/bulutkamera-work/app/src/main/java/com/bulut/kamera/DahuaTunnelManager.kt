@@ -48,7 +48,7 @@ object DahuaTunnelManager {
         // profiles. Retry it once with the opposite profile instead of
         // starting a second, independent P2P handshake implementation.
         val failure = DahuaEnginePolicy.classifyFailure(primaryDetails, deadlineReached)
-        if (failure == DahuaEnginePolicy.FailureKind.UNKNOWN || !P2pTunnel.available(context)) return false
+        if (primaryDenied || failure != DahuaEnginePolicy.FailureKind.CONNECTIVITY_OR_PROTOCOL || !P2pTunnel.available(context)) return false
 
         // The primary dh-fwd attempt already negotiates Dahua profiles automatically.
         // Do not infer a required handshake dialect from the QR source or pin the
@@ -97,7 +97,7 @@ object DahuaTunnelManager {
         return DahuaRoute(
             DahuaRoute.Engine.SECONDARY, profile,
             DahuaRoute.primaryTransport(logs, DahuaRoute.Transport.AUTO),
-            1, P2pTunnel.activeRtspPortCount().coerceIn(1, 7)
+            1, activeRtspPortCount().coerceIn(1, 7)
         )
     }
 
@@ -119,12 +119,15 @@ object DahuaTunnelManager {
     @Synchronized
     fun status(): Int {
         observePrimaryAuthorization()
-        return P2pTunnel.status()
+        return if (primaryDenied) STATUS_ERROR else P2pTunnel.status()
     }
-    fun activeRtspPortCount() = P2pTunnel.activeRtspPortCount()
+    fun activeRtspPortCount() = DahuaEnginePolicy.contiguousRtspPortCount(P2pTunnel.portStatus(), LOCAL_PORT)
     fun detectedAppProfile() = P2pTunnel.detectedAppProfile()
     fun portStatus() = P2pTunnel.portStatus()
-    fun lastError() = P2pTunnel.lastError()
+    @Synchronized fun lastError(): String {
+        observePrimaryAuthorization()
+        return if (primaryDenied) "AUTHORIZATION_DENIED | " + P2pTunnel.lastError() else P2pTunnel.lastError()
+    }
     @Synchronized
     fun diagnostics(): String {
         observePrimaryAuthorization()

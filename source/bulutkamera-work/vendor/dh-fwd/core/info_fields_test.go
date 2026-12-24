@@ -1,6 +1,7 @@
 package core
 
 import (
+	"errors"
 	"strings"
 	"testing"
 )
@@ -68,5 +69,27 @@ func TestDMSSDeviceInfoRequestLineUsesDHGET(t *testing.T) {
 	}
 	if !strings.Contains(string(request), "X-ToUType: Client/Dmss_Android\r\n") {
 		t.Fatal("DMSS app headers were not retained on the DHGET override")
+	}
+}
+
+
+func TestAuthorizationDenialPreventsReconnect(t *testing.T) {
+	for _, connected := range []bool{false, true} {
+		for _, reconnect := range []bool{false, true} {
+			if !stopRetry(errAuthFailed, connected, reconnect) {
+				t.Fatalf("denial retried: connected=%v reconnect=%v", connected, reconnect)
+			}
+			if stopRetry(errors.New("direct PTCP sync timeout"), connected, reconnect) {
+				t.Fatal("transport error incorrectly classified as terminal")
+			}
+		}
+	}
+}
+
+func TestUnusedRecoveryDoesNotConsumeBudget(t *testing.T) {
+	tunnel := &Tunnel{}
+	tunnel.tryRePunch()
+	if tunnel.rePunchAttempts != 0 {
+		t.Fatal("missing recovery path consumed its retry budget")
 	}
 }
