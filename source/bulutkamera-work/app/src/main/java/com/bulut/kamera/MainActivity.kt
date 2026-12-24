@@ -121,6 +121,11 @@ class MainActivity : AppCompatActivity() {
     private var p2pRelayRetried = false
     private var p2pTcpRelayRetried = false
     private var p2pLegacyTypeRetried = false
+    private var dahuaRouteGeneration = 0L
+    private var confirmedRouteGeneration = -1L
+    private var pendingDahuaRoute: DahuaRoute? = null
+    private var cachedRouteFallback: (() -> Unit)? = null
+    private var routeAuthorizationDenied = false
     private val handler = Handler(Looper.getMainLooper())
     private val prefs by lazy { getSharedPreferences("kamera", Context.MODE_PRIVATE) }
     private var playbackMuted = true
@@ -159,23 +164,85 @@ class MainActivity : AppCompatActivity() {
 
     private fun handleQrCameraCode(raw: String) {
         val generation = ++xmeyeQrGeneration
-        if (QrCameraParser.isXmeyeShare(raw)) {
-            val context = applicationContext
-            Thread {
-                val parsed = QrCameraParser.parse(raw, context)
-                runOnUiThread {
-                    if (generation == xmeyeQrGeneration && !isFinishing && !isDestroyed) handleParsedQr(raw, parsed)
-                }
-            }.start()
-        } else handleParsedQr(raw, QrCameraParser.parse(raw, this))
+        val context = applicationContext
+        Thread {
+            val parsed = runCatching { QrCameraParser.parse(raw, context) }.getOrElse { QrCamera.Unknown(raw) }
+            runOnUiThread {
+                if (generation == xmeyeQrGeneration && !isFinishing && !isDestroyed) handleParsedQr(raw, parsed)
+            }
+        }.start()
     }
 
     private fun handleParsedQr(raw: String, parsed: QrCamera) {
         when (parsed) {
-            is QrCamera.DahuaSerial -> showAddCameraP2pScreen(
-                initialSerial = parsed.serial, initialName = parsed.serial,
-                initialUser = "admin", autoConnect = true
-            )
+            is QrCamera.DahuaSerial -> {
+                if (parsed.isLocal && !parsed.host.isNullOrBlank()) {
+                    showAddCameraIpScreen(parsed.host)
+                } else {
+                    showAddCameraP2pScreen(
+                        initialSerial = parsed.serial, initialName = parsed.serial,
+                        initialUser = parsed.username.ifBlank { "admin" },
+                        initialPassword = parsed.password, autoConnect = true,
+                        initialAppProfile = when (parsed.appProfileHint) {
+                            DahuaQrPayloadDecoder.AppProfileHint.DMSS -> "dmss"
+                            DahuaQrPayloadDecoder.AppProfileHint.SMARTPSS -> "smartpss"
+                            DahuaQrPayloadDecoder.AppProfileHint.UNKNOWN -> null
+                        }
+                    )
+                }
+            }
+            is QrCamera.DahuaPayload -> {
+                val payload = parsed.payload
+                if (payload.kind == DahuaQrPayloadDecoder.Kind.LOCAL_DEVICE && !payload.host.isNullOrBlank()) {
+                    showAddCameraIpScreen(payload.host)
+                    return
+                }
+                val title = when (payload.kind) {
+                    DahuaQrPayloadDecoder.Kind.DEVICE_ID -> "Dahua cihaz kimliği QR kodu"
+                    DahuaQrPayloadDecoder.Kind.DEVICE_SHARE -> "Dahua cihaz paylaşım QR kodu"
+                    DahuaQrPayloadDecoder.Kind.TEMP_PASSWORD -> "Dahua geçici parola QR kodu"
+                    DahuaQrPayloadDecoder.Kind.LOCAL_DEVICE -> "Dahua yerel cihaz QR kodu"
+                    DahuaQrPayloadDecoder.Kind.CLOUD_DEVICE -> "Dahua bulut cihaz QR kodu"
+                    else -> "Dahua QR kodu"
+                }
+                BulutUi.dialog(this)
+                    .setTitle(title)
+                    .setMessage(buildString {
+                        append("QR türü tanındı. ")
+                        if (!payload.serial.isNullOrBlank()) append("Seri numarası bulundu: ${payload.serial}. ")
+                        if (!payload.deviceId.isNullOrBlank()) append("Cihaz kimliği bulundu: ${payload.deviceId}. ")
+                        if (!payload.deviceType.isNullOrBlank()) append("Cihaz türü: ${payload.deviceType}. ")
+                        if (payload.kind == DahuaQrPayloadDecoder.Kind.DEVICE_SHARE) {
+                            append("Paylaşım verisi bulundu ancak DMSS'e özel şifreli paylaşım içeriği bu APK'den güvenilir biçimde çözülemiyor. ")
+                        } else if (payload.kind == DahuaQrPayloadDecoder.Kind.TEMP_PASSWORD) {
+                            append("Geçici parola alanı algılandı; bunun cihaz yönetici parolası olduğu doğrulanmadığından otomatik girişte kullanılmadı. ")
+                        }
+                        if (payload.serial.isNullOrBlank()) {
+                            append("Bu QR kodunda kullanılabilir seri numarası bulunamadı. Cihazı seri numarası ve giriş bilgileriyle elle ekleyebilirsin.")
+                        } else {
+                            append("Seri numarası ve cihaz kullanıcı adı/şifresiyle ekleyebilirsin.")
+                        }
+                    })
+                    .setPositiveButton(if (payload.serial.isNullOrBlank()) "Elle ekle" else "Seri numarasıyla ekle") { _, _ ->
+                        if (!payload.serial.isNullOrBlank()) {
+                            showAddCameraP2pScreen(
+                                initialSerial = payload.serial,
+                                initialName = payload.serial,
+                                initialUser = payload.username?.ifBlank { "admin" } ?: "admin",
+                                initialPassword = payload.password.orEmpty(),
+                                autoConnect = true,
+                                initialAppProfile = when (payload.appProfileHint) {
+                                    DahuaQrPayloadDecoder.AppProfileHint.DMSS -> "dmss"
+                                    DahuaQrPayloadDecoder.AppProfileHint.SMARTPSS -> "smartpss"
+                                    DahuaQrPayloadDecoder.AppProfileHint.UNKNOWN -> null
+                                }
+                            )
+                        } else {
+                            showAddCameraP2pScreen()
+                        }
+                    }
+                    .setNegativeButton("Kapat", null).show()
+            }
             is QrCamera.Rtsp -> addRtspCameraFromQr(parsed)
             is QrCamera.Xmeye -> showAddXmeyeScreen(parsed)
             is QrCamera.XmeyeShareError -> BulutUi.dialog(this)
@@ -184,37 +251,45 @@ class MainActivity : AppCompatActivity() {
                 .setPositiveButton("UID ile ekle") { _, _ -> showAddXmeyeScreen() }
                 .setNegativeButton("Kapat", null).show()
             is QrCamera.Did -> {
-                BulutUi.dialog(this)
-                    .setTitle("Genel P2P cihaz kimliği tanındı")
-                    .setMessage("Okunan cihaz kimliği: ${parsed.did}\n\nQR kodu çözüldü. Üreticinin P2P sunucusu ve protokol bilgileri uygulamada bulunmadığından bağlantı başlatılamıyor. Kimliği kopyalayabilirsin.")
-                    .setPositiveButton("DID'yi kopyala") { _, _ ->
-                        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("DID", parsed.did))
-                        android.widget.Toast.makeText(this, "DID kopyalandı", android.widget.Toast.LENGTH_SHORT).show()
+                val vendor = parsed.vendor
+                if (vendor == "Dahua") {
+                    showAddCameraP2pScreen(initialSerial = parsed.did, initialName = parsed.name ?: parsed.did,
+                        initialUser = "admin", autoConnect = false, initialAppProfile = "dmss")
+                } else if (vendor == "XMEye") {
+                    showAddXmeyeScreen(initialUid = parsed.did)
+                } else if (vendor == "V380") {
+                    showAddV380Screen(parsed.did)
+                } else {
+                    val dialog = BulutUi.dialog(this)
+                        .setTitle(if (vendor == null) "P2P cihaz kimliği tanındı" else "$vendor cihaz kimliği tanındı")
+                        .setMessage("Okunan cihaz kimliği: ${parsed.did}\n\n" +
+                            if (vendor == null) "Üretici kesin belirlenemedi. XMEye/iCSee cihazıysa UID ile elle ekleyebilirsin."
+                            else "Bu üreticinin bağlantı motoru uygulamada bulunmadığından kimliği yalnızca kopyalayabilirsin.")
+                        .setPositiveButton("UID kopyala") { _, _ ->
+                            val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("UID", parsed.did))
+                        }
+                        .setNegativeButton("Kapat", null)
+                    if (vendor == null) dialog.setNeutralButton("XMEye ile ekle") { _, _ ->
+                        showAddXmeyeScreen(initialUid = parsed.did)
                     }
-                    .setNegativeButton("Kapat", null).show()
+                    dialog.show()
+                }
             }
-            is QrCamera.ProtectedUid -> BulutUi.dialog(this)
-                .setTitle("${parsed.vendor} QR kodu korumalı")
-                .setMessage("QR içeriği tanındı ancak cihaz bilgileri bu dışa aktarma biçiminde okunabilir değil. Cihazı UID ve giriş bilgileriyle manuel ekleyebilirsin.")
-                .setPositiveButton("Kapat", null).show()
-            is QrCamera.AmbiguousUid -> BulutUi.dialog(this)
-                .setTitle("QR kodunda birden fazla cihaz kimliği var")
-                .setMessage("Yanlış cihaza bağlanmamak için otomatik seçim yapılmadı. Doğru cihazın UID bilgisini manuel gir.")
-                .setPositiveButton("Kapat", null).show()
             is QrCamera.HikvisionLocal -> BulutUi.dialog(this)
-                .setTitle("Hikvision yerel dışa aktarımı")
-                .setMessage(parsed.devices.joinToString("\n") { "${it.name} — ${it.host}:${it.sdkPort}" } +
-                    "\n\nCihaz bilgileri okundu; bağlantı bilgilerini kontrol ederek IP üzerinden ekleyebilirsin.")
+                .setTitle("Hikvision yerel cihazları")
+                .setItems(parsed.devices.map { "${it.name} — ${it.host} (SDK portu ${it.sdkPort})" }.toTypedArray()) { _, index ->
+                    val device = parsed.devices[index]
+                    showAddCameraIpScreen(device.host, "Hikvision / HiLook", device.name)
+                }
+                .setNegativeButton("Kapat", null).show()
+            is QrCamera.ProtectedUid -> BulutUi.dialog(this)
+                .setTitle("${parsed.vendor} korumalı QR kodu")
+                .setMessage("QR biçimi tanındı ancak korumalı içerikten doğrulanmış UID elde edilemedi. Üreticinin yetkili paylaşım veya cihaz etiketi QR kodunu kullan.")
                 .setPositiveButton("Kapat", null).show()
-            is QrCamera.DahuaPayload -> BulutUi.dialog(this)
-                .setTitle("Dahua QR bilgisi çözüldü")
-                .setMessage(buildString {
-                    parsed.payload.serial?.let { append("Seri: ").append(it).append('\n') }
-                    parsed.payload.deviceId?.let { append("Cihaz kimliği: ").append(it).append('\n') }
-                    append("QR türü: ").append(parsed.payload.kind)
-                    if (parsed.payload.shareToken != null) append("\nPaylaşım verisi algılandı; şifreli içerik çözülmeden korundu.")
-                })
+            QrCamera.AmbiguousUid -> BulutUi.dialog(this)
+                .setTitle("Birden fazla cihaz kimliği")
+                .setMessage("QR içindeki kimlikler tek bir cihaz olarak doğrulanamadı. Her cihazı kendi etiketi veya UID bilgisiyle ayrı ekle.")
                 .setPositiveButton("Kapat", null).show()
             is QrCamera.Wifi -> {
                 BulutUi.dialog(this)
@@ -223,23 +298,14 @@ class MainActivity : AppCompatActivity() {
                     .setPositiveButton("Tamam", null).show()
             }
             is QrCamera.Unknown -> {
-                val legacySerial = extractCameraSerialFromQr(raw)?.takeIf { it.matches(Regex("^[0-9A-Z]{15}$")) }
-                if (legacySerial != null) {
-                    showAddCameraP2pScreen(
-                        initialSerial = legacySerial, initialName = legacySerial,
-                        initialUser = "admin", autoConnect = true
-                    )
-                } else {
-                    BulutUi.dialog(this)
-                        .setTitle("QR içeriği tanınamadı")
-                        .setMessage("Tarayıcının okuduğu içerik:\n\n$raw\n\nBu metin desteklenen UID biçimlerinden biri değil.\n\nFunSDK tanılama: ${XmeyeFunSdkQrDecoder.lastDiagnostic}")
-                        .setPositiveButton("İçeriği kopyala") { _, _ ->
-                            val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("QR içeriği", raw))
-                            android.widget.Toast.makeText(this, "QR içeriği kopyalandı", android.widget.Toast.LENGTH_SHORT).show()
-                        }
-                        .setNegativeButton("Kapat", null).show()
-                }
+                BulutUi.dialog(this)
+                    .setTitle("QR içeriği tanınamadı")
+                    .setMessage("Bu QR kodunda desteklenen ve doğrulanabilen bir cihaz kimliği bulunamadı. Tanınmayan içerik yerel SDK'ye gönderilmedi.")
+                    .setPositiveButton("İçeriği kopyala") { _, _ ->
+                        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("QR içeriği", raw))
+                    }
+                    .setNegativeButton("Kapat", null).show()
             }
         }
     }
@@ -304,22 +370,6 @@ class MainActivity : AppCompatActivity() {
             setCaptureActivity(BulutQrCaptureActivity::class.java)
         }
         qrScanLauncher.launch(options)
-    }
-
-    private fun extractCameraSerialFromQr(raw:String):String? {
-        val text=raw.trim()
-        val patterns=listOf(
-            Regex("""(?i)(?:S/?N|SERIAL(?:_?NUMBER)?|DEVICE[_ -]?ID|DID)\s*[:=：" ]+([A-Z0-9-]{8,32})"""),
-            Regex("""(?i)"(?:sn|serial|serialNumber|deviceId|did)"\s*:\s*"([A-Z0-9-]{8,32})""")
-        )
-        for(pattern in patterns) pattern.find(text)?.groupValues?.getOrNull(1)?.let { return it.uppercase() }
-        runCatching {
-            val uri=Uri.parse(text)
-            for(key in listOf("sn","SN","serial","serialNumber","deviceId","did"))
-                uri.getQueryParameter(key)?.takeIf { it.matches(Regex("[A-Za-z0-9-]{8,32}")) }?.let { return it.uppercase() }
-        }
-        val plain=text.replace(Regex("""\s+"""),"")
-        return plain.takeIf { it.matches(Regex("[A-Za-z0-9-]{8,24}")) }?.uppercase()
     }
 
     private val cameraRepository by lazy { CameraRepository(this) }
@@ -1126,7 +1176,7 @@ class MainActivity : AppCompatActivity() {
         d.window?.attributes = d.window?.attributes?.apply { y=(18*resources.displayMetrics.density).toInt() }
     }
 
-    private fun showAddXmeyeScreen(parsed: QrCamera.Xmeye? = null) {
+    private fun showAddXmeyeScreen(parsed: QrCamera.Xmeye? = null, initialUid: String = "") {
         val fields = android.widget.LinearLayout(this).apply {
             orientation = android.widget.LinearLayout.VERTICAL
             BulutUi.padPx(this, 24, 8, 24, 8)
@@ -1141,7 +1191,7 @@ class MainActivity : AppCompatActivity() {
             return edit
         }
         val name = field("Kamera adı", "")
-        val deviceId = field("Kayıt cihazı UID / seri numarası", parsed?.deviceId.orEmpty())
+        val deviceId = field("Kayıt cihazı UID / seri numarası", parsed?.deviceId ?: initialUid)
         val username = field("Kamera kullanıcı adı", parsed?.username ?: "admin")
         val password = field("Kamera şifresi", parsed?.password.orEmpty(), true)
         val dialog = BulutUi.dialog(this)
@@ -1202,28 +1252,80 @@ class MainActivity : AppCompatActivity() {
         dialog.show()
     }
 
+    private fun showAddV380Screen(initialUid: String = "") {
+        val fields = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            BulutUi.padPx(this, 24, 8, 24, 8)
+        }
+        fun field(label: String, initial: String = "", secret: Boolean = false): EditText {
+            return BulutUi.input(this, label).apply {
+                setText(initial)
+                isSingleLine = true
+                if (secret) inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+                fields.addView(this)
+            }
+        }
+        val name = field("Kamera adı")
+        val uid = field("V380 UID", initialUid)
+        val host = field("Yerel IP (bulut için boş bırak)")
+        val port = field("V380 portu", "8800")
+        val username = field("Kamera kullanıcı adı", "admin")
+        val password = field("Kamera şifresi", secret = true)
+        val dialog = BulutUi.dialog(this).setTitle("V380 kamera ekle")
+            .setMessage("UID ile bulut veya yerel ağ bağlantısı. Yalnızca erişim yetkin olan cihazın giriş bilgilerini kullan.")
+            .setView(fields).setPositiveButton("Kaydet", null).setNegativeButton("İptal", null).create()
+        dialog.setOnShowListener {
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val config = runCatching {
+                    V380Stream.Config(uid.text.toString().trim(), host.text.toString().trim().ifBlank { V380Stream.CLOUD_HOST },
+                        port.text.toString().toInt(), username.text.toString().trim(), password.text.toString())
+                }.getOrElse {
+                    android.widget.Toast.makeText(this, "UID, adres, port ve cihaz giriş bilgilerini kontrol et.", android.widget.Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+                if (cameraRepository.all().any { it.brand == "V380" && it.isP2p && it.serialNumber.toLongOrNull() == config.uid.toLongOrNull() }) {
+                    android.widget.Toast.makeText(this, "Bu V380 kamera zaten kayıtlı.", android.widget.Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                val profile = CameraProfile(id = java.util.UUID.randomUUID().toString(),
+                    name = name.text.toString().trim().ifBlank { config.uid }, brand = "V380",
+                    host = config.host, rtspPort = config.port, username = config.username, isP2p = true,
+                    serialNumber = config.uid)
+                runCatching { cameraRepository.upsert(profile, config.password) }.onSuccess {
+                    dialog.dismiss()
+                    renderSavedCameras()
+                    statusView.text = "V380 kamera kaydedildi."
+                }.onFailure {
+                    android.widget.Toast.makeText(this, "Kamera kaydedilemedi.", android.widget.Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+        dialog.show()
+    }
+
     private fun showAddCameraScreen() {
         BulutUi.dialog(this)
             .setTitle("Kamera türünü seç")
-            .setItems(arrayOf("IP ile ekle", "P2P ile ekle", "XMEye / iCSee ile ekle")) { _, which ->
+            .setItems(arrayOf("IP ile ekle", "P2P ile ekle", "XMEye / iCSee ile ekle", "V380 ile ekle")) { _, which ->
                 when (which) {
                     0 -> showAddCameraIpScreen()
                     1 -> showAddCameraP2pScreen()
                     2 -> showAddXmeyeScreen()
+                    3 -> showAddV380Screen()
                 }
             }
             .setNegativeButton("İptal", null)
             .show()
     }
 
-    private fun showAddCameraIpScreen(initialHost: String = "") {
+    private fun showAddCameraIpScreen(initialHost: String = "", initialBrand: String = "Dahua / Imou", initialName: String = "") {
         val d=Dialog(this); val pad=(22*resources.displayMetrics.density).toInt()
         val box=BulutUi.card(this, padH = 22f, padV = 22f, radius = 26f)
         box.addView(BulutUi.label(this, "IP kamera ekle", size = 24f))
-        val name=BulutUi.input(this, "Cihaz adı").apply { }
+        val name=BulutUi.input(this, "Cihaz adı").apply { setText(initialName) }
         val brand=Spinner(BulutUi.spinnerContext(this)).apply {
             adapter=ArrayAdapter(BulutUi.spinnerContext(this@MainActivity), android.R.layout.simple_spinner_dropdown_item, CAMERA_BRANDS)
-            setSelection(CAMERA_BRANDS.indexOf("Dahua / Imou").coerceAtLeast(0))
+            setSelection(CAMERA_BRANDS.indexOf(initialBrand).coerceAtLeast(0))
         }
         val host=BulutUi.input(this, "IP adresi veya alan adı").apply { setText(initialHost); inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS }
         val port=BulutUi.input(this, "RTSP portu").apply { setText("554"); inputType=InputType.TYPE_CLASS_NUMBER }
@@ -1281,14 +1383,15 @@ class MainActivity : AppCompatActivity() {
     private fun showAddCameraP2pScreen(
         initialSerial: String = "", initialName: String = "",
         initialUser: String = "admin", initialPassword: String = "",
-        autoConnect: Boolean = false
+        autoConnect: Boolean = false,
+        initialAppProfile: String? = null
     ) {
         val d=Dialog(this); val pad=(22*resources.displayMetrics.density).toInt()
         var addingP2p = false
         d.setOnDismissListener {
             if (addingP2p) {
                 addingP2p = false
-                P2pTunnel.stop()
+                DahuaTunnelManager.stop()
             }
         }
         val box=BulutUi.card(this, padH = 22f, padV = 22f, radius = 26f)
@@ -1333,38 +1436,86 @@ class MainActivity : AppCompatActivity() {
             if(serial.isBlank()||u.isBlank()||pw.isBlank()){ info.text="SN, kullanıcı adı ve şifre zorunlu."; return@setOnClickListener }
             fun connect(deviceName:String) {
                 add.isEnabled=false; add.text="Bağlanılıyor..."; info.text="P2P bağlantısı ve cihaz girişi doğrulanıyor..."
-                if(!P2pTunnel.available(this)){ add.isEnabled=true; add.text="Tekrar dene"; info.text="P2P motoru bu uygulamada bulunamadı."; return }
+                if(!DahuaTunnelManager.available(this)){ add.isEnabled=true; add.text="Tekrar dene"; info.text="P2P motoru bu uygulamada bulunamadı."; return }
                 var legacyTypeRetried=false
                 var activeType=1
                 var type1Error=""
-                if(!P2pTunnel.start(this,serial,u,pw,relay.isChecked,false,1)){
+                var secondAttempt=false
+                var thirdAttempt=false
+                var primaryDiscoveryFailure=""
+                // A delayed stop from the previous camera must not close this new tunnel.
+                deferredP2pStop?.let(handler::removeCallbacks)
+                deferredP2pStop = null
+                // QR app hints describe the scanner/source, not a guaranteed device handshake dialect.
+                // Let dh-fwd negotiate all Dahua profiles instead of pinning --app to one.
+                if(!DahuaTunnelManager.start(this,serial,u,pw,relay.isChecked,false,1)){
                     val firstError=dahuaP2pFailureDetails()
-                    P2pTunnel.stop()
+                    DahuaTunnelManager.stop()
                     add.isEnabled=true; add.text="Tekrar dene"; info.text="P2P motoru başlatılamadı: $firstError"; return
                 }
                 addingP2p = true
                 var begin=android.os.SystemClock.elapsedRealtime()
+                fun trySecond(details: String, deadlineReached: Boolean = false): Boolean {
+                    if (!DahuaEnginePolicy.mayTrySecond(details, deadlineReached)) return false
+                    if (secondAttempt) {
+                        if (thirdAttempt || !DahuaTunnelManager.thirdAvailable(this@MainActivity)) return false
+                        thirdAttempt = true
+                        if (!DahuaTunnelManager.startThird(this@MainActivity, serial, u, pw, 9, details, deadlineReached)) return false
+                        begin = android.os.SystemClock.elapsedRealtime()
+                        info.text = "Üçüncü Dahua P2P motoru deneniyor..."
+                        return true
+                    }
+                    if (!DahuaTunnelManager.secondaryAvailable(this@MainActivity)) return false
+                    secondAttempt = true
+                    // Keep the same automatic profile negotiation on the retry; never pin a QR hint.
+                    if (!DahuaTunnelManager.startSecond(this@MainActivity, serial, u, pw, 9, details, deadlineReached, null)) return false
+                    begin = android.os.SystemClock.elapsedRealtime()
+                    info.text = "Dahua P2P alternatif bulut profili deneniyor..."
+                    return true
+                }
                 val poll=object:Runnable { override fun run() {
                     if (!addingP2p || !d.isShowing) return
-                    when(P2pTunnel.status()) {
-                        P2pTunnel.STATUS_READY -> Thread {
+                    when(DahuaTunnelManager.status()) {
+                        DahuaTunnelManager.STATUS_READY -> Thread {
                             val result=runCatching {
-                                val channels=DahuaChannelDiscovery.fetch("127.0.0.1",18080,u,pw)
+                                val channels=DahuaChannelDiscovery.fetch("127.0.0.1",18080,u,pw, stopOnAuthorizationDenied = true)
                                 if(channels.isEmpty()) error("Kanal listesi alınamadı; giriş doğrulanamadı.")
                                 channels
                             }
                             runOnUiThread {
                                 if (!addingP2p || !d.isShowing) return@runOnUiThread
-                                val winningApp = P2pTunnel.detectedAppProfile()
+                                val discoveryError = result.exceptionOrNull()
+                                if (discoveryError != null) {
+                                    // Preserve motor diagnostics before closing the dead loopback tunnel.
+                                    val failure = dahuaP2pFailureDetails()
+                                    val discoveryMessage = discoveryError.message.orEmpty()
+                                    val denied = dahuaP2pAuthorizationDenied("$discoveryMessage\n$failure")
+                                    if (!denied && !thirdAttempt && DahuaEnginePolicy.discoveryTransportFailure(discoveryError)) {
+                                        primaryDiscoveryFailure = discoveryMessage
+                                        if (trySecond("P2P_DISCOVERY_TRANSPORT_FAILURE: $discoveryMessage\n$failure")) {
+                                            handler.postDelayed(this, 300)
+                                            return@runOnUiThread
+                                        }
+                                    }
+                                    val finalDetails = dahuaP2pFailureDetails()
+                                    addingP2p = false
+                                    DahuaTunnelManager.stop()
+                                    add.isEnabled=true; add.text="Tekrar dene"
+                                    info.text=if (denied || dahuaP2pAuthorizationDenied(finalDetails))
+                                        dahuaP2pAuthorizationMessage("$discoveryMessage\n$finalDetails")
+                                    else "Doğrulama başarısız: $discoveryMessage\n$finalDetails" +
+                                        if (primaryDiscoveryFailure.isNotBlank() && secondAttempt) "\nİlk motor kanal keşfi: $primaryDiscoveryFailure" else ""
+                                    return@runOnUiThread
+                                }
+                                val winningApp = DahuaTunnelManager.detectedAppProfile()
                                 addingP2p = false
-                                P2pTunnel.stop()
-                                if(result.isFailure){ add.isEnabled=true; add.text="Tekrar dene"; info.text="Doğrulama başarısız: ${result.exceptionOrNull()?.message}"; return@runOnUiThread }
+                                DahuaTunnelManager.stop()
                                 val foundChannels = result.getOrNull().orEmpty()
                                 val selectedMode = if (relay.isChecked) 1 else 0
                                 val profile=CameraProfile(
                                     id=java.util.UUID.randomUUID().toString(),name=deviceName,brand="Dahua / Imou",
                                     host="P2P",username=u,isP2p=true,serialNumber=serial,relay=relay.isChecked,
-                                    p2pType=activeType,p2pMode=selectedMode,p2pApp=winningApp,channelsJson=encodeChannels(foundChannels)
+                                    p2pType=if (secondAttempt) 1 else activeType,p2pMode=selectedMode,p2pApp=winningApp,channelsJson=encodeChannels(foundChannels)
                                 )
                                 runCatching { cameraRepository.upsert(profile,pw) }.onSuccess {
                                     d.dismiss(); renderSavedCameras()
@@ -1372,52 +1523,51 @@ class MainActivity : AppCompatActivity() {
                                 }.onFailure { add.isEnabled=true; add.text="Tekrar dene"; info.text="Kayıt hatası: ${it.message}" }
                             }
                         }.start()
-                        P2pTunnel.STATUS_ERROR -> {
+                        DahuaTunnelManager.STATUS_ERROR -> {
                             val firstError=dahuaP2pFailureDetails()
-                            if(activeType==1) type1Error=firstError
-                            // A 403 from the Type-1 DMSS channel exchange is not
-                            // sufficient to conclude that the entered device password is wrong:
-                            // older Dahua firmware can reject the authenticated dialect but still
-                            // accept the legacy Type-0 channel setup. Try Type 0 once, then let the
-                            // authenticated channel-discovery request validate the actual login.
-                            if(activeType==1 && !legacyTypeRetried &&
-                                (dahuaP2pLegacyCompatible(firstError) || dahuaP2pAuthorizationDenied(firstError))){
+                            if(activeType==1 && !secondAttempt) type1Error=firstError
+                            if(dahuaP2pAuthorizationDenied(firstError)){
+                                addingP2p = false
+                                DahuaTunnelManager.stop()
+                                add.isEnabled=true; add.text="Tekrar dene"
+                                info.text=dahuaP2pAuthorizationMessage(firstError)
+                            } else if(!secondAttempt && activeType==1 && !legacyTypeRetried && dahuaP2pLegacyCompatible(firstError)){
                                 legacyTypeRetried=true
-                                P2pTunnel.stop()
+                                DahuaTunnelManager.stop()
                                 activeType=0
                                 info.text="Type 1 başarısız: $firstError\nEski tip (Type 0) deneniyor..."
-                                if(P2pTunnel.start(this@MainActivity,serial,u,pw,relay.isChecked,false,0)){
+                                if(DahuaTunnelManager.start(this@MainActivity,serial,u,pw,relay.isChecked,false,0)){
                                     begin=android.os.SystemClock.elapsedRealtime()
                                     handler.postDelayed(this,300)
                                 } else {
                                     addingP2p = false
                                     add.isEnabled=true; add.text="Tekrar dene"
-                                    info.text="Type 1 ve Type 0 başarısız: ${P2pTunnel.lastError()}\nType 1 ayrıntısı: $type1Error"
+                                    info.text="Type 1 ve Type 0 başarısız: ${DahuaTunnelManager.lastError()}\nType 1 ayrıntısı: $type1Error"
                                 }
-                            } else if(dahuaP2pAuthorizationDenied(firstError)){
-                                addingP2p = false
-                                P2pTunnel.stop()
-                                add.isEnabled=true; add.text="Tekrar dene"
-                                val type1Detail=if(activeType==0 && type1Error.isNotBlank()) "\nType 1 ayrıntısı: $type1Error" else ""
-                                info.text=dahuaP2pAuthorizationMessage(firstError) + type1Detail
+                            } else if (trySecond(firstError)) {
+                                handler.postDelayed(this,300)
                             } else {
                                 addingP2p = false
-                                P2pTunnel.stop()
+                                DahuaTunnelManager.stop()
                                 add.isEnabled=true; add.text="Tekrar dene"
                                 val type1Detail=if(activeType==0 && type1Error.isNotBlank()) "\nType 1 ayrıntısı: $type1Error" else ""
-                                info.text="P2P hatası (Type $activeType): $firstError$type1Detail"
+                                info.text=if (thirdAttempt) "Üçüncü P2P motoru hatası: $firstError$type1Detail" else if (secondAttempt) "İkinci P2P motoru hatası: $firstError$type1Detail" else "P2P hatası (Type $activeType): $firstError$type1Detail"
                             }
                         }
                         else -> {
                             val elapsed = android.os.SystemClock.elapsedRealtime() - begin
-                            if(elapsed > dahuaP2pTimeoutMs(activeType)) {
-                                val details = P2pTunnel.diagnostics()
+                            if(elapsed > (if (secondAttempt) DahuaTunnelManager.SECOND_TIMEOUT_MS else dahuaP2pTimeoutMs(activeType))) {
+                                val details = dahuaP2pFailureDetails()
+                                if (trySecond(details, deadlineReached = true)) {
+                                    handler.postDelayed(this,300)
+                                    return
+                                }
                                 addingP2p = false
-                                P2pTunnel.stop()
+                                DahuaTunnelManager.stop()
                                 add.isEnabled=true; add.text="Tekrar dene"
-                                info.text="P2P bağlantı zaman aşımı.\n" + details.ifBlank { "Motor henüz yanıt vermedi." }
+                                info.text=if (dahuaP2pAuthorizationDenied(details)) dahuaP2pAuthorizationMessage(details) else "P2P bağlantı zaman aşımı.\n" + details.ifBlank { "Motor henüz yanıt vermedi." }
                             } else {
-                                info.text=dahuaP2pProgress(activeType, elapsed)
+                                info.text=if (thirdAttempt) "Üçüncü P2P motoru bağlanıyor (${elapsed / 1000} sn)" else if (secondAttempt) "İkinci P2P motoru bağlanıyor (${elapsed / 1000} sn)" else dahuaP2pProgress(activeType, elapsed)
                                 handler.postDelayed(this,300)
                             }
                         }
@@ -2407,7 +2557,15 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
             })
-            val source = RtspMediaSource.Factory()
+            val source = if (profile.isP2p && profile.brand == "V380") {
+                val stream = runCatching { newV380Stream(profile, password) }.getOrNull()
+                if (stream == null || !V380Stream.executable(this).canExecute()) {
+                    tileStatus.text = "${profile.name}: V380 motoru kullanılamıyor"
+                    return@forEachIndexed
+                }
+                multiV380Streams += stream
+                stream.mediaSource()
+            } else RtspMediaSource.Factory()
                 .setForceUseRtpTcp(true)
                 .createMediaSource(MediaItem.fromUri(buildRtspUrl(
                     profile.host, profile.rtspPort, profile.username, password,
@@ -2428,17 +2586,13 @@ class MainActivity : AppCompatActivity() {
     private fun startDahuaChannelGrid(
         host: String, port: Int, user: String, pass: String,
         channels: List<DahuaChannelDiscovery.Channel>, sub: Boolean,
-        pathOverride: String? = null, p2p: Boolean = false,
-        p2pStreamRoute: P2pStreamRoute? = null
+        pathOverride: String? = null, p2p: Boolean = false
     ) {
-        // Keep engine-specific socket allocation outside the player. The player
-        // consumes only this route, whether the engine uses per-channel or shared ports.
-        val streamRoute = if (p2p) {
-            p2pStreamRoute ?: P2pStreamRoute.dhFwd(P2pTunnel.activeRtspPortCount().coerceAtLeast(1))
-        } else null
-        val streamHost = streamRoute?.host ?: host
+        val routeGeneration = dahuaRouteGeneration
+        val routeCameraId = if (p2p) activeProfileId else null
+        val routeSerial = if (p2p) serialInput.text.toString().trim().uppercase() else ""
         val maxGridStreams = if (p2p) {
-            streamRoute!!.channelCount
+            DahuaTunnelManager.activeRtspPortCount().coerceAtLeast(1)
         } else remoteUiSettings.maxChannels
         val streams = channels.ifEmpty { listOf(DahuaChannelDiscovery.Channel(1, "Kanal 1")) }
             .take(minOf(remoteUiSettings.maxChannels, maxGridStreams))
@@ -2522,7 +2676,6 @@ class MainActivity : AppCompatActivity() {
             var alternateStreamTried = false
             var directUdpTried = false // Generic IP/RTSP only; P2P remains TCP.
             var firstStreamError = ""
-            val streamPort = if (p2p) streamRoute!!.rtspPortForChannelIndex(index) else port
             var channelRetryCount = 0
             val retryDelays = longArrayOf(1500L, 3000L, 5000L)
             tile.setOnClickListener {
@@ -2544,7 +2697,7 @@ class MainActivity : AppCompatActivity() {
                         Player.STATE_READY -> {
                             loading.visibility = View.GONE
                             errorOverlay.visibility = View.GONE
-                            if (p2p) statusView.text = "P2P RTSP hazır: kanal ${channel.number}, yerel port ${streamPort}. Video boyutu bekleniyor."
+                            if (p2p) statusView.text = "P2P RTSP hazır: kanal ${channel.number}, yerel port ${DahuaTunnelManager.LOCAL_PORT + index}. Video boyutu bekleniyor."
                         }
                         Player.STATE_ENDED -> {
                             activeProfileId?.let { setLive(it, false) }
@@ -2560,12 +2713,47 @@ class MainActivity : AppCompatActivity() {
                 override fun onRenderedFirstFrame() {
                     markLive()
                     if (p2p) {
+                        if (routeCameraId != null && routeCameraId == activeProfileId &&
+                            routeGeneration == dahuaRouteGeneration && p2pActive &&
+                            multiPlayers.any { it.second === exo } && !routeAuthorizationDenied &&
+                            confirmedRouteGeneration != routeGeneration) {
+                            if (DahuaTunnelManager.status() == DahuaTunnelManager.STATUS_READY &&
+                                !dahuaP2pAuthorizationDenied(dahuaP2pFailureDetails())) {
+                                // A real frame ends the cached-path trial even if an
+                                // older native binary cannot report its path metadata.
+                                confirmedRouteGeneration = routeGeneration
+                                cachedRouteFallback = null
+                                val verified = pendingDahuaRoute?.let { route ->
+                                    if (route.engine == DahuaRoute.Engine.SECONDARY)
+                                        DahuaTunnelManager.confirmedSecondaryRoute() else route.copy(
+                                            transport = DahuaRoute.primaryTransport(DahuaTunnelManager.diagnostics(), route.transport))
+                                }
+                                if (verified != null)
+                                    cameraRepository.rememberDahuaRoute(routeCameraId, routeSerial, user, pass, verified)
+                            }
+                        }
                         firstFrameRendered = true
                         errorOverlay.visibility = View.GONE
                         loading.visibility = View.GONE
                     }
                 }
                 override fun onPlayerError(error: PlaybackException) {
+                    if (p2p && routeGeneration == dahuaRouteGeneration) {
+                        if (routeAuthorizationDenied) return
+                        val causeDetails = generateSequence(error as Throwable?) { it.cause }
+                            .take(8).joinToString(" ") { it.message.orEmpty() }
+                        if (dahuaP2pAuthorizationDenied(causeDetails) ||
+                            dahuaP2pAuthorizationDenied(dahuaP2pFailureDetails())) {
+                            routeAuthorizationDenied = true
+                            cachedRouteFallback = null
+                            routeCameraId?.let(cameraRepository::forgetDahuaRoute)
+                            handler.post {
+                                if (routeGeneration == dahuaRouteGeneration)
+                                    failP2p(dahuaP2pAuthorizationMessage("RTSP AUTHORIZATION_DENIED"))
+                            }
+                            return
+                        }
+                    }
                     // Some ordinary IP cameras reject interleaved RTP-over-TCP.
                     // Try UDP once for direct RTSP only; never change P2P transport.
                     if (!p2p && !directUdpTried) {
@@ -2588,12 +2776,13 @@ class MainActivity : AppCompatActivity() {
                         statusView.text = "Kanal ${channel.number}: ${channelRetryCount}. yeniden deneme (${delay / 1000.0} sn)"
                         handler.postDelayed({
                             if (multiPlayers.any { it.second === exo }) {
-                                val retryPort = streamPort
+                                val retryPort = if (p2p) DahuaTunnelManager.LOCAL_PORT + index else port
                                 val retrySub = if (p2p && alternateStreamTried) !sub else sub
-                                val retryUrl = buildRtspUrl(streamHost, retryPort, user, pass, channel.number, retrySub, pathOverride,
+                                val retryUrl = buildRtspUrl(host, retryPort, user, pass, channel.number, retrySub, pathOverride,
                                     brandSpinner.selectedItem?.toString() ?: "Dahua / Imou")
-                                exo.setMediaSource(RtspMediaSource.Factory().setForceUseRtpTcp(!directUdpTried)
-                                    .createMediaSource(MediaItem.fromUri(retryUrl)))
+                                exo.setMediaSource((if (p2p) DahuaTunnelManager.thirdVideoSource(retryPort, channel.number, retrySub) else null)
+                                    ?: RtspMediaSource.Factory().setForceUseRtpTcp(!directUdpTried)
+                                        .createMediaSource(MediaItem.fromUri(retryUrl)))
                                 exo.prepare()
                             }
                         }, delay)
@@ -2616,14 +2805,15 @@ class MainActivity : AppCompatActivity() {
                         loading.visibility = View.VISIBLE
                         errorOverlay.visibility = View.GONE
                         statusView.text = "Kanal ${channel.number}: ilk akış açılamadı; alternatif akış deneniyor..."
-                        val fallbackPort = streamPort
+                        val fallbackPort = DahuaTunnelManager.LOCAL_PORT + index
                         val fallbackUrl = buildRtspUrl(
-                            streamHost, fallbackPort, user, pass, channel.number, !sub, pathOverride,
+                            host, fallbackPort, user, pass, channel.number, !sub, pathOverride,
                             brandSpinner.selectedItem?.toString() ?: "Dahua / Imou"
                         )
                         exo.setMediaSource(
-                            RtspMediaSource.Factory().setForceUseRtpTcp(true)
-                                .createMediaSource(MediaItem.fromUri(fallbackUrl))
+                            DahuaTunnelManager.thirdVideoSource(fallbackPort, channel.number, !sub)
+                                ?: RtspMediaSource.Factory().setForceUseRtpTcp(true)
+                                    .createMediaSource(MediaItem.fromUri(fallbackUrl))
                         )
                         exo.prepare()
                     } else {
@@ -2637,13 +2827,15 @@ class MainActivity : AppCompatActivity() {
                 }
             })
 
+            val streamPort = if (p2p) DahuaTunnelManager.LOCAL_PORT + index else port
             val url = buildRtspUrl(
-                streamHost, streamPort, user, pass, channel.number, sub, pathOverride,
+                host, streamPort, user, pass, channel.number, sub, pathOverride,
                 brandSpinner.selectedItem?.toString() ?: "Dahua / Imou"
             )
             exo.setMediaSource(
-                RtspMediaSource.Factory().setForceUseRtpTcp(true)
-                    .createMediaSource(MediaItem.fromUri(url))
+                (if (p2p) DahuaTunnelManager.thirdVideoSource(streamPort, channel.number, sub) else null)
+                    ?: RtspMediaSource.Factory().setForceUseRtpTcp(true)
+                        .createMediaSource(MediaItem.fromUri(url))
             )
             exo.playWhenReady = true
             // Stagger RTSP handshakes so the recorder/P2P tunnel is not hit by
@@ -2661,16 +2853,16 @@ class MainActivity : AppCompatActivity() {
                         Thread {
                             val socketResult = runCatching {
                                 Socket().use { socket ->
-                                    socket.connect(InetSocketAddress(streamHost, diagnosticPort), 1800)
+                                    socket.connect(InetSocketAddress("127.0.0.1", diagnosticPort), 1800)
                                     "TCP AÇIK"
                                 }
                             }.fold({ it }, { "TCP KAPALI: ${it.javaClass.simpleName}: ${it.message ?: "bağlantı reddedildi"}" })
-                            val engineLog = P2pTunnel.diagnostics().ifBlank { "Motor günlüğü boş." }
+                            val engineLog = DahuaTunnelManager.diagnostics().ifBlank { "Motor günlüğü boş." }
                             handler.post {
                                 if (multiPlayers.any { it.second === exo } &&
                                     exo.playbackState != Player.STATE_READY) {
                                     loading.visibility = View.GONE
-                                    errorOverlay.text = "Görüntü gelmedi\n$streamHost:$diagnosticPort\n$socketResult"
+                                    errorOverlay.text = "Görüntü gelmedi\n127.0.0.1:$diagnosticPort\n$socketResult"
                                     errorOverlay.visibility = View.VISIBLE
                                     statusView.text = "P2P teşhis — kanal ${channel.number}\n" +
                                         "RTSP: ${if (sub) "alt" else "ana"} akış\n$socketResult\n" +
@@ -2690,6 +2882,17 @@ class MainActivity : AppCompatActivity() {
                 }, 25_000L + index * 650L)
             }
         }
+        if (p2p && cachedRouteFallback != null) {
+            handler.postDelayed({
+                if (p2pActive && routeGeneration == dahuaRouteGeneration &&
+                    routeCameraId == activeProfileId && confirmedRouteGeneration != routeGeneration &&
+                    DahuaRoute.mayRediscover(dahuaP2pFailureDetails(), routeAuthorizationDenied)) {
+                    val fallback = cachedRouteFallback
+                    cachedRouteFallback = null
+                    fallback?.invoke()
+                }
+            }, 35_000L + streams.size * 650L)
+        }
         // Add black placeholders so every view always has the full recorder layout.
         for (index in streams.size until capacity) {
             val emptyCell = android.view.View(this).apply {
@@ -2706,7 +2909,7 @@ class MainActivity : AppCompatActivity() {
             multiCameraGrid.addView(emptyCell, params)
         }
         statusView.text = "${streams.size} kanal bulundu. ${capacity} bölmeli görünüm hazır." +
-            if (p2p) "\n\${P2pTunnel.portStatus()}" else ""
+            if (p2p) "\n\${DahuaTunnelManager.portStatus()}" else ""
     }
     // bulut:video-end
 
@@ -2845,6 +3048,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun releaseMultiPlayers() {
+        multiV380Streams.forEach { it.stop() }
+        multiV380Streams.clear()
         closeChannelFullscreen()
         multiPlayers.forEach { (view, exo) ->
             view.player = null
@@ -2985,6 +3190,51 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private var v380Stream: V380Stream? = null
+    private val multiV380Streams = mutableListOf<V380Stream>()
+
+    private fun newV380Stream(profile: CameraProfile, password: String): V380Stream =
+        V380Stream(V380Stream.executable(this), V380Stream.Config(profile.serialNumber, profile.host,
+            profile.rtspPort, profile.username, password))
+
+    private fun startV380Playback(profile: CameraProfile, password: String) {
+        stopPlayback()
+        setLive(profile.id, false)
+        val stream = runCatching { newV380Stream(profile, password) }.getOrNull()
+        if (stream == null || !V380Stream.executable(this).canExecute()) {
+            detailStateValue.text = "V380 motoru veya cihaz bilgileri kullanılamıyor"
+            statusView.text = detailStateValue.text
+            return
+        }
+        v380Stream = stream
+        val exo = ExoPlayer.Builder(this).build()
+        player = exo
+        playerView.visibility = View.VISIBLE
+        playerView.player = exo
+        exo.volume = if (playbackMuted) 0f else 1f
+        exo.addListener(object : Player.Listener {
+            override fun onRenderedFirstFrame() {
+                if (player === exo) markLive()
+            }
+            override fun onPlaybackStateChanged(state: Int) {
+                if (player !== exo) return
+                if (state == Player.STATE_BUFFERING) detailStateValue.text = "V380 bağlantısı bekleniyor"
+                if (state == Player.STATE_ENDED) { setLive(profile.id, false); detailStateValue.text = "V380 yayını sona erdi" }
+            }
+            override fun onPlayerError(error: PlaybackException) {
+                if (player !== exo) return
+                setLive(profile.id, false)
+                detailStateValue.text = "V380 yayın hatası: ${error.errorCodeName}"
+                stopPlayback(keepStatus = true)
+            }
+        })
+        detailStateValue.text = "V380 bağlantısı kuruluyor"
+        connectBtn.text = "Durdur"
+        exo.setMediaSource(stream.mediaSource())
+        exo.playWhenReady = true
+        exo.prepare()
+    }
+
     // P2P_SPEED_RELIABILITY_V2
     private fun startPlayback() {
         deferredP2pStop?.let(handler::removeCallbacks)
@@ -2999,6 +3249,12 @@ class MainActivity : AppCompatActivity() {
         val pass = passInput.text.toString()
         val sub = subCheck.isChecked
         val relay = relayCheck.isChecked
+
+        val selectedV380 = savedActiveProfile()?.takeIf { it.isP2p && it.brand == "V380" }
+        if (selectedV380 != null) {
+            startV380Playback(selectedV380, pass)
+            return
+        }
 
         val selectedXmeye = savedActiveProfile()?.takeIf { it.isP2p && it.brand.equals("XMEye", true) }
         if (selectedXmeye != null) {
@@ -3039,44 +3295,102 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
-        if (!P2pTunnel.available(this)) {
+        val cachedP2p = savedProfile?.takeIf { it.isP2p }
+        val cameraId = cachedP2p?.id
+        val savedRoute = cameraId?.let { cameraRepository.dahuaRoute(it, serial, user, pass) }
+        if (!DahuaTunnelManager.available(this) &&
+            !(savedRoute?.engine == DahuaRoute.Engine.SECONDARY && DahuaTunnelManager.secondaryAvailable(this)) &&
+            !(savedRoute?.engine == DahuaRoute.Engine.THIRD && DahuaTunnelManager.thirdAvailable(this))) {
             statusView.text = "Hata: P2P kutuphanesi (libdhp2p.so) APK icinde yok. README'ye bakin."
             connectBtn.text = "Baglan"
             return
         }
 
-        p2pRelayRetried = relay
-        p2pTcpRelayRetried = false
-        p2pLegacyTypeRetried = false
-        val cachedP2p = savedProfile?.takeIf { it.isP2p }
-        val savedType = cachedP2p?.p2pType ?: 1
-        val savedMode = cachedP2p?.p2pMode ?: if (relay) 1 else 0
-        val savedApp = cachedP2p?.p2pApp?.takeIf { it.isNotBlank() }
         val count = cachedChannels.size.coerceIn(1, 9).takeIf { cachedChannels.isNotEmpty() } ?: 9
-        // Re-entering a saved camera must not reuse RTSP forwarders from the
-        // previous detail session. startTunnel -> P2pTunnel.start() stops the
-        // previous process and opens a fresh set of local RTSP listeners.
-        startTunnel(serial, user, pass, savedMode == 1, savedMode == 2, savedType, rtspPortCount = count, app = savedApp, reconnect = true) {
+        val ready: () -> Unit = {
+            val generation = dahuaRouteGeneration
             if (cachedChannels.isNotEmpty()) {
-                startDahuaChannelGrid("127.0.0.1", P2pTunnel.LOCAL_PORT, user, pass, cachedChannels, sub, p2p = true)
-            } else discoverDahuaChannels("127.0.0.1", 18080, user, pass) {
-                startDahuaChannelGrid("127.0.0.1", P2pTunnel.LOCAL_PORT, user, pass, discoveredDahuaChannels, sub, p2p = true)
+                startDahuaChannelGrid("127.0.0.1", DahuaTunnelManager.LOCAL_PORT, user, pass, cachedChannels, sub, p2p = true)
+            } else discoverDahuaChannels("127.0.0.1", 18080, user, pass, p2pVerification = true) {
+                if (generation == dahuaRouteGeneration && p2pActive)
+                    startDahuaChannelGrid("127.0.0.1", DahuaTunnelManager.LOCAL_PORT, user, pass, discoveredDahuaChannels, sub, p2p = true)
             }
+        }
+
+        fun discoverAgain() {
+            if (cameraId != activeProfileId) return
+            cachedRouteFallback = null
+            releaseMultiPlayers()
+            DahuaTunnelManager.stop()
+            cameraId?.let(cameraRepository::forgetDahuaRoute)
+            p2pRelayRetried = relay
+            p2pTcpRelayRetried = false
+            p2pLegacyTypeRetried = false
+            // A stale hint must not pin the regular discovery sequence.
+            startTunnel(serial, user, pass, relay, false, 1, rtspPortCount = count,
+                app = null, reconnect = true, onReady = ready)
+        }
+
+        if (savedRoute != null) {
+            cachedRouteFallback = { discoverAgain() }
+            p2pRelayRetried = false
+            p2pTcpRelayRetried = false
+            p2pLegacyTypeRetried = false
+            startTunnel(serial, user, pass, savedRoute.transport == DahuaRoute.Transport.UDP,
+                savedRoute.transport == DahuaRoute.Transport.TCP, savedRoute.type,
+                rtspPortCount = savedRoute.streams, app = savedRoute.profile.takeIf {
+                    savedRoute.engine == DahuaRoute.Engine.PRIMARY && it.isNotBlank()
+                }, reconnect = true, secondEngine = savedRoute.engine == DahuaRoute.Engine.SECONDARY,
+                thirdEngine = savedRoute.engine == DahuaRoute.Engine.THIRD, remembered = savedRoute, onReady = ready)
+        } else {
+            cachedRouteFallback = null
+            p2pRelayRetried = relay
+            p2pTcpRelayRetried = false
+            p2pLegacyTypeRetried = false
+            startTunnel(serial, user, pass, relay, false, 1, rtspPortCount = count,
+                app = null, reconnect = true, onReady = ready)
         }
     }
 
-    private fun discoverDahuaChannels(host: String, httpPort: Int, username: String, password: String, done: () -> Unit) {
+    private fun discoverDahuaChannels(host: String, httpPort: Int, username: String, password: String,
+                                     p2pVerification: Boolean = false, done: () -> Unit) {
         statusView.text = "Cihaz kanalları otomatik okunuyor..."
+        val discoveryGeneration = dahuaRouteGeneration
+        val discoveryCameraId = activeProfileId
         Thread {
-            val discovery = runCatching { DahuaChannelDiscovery.fetch(host, httpPort, username, password) }
+            val discovery = runCatching { DahuaChannelDiscovery.fetch(host, httpPort, username, password,
+                stopOnAuthorizationDenied = p2pVerification) }
+            if (p2pVerification && discovery.exceptionOrNull()?.let {
+                    it is DahuaChannelDiscovery.AuthorizationDenied || dahuaP2pAuthorizationDenied(it.message.orEmpty())
+                } == true) {
+                handler.post {
+                    if (discoveryGeneration == dahuaRouteGeneration && p2pActive && discoveryCameraId == activeProfileId) {
+                        routeAuthorizationDenied = true
+                        cachedRouteFallback = null
+                        discoveryCameraId?.let(cameraRepository::forgetDahuaRoute)
+                        failP2p(dahuaP2pAuthorizationMessage("AUTHORIZATION_DENIED"))
+                    }
+                }
+                return@Thread
+            }
             val channels = discovery.getOrDefault(emptyList())
-            discoveredDahuaChannels = channels
-            if (channels.isNotEmpty()) activeProfileId?.let { id ->
+            if (!p2pVerification) discoveredDahuaChannels = channels
+            if (!p2pVerification && channels.isNotEmpty()) activeProfileId?.let { id ->
                 cameraRepository.all().firstOrNull { it.id == id }?.let { profile ->
                     cameraRepository.upsert(profile.copy(channelsJson = encodeChannels(channels)))
                 }
             }
             handler.post {
+                if (p2pVerification) {
+                    if (discoveryGeneration != dahuaRouteGeneration || !p2pActive ||
+                        discoveryCameraId != activeProfileId) return@post
+                    discoveredDahuaChannels = channels
+                    if (channels.isNotEmpty()) discoveryCameraId?.let { id ->
+                        cameraRepository.all().firstOrNull { it.id == id }?.let {
+                            cameraRepository.upsert(it.copy(channelsJson = encodeChannels(channels)))
+                        }
+                    }
+                }
                 if (channels.isNotEmpty()) {
                     val labels = channels.map { "Kanal ${it.number} - ${it.name}" }
                     channelSpinner.adapter = ArrayAdapter(BulutUi.spinnerContext(this), android.R.layout.simple_spinner_dropdown_item, labels)
@@ -3098,18 +3412,13 @@ class MainActivity : AppCompatActivity() {
     private fun dahuaP2pTimeoutMs(deviceType: Int): Long = if (deviceType == 1) 210_000L else 120_000L
 
     private fun dahuaP2pFailureDetails(): String {
-        val error = P2pTunnel.lastError()
-        val diagnostics = P2pTunnel.diagnostics()
+        val error = DahuaTunnelManager.lastError()
+        val diagnostics = DahuaTunnelManager.diagnostics()
         return if (diagnostics.isBlank()) error else "$error\n$diagnostics"
     }
 
     private fun dahuaP2pAuthorizationDenied(details: String): Boolean =
-        Regex("(?i)(?:HTTP|code\\s*=|error)\\s*(?:401|403)\\b").containsMatchIn(details) ||
-            details.contains("401 Unauthorized", ignoreCase = true) ||
-            details.contains("403 Forbidden", ignoreCase = true) ||
-            details.contains("device requires authentication", ignoreCase = true) ||
-            details.contains("device authentication failed", ignoreCase = true) ||
-            details.contains("yetkilendirme", ignoreCase = true)
+        DahuaEnginePolicy.authorizationDenied(details)
 
     private fun dahuaP2pLegacyCompatible(details: String): Boolean =
         !dahuaP2pAuthorizationDenied(details) &&
@@ -3119,7 +3428,7 @@ class MainActivity : AppCompatActivity() {
         "Dahua P2P kimlik doğrulaması reddedildi. Cihaz kullanıcı adı, şifre ve verilen erişim yetkisini kontrol edin. Hesap bağlantısı değiştirilmedi.\n$details"
 
     private fun dahuaP2pProgress(deviceType: Int, elapsedMs: Long): String {
-        val step = P2pTunnel.diagnostics().lineSequence().lastOrNull { it.startsWith("P2P preflight ") }.orEmpty()
+        val step = DahuaTunnelManager.diagnostics().lineSequence().lastOrNull { it.startsWith("P2P preflight ") }.orEmpty()
         val description = when {
             step.endsWith("cloud warmup") -> "Bulut sunucusuna bağlanılıyor"
             step.endsWith("online lookup") -> "Cihazın çevrimiçi durumu kontrol ediliyor"
@@ -3132,46 +3441,117 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Tuneli acar, hazir olunca onReady'yi cagirir. Dogrudan P2P olmazsa bir kez role ile dener. */
-    private fun startTunnel(serial: String, username: String, password: String, relay: Boolean, tcpRelay: Boolean, deviceType: Int, portRetry: Int = 0, rtspPortCount: Int = 9, app: String? = null, reconnect: Boolean = false, onReady: () -> Unit) {
+    private fun startTunnel(serial: String, username: String, password: String, relay: Boolean, tcpRelay: Boolean, deviceType: Int, portRetry: Int = 0, rtspPortCount: Int = 9, app: String? = null, reconnect: Boolean = false, secondEngine: Boolean = false, thirdEngine: Boolean = false, primaryFailure: String = "", primaryDeadline: Boolean = false, remembered: DahuaRoute? = null, onReady: () -> Unit) {
+        val generation = ++dahuaRouteGeneration
+        pendingDahuaRoute = null
+        routeAuthorizationDenied = false
         p2pActive = true
         statusView.text = when {
+            thirdEngine -> "Durum: Üçüncü Dahua P2P motoru bağlanıyor..."
+            secondEngine -> "Durum: Dahua P2P alternatif profili bağlanıyor..."
             deviceType == 0 -> "Durum: Eski tip Dahua P2P baglaniyor..."
             tcpRelay -> "Durum: P2P TCP relay baglaniyor..."
             relay -> "Durum: P2P UDP relay baglaniyor..."
             else -> "Durum: P2P dogrudan baglaniyor..."
         }
-        if (!P2pTunnel.start(this@MainActivity, serial, username, password, relay, tcpRelay, deviceType, rtspPortCount, app, reconnect)) {
+        val started = if (remembered?.engine == DahuaRoute.Engine.THIRD) {
+            DahuaTunnelManager.startRememberedThird(this@MainActivity, serial, username, password, remembered)
+        } else if (thirdEngine) {
+            DahuaTunnelManager.startThird(this@MainActivity, serial, username, password, rtspPortCount, primaryFailure, primaryDeadline)
+        } else if (remembered?.engine == DahuaRoute.Engine.SECONDARY) {
+            DahuaTunnelManager.startRememberedSecond(this@MainActivity, serial, username, password, remembered)
+        } else if (secondEngine) {
+            DahuaTunnelManager.startSecond(this@MainActivity, serial, username, password,
+                rtspPortCount, primaryFailure, primaryDeadline, app)
+        } else DahuaTunnelManager.start(this@MainActivity, serial, username, password, relay, tcpRelay,
+            deviceType, rtspPortCount, app, reconnect)
+        fun retryRemembered(details: String): Boolean {
+            if (remembered == null || !DahuaRoute.mayRediscover(details, routeAuthorizationDenied)) return false
+            val fallback = cachedRouteFallback ?: return false
+            cachedRouteFallback = null
+            fallback()
+            return true
+        }
+        if (!started) {
             p2pActive = false
-            statusView.text = "Hata: P2P tuneli baslatilamadi"
+            val failure = dahuaP2pFailureDetails()
+            if (retryRemembered(failure)) return
+            if (dahuaP2pAuthorizationDenied(failure)) {
+                activeProfileId?.let(cameraRepository::forgetDahuaRoute)
+                failP2p(dahuaP2pAuthorizationMessage(failure))
+                return
+            }
+            DahuaTunnelManager.stop()
+            statusView.text = "Hata: P2P tuneli baslatilamadi: $failure"
             connectBtn.text = "Baglan"
             return
         }
 
+        fun trySecond(details: String, deadlineReached: Boolean = false): Boolean {
+            if (thirdEngine || !DahuaEnginePolicy.mayTrySecond(details, deadlineReached)) return false
+            if (secondEngine) {
+                if (!DahuaTunnelManager.thirdAvailable(this@MainActivity)) return false
+                startTunnel(serial, username, password, relay, tcpRelay, deviceType,
+                    rtspPortCount = rtspPortCount, app = app, reconnect = reconnect,
+                    thirdEngine = true, primaryFailure = details, primaryDeadline = deadlineReached, onReady = onReady)
+                return true
+            }
+            if (!DahuaTunnelManager.secondaryAvailable(this@MainActivity)) return false
+            startTunnel(serial, username, password, relay, tcpRelay, deviceType,
+                rtspPortCount = rtspPortCount, app = app, reconnect = reconnect,
+                secondEngine = true, primaryFailure = details, primaryDeadline = deadlineReached, onReady = onReady)
+            return true
+        }
         val startedAt = android.os.SystemClock.elapsedRealtime()
         val poll = object : Runnable {
             override fun run() {
-                if (!p2pActive) return
-                when (P2pTunnel.status()) {
-                    P2pTunnel.STATUS_READY -> {
-                        activeProfileId?.let { id -> cameraRepository.all().firstOrNull { it.id == id }?.let { profile ->
-                            val winner = P2pTunnel.detectedAppProfile()
-                            cameraRepository.upsert(profile.copy(
-                                p2pType = deviceType,
-                                p2pMode = if (tcpRelay) 2 else if (relay) 1 else 0,
-                                p2pApp = winner.ifBlank { profile.p2pApp }
-                            ))
-                        } }
+                if (!p2pActive || generation != dahuaRouteGeneration) return
+                when (DahuaTunnelManager.status()) {
+                    DahuaTunnelManager.STATUS_READY -> {
+                        val details = dahuaP2pFailureDetails()
+                        if (dahuaP2pAuthorizationDenied(details)) {
+                            routeAuthorizationDenied = true
+                            activeProfileId?.let(cameraRepository::forgetDahuaRoute)
+                            failP2p(dahuaP2pAuthorizationMessage(details))
+                            return
+                        }
+                        pendingDahuaRoute = if (thirdEngine) DahuaTunnelManager.confirmedThirdRoute() else if (secondEngine) DahuaTunnelManager.confirmedSecondaryRoute() else {
+                            val winner = DahuaTunnelManager.detectedAppProfile().lowercase()
+                                .takeIf { it == "smartpss" || it == "dmss" }
+                                ?: app?.lowercase()?.takeIf { it == "smartpss" || it == "dmss" }.orEmpty()
+                            val preference = if (tcpRelay) DahuaRoute.Transport.TCP else if (relay)
+                                DahuaRoute.Transport.UDP else DahuaRoute.Transport.AUTO
+                            DahuaRoute(DahuaRoute.Engine.PRIMARY, winner,
+                                DahuaRoute.primaryTransport(DahuaTunnelManager.diagnostics(), preference),
+                                deviceType, DahuaTunnelManager.activeRtspPortCount().coerceIn(1, 9))
+                        }
+                        if (!thirdEngine && remembered == null && (if (secondEngine) DahuaTunnelManager.thirdAvailable(this@MainActivity) else DahuaTunnelManager.secondaryAvailable(this@MainActivity))) {
+                            cachedRouteFallback = {
+                                if (generation == dahuaRouteGeneration && !routeAuthorizationDenied) {
+                                    releaseMultiPlayers()
+                                    val failure = "PTCP video timeout: no rendered frame\n" + dahuaP2pFailureDetails()
+                                    if (!trySecond(failure, deadlineReached = true)) failP2p(failure)
+                                }
+                            }
+                        }
                         onReady()
-                        watchTunnel()
+                        watchTunnel(generation)
                     }
-                    P2pTunnel.STATUS_ERROR -> {
+                    DahuaTunnelManager.STATUS_ERROR -> {
                         val err = dahuaP2pFailureDetails()
                         if (dahuaP2pAuthorizationDenied(err)) {
+                            routeAuthorizationDenied = true
+                            activeProfileId?.let(cameraRepository::forgetDahuaRoute)
                             failP2p(dahuaP2pAuthorizationMessage(err))
                             return
                         }
+                        if (retryRemembered(err)) return
+                        if (thirdEngine || secondEngine) {
+                            if (!trySecond(err)) failP2p("Dahua P2P motoru bağlantı kuramadı: $err")
+                            return
+                        }
                         if (err.contains("gerekli portlar eksik", ignoreCase = true) && portRetry < 2) {
-                            startTunnel(serial, username, password, relay, tcpRelay, deviceType, portRetry + 1, rtspPortCount, app, reconnect, onReady)
+                            startTunnel(serial, username, password, relay, tcpRelay, deviceType, portRetry + 1, rtspPortCount, app, reconnect, onReady = onReady)
                             return
                         }
                         val legacyTypeNeeded = deviceType == 1 && !p2pLegacyTypeRetried &&
@@ -3184,7 +3564,7 @@ class MainActivity : AppCompatActivity() {
                             startTunnel(serial, username, password, false, false, 0, rtspPortCount = rtspPortCount, app = app, reconnect = reconnect, onReady = onReady)
                         } else if (err.contains("Tunnel failed:") && err.contains("P2P preflight:")) {
                             // Relay is a transport choice, not a preflight authorization repair.
-                            failP2p("P2P doğrulaması tamamlanamadı: $err")
+                            if (!trySecond(err)) failP2p("P2P doğrulaması tamamlanamadı: $err")
                         } else if (!relay && !tcpRelay && !p2pRelayRetried) {
                             p2pRelayRetried = true
                             startTunnel(serial, username, password, true, false, deviceType, rtspPortCount = rtspPortCount, app = app, reconnect = reconnect, onReady = onReady)
@@ -3192,16 +3572,20 @@ class MainActivity : AppCompatActivity() {
                             p2pTcpRelayRetried = true
                             startTunnel(serial, username, password, false, true, deviceType, rtspPortCount = rtspPortCount, app = app, reconnect = reconnect, onReady = onReady)
                         } else {
-                            failP2p("P2P baglantisi kurulamadi: $err")
+                            if (!trySecond(err)) failP2p("P2P baglantisi kurulamadi: $err")
                         }
                     }
                     else -> {
                         val elapsed = android.os.SystemClock.elapsedRealtime() - startedAt
-                        if (elapsed > dahuaP2pTimeoutMs(deviceType)) {
-                            val details = P2pTunnel.diagnostics()
-                            failP2p("P2P zaman aşımı.\n" + details.ifBlank { "Motor henüz yanıt vermedi." })
+                        if (elapsed > (if (secondEngine || thirdEngine) DahuaTunnelManager.SECOND_TIMEOUT_MS else dahuaP2pTimeoutMs(deviceType))) {
+                            val details = dahuaP2pFailureDetails()
+                            if (dahuaP2pAuthorizationDenied(details)) {
+                                activeProfileId?.let(cameraRepository::forgetDahuaRoute)
+                                failP2p(dahuaP2pAuthorizationMessage(details))
+                            } else if (retryRemembered(details)) return
+                            else if (!trySecond(details, deadlineReached = true)) failP2p("P2P zaman aşımı.\n" + details.ifBlank { "Motor henüz yanıt vermedi." })
                         } else {
-                            statusView.text = dahuaP2pProgress(deviceType, elapsed)
+                            statusView.text = if (thirdEngine) "Üçüncü P2P motoru bağlanıyor (${elapsed / 1000} sn)" else if (secondEngine) "İkinci P2P motoru bağlanıyor (${elapsed / 1000} sn)" else dahuaP2pProgress(deviceType, elapsed)
                             handler.postDelayed(this, 300)
                         }
                     }
@@ -3212,16 +3596,23 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Yayin sirasinda tunelin dusup dusmedigini izler. */
-    private fun watchTunnel() {
+    private fun watchTunnel(generation: Long) {
         val watch = object : Runnable {
             override fun run() {
-                if (!p2pActive) return
-                if (P2pTunnel.status() == P2pTunnel.STATUS_ERROR) {
+                if (!p2pActive || generation != dahuaRouteGeneration) return
+                if (DahuaTunnelManager.status() == DahuaTunnelManager.STATUS_ERROR) {
                     val id = activeProfileId
                     val err = dahuaP2pFailureDetails()
                     val denied = dahuaP2pAuthorizationDenied(err)
+                    if (denied) id?.let(cameraRepository::forgetDahuaRoute)
+                    if (DahuaRoute.mayRediscover(err, routeAuthorizationDenied) && cachedRouteFallback != null) {
+                        val fallback = cachedRouteFallback
+                        cachedRouteFallback = null
+                        fallback?.invoke()
+                        return
+                    }
                     failP2p(if (denied) dahuaP2pAuthorizationMessage(err) else "P2P tuneli koptu: $err")
-                    if (!denied && autoReconnect() && id != null && tunnelReconnectAttempts < 3) {
+                    if (!denied && !routeAuthorizationDenied && autoReconnect() && id != null && tunnelReconnectAttempts < 3) {
                         tunnelReconnectAttempts++
                         statusView.text = "P2P yeniden bağlanıyor (${tunnelReconnectAttempts}/3)…"
                         handler.postDelayed({
@@ -3238,7 +3629,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun failP2p(message: String) {
+        val denied = routeAuthorizationDenied || dahuaP2pAuthorizationDenied(message)
         stopPlayback(keepStatus = true)
+        if (denied) {
+            deferredP2pStop?.let(handler::removeCallbacks)
+            deferredP2pStop = null
+            DahuaTunnelManager.stop()
+        }
         statusView.text = "Hata: $message"
     }
 
@@ -3288,6 +3685,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun stopPlayback(keepStatus: Boolean = false) {
+        v380Stream?.stop()
+        v380Stream = null
         val activeXmeye = xmeyeConnection
         if (activeXmeye != null) {
             activeXmeye.stop()
@@ -3297,16 +3696,19 @@ class MainActivity : AppCompatActivity() {
         }
         handler.removeCallbacksAndMessages(null)
         p2pActive = false
+        ++dahuaRouteGeneration
+        pendingDahuaRoute = null
+        cachedRouteFallback = null
         playerView.player = null
         player?.release()
         player = null
         releaseMultiPlayers()
         connectBtn.text = "Baglan"
-        if (P2pTunnel.status() == P2pTunnel.STATUS_READY) {
+        if (DahuaTunnelManager.status() == DahuaTunnelManager.STATUS_READY) {
             deferredP2pStop?.let(handler::removeCallbacks)
-            deferredP2pStop = Runnable { P2pTunnel.stop(); deferredP2pStop = null }
+            deferredP2pStop = Runnable { DahuaTunnelManager.stop(); deferredP2pStop = null }
             handler.postDelayed(deferredP2pStop!!, 5 * 60 * 1000L)
-        } else P2pTunnel.stop()
+        } else DahuaTunnelManager.stop()
         if (!keepStatus) statusView.text = "Durum: Baglanti kapali"
     }
 
@@ -3316,19 +3718,21 @@ class MainActivity : AppCompatActivity() {
         xmeyeResumeId = if (xmeyeConnection != null && ::detailOverlay.isInitialized && detailOverlay.visibility == View.VISIBLE) activeProfileId else null
         window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         stopPlayback()
-        if (P2pTunnel.status() == P2pTunnel.STATUS_READY) {
+        if (DahuaTunnelManager.status() == DahuaTunnelManager.STATUS_READY) {
             deferredP2pStop?.let(handler::removeCallbacks)
-            deferredP2pStop = Runnable { P2pTunnel.stop(); deferredP2pStop = null }
+            deferredP2pStop = Runnable { DahuaTunnelManager.stop(); deferredP2pStop = null }
             handler.postDelayed(deferredP2pStop!!, 2 * 60 * 1000L)
         }
     }
 
     override fun onDestroy() {
+        v380Stream?.stop()
+        multiV380Streams.forEach { it.stop() }
         xmeyeConnection?.stop()
         pendingXmeyeSnapshot?.recycle()
         pendingXmeyeSnapshot = null
         deferredP2pStop?.let(handler::removeCallbacks)
-        P2pTunnel.stop()
+        DahuaTunnelManager.stop()
         super.onDestroy()
     }
 

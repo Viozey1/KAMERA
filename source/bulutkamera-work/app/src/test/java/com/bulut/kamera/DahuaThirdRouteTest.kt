@@ -1,0 +1,24 @@
+package com.bulut.kamera
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class DahuaThirdRouteTest {
+    @Test fun thirdRouteRoundTripAndWirePreference() {
+        for (transport in DahuaRoute.Transport.values()) {
+            val route = DahuaRoute(DahuaRoute.Engine.THIRD, "dmss", transport, 1, 7, 8554)
+            assertEquals(route, DahuaRoute.decode(route.encode()))
+            assertEquals(if (transport == DahuaRoute.Transport.AUTO) "" else transport.name.lowercase(), route.preferredWire())
+        }
+    }
+    @Test fun thirdCannotExceedNativeRealmCapacity() {
+        assertTrue(runCatching {
+            DahuaRoute(DahuaRoute.Engine.THIRD, "dmss", DahuaRoute.Transport.UDP, 1, 8)
+        }.isFailure)
+    }
+    @Test fun noFallbackAfterExplicitDenialEvenWithTimeout() {
+        for (error in listOf("HTTP 403 timeout", "RTSP/1.0 401 timeout", "AUTHORIZATION_DENIED timeout"))
+            assertFalse(DahuaEnginePolicy.mayTrySecond(error, true))
+        assertTrue(DahuaEnginePolicy.mayTrySecond("PTCP video timeout", true))
+    }
+}
