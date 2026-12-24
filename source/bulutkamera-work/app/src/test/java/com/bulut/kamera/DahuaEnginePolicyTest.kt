@@ -9,13 +9,12 @@ class DahuaEnginePolicyTest {
         listOf("HTTP/1.1 403 Forbidden", "code=403", "HTTP 401", "device authentication failed",
             "AUTHORIZATION_DENIED", "yetkilendirme reddedildi").forEach {
             assertTrue(DahuaEnginePolicy.authorizationDenied(it))
-            assertFalse(DahuaEnginePolicy.mayTrySecond("$it timeout", true))
+            assertEquals(DahuaEnginePolicy.FailureKind.AUTHORIZATION_DENIED, DahuaEnginePolicy.classifyFailure("$it timeout", true))
         }
     }
     @Test fun channelDiscoveryTransportFailureIsEligible() {
         val error = IllegalStateException("Discovery failed", java.net.ConnectException("Failed to connect to /127.0.0.1:18080"))
         assertTrue(DahuaEnginePolicy.discoveryTransportFailure(error))
-        assertTrue(DahuaEnginePolicy.mayTrySecond("P2P_DISCOVERY_TRANSPORT_FAILURE"))
         assertFalse(DahuaEnginePolicy.discoveryTransportFailure(IllegalStateException("Dahua kanal listesi boş döndü")))
     }
 
@@ -23,20 +22,24 @@ class DahuaEnginePolicyTest {
         val error = IllegalStateException("HTTP 403 Forbidden", java.net.ConnectException("connection refused"))
         assertFalse(DahuaEnginePolicy.discoveryTransportFailure(error))
         assertFalse(DahuaEnginePolicy.discoveryTransportFailure(DahuaChannelDiscovery.AuthorizationDenied()))
-        assertFalse(DahuaEnginePolicy.mayTrySecond("P2P_DISCOVERY_TRANSPORT_FAILURE: code=403"))
     }
 
-    @Test fun allowsOnlyConnectivityOrProtocolFailure() {
-        assertTrue(DahuaEnginePolicy.mayTrySecond("P2P_LEGACY_PROTOCOL_UNSUPPORTED"))
-        assertTrue(DahuaEnginePolicy.mayTrySecond("P2P response timeout"))
-        assertTrue(DahuaEnginePolicy.mayTrySecond("", true))
-        assertFalse(DahuaEnginePolicy.mayTrySecond("gerekli portlar eksik"))
-        assertFalse(DahuaEnginePolicy.mayTrySecond("unknown error"))
+    @Test fun classifiesTransportFailuresWithoutSelectingAnotherEngine() {
+        assertEquals(DahuaEnginePolicy.FailureKind.CONNECTIVITY_OR_PROTOCOL,
+            DahuaEnginePolicy.classifyFailure("P2P_LEGACY_PROTOCOL_UNSUPPORTED"))
+        assertEquals(DahuaEnginePolicy.FailureKind.CONNECTIVITY_OR_PROTOCOL,
+            DahuaEnginePolicy.classifyFailure("P2P response timeout"))
+        assertEquals(DahuaEnginePolicy.FailureKind.CONNECTIVITY_OR_PROTOCOL,
+            DahuaEnginePolicy.classifyFailure("", true))
+        assertEquals(DahuaEnginePolicy.FailureKind.UNKNOWN,
+            DahuaEnginePolicy.classifyFailure("gerekli portlar eksik"))
+        assertEquals(DahuaEnginePolicy.FailureKind.UNKNOWN,
+            DahuaEnginePolicy.classifyFailure("unknown error"))
     }
     @Test fun neutralAuthorizationLogDoesNotBlockTransportFallback() {
         val details = "P2P yetkilendirme parametreleri hazır; connection timed out"
         assertFalse(DahuaEnginePolicy.authorizationDenied(details))
-        assertTrue(DahuaEnginePolicy.mayTrySecond(details))
+        assertEquals(DahuaEnginePolicy.FailureKind.CONNECTIVITY_OR_PROTOCOL, DahuaEnginePolicy.classifyFailure(details))
         assertEquals(DahuaEnginePolicy.FailureKind.CONNECTIVITY_OR_PROTOCOL,
             DahuaEnginePolicy.classifyFailure(details))
     }
@@ -46,7 +49,6 @@ class DahuaEnginePolicyTest {
             "DHP2P/1.0 401", "p2p-channel: terminal 403", "status: 401",
             "403: Forbidden", "yetkilendirme reddedildi", "AUTHORIZATION_DENIED").forEach {
             assertTrue(it, DahuaEnginePolicy.authorizationDenied(it))
-            assertFalse(it, DahuaEnginePolicy.mayTrySecond("$it timeout", true))
             assertEquals(DahuaEnginePolicy.FailureKind.AUTHORIZATION_DENIED,
                 DahuaEnginePolicy.classifyFailure("$it timeout", true))
         }
@@ -65,7 +67,6 @@ class DahuaEnginePolicyTest {
         assertFalse(DahuaEnginePolicy.authorizationDenied("serial=403123 port=403 counters=401"))
         assertEquals(DahuaEnginePolicy.FailureKind.UNKNOWN,
             DahuaEnginePolicy.classifyFailure("yetkilendirme bilgisi alındı; port=403"))
-        assertFalse(DahuaEnginePolicy.mayTrySecond("yetkilendirme bilgisi alındı"))
     }
 
 }

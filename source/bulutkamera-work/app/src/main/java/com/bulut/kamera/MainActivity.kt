@@ -3423,7 +3423,6 @@ class MainActivity : AppCompatActivity() {
         return "$description (Type $deviceType, ${elapsedMs / 1000} sn)"
     }
 
-    /** Tuneli acar, hazir olunca onReady'yi cagirir. Dogrudan P2P olmazsa bir kez role ile dener. */
     /** Tek Dahua P2P motorunu başlatır; kayıtlı rota yalnızca bağlantı tercihlerini sağlar. */
     private fun startTunnel(
         serial: String, username: String, password: String, relay: Boolean, tcpRelay: Boolean,

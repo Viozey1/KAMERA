@@ -12,9 +12,8 @@ import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import java.util.concurrent.TimeUnit
 
 /**
- * One active Dahua engine. The third engine contains the second engine's
- * transport core plus ordered delivery, retransmission and the video pipeline.
- * All Dahua connection entry points are routed through this single Go engine.
+ * One active Dahua P2P engine. The Go process owns discovery, transport,
+ * relay handling and the local RTSP/HTTP bridge used by the Android player.
  */
 object DahuaTunnelManager {
     const val STATUS_IDLE = 0
