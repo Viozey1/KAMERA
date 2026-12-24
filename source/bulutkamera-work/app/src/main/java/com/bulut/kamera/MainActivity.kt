@@ -16,9 +16,6 @@ import java.net.HttpURLConnection
 import java.net.URL
 import org.json.JSONObject
 
-import java.net.Socket
-import java.net.InetSocketAddress
-
 import android.content.Context
 import android.net.Uri
 import android.os.Bundle
@@ -2661,9 +2658,15 @@ class MainActivity : AppCompatActivity() {
             multiPlayers += tilePlayerView to exo
             tilePlayerView.player = exo
             exo.volume = if (!playbackMuted && index == 0) 1f else 0f
-            var alternateStreamTried = false
-            var directUdpTried = false // Generic IP/RTSP only; P2P remains TCP.
-            var firstStreamError = ""
+            if (p2p) {
+                startDahuaP2pTile(exo, tile, loading, errorOverlay, channel.number,
+                    DahuaTunnelManager.LOCAL_PORT + index, user, pass, sub,
+                    pathOverride, routeGeneration, routeCameraId, routeSerial, index)
+                return@forEachIndexed
+            }
+
+            // Generic IP/RTSP playback is unchanged: TCP, then UDP, then bounded retry.
+            var directUdpTried = false
             var channelRetryCount = 0
             val retryDelays = longArrayOf(1500L, 3000L, 5000L)
             tile.setOnClickListener {
@@ -2674,7 +2677,6 @@ class MainActivity : AppCompatActivity() {
                     exo.prepare()
                 }
             }
-            var firstFrameRendered = false
             exo.addListener(object : Player.Listener {
                 override fun onPlaybackStateChanged(state: Int) {
                     when (state) {
@@ -2685,7 +2687,6 @@ class MainActivity : AppCompatActivity() {
                         Player.STATE_READY -> {
                             loading.visibility = View.GONE
                             errorOverlay.visibility = View.GONE
-                            if (p2p) statusView.text = "P2P RTSP hazır: kanal ${channel.number}, yerel port ${DahuaTunnelManager.LOCAL_PORT + index}. Video boyutu bekleniyor."
                         }
                         Player.STATE_ENDED -> {
                             activeProfileId?.let { setLive(it, false) }
@@ -2695,55 +2696,9 @@ class MainActivity : AppCompatActivity() {
                         }
                     }
                 }
-                override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) {
-                    if (p2p) statusView.text = "P2P video bilgisi alındı: kanal ${channel.number}, ${videoSize.width}x${videoSize.height}."
-                }
-                override fun onRenderedFirstFrame() {
-                    markLive()
-                    if (p2p) {
-                        if (routeCameraId != null && routeCameraId == activeProfileId &&
-                            routeGeneration == dahuaRouteGeneration && p2pActive &&
-                            multiPlayers.any { it.second === exo } && !routeAuthorizationDenied &&
-                            confirmedRouteGeneration != routeGeneration) {
-                            if (DahuaTunnelManager.status() == DahuaTunnelManager.STATUS_READY &&
-                                !dahuaP2pAuthorizationDenied(dahuaP2pFailureDetails())) {
-                                // A real frame ends the cached-path trial even if an
-                                // older native binary cannot report its path metadata.
-                                confirmedRouteGeneration = routeGeneration
-                                cachedRouteFallback = null
-                                val verified = pendingDahuaRoute?.let { route ->
-                                    DahuaTunnelManager.confirmedRoute() ?: route.copy(
-                                        transport = DahuaRoute.observedTransport(DahuaTunnelManager.diagnostics(), route.transport))
-                                }
-                                if (verified != null)
-                                    cameraRepository.rememberDahuaRoute(routeCameraId, routeSerial, user, pass, verified)
-                            }
-                        }
-                        firstFrameRendered = true
-                        errorOverlay.visibility = View.GONE
-                        loading.visibility = View.GONE
-                    }
-                }
+                override fun onRenderedFirstFrame() { markLive() }
                 override fun onPlayerError(error: PlaybackException) {
-                    if (p2p && routeGeneration == dahuaRouteGeneration) {
-                        if (routeAuthorizationDenied) return
-                        val causeDetails = generateSequence(error as Throwable?) { it.cause }
-                            .take(8).joinToString(" ") { it.message.orEmpty() }
-                        if (dahuaP2pAuthorizationDenied(causeDetails) ||
-                            dahuaP2pAuthorizationDenied(dahuaP2pFailureDetails())) {
-                            routeAuthorizationDenied = true
-                            cachedRouteFallback = null
-                            routeCameraId?.let(cameraRepository::forgetDahuaRoute)
-                            handler.post {
-                                if (routeGeneration == dahuaRouteGeneration)
-                                    failP2p(dahuaP2pAuthorizationMessage("RTSP AUTHORIZATION_DENIED"))
-                            }
-                            return
-                        }
-                    }
-                    // Some ordinary IP cameras reject interleaved RTP-over-TCP.
-                    // Try UDP once for direct RTSP only; never change P2P transport.
-                    if (!p2p && !directUdpTried) {
+                    if (!directUdpTried) {
                         directUdpTried = true
                         loading.visibility = View.VISIBLE
                         errorOverlay.visibility = View.GONE
@@ -2755,7 +2710,7 @@ class MainActivity : AppCompatActivity() {
                         exo.prepare()
                         return
                     }
-                    if (autoReconnect() && channelRetryCount < 3 && (!p2p || alternateStreamTried)) {
+                    if (autoReconnect() && channelRetryCount < 3) {
                         val delay = retryDelays[channelRetryCount]
                         channelRetryCount++
                         loading.visibility = View.VISIBLE
@@ -2763,13 +2718,10 @@ class MainActivity : AppCompatActivity() {
                         statusView.text = "Kanal ${channel.number}: ${channelRetryCount}. yeniden deneme (${delay / 1000.0} sn)"
                         handler.postDelayed({
                             if (multiPlayers.any { it.second === exo }) {
-                                val retryPort = if (p2p) DahuaTunnelManager.LOCAL_PORT + index else port
-                                val retrySub = if (p2p && alternateStreamTried) !sub else sub
-                                val retryUrl = buildRtspUrl(host, retryPort, user, pass, channel.number, retrySub, pathOverride,
+                                val retryUrl = buildRtspUrl(host, port, user, pass, channel.number, sub, pathOverride,
                                     brandSpinner.selectedItem?.toString() ?: "Dahua / Imou")
-                                exo.setMediaSource((if (p2p) DahuaTunnelManager.videoSource(retryPort, channel.number, retrySub) else null)
-                                    ?: RtspMediaSource.Factory().setForceUseRtpTcp(!directUdpTried)
-                                        .createMediaSource(MediaItem.fromUri(retryUrl)))
+                                exo.setMediaSource(RtspMediaSource.Factory().setForceUseRtpTcp(!directUdpTried)
+                                    .createMediaSource(MediaItem.fromUri(retryUrl)))
                                 exo.prepare()
                             }
                         }, delay)
@@ -2780,94 +2732,22 @@ class MainActivity : AppCompatActivity() {
                         .map { cause ->
                             cause.javaClass.simpleName + (cause.message?.takeIf { it.isNotBlank() }?.let { ": $it" } ?: "")
                         }
-                        .distinct()
-                        .joinToString(" <- ")
-                        .ifBlank { error.errorCodeName }
-                        .take(500)
-                    if (p2p && !alternateStreamTried) {
-                        firstStreamError = detail
-                        // Dahua recorders often expose H.264 on the substream while
-                        // the main stream may use a codec/profile unsupported by this player.
-                        alternateStreamTried = true
-                        loading.visibility = View.VISIBLE
-                        errorOverlay.visibility = View.GONE
-                        statusView.text = "Kanal ${channel.number}: ilk akış açılamadı; alternatif akış deneniyor..."
-                        val fallbackPort = DahuaTunnelManager.LOCAL_PORT + index
-                        val fallbackUrl = buildRtspUrl(
-                            host, fallbackPort, user, pass, channel.number, !sub, pathOverride,
-                            brandSpinner.selectedItem?.toString() ?: "Dahua / Imou"
-                        )
-                        exo.setMediaSource(
-                            DahuaTunnelManager.videoSource(fallbackPort, channel.number, !sub)
-                                ?: RtspMediaSource.Factory().setForceUseRtpTcp(true)
-                                    .createMediaSource(MediaItem.fromUri(fallbackUrl))
-                        )
-                        exo.prepare()
-                    } else {
-                        activeProfileId?.let { setLive(it, false) }
-                        loading.visibility = View.GONE
-                        errorOverlay.text = "RTSP hata: ${error.errorCodeName}\n${detail}"
-                        errorOverlay.visibility = View.VISIBLE
-                        statusView.text = "Kanal ${channel.number} RTSP hatası: ${detail}" +
-                            if (firstStreamError.isNotBlank()) "\nİlk akış: $firstStreamError" else ""
-                    }
+                        .distinct().joinToString(" <- ").ifBlank { error.errorCodeName }.take(500)
+                    activeProfileId?.let { setLive(it, false) }
+                    loading.visibility = View.GONE
+                    errorOverlay.text = "RTSP hata: ${error.errorCodeName}\n${detail}"
+                    errorOverlay.visibility = View.VISIBLE
+                    statusView.text = "Kanal ${channel.number} RTSP hatası: ${detail}"
                 }
             })
-
-            val streamPort = if (p2p) DahuaTunnelManager.LOCAL_PORT + index else port
-            val url = buildRtspUrl(
-                host, streamPort, user, pass, channel.number, sub, pathOverride,
-                brandSpinner.selectedItem?.toString() ?: "Dahua / Imou"
-            )
-            exo.setMediaSource(
-                (if (p2p) DahuaTunnelManager.videoSource(streamPort, channel.number, sub) else null)
-                    ?: RtspMediaSource.Factory().setForceUseRtpTcp(true)
-                        .createMediaSource(MediaItem.fromUri(url))
-            )
+            val url = buildRtspUrl(host, port, user, pass, channel.number, sub, pathOverride,
+                brandSpinner.selectedItem?.toString() ?: "Dahua / Imou")
+            exo.setMediaSource(RtspMediaSource.Factory().setForceUseRtpTcp(true)
+                .createMediaSource(MediaItem.fromUri(url)))
             exo.playWhenReady = true
-            // Stagger RTSP handshakes so the recorder/P2P tunnel is not hit by
-            // all channel setup requests at exactly the same moment.
             handler.postDelayed({
                 if (multiPlayers.any { it.second === exo }) exo.prepare()
             }, index * 650L)
-
-            if (p2p) {
-                val diagnosticPort = streamPort
-                handler.postDelayed({
-                    if (multiPlayers.any { it.second === exo } &&
-                        exo.playbackState != Player.STATE_READY &&
-                        exo.playbackState != Player.STATE_ENDED) {
-                        Thread {
-                            val socketResult = runCatching {
-                                Socket().use { socket ->
-                                    socket.connect(InetSocketAddress("127.0.0.1", diagnosticPort), 1800)
-                                    "TCP AÇIK"
-                                }
-                            }.fold({ it }, { "TCP KAPALI: ${it.javaClass.simpleName}: ${it.message ?: "bağlantı reddedildi"}" })
-                            val engineLog = DahuaTunnelManager.diagnostics().ifBlank { "Motor günlüğü boş." }
-                            handler.post {
-                                if (multiPlayers.any { it.second === exo } &&
-                                    exo.playbackState != Player.STATE_READY) {
-                                    loading.visibility = View.GONE
-                                    errorOverlay.text = "Görüntü gelmedi\n127.0.0.1:$diagnosticPort\n$socketResult"
-                                    errorOverlay.visibility = View.VISIBLE
-                                    statusView.text = "P2P teşhis — kanal ${channel.number}\n" +
-                                        "RTSP: ${if (sub) "alt" else "ana"} akış\n$socketResult\n" +
-                                        engineLog.takeLast(900)
-                                }
-                            }
-                        }.start()
-                    }
-                }, 22_000L + index * 650L)
-                handler.postDelayed({
-                    if (multiPlayers.any { it.second === exo } &&
-                        exo.playbackState == Player.STATE_READY && !firstFrameRendered) {
-                        loading.visibility = View.GONE
-                        errorOverlay.text = "RTSP hazır ancak ilk video karesi görüntü alanına ulaşmadı.\nAkış boyutu: ${exo.videoSize.width}x${exo.videoSize.height}\nP2P görüntü yüzeyi kontrolü."
-                        errorOverlay.visibility = View.VISIBLE
-                    }
-                }, 25_000L + index * 650L)
-            }
         }
         if (p2p && cachedRouteFallback != null) {
             handler.postDelayed({
@@ -2878,7 +2758,7 @@ class MainActivity : AppCompatActivity() {
                     cachedRouteFallback = null
                     fallback?.invoke()
                 }
-            }, 35_000L + streams.size * 650L)
+            }, DahuaPlaybackPlan.ROUTE_TRIAL_TIMEOUT_MS + streams.size * 650L)
         }
         // Add black placeholders so every view always has the full recorder layout.
         for (index in streams.size until capacity) {
@@ -2898,6 +2778,164 @@ class MainActivity : AppCompatActivity() {
         statusView.text = "${streams.size} kanal bulundu. ${capacity} bölmeli görünüm hazır." +
             if (p2p) "\n\${DahuaTunnelManager.portStatus()}" else ""
     }
+
+    /** Reference 147: direct Media3 RTSP over the authenticated UNIFIED loopback tunnel.
+     * HTTP/MPEG-TS is an independent playback fallback, never a new authorization path. */
+    private fun startDahuaP2pTile(
+        exo: ExoPlayer, tile: FrameLayout, loading: View, errorOverlay: TextView,
+        channel: Int, port: Int, user: String, pass: String, requestedSub: Boolean,
+        pathOverride: String?, generation: Long, cameraId: String?, serial: String, index: Int
+    ) {
+        val remembered = cameraId?.let {
+            cameraRepository.dahuaPlaybackMethod(it, serial, user, pass, channel, requestedSub)
+        }
+        var plan = DahuaPlaybackPlan(requestedSub, remembered)
+        var token = 0
+        var listener: Player.Listener? = null
+        var exhausted = false
+        var everRendered = false
+
+        fun active() = p2pActive && generation == dahuaRouteGeneration &&
+            cameraId == activeProfileId && multiPlayers.any { it.second === exo }
+
+        fun authorizationDenied(details: String = ""): Boolean =
+            routeAuthorizationDenied || DahuaPlaybackPlan.authorizationDenied(details) ||
+                dahuaP2pAuthorizationDenied(dahuaP2pFailureDetails())
+
+        fun stopAttempt() {
+            token++
+            listener?.let(exo::removeListener)
+            listener = null
+            exo.stop()
+            exo.clearMediaItems()
+        }
+
+        fun deny() {
+            if (!active() || routeAuthorizationDenied) return
+            routeAuthorizationDenied = true
+            plan.next(authorizationDenied = true)
+            cachedRouteFallback = null
+            cameraId?.let(cameraRepository::forgetDahuaRoute)
+            stopAttempt()
+            handler.post {
+                if (active()) failP2p(dahuaP2pAuthorizationMessage("RTSP AUTHORIZATION_DENIED"))
+            }
+        }
+
+        fun finish(detail: String) {
+            exhausted = true
+            if (!everRendered) cameraId?.let { cameraRepository.forgetDahuaPlayback(it, channel, requestedSub) }
+            if (multiPlayers.none { it.second !== exo && it.second.isPlaying && it.second.videoSize.width > 0 })
+                cameraId?.let { setLive(it, false) }
+            loading.visibility = View.GONE
+            errorOverlay.text = "Görüntü gelmedi\n127.0.0.1:$port\n$detail"
+            errorOverlay.visibility = View.VISIBLE
+            statusView.text = "P2P kanal $channel: $detail"
+        }
+
+        fun advance(detail: String) {
+            if (!active() || routeAuthorizationDenied) return
+            if (authorizationDenied(detail)) { deny(); return }
+            stopAttempt()
+            val attempt = plan.next()
+            if (attempt == null) { finish(detail); return }
+            val thisToken = token
+            var rendered = false
+            val name = if (attempt.method == DahuaPlaybackMethod.DIRECT_RTSP) "RTSP/Media3" else "HTTP/MPEG-TS"
+            val label = "$name / ${if (attempt.sub) "alt" else "ana"} akış"
+            fun current() = active() && token == thisToken && !routeAuthorizationDenied
+            fun failed(reason: String, denialDetails: String = "") {
+                if (!current()) return
+                if (authorizationDenied(denialDetails)) { deny(); return }
+                // Invalidate callbacks before scheduling the next source on the main thread.
+                stopAttempt()
+                if (rendered && !autoReconnect()) {
+                    finish(reason)
+                    return
+                }
+                val nextToken = token
+                handler.post {
+                    if (active() && token == nextToken && !routeAuthorizationDenied) advance(reason)
+                }
+            }
+
+            loading.visibility = View.VISIBLE
+            errorOverlay.visibility = View.GONE
+            statusView.text = "P2P kanal $channel: $label deneniyor..."
+            val source = if (attempt.method == DahuaPlaybackMethod.DIRECT_RTSP) {
+                val url = buildRtspUrl("127.0.0.1", port, user, pass, channel, attempt.sub,
+                    pathOverride, "Dahua / Imou")
+                RtspMediaSource.Factory().setForceUseRtpTcp(true).createMediaSource(MediaItem.fromUri(url))
+            } else DahuaTunnelManager.videoSource(port, channel, attempt.sub)
+            if (source == null) { failed("$label kullanılamıyor"); return }
+
+            listener = object : Player.Listener {
+                override fun onPlaybackStateChanged(state: Int) {
+                    if (!current()) return
+                    when (state) {
+                        Player.STATE_BUFFERING -> loading.visibility = View.VISIBLE
+                        Player.STATE_READY -> {
+                            if (rendered) loading.visibility = View.GONE
+                            else statusView.text = "P2P kanal $channel: $label hazır, ilk kare bekleniyor."
+                        }
+                        Player.STATE_ENDED -> failed("$label yayın sona erdi")
+                    }
+                }
+
+                override fun onRenderedFirstFrame() {
+                    if (!current() || rendered) return
+                    if (authorizationDenied()) { deny(); return }
+                    if (DahuaTunnelManager.status() != DahuaTunnelManager.STATUS_READY) return
+                    rendered = true
+                    everRendered = true
+                    markLive()
+                    loading.visibility = View.GONE
+                    errorOverlay.visibility = View.GONE
+                    statusView.text = "P2P kanal $channel: $label görüntü doğrulandı."
+                    if (cameraId != null) {
+                        cameraRepository.rememberDahuaPlayback(cameraId, serial, user, pass,
+                            channel, requestedSub, attempt.method)
+                        if (confirmedRouteGeneration != generation) {
+                            confirmedRouteGeneration = generation
+                            cachedRouteFallback = null
+                            val verified = pendingDahuaRoute?.let { route ->
+                                DahuaTunnelManager.confirmedRoute() ?: route.copy(
+                                    transport = DahuaRoute.observedTransport(DahuaTunnelManager.diagnostics(), route.transport))
+                            }
+                            if (verified != null)
+                                cameraRepository.rememberDahuaRoute(cameraId, serial, user, pass, verified)
+                        }
+                    }
+                }
+
+                override fun onPlayerError(error: PlaybackException) {
+                    val causes = generateSequence(error as Throwable?) { it.cause }
+                        .take(8).joinToString(" ") { it.message.orEmpty() }
+                    failed("$label: ${error.errorCodeName}", causes)
+                }
+            }
+            listener?.let(exo::addListener)
+            exo.setMediaSource(source)
+            exo.playWhenReady = true
+            exo.prepare()
+            handler.postDelayed({
+                if (current() && !rendered) failed("$label: ilk video karesi zaman aşımı")
+            }, DahuaPlaybackPlan.FIRST_FRAME_TIMEOUT_MS)
+        }
+
+        tile.setOnClickListener {
+            if (exhausted && active() && !routeAuthorizationDenied) {
+                exhausted = false
+                everRendered = false
+                plan = DahuaPlaybackPlan(requestedSub, null)
+                advance("Yeniden deneme")
+            }
+        }
+        handler.postDelayed({
+            if (active()) advance("İlk bağlantı")
+        }, index * 650L)
+    }
+
     // bulut:video-end
 
     private var channelFullscreenLayer: android.widget.FrameLayout? = null

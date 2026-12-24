@@ -93,10 +93,47 @@ class CameraRepository(context: Context) {
         prefs.edit().putString(routeKey(cameraId), route.encode()).apply()
     }
 
+    // Scope playback hints to a camera, channel and requested stream quality.
+    // The same credential checks as the connection route apply on every access.
+    private fun validDahuaPlaybackIdentity(cameraId: String, serial: String, user: String, password: String): Boolean {
+        val profile = all().firstOrNull { it.id == cameraId } ?: return false
+        return profile.isP2p && !profile.brand.equals("XMEye", true) && !profile.brand.equals("V380", true) &&
+            profile.serialNumber.equals(serial, true) && profile.username == user &&
+            password.isNotEmpty() && readPassword(cameraId) == password
+    }
+
+    @Synchronized
+    internal fun dahuaPlaybackMethod(cameraId: String, serial: String, user: String, password: String,
+                                    channel: Int, sub: Boolean): DahuaPlaybackMethod? {
+        if (channel !in 1..256 || !validDahuaPlaybackIdentity(cameraId, serial, user, password)) return null
+        return prefs.getString(playbackKey(cameraId, channel, sub), null)?.let {
+            runCatching { DahuaPlaybackMethod.valueOf(it) }.getOrNull()
+        }
+    }
+
+    @Synchronized
+    internal fun rememberDahuaPlayback(cameraId: String, serial: String, user: String, password: String,
+                                      channel: Int, sub: Boolean, method: DahuaPlaybackMethod) {
+        if (channel !in 1..256 || !validDahuaPlaybackIdentity(cameraId, serial, user, password)) return
+        prefs.edit().putString(playbackKey(cameraId, channel, sub), method.name).apply()
+    }
+
+    @Synchronized
+    internal fun forgetDahuaPlayback(cameraId: String, channel: Int, sub: Boolean) {
+        prefs.edit().remove(playbackKey(cameraId, channel, sub)).apply()
+    }
+
     @Synchronized
     internal fun forgetDahuaRoute(cameraId: String) {
-        prefs.edit().remove(routeKey(cameraId)).apply()
+        val editor = prefs.edit().remove(routeKey(cameraId))
+        val prefix = playbackPrefix(cameraId)
+        prefs.all.keys.filter { it.startsWith(prefix) }.forEach { editor.remove(it) }
+        editor.apply()
     }
+
+    private fun playbackPrefix(cameraId: String) = "dahua_playback_v1_" + digest(cameraId) + "_"
+    private fun playbackKey(cameraId: String, channel: Int, sub: Boolean) =
+        playbackPrefix(cameraId) + channel + if (sub) "_sub" else "_main"
 
     private fun routeKey(cameraId: String) = "dahua_route_v1_" + digest(cameraId)
 
