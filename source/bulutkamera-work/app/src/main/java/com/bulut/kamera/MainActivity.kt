@@ -2798,7 +2798,7 @@ class MainActivity : AppCompatActivity() {
                             brandSpinner.selectedItem?.toString() ?: "Dahua / Imou"
                         )
                         exo.setMediaSource(
-                            DahuaTunnelManager.thirdVideoSource(fallbackPort, channel.number, !sub)
+                            DahuaTunnelManager.videoSource(fallbackPort, channel.number, !sub)
                                 ?: RtspMediaSource.Factory().setForceUseRtpTcp(true)
                                     .createMediaSource(MediaItem.fromUri(fallbackUrl))
                         )
@@ -2820,7 +2820,7 @@ class MainActivity : AppCompatActivity() {
                 brandSpinner.selectedItem?.toString() ?: "Dahua / Imou"
             )
             exo.setMediaSource(
-                (if (p2p) DahuaTunnelManager.thirdVideoSource(streamPort, channel.number, sub) else null)
+                (if (p2p) DahuaTunnelManager.videoSource(streamPort, channel.number, sub) else null)
                     ?: RtspMediaSource.Factory().setForceUseRtpTcp(true)
                         .createMediaSource(MediaItem.fromUri(url))
             )

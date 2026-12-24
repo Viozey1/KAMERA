@@ -46,7 +46,7 @@ class DahuaRouteTest {
             assertFalse(detail, DahuaRoute.mayRediscover(detail, false))
     }
 
-    @Test fun primaryTransportUsesObservedPathOrPreference() {
+    @Test fun observedTransportUsesPathOrPreference() {
         val t = DahuaRoute.Transport.values().associateBy { it.name }
         assertEquals(t["DIRECT"], DahuaRoute.observedTransport("Connected via direct path!", t.getValue("AUTO")))
         assertEquals(t["UDP"], DahuaRoute.observedTransport("Using relay path", t.getValue("AUTO")))
