@@ -100,6 +100,7 @@ func Handshake(opts HandshakeOptions) (*HandshakeResult, error) {
 
 // HandshakeDMSS implements the DMSS/Dolynk request dialect and direct STUN→PTCP path.
 func HandshakeDMSS(opts HandshakeOptions) (result *HandshakeResult, err error) {
+	if !ValidPreferredTransport(opts.PreferredTransport) { return nil, ErrInvalidResponse }
 	if opts.Timeout <= 0 { opts.Timeout = DefaultTimeout }
 	stage := func(s string) { opts.trace("handshake stage %s", s) }
 	stage("CLOUD_PROBE")
@@ -157,37 +158,65 @@ func HandshakeDMSS(opts HandshakeOptions) (result *HandshakeResult, err error) {
 		if sendErr != nil { return nil,fmt.Errorf("DMSS p2p-channel: %w",sendErr) }
 		if attempt==0 { channelSeq=seq }
 		oldTimeout:=client.timeout
-		client.timeout=600*time.Millisecond
+		client.timeout = opts.Timeout / 2
+		if client.timeout < 600*time.Millisecond { client.timeout = 600*time.Millisecond }
 		channel,err=client.ReadFinal(channelSeq)
 		client.timeout=oldTimeout
 		if err==nil { break }
-		if err==ErrAuthenticationFailed { return nil,err }
+		if errors.Is(err, ErrAuthenticationFailed) || !transportTimeout(err) { return nil,err }
 		if attempt==2 { return nil,fmt.Errorf("DMSS channel acknowledgement after retransmits: %w",err) }
 		opts.trace("DMSS p2p-channel retransmit %d/2",attempt+1)
 	}
 	stage("P2P_CHANNEL")
 	if channel.Code != 200 { return nil,fmt.Errorf("DMSS channel HTTP %d: %w",channel.Code,ErrInvalidResponse) }
 	deviceLocal, devicePublic := channel.Body["body/LocalAddr"],channel.Body["body/PubAddr"]
-	if deviceLocal == "" || devicePublic == "" { return nil,fmt.Errorf("DMSS channel omitted address: %w",ErrInvalidResponse) }
+	// A relay-only grant may omit direct endpoint information; direct dial validates it.
 	if rawNonce:=channel.Body["body/Nonce"]; rawNonce!="" {
-		if n,e:=strconv.Atoi(rawNonce); e==nil { deviceLocal,err=DecryptAddr(key,n,deviceLocal); if err!=nil { return nil,fmt.Errorf("DMSS LocalAddr decrypt: %w",ErrAuthenticationFailed) } }
+		if deviceLocal != "" {
+			n, parseErr := strconv.Atoi(rawNonce)
+			if parseErr != nil { return nil, ErrAuthenticationFailed }
+			deviceLocal,err=DecryptAddr(key,n,deviceLocal); if err!=nil { return nil,fmt.Errorf("DMSS LocalAddr decrypt: %w",ErrAuthenticationFailed) }
+		}
 	}
 	natValue,_:=strconv.Atoi(channel.Body["body/NatValueT"])
-	stage("DIRECT_MEDIA")
-	if strings.Contains(strings.ToLower(channel.Body["body/Policy"]), "tcprelay") {
-		stage("TCP_RELAY")
-		relay, relayErr := requestTCPRelay(client, opts, key, randsalt, rtspPort)
-		if relayErr == nil {
-			return &HandshakeResult{TCPRelay:relay, RTSPPort:rtspPort, Transport:"tcp", Profile:ProfileDMSS}, nil
-		}
-		if relayErr == ErrAuthenticationFailed { return nil, relayErr }
-		opts.trace("DMSS TCP relay unavailable; continuing with direct STUN: %s", relayErr)
-	}
-	session,peer,err:=performDMSSDirectHandshake(client,aid,devicePublic,deviceLocal,natValue,opts)
-	if err!=nil { return nil,fmt.Errorf("DMSS direct media: %w",err) }
-	go sendDMSSLocalChannel(opts,randsalt,key)
-	opts.trace("DMSS direct path established via %s",peer)
-	return &HandshakeResult{Client:client,Session:session,RTSPPort:rtspPort,Transport:"direct"},nil
+    // Only use relay types explicitly granted on this authenticated channel.
+    // A preference is a hint, never an authorization or a reason to retry a denial.
+    policy := channel.Body["body/Policy"]
+    authenticated := opts.DeviceUsername != "" && opts.DevicePassword != "" && randsalt != ""
+    var lastErr error
+    for _, transport := range dmssTransportOrder(opts.PreferredTransport, policy, authenticated) {
+        switch transport {
+        case "tcp":
+            stage("TCP_RELAY")
+            relay, relayErr := requestTCPRelay(client, opts, key, randsalt, rtspPort)
+            if relayErr == nil {
+                _ = client.Close()
+                return &HandshakeResult{TCPRelay: relay, RTSPPort: rtspPort, Transport: "tcp", Profile: ProfileDMSS}, nil
+            }
+            lastErr = relayErr
+        case "udp":
+            stage("UDP_MEDIA")
+            result, relayErr := requestDMSSUDPRelay(client, opts, key, randsalt, rtspPort)
+            if relayErr == nil { return result, nil }
+            lastErr = relayErr
+        case "direct":
+            stage("DIRECT_MEDIA")
+            if e := client.Connect(DMSSMainServer, DMSSMainPort); e != nil { return nil, e }
+            for { pending, ok := client.takePending(client.raddr); if !ok { break }; if authorizationDenied(pending) { return nil, ErrAuthenticationFailed } }
+            recovery := &DirectRecovery{}
+            opts.DirectRecovery = recovery
+            session, peer, directErr := performDMSSDirectHandshake(client, aid, devicePublic, deviceLocal, natValue, opts)
+            if directErr == nil {
+                go sendDMSSLocalChannel(opts, randsalt, key)
+                opts.trace("DMSS direct path established via %s", peer)
+                return &HandshakeResult{Client: client, Session: session, RTSPPort: rtspPort, Transport: "direct", RePunch: recovery}, nil
+            }
+            lastErr = directErr
+        }
+        if errors.Is(lastErr, ErrAuthenticationFailed) || errors.Is(lastErr, ErrProfileAuthorizationRejected) { return nil, lastErr }
+    }
+    if lastErr == nil { lastErr = ErrInvalidResponse }
+    return nil, fmt.Errorf("DMSS media negotiation failed: %w", lastErr)
 }
 
 func sendDMSSLocalChannel(opts HandshakeOptions,salt string,key []byte) {
@@ -196,7 +225,7 @@ func sendDMSSLocalChannel(opts HandshakeOptions,salt string,key []byte) {
 	nonce:=int32(binary.BigEndian.Uint32(RandomBytes(4)))
 	auth:=GetDeviceAuth(opts.DeviceUsername,key,int(nonce),salt,"")
 	seq,err:=c.RequestWithOptions("/device/"+opts.Serial+"/local-channel","<body>"+auth+"</body>",RequestOptions{Method:"NFGET"})
-	if err==nil { _,_=c.ReadFinal(seq) }
+	if err==nil { if _, e := c.ReadFinal(seq); e != nil { opts.trace("DMSS local-channel notification failed") } }
 }
 
 func performDMSSDirectHandshake(client *UDPClient,aid []byte,publicAddress,localAddress string,natValue int,opts HandshakeOptions)(*ptcp.Session,*net.UDPAddr,error) {
@@ -206,6 +235,9 @@ func performDMSSDirectHandshake(client *UDPClient,aid []byte,publicAddress,local
 	inverted:=make([]byte,len(aid)); for i,b:=range aid { inverted[i]=^b }
 	cookie,transID:=RandomBytes(4),RandomBytes(12)
 	step:=natValue; if step<1 || step>8 { step=1 }
+	control := client.raddr
+	var candidates []int
+	for off:=0; off<=64; off+=step { if device.Port+off <= 65535 { candidates = append(candidates, device.Port+off) } }
 	var response []byte; var peer *net.UDPAddr
 	sendBurst:=func(){
 		base,e:=buildPunchProbe(cookie,transID,inverted,device.String()); if e==nil { _=client.Send(base) }
@@ -222,7 +254,8 @@ func performDMSSDirectHandshake(client *UDPClient,aid []byte,publicAddress,local
 		sendBurst(); deadline:=time.Now().Add(350*time.Millisecond)
 		for time.Now().Before(deadline) {
 			packet,from,e:=client.RecvFrom(time.Until(deadline)); if e!=nil {break}
-			if len(packet)<20 || from==nil {continue}
+			if authorizationDenied(packet) && (sameUDPAddr(from, control) || isExpectedPunchPeer(from, device, candidates, local)) { return nil, nil, ErrAuthenticationFailed }
+			if len(packet)<20 || !validPunchResponse(packet) || !isExpectedPunchPeer(from, device, candidates, local) {continue}
 			if packet[0]==0xFE && packet[1]==0xFE {response,peer=packet,from;break}
 			if packet[0]==0xFF && packet[1]==0xFE {
 				reply:=[]byte{0xFE,0xFE,0xFF,0xE7}
@@ -241,20 +274,16 @@ func performDMSSDirectHandshake(client *UDPClient,aid []byte,publicAddress,local
 	confirm:=[]byte{0xFE,0xFE,0xFF,0xF3};confirm=append(confirm,cookie...);confirm=append(confirm,response[8:20]...)
 	confirm=append(confirm,0x7F,0xD6,0xFF,0xF7);confirm=append(confirm,inverted...)
 	for n:=0;n<5;n++ {if err=client.Send(confirm);err!=nil{return nil,nil,err}}
-	drainUntil:=time.Now().Add(200*time.Millisecond)
-	for time.Now().Before(drainUntil) {
-		_,_,drainErr:=client.RecvFrom(time.Until(drainUntil))
-		if drainErr!=nil { break }
-	}
-	session:=ptcp.NewSession();syncPacket:=session.Send(ptcp.NewSyncBody())
-	if err=client.Send(syncPacket.Serialize());err!=nil{return nil,nil,err}
-	deadline:=time.Now().Add(2*time.Second)
-	for time.Now().Before(deadline) {
-		raw,e:=client.ReadRaw(time.Until(deadline));if e!=nil{break}
-		packet,e:=ptcp.ParsePacket(raw);if e!=nil{continue}
-		session.Recv(packet)
-		if packet.Body.Type==ptcp.BodyTypeSync{return session,peer,nil}
-	}
-	opts.trace("DMSS PTCP SYNC acknowledgement not received in early window; keeping punched path")
-	return session,peer,nil
+    if opts.DirectRecovery != nil {
+        probe, e := buildPunchProbe(cookie, transID, inverted, peer.String())
+        if e == nil {
+            opts.DirectRecovery.Packet = probe
+            opts.DirectRecovery.PublicAddr = peer
+            opts.DirectRecovery.LocalAddr = local
+        }
+    }
+    session, err := handshakePTCPSync(client, opts.Timeout)
+    if err != nil { return nil, nil, err }
+    for { pending, ok := client.takePending(control); if !ok { break }; if authorizationDenied(pending) { return nil, nil, ErrAuthenticationFailed } }
+    return session, peer, nil
 }

@@ -411,6 +411,7 @@ func (c *UDPClient) ReadFinal(expected uint32) (*Response, error) {
 		}
 		data, err := c.Recv(remaining)
 		if err != nil {
+			if transportTimeout(err) { return nil, fmt.Errorf("UDP response timeout: %w", ErrTimeout) }
 			return nil, err
 		}
 		if authorizationDenied(data) {
@@ -537,6 +538,7 @@ func (c *UDPClient) readRelayAck(expected uint32, control *net.UDPAddr) error {
 			var err error
 			data, peer, err = c.RecvFrom(remaining)
 			if err != nil {
+				if transportTimeout(err) { return ErrTimeout }
 				return err
 			}
 		}
@@ -560,7 +562,7 @@ func (c *UDPClient) readRelayAck(expected uint32, control *net.UDPAddr) error {
 		}
 		match := true
 		for k, value := range r.Headers {
-			if strings.EqualFold(k, "CSeq") && value != "0" && value != strconv.FormatUint(uint64(expected), 10) {
+			if strings.EqualFold(k, "CSeq") && value != "0" && value != c.formatCSeq(expected) {
 				match = false
 			}
 		}
@@ -664,4 +666,24 @@ func formatIdentify(id []byte) string {
 		parts[i] = fmt.Sprintf("%02x", b)
 	}
 	return strings.Join(parts, " ")
+}
+
+
+// PathInterfaceMTU returns the MTU of the local interface selected for the
+// authorized peer. This is not a claim that every hop shares that MTU.
+func (c *UDPClient) PathInterfaceMTU() int {
+    if c.raddr == nil { return 0 }
+    ip, err := c.LocalIPFor(c.raddr.IP.String(), c.raddr.Port)
+    if err != nil { return 0 }
+    selected := net.ParseIP(ip)
+    interfaces, err := net.Interfaces()
+    if err != nil { return 0 }
+    for _, iface := range interfaces {
+        addresses, err := iface.Addrs()
+        if err != nil { continue }
+        for _, address := range addresses {
+            if network, ok := address.(*net.IPNet); ok && network.IP.Equal(selected) { return iface.MTU }
+        }
+    }
+    return 0
 }

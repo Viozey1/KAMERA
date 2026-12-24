@@ -41,6 +41,7 @@ type Tunnel struct {
 	session   *ptcp.Session
 	outbound *ptcp.OutboundQueue
 	rtspPort  uint32
+	segmentMax int
 	transport string
 	profile string
 	relayAgentHost string
@@ -169,6 +170,7 @@ func New(cfg Config) (*Tunnel, error) {
 		client:    result.Client,
 		session:   result.Session,
 		rtspPort:  result.RTSPPort,
+		segmentMax: maxPayloadSize,
 		transport: result.Transport,
 		profile: result.Profile,
 		relayAgentHost: result.RelayAgentHost,
@@ -195,6 +197,7 @@ func New(cfg Config) (*Tunnel, error) {
 		t.rePunchPublic = result.RePunch.PublicAddr
 	}
 
+	if result.Client != nil { t.segmentMax = safePayloadSize(result.Client.PathInterfaceMTU()) }
 	go t.relayWatchdog()
 	if result.TCPRelay != nil {
 		t.tcpRelay = result.TCPRelay
@@ -1090,10 +1093,12 @@ func (c *Conn) Write(p []byte) (n int, err error) {
 		return 0, ErrTunnelClosed
 	}
 
+	limit := c.tunnel.segmentMax
+	if limit <= 0 { limit = maxPayloadSize }
 	for len(p) > 0 {
 		chunk := p
-		if len(chunk) > maxPayloadSize {
-			chunk = p[:maxPayloadSize]
+		if len(chunk) > limit {
+			chunk = p[:limit]
 		}
 		p = p[len(chunk):]
 

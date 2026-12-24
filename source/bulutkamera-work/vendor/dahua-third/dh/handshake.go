@@ -315,8 +315,7 @@ func handshakeSmartPSS(opts HandshakeOptions) (result *HandshakeResult, err erro
 				if ipErr!=nil { penalizeRelayDispatcher(dispatcher); lastErr=ipErr; continue }
 				body:=fmt.Sprintf("<body><Client>%s:%d</Client></body>",localIP,deviceClient.LocalPort())
 				started := false
-				authRetries := 0
-				for attempt := 0; attempt < relayStartRetries+relayStartAuthRetries; attempt++ {
+				for attempt := 0; attempt < relayStartRetries; attempt++ {
 					if err = deviceClient.Request(fmt.Sprintf("/relay/start/%s", token), body); err != nil {
 						lastErr = err
 						break
@@ -329,14 +328,7 @@ func handshakeSmartPSS(opts HandshakeOptions) (result *HandshakeResult, err erro
 						started = true
 						break
 					}
-					if errors.Is(startErr, ErrAuthenticationFailed) {
-						authRetries++
-						if authRetries > relayStartAuthRetries {
-							lastErr = startErr
-							break
-						}
-						continue
-					}
+					if errors.Is(startErr, ErrAuthenticationFailed) { return startErr }
 					lastErr = startErr
 					if !errors.Is(startErr, ErrTimeout) {
 						break
@@ -663,32 +655,8 @@ func performRelayHandshake(client *UDPClient, agentHost string, agentPort int, o
 	if err := client.Connect(agentHost, agentPort); err != nil {
 		return nil, fmt.Errorf("connect relay media path: %w", err)
 	}
-	session := ptcp.NewSession()
-	syncPacket := session.Send(ptcp.NewSyncBody())
-	if err := client.Send(syncPacket.Serialize()); err != nil {
-		return nil, fmt.Errorf("send relay PTCP sync: %w", err)
-	}
-	deadline := time.Now().Add(opts.Timeout)
-	for {
-		remaining := time.Until(deadline)
-		if remaining <= 0 {
-			return nil, fmt.Errorf("device did not join relay PTCP session: %w", ErrTimeout)
-		}
-		data, err := client.ReadRaw(remaining)
-		if err != nil {
-			return nil, fmt.Errorf("read relay PTCP response: %w", err)
-		}
-		packet, err := ptcp.ParsePacket(data)
-		if err != nil {
-			opts.trace("ignoring non-PTCP relay datagram: %s", err)
-			continue
-		}
-		session.Recv(packet)
-		if packet.Body.Type == ptcp.BodyTypeSync {
-			opts.trace("device PTCP SYNC received through relay")
-			return session, nil
-		}
-	}
+	return handshakePTCPSync(client, opts.Timeout)
+
 }
 
 const (
@@ -896,30 +864,9 @@ func performDirectHandshake(client *UDPClient, cid []byte, devicePubAddr, device
 		}
 	}
 
-	// Now perform PTCP handshake
-	session := ptcp.NewSession()
-
-	// Send SYNC
-	syncPacket := session.Send(ptcp.NewSyncBody())
-	if err := client.Send(syncPacket.Serialize()); err != nil {
-		return nil, fmt.Errorf("failed to send PTCP sync: %w", err)
-	}
-
-	// Read SYNC response
-	syncResp, err := client.ReadRaw(opts.Timeout)
-	if err != nil {
-		return nil, fmt.Errorf("failed to read PTCP sync response: %w", err)
-	}
-
-	packet, err := ptcp.ParsePacket(syncResp)
-	if err != nil {
-		return nil, fmt.Errorf("failed to parse PTCP sync response: %w", err)
-	}
-	session.Recv(packet)
-
-	if packet.Body.Type != ptcp.BodyTypeSync {
-		return nil, errors.New("expected SYNC response")
-	}
+	// Retry SYNC without advancing byte offsets; retain the existing sign authentication.
+	session, err := handshakePTCPSync(client, opts.Timeout)
+	if err != nil { return nil, err }
 
 	// Send authentication with sign (command 0x19)
 	authCmd := []byte{0x19, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}
@@ -933,6 +880,7 @@ func performDirectHandshake(client *UDPClient, cid []byte, devicePubAddr, device
 	// 0x19 with 0x1A; if it never does, the session is unauthenticated and
 	// every later BIND would silently time out, so fail here instead.
 	var authOK bool
+	ordered := ptcp.NewOrderedReceiver(session)
 	for i := 0; i < 5 && !authOK; i++ {
 		authResp, readErr := client.ReadRaw(opts.Timeout)
 		if readErr != nil {
@@ -945,11 +893,10 @@ func performDirectHandshake(client *UDPClient, cid []byte, devicePubAddr, device
 		if parseErr != nil {
 			continue
 		}
-		session.Recv(authRespPacket)
-
-		authOK = authRespPacket.Body.Type == ptcp.BodyTypeCommand &&
-			len(authRespPacket.Body.Command) > 0 &&
-			authRespPacket.Body.Command[0] == 0x1A
+		ready, _ := ordered.Receive(authRespPacket)
+		for _, packet := range ready {
+			if packet.Body.Type == ptcp.BodyTypeCommand && len(packet.Body.Command) > 0 && packet.Body.Command[0] == 0x1A { authOK = true }
+		}
 	}
 	if !authOK {
 		return nil, fmt.Errorf("device did not acknowledge auth: %w", ErrAuthenticationFailed)
@@ -968,7 +915,7 @@ func performDirectHandshake(client *UDPClient, cid []byte, devicePubAddr, device
 		return nil, err
 	} else if err == nil {
 		if ackRespPacket, err := ptcp.ParsePacket(ackResp); err == nil {
-			session.Recv(ackRespPacket)
+			ordered.Receive(ackRespPacket)
 		}
 	}
 
@@ -982,7 +929,7 @@ func performDirectHandshake(client *UDPClient, cid []byte, devicePubAddr, device
 			break
 		}
 		if pkt, err := ptcp.ParsePacket(extra); err == nil {
-			session.Recv(pkt)
+			ordered.Receive(pkt)
 		}
 	}
 

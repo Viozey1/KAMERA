@@ -3,7 +3,6 @@ package tunnel
 import (
 	"time"
 
-	"github.com/blackjid/dahua-p2p/dh"
 )
 
 const (
@@ -28,36 +27,25 @@ func (t *Tunnel) relayWatchdog() {
 			}
 			if t.transport == "direct" {
 				if t.directRTSPSilent() {
-					if t.profile != dh.ProfileDMSS {
-						t.errorf("direct RTSP data path silent; switching to relay")
-					} else {
-						t.errorf("direct RTSP data path silent; closing tunnel")
-					}
+					// No RTSP reply is a media failure even if heartbeats succeed.
+					t.errorf("direct RTSP data path silent; switching to authorized relay preference")
 					_ = t.Close()
 					return
 				}
 				silent := t.directPathSilence()
 				if silent > silenceGiveUp {
-					if t.profile != dh.ProfileDMSS {
-						t.errorf("direct P2P path silent; switching to relay")
-					} else {
-						t.errorf("direct P2P path silent; closing tunnel")
-					}
+					t.errorf("direct P2P path silent; switching to authorized relay preference")
 					_ = t.Close()
 					return
 				}
-				if silent > rePunchSilence {
+				if silent > rePunchSilence || t.directRTSPSilentFor(12*time.Second) {
 					t.tryRePunch()
 				}
 				continue
 			}
 			if t.transport == "udp" || t.transport == "tcp" {
 				if t.relayPathZombie() {
-					if t.profile != dh.ProfileDMSS {
-						t.errorf("relay data path is zombie; switching to relay")
-					} else {
-						t.errorf("relay data path is zombie; closing tunnel for recovery")
-					}
+					t.errorf("relay data path is zombie; switching to alternate authorized transport")
 					_ = t.Close()
 					return
 				}
@@ -107,7 +95,9 @@ func (t *Tunnel) tryRePunch() {
 	t.trace("data path silent — re-punching STUN (recovery %d)", attempt)
 }
 
-func (t *Tunnel) directRTSPSilent() bool {
+func (t *Tunnel) directRTSPSilent() bool { return t.directRTSPSilentFor(directRTSPSilence) }
+
+func (t *Tunnel) directRTSPSilentFor(threshold time.Duration) bool {
 	now := time.Now()
 	t.realmsMu.RLock()
 	defer t.realmsMu.RUnlock()
@@ -115,7 +105,7 @@ func (t *Tunnel) directRTSPSilent() bool {
 		if c.remotePort != t.rtspPort || c.dataUp.Load() == 0 || c.dataDown.Load() != 0 {
 			continue
 		}
-		if !c.created.IsZero() && now.Sub(c.created) >= directRTSPSilence {
+		if !c.created.IsZero() && now.Sub(c.created) >= threshold {
 			return true
 		}
 	}

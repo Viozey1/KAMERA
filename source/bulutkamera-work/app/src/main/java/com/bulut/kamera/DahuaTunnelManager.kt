@@ -32,13 +32,14 @@ object DahuaTunnelManager {
     @Synchronized
     fun start(context: Context, serial: String, username: String, password: String,
               relay: Boolean, tcpRelay: Boolean, deviceType: Int, rtspPortCount: Int = 9,
-              app: String? = null, reconnect: Boolean = false): Boolean {
+              app: String? = null, reconnect: Boolean = false, preferDirect: Boolean = false): Boolean {
         
         if (!GoEngine.stop()) return false
         running = true
         val preferred = when {
             tcpRelay -> "tcp"
             relay -> "udp"
+            preferDirect -> "direct"
             else -> ""
         }
         val profile = if (deviceType == 0) "smartpss" else app.orEmpty()
@@ -107,7 +108,7 @@ object DahuaTunnelManager {
         fun available(context: Context) = executable(context).let { it.isFile && it.canExecute() }
 
         @Synchronized
-        fun start(context: Context, serial: String, user: String, password: String, count: Int, preferred: String = "", appProfile: String = "", deviceType: Int = 1, reconnect: Boolean = false): Boolean {
+        fun start(context: Context, serial: String, user: String, password: String, count: Int, preferred: String = "", appProfile: String = "", deviceType: Int = 1, reconnect: Boolean = false, retryAttempt: Int = 0): Boolean {
             if (!stop()) return false
             val streamCount = count.coerceIn(1, MAX_STREAMS)
             activeDeviceType = deviceType.coerceIn(0, 1)
@@ -143,6 +144,7 @@ object DahuaTunnelManager {
                 Thread({
                     var restartConfig: LaunchConfig? = null
                     var forceRelayOnRestart = false
+                    var alternateRelayOnRestart = false
                     try {
                         child.inputStream.bufferedReader().useLines { output ->
                             output.forEach { line ->
@@ -160,6 +162,10 @@ object DahuaTunnelManager {
                                         line == "BK_PROGRESS FORCE_RELAY" -> {
                                             forceRelayOnRestart = true
                                             addLine("Doğrudan yol yanıt vermedi; yeniden bağlantıda UDP relay denenecek")
+                                        }
+                                        line == "BK_PROGRESS ALTERNATE_RELAY" -> {
+                                            alternateRelayOnRestart = true
+                                            addLine("Relay yanıt vermedi; alternatif yetkili yol denenecek")
                                         }
                                         line.startsWith("BK_HEALTH ") && HEALTH.matchEntire(line) != null -> addLine(line.removePrefix("BK_HEALTH "))
                                         line.startsWith("BK_PROFILE ") -> {
@@ -186,7 +192,7 @@ object DahuaTunnelManager {
                                             if (actual == expectedPorts) {
                                                 ports = actual
                                                 state = STATUS_READY
-                                                addLine("RTSP ve HTTP portları hazır")
+                                                addLine("Tünel oturumu ve yerel portlar hazır; görüntü henüz doğrulanmadı")
                                             } else {
                                                 reason = "Dahua P2P gerekli portları açamadı"
                                                 state = STATUS_ERROR
@@ -229,10 +235,14 @@ object DahuaTunnelManager {
                                     reason.contains("Cihaz sunucuda bulunamadı", ignoreCase = true) ||
                                     reason.contains("geçersiz", ignoreCase = true) ||
                                     reason.contains("portları kullanılıyor", ignoreCase = true)
-                                if (reconnectEnabled && launchConfig != null && !terminal) {
+                                if (reconnectEnabled && launchConfig != null && !terminal && retryAttempt < 6) {
                                     state = STATUS_CONNECTING
-                                    restartConfig = if (forceRelayOnRestart) launchConfig?.copy(preferred = "udp") else launchConfig
-                                    if (forceRelayOnRestart) launchConfig = restartConfig
+                                    restartConfig = when {
+                                        alternateRelayOnRestart -> launchConfig?.copy(preferred = if (mediaRoute == DahuaRoute.Transport.UDP) "tcp" else "udp")
+                                        forceRelayOnRestart -> launchConfig?.copy(preferred = "udp")
+                                        else -> launchConfig
+                                    }
+                                    launchConfig = restartConfig
                                     addLine(if (forceRelayOnRestart) "Relay üzerinden yeniden bağlanılacak" else "Bağlantı kesildi; üçüncü motor yeniden bağlanacak")
                                 } else {
                                     state = STATUS_ERROR
@@ -244,10 +254,10 @@ object DahuaTunnelManager {
                     }
                     restartConfig?.let { cfg ->
                         Thread({
-                            try { Thread.sleep(5_000L) } catch (_: InterruptedException) { return@Thread }
+                            try { Thread.sleep((5_000L * (1L shl retryAttempt.coerceAtMost(2))).coerceAtMost(20_000L)) } catch (_: InterruptedException) { return@Thread }
                             val allowed = synchronized(this) { reconnectEnabled && launchConfig === cfg && process == null }
                             if (allowed) start(cfg.context, cfg.serial, cfg.user, cfg.password,
-                                cfg.count, cfg.preferred, cfg.profile, cfg.deviceType, cfg.reconnect)
+                                cfg.count, cfg.preferred, cfg.profile, cfg.deviceType, cfg.reconnect, retryAttempt + 1)
                         }, "dahua-third-reconnect").apply { isDaemon = true; start() }
                     }
                 }, "dahua-third-log").apply { isDaemon = true; start() }

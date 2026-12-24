@@ -127,6 +127,11 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-go1.25-dhfwd-
 
+      - name: Validate unified Dahua native tests before packaging
+        run: |
+          command -v ffmpeg && command -v ffprobe || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+          go -C source/bulutkamera-work/vendor/dahua-third test -race ./...
+
       - name: Build unified Dahua P2P engine for Android arm64
         env:
           ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018

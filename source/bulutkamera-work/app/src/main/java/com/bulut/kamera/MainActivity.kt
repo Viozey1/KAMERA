@@ -3448,7 +3448,8 @@ class MainActivity : AppCompatActivity() {
         }
         val started = DahuaTunnelManager.start(
             this@MainActivity, serial, username, password, useUdp, useTcp,
-            selectedType, selectedCount, selectedApp, reconnect
+            selectedType, selectedCount, selectedApp, reconnect,
+            preferDirect = selectedTransport == DahuaRoute.Transport.DIRECT
         )
         fun retryRemembered(details: String): Boolean {
             if (remembered == null || !DahuaRoute.mayRediscover(details, routeAuthorizationDenied)) return false
@@ -3557,7 +3558,15 @@ class MainActivity : AppCompatActivity() {
                                 failP2p(dahuaP2pAuthorizationMessage(details))
                             } else if (retryRemembered(details)) return
                             else if (retryWithoutProfile(details, deadlineReached = true)) return
-                            else failP2p("P2P zaman aşımı.\n" + details.ifBlank { "Motor henüz yanıt vermedi." })
+                            else if (!useUdp && !useTcp && !p2pRelayRetried) {
+                                p2pRelayRetried = true
+                                startTunnel(serial, username, password, true, false, selectedType,
+                                    rtspPortCount = selectedCount, app = selectedApp, reconnect = reconnect, onReady = onReady)
+                            } else if (useUdp && !p2pTcpRelayRetried) {
+                                p2pTcpRelayRetried = true
+                                startTunnel(serial, username, password, false, true, selectedType,
+                                    rtspPortCount = selectedCount, app = selectedApp, reconnect = reconnect, onReady = onReady)
+                            } else failP2p("P2P zaman aşımı.\n" + details.ifBlank { "Motor henüz yanıt vermedi." })
                         } else {
                             statusView.text = dahuaP2pProgress(selectedType, elapsed)
                             handler.postDelayed(this, 300)
