@@ -258,7 +258,7 @@ func (t *Tunnel) directRTSPWatchdog(done chan struct{}) {
 		}
 
 		primary := t.getPrimary()
-		if primary == nil || primary != t.deviceRemote || !t.relayReady.Load() {
+		if primary == nil || primary != t.deviceRemote {
 			continue
 		}
 
