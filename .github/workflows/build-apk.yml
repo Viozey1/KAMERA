@@ -1,4 +1,5 @@
 name: Build Bulut Kamera APK # requested UI correction validation
+# Build snapshot: merged P2P route and PTCP safety changes from main.
 
 on:
   workflow_dispatch:
