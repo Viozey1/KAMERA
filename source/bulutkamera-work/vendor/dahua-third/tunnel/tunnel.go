@@ -8,6 +8,7 @@ import (
 	"net"
 	"os"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/blackjid/dahua-p2p/dh"
@@ -178,6 +179,7 @@ func New(cfg Config) (*Tunnel, error) {
 		t.errorf = cfg.Error
 	}
 
+	go t.relayWatchdog()
 	if result.TCPRelay != nil {
 		t.tcpRelay = result.TCPRelay
 		t.ackHeartbeat()
@@ -890,6 +892,7 @@ func (t *Tunnel) Dial(port uint32) (*Conn, error) {
 			closeCh:              make(chan struct{}),
 			readDeadlineChanged:  make(chan struct{}),
 			writeDeadlineChanged: make(chan struct{}),
+			created:              time.Now(),
 		}
 		connCh := make(chan bool, 1)
 
@@ -960,6 +963,9 @@ type Conn struct {
 	writeDeadline        time.Time
 	readDeadlineChanged  chan struct{}
 	writeDeadlineChanged chan struct{}
+	created              time.Time
+	dataUp               atomic.Uint64
+	dataDown             atomic.Uint64
 }
 
 // signalClosed closes closeCh exactly once. Called by Conn.Close and by the
@@ -1041,6 +1047,7 @@ func (c *Conn) Read(p []byte) (n int, err error) {
 
 func (c *Conn) readData(p, data []byte) (int, error) {
 	n := copy(p, data)
+	if n > 0 { c.dataDown.Add(uint64(n)) }
 	if n < len(data) {
 		c.mu.Lock()
 		c.readBuf = append(c.readBuf, data[n:]...)
@@ -1077,6 +1084,7 @@ func (c *Conn) Write(p []byte) (n int, err error) {
 		if err := c.tunnel.sendPacketFor(ptcp.NewPayloadBody(c.realmID, chunk), c); err != nil {
 			return n, err
 		}
+		c.dataUp.Add(uint64(len(chunk)))
 		n += len(chunk)
 	}
 

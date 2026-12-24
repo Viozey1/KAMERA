@@ -208,6 +208,7 @@ func handshakeSmartPSS(opts HandshakeOptions) (result *HandshakeResult, err erro
 			return err
 		}
 		relayAddr = relayResp.Body["body/Address"]
+		rememberRelayDispatcher(relayAddr)
 		if relayAddr == "" {
 			return ErrInvalidResponse
 		}
@@ -270,42 +271,52 @@ func handshakeSmartPSS(opts HandshakeOptions) (result *HandshakeResult, err erro
 	var agentToken string
 	if udpSetupErr == nil {
 		udpSetupErr = func() error {
+			release, err := acquireRelayAllocation(4 * time.Second)
+			if err != nil { return err }
+			defer release()
 			udpSetupStage = "RELAY_AGENT"
 			stage(udpSetupStage)
-			relayHost, relayPort, err := splitHostPort(relayAddr)
-			if err != nil {
-				return err
+			var lastErr error
+			for _, dispatcher := range relayDispatcherCandidates(relayAddr) {
+				if wait := relayDispatcherBackoffLeft(dispatcher); wait > 0 {
+					if wait > 2*time.Second { wait = 2*time.Second }
+					timer := time.NewTimer(wait)
+					<-timer.C
+				}
+				relayHost, relayPort, splitErr := splitHostPort(dispatcher)
+				if splitErr != nil { penalizeRelayDispatcher(dispatcher); lastErr=splitErr; continue }
+				if err=deviceClient.Connect(relayHost,relayPort); err!=nil { penalizeRelayDispatcher(dispatcher); lastErr=err; continue }
+				if err=deviceClient.Request("/relay/agent",""); err!=nil { penalizeRelayDispatcher(dispatcher); lastErr=err; continue }
+				agentResp, readErr := deviceClient.ReadFinal(deviceClient.cseq)
+				if readErr!=nil {
+					if errors.Is(readErr,ErrAuthenticationFailed) { return readErr }
+					penalizeRelayDispatcher(dispatcher); lastErr=readErr; continue
+				}
+				token, candidateAgent := agentResp.Body["body/Token"],agentResp.Body["body/Agent"]
+				if token==""||candidateAgent=="" { penalizeRelayDispatcher(dispatcher); lastErr=ErrInvalidResponse; continue }
+				candidateHost,candidatePort,parseErr:=splitHostPort(candidateAgent)
+				if parseErr!=nil { penalizeRelayDispatcher(dispatcher); lastErr=parseErr; continue }
+				udpSetupStage="RELAY_START"
+				stage(udpSetupStage)
+				if err=deviceClient.Connect(candidateHost,candidatePort); err!=nil { penalizeRelayDispatcher(dispatcher); lastErr=err; continue }
+				localIP,ipErr:=deviceClient.LocalIPFor(candidateHost,candidatePort)
+				if ipErr!=nil { penalizeRelayDispatcher(dispatcher); lastErr=ipErr; continue }
+				body:=fmt.Sprintf("<body><Client>%s:%d</Client></body>",localIP,deviceClient.LocalPort())
+				if err=deviceClient.Request(fmt.Sprintf("/relay/start/%s",token),body); err!=nil {
+					if errors.Is(err,ErrAuthenticationFailed) { return err }
+					penalizeRelayDispatcher(dispatcher); lastErr=err; continue
+				}
+				if _,err=deviceClient.ReadFinal(deviceClient.cseq); err!=nil {
+					if errors.Is(err,ErrAuthenticationFailed) { return err }
+					penalizeRelayDispatcher(dispatcher); lastErr=err; continue
+				}
+				forgiveRelayDispatcher(dispatcher)
+				agentToken,agentAddr=token,candidateAgent
+				agentHost,agentPort=candidateHost,candidatePort
+				return nil
 			}
-			if err = deviceClient.Connect(relayHost, relayPort); err != nil {
-				return err
-			}
-			if err = deviceClient.Request("/relay/agent", ""); err != nil {
-				return err
-			}
-			agentResp, err := deviceClient.ReadFinal(deviceClient.cseq)
-			if err != nil {
-				return err
-			}
-			agentToken = agentResp.Body["body/Token"]
-			token := agentToken
-			agentAddr = agentResp.Body["body/Agent"]
-			if token == "" || agentAddr == "" {
-				return ErrInvalidResponse
-			}
-			agentHost, agentPort, err = splitHostPort(agentAddr)
-			if err != nil {
-				return err
-			}
-			udpSetupStage = "RELAY_START"
-			stage(udpSetupStage)
-			if err = deviceClient.Connect(agentHost, agentPort); err != nil {
-				return err
-			}
-			if err = deviceClient.Request(fmt.Sprintf("/relay/start/%s", token), "<body><Client>:0</Client></body>"); err != nil {
-				return err
-			}
-			_, err = deviceClient.ReadFinal(deviceClient.cseq)
-			return err
+			if lastErr==nil { lastErr=ErrInvalidResponse }
+			return lastErr
 		}()
 	}
 	if errors.Is(udpSetupErr, ErrAuthenticationFailed) {

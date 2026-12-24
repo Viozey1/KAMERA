@@ -23,7 +23,7 @@ import (
 	"github.com/blackjid/dahua-p2p/dh"
 )
 
-const androidMaxStreams = 7 // Reserve one of the upstream default eight realms for HTTP.
+const androidMaxStreams = 9 // Nine RTSP streams plus one HTTP control realm.
 
 type androidConfig struct {
 	VideoToken string
@@ -148,7 +148,7 @@ func runAndroid() int {
 
 	client, err := dahua.ConnectWithConfig(dahua.Config{
 		Serial: cfg.Serial, Username: cfg.Username, Password: cfg.Password,
-		Timeout: 6 * time.Second, MaxRealms: dahua.DefaultMaxRealmsPerTunnel,
+		Timeout: 6 * time.Second, MaxRealms: cfg.Streams + 1,
 		RequireDeviceAuth:  cfg.DeviceAuthType == 1,
 		ForceLegacyAuth:    cfg.DeviceAuthType == 0,
 		PreferredTransport: cfg.PreferredTransport,
@@ -178,7 +178,7 @@ func runAndroid() int {
 	}
 	b := &bridge{
 		client: client, cancel: cancel,
-		slots:       make(chan struct{}, dahua.DefaultMaxRealmsPerTunnel),
+		slots:       make(chan struct{}, cfg.Streams+1),
 		connections: make(map[net.Conn]struct{}),
 	}
 	defer b.shutdown()

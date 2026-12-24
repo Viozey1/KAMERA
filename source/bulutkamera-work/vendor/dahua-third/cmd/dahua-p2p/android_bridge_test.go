@@ -12,7 +12,7 @@ import (
 func TestAndroidConfigRequiresCredentialsAndBoundsStreams(t *testing.T) {
 	for _, raw := range []string{
 		`{"Serial":"SN","Username":"admin","Password":"","Streams":1}`,
-		`{"Serial":"SN","Username":"admin","Password":"dummy","Streams":8}`,
+		`{"Serial":"SN","Username":"admin","Password":"dummy","Streams":10}`,
 		`{"Serial":"SN","Username":"admin","Password":"dummy","Streams":0}`,
 		`not-json`,
 	} {
@@ -20,8 +20,8 @@ func TestAndroidConfigRequiresCredentialsAndBoundsStreams(t *testing.T) {
 			t.Fatal("invalid config accepted")
 		}
 	}
-	cfg, err := readAndroidConfig(strings.NewReader(`{"Serial":"SN","Username":"admin","Password":"dummy","Streams":7}`))
-	if err != nil || cfg.Streams != 7 {
+	cfg, err := readAndroidConfig(strings.NewReader(`{"Serial":"SN","Username":"admin","Password":"dummy","Streams":9}`))
+	if err != nil || cfg.Streams != 9 {
 		t.Fatal("valid config rejected")
 	}
 }

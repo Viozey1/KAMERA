@@ -237,6 +237,19 @@ func (c *UDPClient) LocalPort() int {
 	return c.laddr.Port
 }
 
+// LocalIPFor returns the interface address selected by the OS for traffic to
+// the relay agent. The UDP probe sends no payload and does not alter c's socket.
+func (c *UDPClient) LocalIPFor(host string, port int) (string, error) {
+	remote, err := net.ResolveUDPAddr("udp4", net.JoinHostPort(host, strconv.Itoa(port)))
+	if err != nil { return "", err }
+	probe, err := net.DialUDP("udp4", nil, remote)
+	if err != nil { return "", err }
+	defer probe.Close()
+	local, ok := probe.LocalAddr().(*net.UDPAddr)
+	if !ok || local.IP == nil || local.IP.To4() == nil { return "", ErrInvalidResponse }
+	return local.IP.To4().String(), nil
+}
+
 // Connect sets the remote address
 func (c *UDPClient) Connect(host string, port int) error {
 	raddr, err := net.ResolveUDPAddr("udp", net.JoinHostPort(host, strconv.Itoa(port)))
