@@ -53,15 +53,34 @@ func relayDispatcherBackoffLeft(address string) time.Duration {
 }
 func relayDispatcherCandidates(current string) []string {
 	rememberRelayDispatcher(current)
-	out:=[]string{}
-	if current!="" { out=append(out,current) }
-	relayDispatchers.mu.Lock(); defer relayDispatchers.mu.Unlock()
-	now:=time.Now()
-	for i:=len(relayDispatchers.known)-1;i>=0;i-- {
-		candidate:=relayDispatchers.known[i]
-		if candidate=="" || candidate==current { continue }
-		if until,ok:=relayDispatchers.until[candidate]; ok && now.Before(until) { continue }
-		out=append(out,candidate); break
+	relayDispatchers.mu.Lock()
+	defer relayDispatchers.mu.Unlock()
+	now := time.Now()
+	currentCooling := false
+	if until, ok := relayDispatchers.until[current]; ok && now.Before(until) {
+		currentCooling = true
+	}
+	alternate := ""
+	for i := len(relayDispatchers.known) - 1; i >= 0; i-- {
+		candidate := relayDispatchers.known[i]
+		if candidate == "" || candidate == current {
+			continue
+		}
+		if until, ok := relayDispatchers.until[candidate]; ok && now.Before(until) {
+			continue
+		}
+		alternate = candidate
+		break
+	}
+	if currentCooling && alternate != "" {
+		return []string{alternate}
+	}
+	out := []string{}
+	if current != "" {
+		out = append(out, current)
+	}
+	if alternate != "" {
+		out = append(out, alternate)
 	}
 	return out
 }

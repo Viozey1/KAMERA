@@ -37,7 +37,7 @@ Android uygulaması: Dahua Easy4ip bağlantısı tek Go tabanlı `dahua-third` m
 - Birden fazla RTSP kamera profilini kaydetme/seçme ve favoriler 1.4-dev ile eklendi; 1.5-dev ile en fazla dört akış için eşzamanlı 2×2 görünüm kodu eklendi. Kamera başına otomatik yeniden bağlanma henüz yok.
 - Dahua P2P HTTP 403 / kanal yetkilendirme hatası üçüncü motorda da ayrı bir hata olarak raporlanır; relay değiştirmek yetkilendirme reddini çözmez.
 - Hikvision üretici P2P / HCNetSDK entegrasyonu yok.
-- Tek Dahua motoru aynı anda en fazla 7 RTSP akış portu açar; eski `dh-fwd` kaynağındaki 9 akış kapasitesi üçüncü motora henüz taşınmış değildir.
+- Tek Dahua motorunun Android köprüsü en fazla 9 RTSP akış portu ve ayrı HTTP kontrol portu açar. Gerçek eşzamanlı kanal sınırı kayıt cihazının firmware/realm kapasitesine bağlıdır; 9 akış donanımda doğrulanmış değildir.
 - Bağlantı kopmasında RTSP otomatik yeniden bağlanma henüz yok. Çoklu canlı görünüm kodu eklendi ancak gerçek cihazlarda eşzamanlı dört akış doğrulanmadı.
 
 ## Uzaktan erişim gerçekleri
@@ -64,7 +64,7 @@ GitHub Actions workflow `.github/workflows/build-apk.yml` tek Dahua Go motorunu 
 ## Araştırılan açık kaynaklar ve lisans değerlendirmesi
 
 - [khoanguyen-3fc/dh-p2p](https://github.com/khoanguyen-3fc/dh-p2p): önceki Rust denemesinde referans alınmıştı; Rust motoru artık uygulama kaynak ağacında bulunmuyor.
-- [undervolter/dh-fwd](https://github.com/undervolter/dh-fwd): MIT; önceki pasif kaynak kopyası kaldırıldı. Eski motorun 9 akış kapasitesi ve relay-dispatcher backoff/zombie-watchdog davranışları üçüncü motora henüz aktarılmış değildir.
+- [undervolter/dh-fwd](https://github.com/undervolter/dh-fwd): MIT; önceki pasif kaynak kopyası kaldırıldı. Eski motordaki 9 akışlı Android köprü sınırı, 6 eşzamanlı relay tahsisi, dispatcher backoff/failover ve doğrudan RTSP/relay zombie watchdog davranışları üçüncü motora aktarıldı; cihaz uyumluluğu fiziksel test bekliyor.
 - [ludufre/dahua-p2p](https://github.com/ludufre/dahua-p2p): Node.js/TypeScript; lisans koşulları nedeniyle kaynak kodu kopyalanmadı.
 - [AlexxIT/go2rtc](https://github.com/AlexxIT/go2rtc): MIT; Go medya gateway/server. Uygulama içine gömülmesi ayrı ikili dosya, yaşam döngüsü ve kaynak tüketimi entegrasyonu gerektirir; bu sürümde eklenmedi.
 - [voidnullvalue/Icsee-android](https://github.com/voidnullvalue/Icsee-android): MIT; bağımsız Android DVRIP uygulaması ve protokol araştırması. Kendi uygulaması olarak kapsamlı; doğrudan kütüphane değil. Bu sürüme kaynak kodu kopyalanmadı.

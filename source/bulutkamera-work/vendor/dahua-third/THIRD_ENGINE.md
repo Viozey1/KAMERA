@@ -16,3 +16,8 @@ The legacy first engine also contains OEM cloud-family profiles for Amcrest and 
 ## Validation status
 
 Source changes and unit tests describe intended behavior; they do not prove compatibility with physical recorders. Hardware gates remain: authenticated Type-0/Type-1 connections, direct/UDP/TCP path selection, first-frame delivery for main/sub streams and multiple channels, H.264/H.265 decoding on target Android devices, and reconnect under controlled packet loss. No APK build or physical-camera test is claimed by this change.
+
+
+## Android stream bridge capacity
+
+The Android bridge exposes up to nine RTSP listener ports plus a separate HTTP control listener. This restores the former bridge's nine-stream port capacity; it does not guarantee that every recorder firmware grants ten simultaneous realms. The recorder's actual concurrent-session limit remains device-dependent and must be verified on hardware.
