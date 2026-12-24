@@ -48,7 +48,7 @@ object DahuaTunnelManager {
         }
         val profile = if (deviceType == 0) "smartpss" else app.orEmpty()
         val started = Third.start(context, serial, username, password,
-            rtspPortCount, preferred, profile, deviceType)
+            rtspPortCount, preferred, profile, deviceType, reconnect)
         if (!started) third = false
         return started
     }
@@ -139,6 +139,14 @@ object DahuaTunnelManager {
         @Volatile private var mediaRoute: DahuaRoute.Transport? = null
         @Volatile private var remoteRtspPort = 554
         @Volatile private var activeProfile = "smartpss"
+        @Volatile private var activeDeviceType = 1
+        private data class LaunchConfig(
+            val context: Context, val serial: String, val user: String, val password: String,
+            val count: Int, val preferred: String, val profile: String, val deviceType: Int,
+            val reconnect: Boolean
+        )
+        @Volatile private var launchConfig: LaunchConfig? = null
+        @Volatile private var reconnectEnabled = false
         private var handshakeStage = ""
         private val stageLabels = mapOf(
             "CLOUD_PROBE" to "Easy4IP sunucusu",
@@ -162,9 +170,12 @@ object DahuaTunnelManager {
         fun available(context: Context) = executable(context).let { it.isFile && it.canExecute() }
 
         @Synchronized
-        fun start(context: Context, serial: String, user: String, password: String, count: Int, preferred: String = "", appProfile: String = "", deviceType: Int = 1): Boolean {
+        fun start(context: Context, serial: String, user: String, password: String, count: Int, preferred: String = "", appProfile: String = "", deviceType: Int = 1, reconnect: Boolean = false): Boolean {
             if (!stop()) return false
             val streamCount = count.coerceIn(1, MAX_STREAMS)
+            activeDeviceType = deviceType.coerceIn(0, 1)
+            launchConfig = LaunchConfig(context.applicationContext, serial, user, password, streamCount, preferred, appProfile, activeDeviceType, reconnect)
+            reconnectEnabled = reconnect
             val expectedPorts = (0 until streamCount).map { LOCAL_PORT + it }.toSet() + 18080 + VIDEO_PORT
             lines.clear()
             mediaRoute = null
@@ -193,6 +204,7 @@ object DahuaTunnelManager {
                 child.outputStream.flush()
                 // Keep stdin open as a lifetime token; the Go process shuts down on EOF.
                 Thread({
+                    var restartConfig: LaunchConfig? = null
                     try {
                         child.inputStream.bufferedReader().useLines { output ->
                             output.forEach { line ->
@@ -269,11 +281,31 @@ object DahuaTunnelManager {
                         synchronized(this) {
                             if (process === child) {
                                 if (reason.isBlank()) reason = "Üçüncü motor işlemi kapandı"
-                                state = STATUS_ERROR
                                 ports = emptySet()
-                                if (lines.lastOrNull() != reason) addLine(reason)
+                                val terminal = reason.contains("AUTHORIZATION_DENIED", ignoreCase = true) ||
+                                    reason.contains("DEVICE_INFO_UNAVAILABLE", ignoreCase = true) ||
+                                    reason.contains("Cihaz sunucuda bulunamadı", ignoreCase = true) ||
+                                    reason.contains("geçersiz", ignoreCase = true) ||
+                                    reason.contains("portları kullanılıyor", ignoreCase = true)
+                                if (reconnectEnabled && launchConfig != null && !terminal) {
+                                    state = STATUS_CONNECTING
+                                    restartConfig = launchConfig
+                                    addLine("Bağlantı kesildi; üçüncü motor yeniden bağlanacak")
+                                } else {
+                                    state = STATUS_ERROR
+                                    if (lines.lastOrNull() != reason) addLine(reason)
+                                }
+                                process = null
                             }
                         }
+                    }
+                    restartConfig?.let { cfg ->
+                        Thread({
+                            try { Thread.sleep(5_000L) } catch (_: InterruptedException) { return@Thread }
+                            val allowed = synchronized(this) { reconnectEnabled && launchConfig === cfg && process == null }
+                            if (allowed) start(cfg.context, cfg.serial, cfg.user, cfg.password,
+                                cfg.count, cfg.preferred, cfg.profile, cfg.deviceType, cfg.reconnect)
+                        }, "dahua-third-reconnect").apply { isDaemon = true; start() }
                     }
                 }, "dahua-third-log").apply { isDaemon = true; start() }
                 true
@@ -291,6 +323,8 @@ object DahuaTunnelManager {
         }
 
         @Synchronized fun stop(): Boolean {
+            reconnectEnabled = false
+            launchConfig = null
             val child = process
             if (child != null) {
                 runCatching { child.outputStream.close() }
@@ -318,7 +352,7 @@ object DahuaTunnelManager {
         fun route(): DahuaRoute? {
             val transport = mediaRoute ?: return null
             if (state != STATUS_READY || activeCount() <= 0) return null
-            return DahuaRoute(DahuaRoute.Engine.THIRD, activeProfile.ifBlank { "smartpss" }, transport, 1, activeCount(), remoteRtspPort)
+            return DahuaRoute(DahuaRoute.Engine.THIRD, activeProfile.ifBlank { "smartpss" }, transport, activeDeviceType, activeCount(), remoteRtspPort)
         }
 
         @Synchronized
