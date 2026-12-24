@@ -34,21 +34,18 @@ pub struct PTCPPacket {
 }
 
 impl PTCPPayload {
-    fn parse(data: &[u8]) -> PTCPPayload {
-        assert!(data.len() >= 12, "Invalid payload");
-        assert_eq!(data[0], 0x10, "Invalid header");
-
-        // first 4 bytes it header
-        let header = u32::from_be_bytes([data[0], data[1], data[2], data[3]]);
-        let length = header & 0xFFFF;
-        let realm = u32::from_be_bytes([data[4], data[5], data[6], data[7]]);
-        let padding = u32::from_be_bytes([data[8], data[9], data[10], data[11]]);
-        let data = data[12..].to_vec();
-
-        assert_eq!(padding, 0, "Invalid padding");
-        assert_eq!(length, data.len() as u32, "Invalid length");
-
-        PTCPPayload { realm, data }
+    fn parse(data: &[u8]) -> Option<PTCPPayload> {
+        if data.len() < 12 || data[0] != 0x10 {
+            return None;
+        }
+        let header = u32::from_be_bytes(data[0..4].try_into().ok()?);
+        let length = (header & 0xFFFF) as usize;
+        let realm = u32::from_be_bytes(data[4..8].try_into().ok()?);
+        let padding = u32::from_be_bytes(data[8..12].try_into().ok()?);
+        if padding != 0 || length != data.len().saturating_sub(12) {
+            return None;
+        }
+        Some(PTCPPayload { realm, data: data[12..].to_vec() })
     }
 
     fn serialize(&self) -> Vec<u8> {
@@ -121,27 +118,30 @@ impl std::fmt::Debug for PTCPPacket {
 }
 
 impl PTCPBody {
-    fn parse(data: &[u8]) -> PTCPBody {
-        if data.len() == 0 {
-            return PTCPBody::Empty;
+    fn parse(data: &[u8]) -> Option<PTCPBody> {
+        if data.is_empty() {
+            return Some(PTCPBody::Empty);
         }
-
-        assert!(data.len() >= 4, "Invalid body");
-
+        if data.len() < 4 {
+            return None;
+        }
         match data[0] {
-            0x00 => PTCPBody::Sync,
-            0x10 => PTCPBody::Payload(PTCPPayload::parse(data)),
-            0x11 => PTCPBody::Bind(
-                u32::from_be_bytes([data[4], data[5], data[6], data[7]]),
-                u32::from_be_bytes([data[12], data[13], data[14], data[15]]),
-            ),
-            0x12 => {
-                let realm = u32::from_be_bytes([data[4], data[5], data[6], data[7]]);
-                let status = String::from_utf8_lossy(&data[12..]).to_string();
-                PTCPBody::Status(realm, status)
+            0x00 => Some(PTCPBody::Sync),
+            0x10 => PTCPPayload::parse(data).map(PTCPBody::Payload),
+            0x11 => {
+                if data.len() < 16 { return None; }
+                let realm = u32::from_be_bytes(data[4..8].try_into().ok()?);
+                let port = u32::from_be_bytes(data[12..16].try_into().ok()?);
+                Some(PTCPBody::Bind(realm, port))
             }
-            0x13 => PTCPBody::Heartbeat,
-            _ => PTCPBody::Command(data.to_vec()),
+            0x12 => {
+                if data.len() < 12 { return None; }
+                let realm = u32::from_be_bytes(data[4..8].try_into().ok()?);
+                let status = String::from_utf8_lossy(&data[12..]).to_string();
+                Some(PTCPBody::Status(realm, status))
+            }
+            0x13 => Some(PTCPBody::Heartbeat),
+            _ => Some(PTCPBody::Command(data.to_vec())),
         }
     }
 
@@ -184,28 +184,17 @@ impl PTCPBody {
 }
 
 impl PTCPPacket {
-    fn parse(data: &[u8]) -> PTCPPacket {
-        assert!(data.len() >= 24, "Invalid packet");
-
-        let magic = &data[0..4];
-
-        assert_eq!(magic, b"PTCP", "Invalid magic");
-
-        let sent = u32::from_be_bytes([data[4], data[5], data[6], data[7]]);
-        let recv = u32::from_be_bytes([data[8], data[9], data[10], data[11]]);
-        let pid = u32::from_be_bytes([data[12], data[13], data[14], data[15]]);
-        let lmid = u32::from_be_bytes([data[16], data[17], data[18], data[19]]);
-        let rmid = u32::from_be_bytes([data[20], data[21], data[22], data[23]]);
-        let body = PTCPBody::parse(&data[24..]);
-
-        PTCPPacket {
-            sent,
-            recv,
-            pid,
-            lmid,
-            rmid,
-            body,
+    fn parse(data: &[u8]) -> Option<PTCPPacket> {
+        if data.len() < 24 || &data[0..4] != b"PTCP" {
+            return None;
         }
+        let sent = u32::from_be_bytes(data[4..8].try_into().ok()?);
+        let recv = u32::from_be_bytes(data[8..12].try_into().ok()?);
+        let pid = u32::from_be_bytes(data[12..16].try_into().ok()?);
+        let lmid = u32::from_be_bytes(data[16..20].try_into().ok()?);
+        let rmid = u32::from_be_bytes(data[20..24].try_into().ok()?);
+        let body = PTCPBody::parse(&data[24..])?;
+        Some(PTCPPacket { sent, recv, pid, lmid, rmid, body })
     }
 
     fn serialize(&self) -> Vec<u8> {
@@ -308,17 +297,86 @@ impl PTCP for UdpSocket {
     }
 
     async fn ptcp_read(&self) -> PTCPPacket {
-        println!("### {}", self.peer_addr().unwrap());
+        // PTCP runs over UDP: malformed or unrelated datagrams must not panic
+        // the session. Receive a full UDP datagram before parsing it.
+        let mut buf = vec![0u8; 65_536];
+        loop {
+            let n = match self.recv(&mut buf).await {
+                Ok(n) => n,
+                Err(e) => {
+                    eprintln!("PTCP UDP receive error: {}", e);
+                    tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+                    continue;
+                }
+            };
+            if let Some(packet) = PTCPPacket::parse(&buf[..n]) {
+                println!("<<< {}", self.peer_addr().map(|a| a.to_string()).unwrap_or_default());
+                println!("{:?}", packet);
+                packet.try_print_data();
+                println!("---");
+                return packet;
+            }
+            println!("PTCP: malformed datagram ignored ({} bytes)", n);
+        }
+    }
+}
 
-        let mut buf = [0u8; 4096];
-        let n = self.recv(&mut buf).await.unwrap();
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-        println!("<<< {}", self.peer_addr().unwrap());
-        let packet = PTCPPacket::parse(&buf[0..n]);
-        println!("{:?}", packet);
-        packet.try_print_data();
-        println!("---");
+    #[test]
+    fn rejects_short_or_non_ptcp_datagrams() {
+        assert!(PTCPPacket::parse(&[]).is_none());
+        assert!(PTCPPacket::parse(b"not a ptcp packet").is_none());
+        assert!(PTCPPacket::parse(b"PTCP").is_none());
+    }
 
-        packet
+    #[test]
+    fn rejects_truncated_bind_and_status_bodies() {
+        let mut bind = b"PTCP".to_vec();
+        bind.extend_from_slice(&[0; 20]);
+        bind.extend_from_slice(&[0x11, 0, 0, 0]);
+        assert!(PTCPPacket::parse(&bind).is_none());
+
+        let mut status = b"PTCP".to_vec();
+        status.extend_from_slice(&[0; 20]);
+        status.extend_from_slice(&[0x12, 0, 0, 0]);
+        assert!(PTCPPacket::parse(&status).is_none());
+    }
+
+    #[test]
+    fn rejects_payload_length_mismatch() {
+        let mut payload = b"PTCP".to_vec();
+        payload.extend_from_slice(&[0; 20]);
+        payload.extend_from_slice(&[0x10, 0, 0, 5]);
+        payload.extend_from_slice(&[0; 8]);
+        payload.extend_from_slice(b"abc");
+        assert!(PTCPPacket::parse(&payload).is_none());
+    }
+
+    #[test]
+    fn rejects_nonzero_payload_padding() {
+        let mut payload = b"PTCP".to_vec();
+        payload.extend_from_slice(&[0; 20]);
+        payload.extend_from_slice(&[0x10, 0, 0, 3]);
+        payload.extend_from_slice(&[0; 4]);
+        payload.extend_from_slice(&[0, 0, 0, 1]);
+        payload.extend_from_slice(b"abc");
+        assert!(PTCPPacket::parse(&payload).is_none());
+    }
+
+    #[test]
+    fn accepts_valid_payload_datagram() {
+        let mut payload = b"PTCP".to_vec();
+        payload.extend_from_slice(&[0; 20]);
+        payload.extend_from_slice(&[0x10, 0, 0, 3]);
+        payload.extend_from_slice(&[0; 8]);
+        payload.extend_from_slice(b"abc");
+        let packet = PTCPPacket::parse(&payload).expect("valid PTCP payload");
+        match packet.body {
+            PTCPBody::Payload(p) => assert_eq!(p.data, b"abc"),
+            _ => panic!("expected payload body"),
+        }
     }
 }
