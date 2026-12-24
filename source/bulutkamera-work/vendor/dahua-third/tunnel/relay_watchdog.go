@@ -53,7 +53,11 @@ func (t *Tunnel) relayWatchdog() {
 			}
 			if t.transport == "udp" || t.transport == "tcp" {
 				if t.relayPathZombie() {
-					t.errorf("relay data path is zombie; closing tunnel for recovery")
+					if t.profile != dh.ProfileDMSS {
+						t.errorf("relay data path is zombie; switching to relay")
+					} else {
+						t.errorf("relay data path is zombie; closing tunnel for recovery")
+					}
 					_ = t.Close()
 					return
 				}
