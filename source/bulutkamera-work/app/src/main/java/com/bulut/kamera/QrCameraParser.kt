@@ -37,13 +37,20 @@ object QrCameraParser {
     }
 
     fun parse(rawInput: String, context: android.content.Context): QrCamera {
-        val raw = rawInput.trim().replace('：', ':')
+        val raw = QrPayloadDecoder.expand(rawInput).firstOrNull { candidate ->
+            val value = candidate.trim()
+            value.startsWith("{") || value.startsWith("[") ||
+                value.startsWith("rtsp://", true) || value.startsWith("WIFI:", true) ||
+                value.startsWith("QRC", true) || value.startsWith("DVR/NVR", true) ||
+                value.contains("UID", true) || value.contains("SERIAL", true) ||
+                value.contains("DID", true) || value.matches(Regex("(?i)^[A-Z0-9]{8,32}$"))
+        }?.trim()?.replace('：', ':') ?: rawInput.trim().replace('：', ':')
         fun decodeXmeye(): QrCamera.Xmeye? =
             XmeyeFunSdkQrDecoder.decode(context, rawInput)?.let { decoded ->
                 QrCamera.Xmeye(decoded.userId, decoded.deviceId, decoded.username, decoded.password, decoded.deviceType, decoded.infoTime)
             }
         if (isXmeyeShare(raw)) return decodeXmeye() ?: QrCamera.XmeyeShareError
-        if (raw.isEmpty() || raw.length > 16 * 1024) return QrCamera.Unknown(rawInput)
+        if (raw.isEmpty() || raw.length > 64 * 1024) return QrCamera.Unknown(rawInput)
         parseWifi(raw)?.let { return it }
 
         when (val match = CameraUidEnvelopeDecoder.inspect(raw)) {
