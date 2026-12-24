@@ -127,7 +127,7 @@ object DahuaTunnelManager {
         if (third) Third.diagnostics() else "Motor: dahua-third (boşta)"
 
     private object Third {
-        private const val MAX_STREAMS = 7
+        private const val MAX_STREAMS = 9
         private const val VIDEO_PORT = 18081
         @Volatile private var videoToken = ""
         private val HEALTH = Regex("""BK_HEALTH ptcp counters sent=\d+ peer_recv=\d+ out_unacked=-?\d+ out_msgs=-?\d+ recv=\d+ peer_sent=\d+ in_skew=-?\d+ realms=\d+""")
