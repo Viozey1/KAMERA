@@ -3427,7 +3427,8 @@ class MainActivity : AppCompatActivity() {
     private fun startTunnel(
         serial: String, username: String, password: String, relay: Boolean, tcpRelay: Boolean,
         deviceType: Int, portRetry: Int = 0, rtspPortCount: Int = 9, app: String? = null,
-        reconnect: Boolean = false, remembered: DahuaRoute? = null, onReady: () -> Unit
+        reconnect: Boolean = false, remembered: DahuaRoute? = null,
+        profileRetryAttempted: Boolean = false, onReady: () -> Unit
     ) {
         val generation = ++dahuaRouteGeneration
         pendingDahuaRoute = null
@@ -3456,6 +3457,18 @@ class MainActivity : AppCompatActivity() {
             fallback()
             return true
         }
+        fun retryWithoutProfile(details: String, deadlineReached: Boolean = false): Boolean {
+            if (profileRetryAttempted || selectedApp.isNullOrBlank()) return false
+            if (DahuaEnginePolicy.classifyFailure(details, deadlineReached) !=
+                DahuaEnginePolicy.FailureKind.CONNECTIVITY_OR_PROTOCOL) return false
+            startTunnel(
+                serial, username, password, useUdp, useTcp, selectedType,
+                rtspPortCount = selectedCount, app = null, reconnect = reconnect,
+                remembered = remembered?.copy(profile = ""), profileRetryAttempted = true,
+                onReady = onReady
+            )
+            return true
+        }
         if (!started) {
             p2pActive = false
             val failure = dahuaP2pFailureDetails()
@@ -3465,6 +3478,7 @@ class MainActivity : AppCompatActivity() {
                 failP2p(dahuaP2pAuthorizationMessage(failure))
                 return
             }
+            if (retryWithoutProfile(failure)) return
             DahuaTunnelManager.stop()
             statusView.text = "Hata: Dahua P2P bağlantısı başlatılamadı: $failure"
             connectBtn.text = "Bağlan"
@@ -3508,6 +3522,7 @@ class MainActivity : AppCompatActivity() {
                             return
                         }
                         if (retryRemembered(err)) return
+                        if (retryWithoutProfile(err)) return
                         if (err.contains("gerekli portlar eksik", ignoreCase = true) && portRetry < 2) {
                             startTunnel(serial, username, password, useUdp, useTcp, selectedType,
                                 portRetry + 1, selectedCount, selectedApp, reconnect, onReady = onReady)
@@ -3541,6 +3556,7 @@ class MainActivity : AppCompatActivity() {
                                 activeProfileId?.let(cameraRepository::forgetDahuaRoute)
                                 failP2p(dahuaP2pAuthorizationMessage(details))
                             } else if (retryRemembered(details)) return
+                            else if (retryWithoutProfile(details, deadlineReached = true)) return
                             else failP2p("P2P zaman aşımı.\n" + details.ifBlank { "Motor henüz yanıt vermedi." })
                         } else {
                             statusView.text = dahuaP2pProgress(selectedType, elapsed)
