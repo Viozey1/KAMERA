@@ -112,7 +112,7 @@ jobs:
       - name: Install Android NDK
         run: sdkmanager "ndk;27.2.12479018"
 
-      - name: Set up Go for DMSS P2P engine
+      - name: Set up Go for unified Dahua P2P engine
         uses: actions/setup-go@v5
         with:
           go-version: '1.25.0'
@@ -127,28 +127,7 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-go1.25-dhfwd-
 
-      - name: Build DMSS P2P engine for Android arm64
-        env:
-          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
-        run: |
-          mkdir -p source/bulutkamera-work/app/src/main/jniLibs/arm64-v8a
-          export CGO_ENABLED=1 GOOS=android GOARCH=arm64
-          export CC="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang"
-          export CGO_LDFLAGS='-Wl,-z,max-page-size=16384'
-          go -C source/bulutkamera-work/vendor/dh-fwd build -trimpath -ldflags='-s -w' -o "$GITHUB_WORKSPACE/source/bulutkamera-work/app/src/main/jniLibs/arm64-v8a/libdhfwd.so" .
-          mkdir -p source/bulutkamera-work/app/src/main/assets
-          cp source/bulutkamera-work/vendor/dh-fwd/LICENSE source/bulutkamera-work/app/src/main/assets/dh-fwd-LICENSE.txt
-          chmod 755 source/bulutkamera-work/app/src/main/jniLibs/arm64-v8a/libdhfwd.so
-
-      - name: Build independent Dahua P2P engine for Android arm64
-        env:
-          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
-        run: |
-          bash scripts/build_dahua_second_engine.sh
-          cp source/bulutkamera-work/vendor/dahua-p2p/LICENSE source/bulutkamera-work/app/src/main/assets/dahua-p2p-LICENSE.txt
-
-      - name: Build experimental third Dahua engine for Android arm64
-        if: github.ref == 'refs/heads/feature/dahua-third-engine'
+      - name: Build unified Dahua P2P engine for Android arm64
         env:
           ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
         run: |
