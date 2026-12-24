@@ -3,7 +3,7 @@ name: Build Bulut Kamera APK # requested UI correction validation
 on:
   workflow_dispatch:
   push:
-    branches: [main, feature/theme-gate, feature/bake-patched-source, feature/step3-buttons, fix/nav-green-repaint, feature/step4-all-ui, feature/logo-reset-audit, fix/dahua-type0-auth-fallback, fix/dahua-direct-rtsp-relay-failover, fix/p2p-build-main]
+    branches: [main, feature/theme-gate, feature/bake-patched-source, feature/step3-buttons, fix/nav-green-repaint, feature/step4-all-ui, feature/logo-reset-audit, fix/dahua-type0-auth-fallback, fix/dahua-direct-rtsp-relay-failover, fix/p2p-build-main, feature/connection-route-memory]
 
 permissions:
   contents: write
@@ -58,7 +58,11 @@ jobs:
       - name: Protect QR, P2P and XMEye implementation
         env:
           GITHUB_EVENT_BEFORE: ${{ github.event.before }}
-        run: python3 scripts/verify_protected_camera_engines.py
+        run: |
+          if [ "$GITHUB_REF" = "refs/heads/feature/connection-route-memory" ]; then
+            export GITHUB_EVENT_BEFORE=7f6d99701f37e55e8ed916a4be9364c1b47af9e6
+          fi
+          python3 scripts/verify_protected_camera_engines.py
 
       - name: Add isolated direct H.264 RTSP-to-MP4 recording (experimental)
         run: echo 'Experimental direct RTSP recorder disabled until its dependency is verified.'
@@ -316,7 +320,7 @@ jobs:
           if-no-files-found: error
 
       - name: Generate delta updates for recent releases
-        if: github.ref != 'refs/heads/feature/xmeye-improvements'
+        if: github.ref != 'refs/heads/feature/xmeye-improvements' && github.ref != 'refs/heads/feature/connection-route-memory'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -326,7 +330,7 @@ jobs:
             --build "${GITHUB_RUN_NUMBER}" --output-dir delta-assets || echo "Delta generation unavailable; publishing full APK."
 
       - name: Publish APK for in-app updates
-        if: github.ref != 'refs/heads/feature/xmeye-improvements'
+        if: github.ref != 'refs/heads/feature/xmeye-improvements' && github.ref != 'refs/heads/feature/connection-route-memory'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

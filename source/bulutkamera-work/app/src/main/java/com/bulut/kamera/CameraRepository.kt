@@ -46,9 +46,26 @@ class CameraRepository(context: Context) {
     @Synchronized
     fun upsert(profile: CameraProfile, password: String? = null) {
         val profiles = all().associateBy { it.id }.toMutableMap()
-        profiles[profile.id] = profile
+        val previous = profiles[profile.id]
+        val connectionChanged = previous != null && (previous.supportsRouteMemory() || profile.supportsRouteMemory()) &&
+            (!previous.sameConnection(profile) || (password != null && readPassword(profile.id) != password))
+        profiles[profile.id] = if (connectionChanged) profile.clearRouteMemory().copy(
+            channelsJson = "", channelsFetchedAt = 0
+        ) else profile
         persist(profiles.values.toList())
         if (password != null) savePassword(profile.id, password)
+    }
+
+    /** Merge only into the same existing connection; never revive deleted/edited profiles. */
+    @Synchronized
+    internal fun updateConnectionProfile(expected: CameraProfile, password: String, update: (CameraProfile) -> CameraProfile): CameraProfile? {
+        val profiles = all().associateBy { it.id }.toMutableMap()
+        val current = profiles[expected.id] ?: return null
+        if (!current.sameConnection(expected) || readPassword(expected.id) != password) return null
+        val updated = update(current)
+        profiles[expected.id] = updated
+        persist(profiles.values.toList())
+        return updated
     }
 
     @Synchronized
@@ -127,7 +144,14 @@ class CameraRepository(context: Context) {
                 .put("channelsJson", profile.channelsJson)
                 .put("httpPort", profile.httpPort)
                 .put("deviceUserId", profile.deviceUserId)
-                .put("deviceType", profile.deviceType))
+                .put("deviceType", profile.deviceType)
+                .put("routeVerifiedAt", profile.routeVerifiedAt)
+                .put("routeFailCount", profile.routeFailCount)
+                .put("directTransport", profile.directTransport)
+                .put("directPath", profile.directPath)
+                .put("channelsFetchedAt", profile.channelsFetchedAt)
+                .put("directRouteChannel", profile.directRouteChannel)
+                .put("directRouteSubStream", profile.directRouteSubStream))
         }
         prefs.edit().putString(PROFILES_KEY, array.toString()).apply()
     }
@@ -152,7 +176,14 @@ class CameraRepository(context: Context) {
         channelsJson = optString("channelsJson", ""),
         httpPort = optInt("httpPort", 80),
         deviceUserId = optString("deviceUserId", ""),
-        deviceType = optInt("deviceType", 0)
+        deviceType = optInt("deviceType", 0),
+        routeVerifiedAt = optLong("routeVerifiedAt", 0),
+        routeFailCount = optInt("routeFailCount", 0),
+        directTransport = optString("directTransport", ""),
+        directPath = optString("directPath", ""),
+        channelsFetchedAt = optLong("channelsFetchedAt", 0),
+        directRouteChannel = optInt("directRouteChannel", 0),
+        directRouteSubStream = optBoolean("directRouteSubStream", true)
     )
 
     private fun getOrCreateKey(cameraId: String): SecretKey {
