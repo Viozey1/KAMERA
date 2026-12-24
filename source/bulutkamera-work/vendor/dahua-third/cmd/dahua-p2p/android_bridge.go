@@ -27,6 +27,7 @@ const androidMaxStreams = 7 // Reserve one of the upstream default eight realms 
 
 type androidConfig struct {
 	VideoToken string
+	DeviceAuthType int
 	Serial             string
 	Username           string
 	Password           string
@@ -44,7 +45,7 @@ func readAndroidConfig(input io.Reader) (androidConfig, error) {
 	var cfg androidConfig
 	err := json.NewDecoder(input).Decode(&cfg)
 	if err != nil || strings.TrimSpace(cfg.Serial) == "" || strings.TrimSpace(cfg.Username) == "" ||
-		cfg.Password == "" || !dh.ValidPreferredTransport(cfg.PreferredTransport) || (cfg.AppProfile != "" && cfg.AppProfile != dh.ProfileSmartPSS && cfg.AppProfile != dh.ProfileDMSS) || cfg.Streams < 1 || cfg.Streams > androidMaxStreams {
+		cfg.Password == "" || cfg.DeviceAuthType < 0 || cfg.DeviceAuthType > 1 || !dh.ValidPreferredTransport(cfg.PreferredTransport) || (cfg.AppProfile != "" && cfg.AppProfile != dh.ProfileSmartPSS && cfg.AppProfile != dh.ProfileDMSS) || cfg.Streams < 1 || cfg.Streams > androidMaxStreams {
 		return androidConfig{}, errors.New("invalid config")
 	}
 	return cfg, nil
@@ -148,7 +149,8 @@ func runAndroid() int {
 	client, err := dahua.ConnectWithConfig(dahua.Config{
 		Serial: cfg.Serial, Username: cfg.Username, Password: cfg.Password,
 		Timeout: 6 * time.Second, MaxRealms: dahua.DefaultMaxRealmsPerTunnel,
-		RequireDeviceAuth:  true,
+		RequireDeviceAuth:  cfg.DeviceAuthType == 1,
+		ForceLegacyAuth:    cfg.DeviceAuthType == 0,
 		PreferredTransport: cfg.PreferredTransport,
 		AppProfile: cfg.AppProfile,
 		Trace: func(format string, args ...any) {
