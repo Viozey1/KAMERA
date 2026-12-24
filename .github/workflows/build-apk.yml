@@ -336,3 +336,4 @@ jobs:
             --title "Bulut Kamera build ${GITHUB_RUN_NUMBER}" \
             --notes "Bulut Kamera otomatik güncelleme paketi." \
             --latest
+# Build trigger: camera engine and UI library expansion verification
