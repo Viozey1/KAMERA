@@ -1922,6 +1922,22 @@ func (t *Tunnel) readLoop(done chan struct{}, u *UDP) {
 					// recovery attempts did not land — hand the port to a
 					// full rebuild (runWithRetries).
 					if silent > silenceGiveUp {
+						// A dead direct RTSP tunnel must reconnect in relay mode even
+						// when no local RTSP client survived long enough for the
+						// per-client silent-data watchdog to observe it.
+						if u == t.deviceRemote {
+							rtspPort := t.camRTSP
+							if rtspPort <= 0 {
+								rtspPort = 554
+							}
+							for _, spec := range t.specs {
+								if spec.Remote == rtspPort {
+									t.forceRelayNext.Store(true)
+									t.logf("direct RTSP heartbeat expired on port %d; next connection will try relay", rtspPort)
+									break
+								}
+							}
+						}
 						t.fail(fmt.Errorf("heartbeat timeout: no PTCP on primary socket for %v", silent.Round(time.Second)))
 						return
 					}
