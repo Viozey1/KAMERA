@@ -3323,7 +3323,7 @@ class MainActivity : AppCompatActivity() {
         if (!DahuaTunnelManager.available(this) &&
             !(savedRoute?.engine == DahuaRoute.Engine.SECONDARY && DahuaTunnelManager.secondaryAvailable(this)) &&
             !(savedRoute?.engine == DahuaRoute.Engine.THIRD && DahuaTunnelManager.thirdAvailable(this))) {
-            statusView.text = "Hata: P2P kutuphanesi (libdhp2p.so) APK icinde yok. README'ye bakin."
+            statusView.text = "Hata: Dahua P2P motoru (libdahuathird.so) APK icinde yok. README'ye bakin."
             connectBtn.text = "Baglan"
             return
         }
