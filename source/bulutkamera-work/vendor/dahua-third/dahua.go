@@ -78,6 +78,7 @@ type Config struct {
 	PreferredTransport string // Empty selects normal discovery.
 	AppProfile string // smartpss or dmss.
 	RequireDeviceAuth  bool   // Refuse a channel if authenticated negotiation is unavailable.
+	ForceLegacyAuth    bool   // Force Type-0 channel negotiation for legacy devices.
 
 	// Trace and Error report protocol activity. This package owns no logger,
 	// so the caller wires them to one; while nil, nothing is formatted.
@@ -98,6 +99,7 @@ func ConnectWithConfig(cfg Config) (*Client, error) {
 		Timeout:            cfg.Timeout,
 		P2PPort:            cfg.P2PPort,
 		RequireDeviceAuth:  cfg.RequireDeviceAuth,
+		ForceLegacyAuth:    cfg.ForceLegacyAuth,
 		PreferredTransport: cfg.PreferredTransport,
 		AppProfile: cfg.AppProfile,
 		Trace:              cfg.Trace,
