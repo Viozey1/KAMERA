@@ -137,13 +137,11 @@ jobs:
           python3 scripts/collect_dahua_third_notices.py source/bulutkamera-work/app/src/main/assets/dahua-third-dependencies.txt
 
       - name: Set up Go for V380 engine
-        if: github.ref == 'refs/heads/feature/dahua-third-engine'
         uses: actions/setup-go@v5
         with:
           go-version: '1.26.0'
           cache: false
-      - name: Build independent V380 engine for Android arm64
-        if: github.ref == 'refs/heads/feature/dahua-third-engine'
+      - name: Build V380 engine for Android arm64
         env:
           ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
         run: bash scripts/build_v380_engine.sh
