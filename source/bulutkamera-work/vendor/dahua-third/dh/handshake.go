@@ -35,6 +35,7 @@ type HandshakeOptions struct {
 	DeviceUsername    string
 	DevicePassword    string
 	RequireDeviceAuth bool
+	ForceLegacyAuth bool // Explicitly use the legacy Type-0 channel body.
 
 	// P2PPort is the local UDP port for the device connection.
 	// Use a fixed port with k8s hostPort to bypass pod-level NAT.
@@ -230,7 +231,7 @@ func handshakeSmartPSS(opts HandshakeOptions) (result *HandshakeResult, err erro
 	var deviceKey []byte
 	var deviceNonce int
 
-	needsAuth := opts.DeviceUsername != "" && opts.DevicePassword != "" && randsalt != ""
+	needsAuth := !opts.ForceLegacyAuth && opts.DeviceUsername != "" && opts.DevicePassword != "" && randsalt != ""
 
 	if needsAuth {
 		deviceKey = GetDeviceKey(opts.DeviceUsername, opts.DevicePassword, randsalt)
