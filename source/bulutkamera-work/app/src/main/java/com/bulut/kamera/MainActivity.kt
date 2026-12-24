@@ -2615,7 +2615,7 @@ class MainActivity : AppCompatActivity() {
                 }
             })
 
-                        val url = buildRtspUrl(
+            val url = buildRtspUrl(
                 streamHost, streamPort, user, pass, channel.number, sub, pathOverride,
                 brandSpinner.selectedItem?.toString() ?: "Dahua / Imou"
             )
@@ -2639,7 +2639,7 @@ class MainActivity : AppCompatActivity() {
                         Thread {
                             val socketResult = runCatching {
                                 Socket().use { socket ->
-                                    socket.connect(InetSocketAddress("127.0.0.1", diagnosticPort), 1800)
+                                    socket.connect(InetSocketAddress(streamHost, diagnosticPort), 1800)
                                     "TCP AÇIK"
                                 }
                             }.fold({ it }, { "TCP KAPALI: ${it.javaClass.simpleName}: ${it.message ?: "bağlantı reddedildi"}" })
@@ -2648,7 +2648,7 @@ class MainActivity : AppCompatActivity() {
                                 if (multiPlayers.any { it.second === exo } &&
                                     exo.playbackState != Player.STATE_READY) {
                                     loading.visibility = View.GONE
-                                    errorOverlay.text = "Görüntü gelmedi\n127.0.0.1:$diagnosticPort\n$socketResult"
+                                    errorOverlay.text = "Görüntü gelmedi\n$streamHost:$diagnosticPort\n$socketResult"
                                     errorOverlay.visibility = View.VISIBLE
                                     statusView.text = "P2P teşhis — kanal ${channel.number}\n" +
                                         "RTSP: ${if (sub) "alt" else "ana"} akış\n$socketResult\n" +
