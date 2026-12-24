@@ -29,3 +29,11 @@ The unit tests use public synthetic Hikvision export examples for all three expo
 - Unknown or unsupported QR payloads never fall through to the FunSDK native decoder.
 - FunSDK QR decoding is invoked only for the recognized XMEye share route.
 - QR parsing and result presentation are guarded and run away from the main UI thread.
+
+
+## Additional parser routing
+
+- Hikvision / HiLook serial QR values are recognized when the payload carries an explicit vendor hint; supported verification-code fields are retained for display.
+- Generic iCSee / XMEye share-code fields and URL query parameters are identified separately. The app displays/copies these codes but does not claim to implement the providers' encrypted share protocol.
+- Additional device-ID aliases include serialno, device_sn, cloud_id, dev_id, device_no, device sequence, and MAC identifiers.
+- Dahua / DMSS / SmartPSS / Easy4IP share payloads remain routed through the dedicated Dahua QR decoder and are not consumed by the generic share-code parser.
