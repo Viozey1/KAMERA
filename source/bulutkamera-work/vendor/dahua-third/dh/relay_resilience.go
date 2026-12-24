@@ -6,6 +6,13 @@ import (
 )
 
 const RelayAllocLimit = 6
+
+const (
+	relayAgentAllocTimeout = 4 * time.Second
+	relayStartRetries = 3
+	relayStartAuthRetries = 3
+	relayStartRetransDelay = 1200 * time.Millisecond
+)
 var relayAllocationSlots = make(chan struct{}, RelayAllocLimit)
 
 func acquireRelayAllocation(timeout time.Duration) (func(), error) {

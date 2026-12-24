@@ -287,7 +287,10 @@ func handshakeSmartPSS(opts HandshakeOptions) (result *HandshakeResult, err erro
 				if splitErr != nil { penalizeRelayDispatcher(dispatcher); lastErr=splitErr; continue }
 				if err=deviceClient.Connect(relayHost,relayPort); err!=nil { penalizeRelayDispatcher(dispatcher); lastErr=err; continue }
 				if err=deviceClient.Request("/relay/agent",""); err!=nil { penalizeRelayDispatcher(dispatcher); lastErr=err; continue }
+				oldAllocTimeout := deviceClient.timeout
+				deviceClient.timeout = relayAgentAllocTimeout
 				agentResp, readErr := deviceClient.ReadFinal(deviceClient.cseq)
+				deviceClient.timeout = oldAllocTimeout
 				if readErr!=nil {
 					if errors.Is(readErr,ErrAuthenticationFailed) { return readErr }
 					penalizeRelayDispatcher(dispatcher); lastErr=readErr; continue
@@ -302,13 +305,38 @@ func handshakeSmartPSS(opts HandshakeOptions) (result *HandshakeResult, err erro
 				localIP,ipErr:=deviceClient.LocalIPFor(candidateHost,candidatePort)
 				if ipErr!=nil { penalizeRelayDispatcher(dispatcher); lastErr=ipErr; continue }
 				body:=fmt.Sprintf("<body><Client>%s:%d</Client></body>",localIP,deviceClient.LocalPort())
-				if err=deviceClient.Request(fmt.Sprintf("/relay/start/%s",token),body); err!=nil {
-					if errors.Is(err,ErrAuthenticationFailed) { return err }
-					penalizeRelayDispatcher(dispatcher); lastErr=err; continue
+				started := false
+				authRetries := 0
+				for attempt := 0; attempt < relayStartRetries+relayStartAuthRetries; attempt++ {
+					if err = deviceClient.Request(fmt.Sprintf("/relay/start/%s", token), body); err != nil {
+						lastErr = err
+						break
+					}
+					oldTimeout := deviceClient.timeout
+					deviceClient.timeout = relayStartRetransDelay
+					_, startErr := deviceClient.ReadFinal(deviceClient.cseq)
+					deviceClient.timeout = oldTimeout
+					if startErr == nil {
+						started = true
+						break
+					}
+					if errors.Is(startErr, ErrAuthenticationFailed) {
+						authRetries++
+						if authRetries > relayStartAuthRetries {
+							lastErr = startErr
+							break
+						}
+						continue
+					}
+					lastErr = startErr
+					if !errors.Is(startErr, ErrTimeout) {
+						break
+					}
 				}
-				if _,err=deviceClient.ReadFinal(deviceClient.cseq); err!=nil {
-					if errors.Is(err,ErrAuthenticationFailed) { return err }
-					penalizeRelayDispatcher(dispatcher); lastErr=err; continue
+				if !started {
+					penalizeRelayDispatcher(dispatcher)
+					if lastErr == nil { lastErr = ErrTimeout }
+					continue
 				}
 				forgiveRelayDispatcher(dispatcher)
 				agentToken,agentAddr=token,candidateAgent
