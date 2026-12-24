@@ -26,7 +26,14 @@ data class CameraProfile(
     val channelsJson: String = "",
     val httpPort: Int = 80,
     val deviceUserId: String = "",
-    val deviceType: Int = 0
+    val deviceType: Int = 0,
+    val routeVerifiedAt: Long = 0,
+    val routeFailCount: Int = 0,
+    val directTransport: String = "",
+    val directPath: String = "",
+    val channelsFetchedAt: Long = 0,
+    val directRouteChannel: Int = 0,
+    val directRouteSubStream: Boolean = true
 ) {
     init {
         require(id.isNotBlank()) { "Kamera kimliği boş olamaz" }

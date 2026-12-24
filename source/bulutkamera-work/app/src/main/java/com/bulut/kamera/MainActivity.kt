@@ -118,6 +118,10 @@ class MainActivity : AppCompatActivity() {
     private var pendingXmeyeSnapshot: android.graphics.Bitmap? = null
     private var xmeyeSnapshotPending = false
     private var deferredP2pStop: Runnable? = null
+    private var routeSession: RoutePlaybackSession? = null
+    private var lastTunnelKey: String? = null
+    private var lastTunnelProfileId: String? = null
+    private var lastTunnelApp: String? = null
     private var p2pRelayRetried = false
     private var p2pTcpRelayRetried = false
     private var p2pLegacyTypeRetried = false
@@ -656,6 +660,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        validateRememberedTunnelProfile()
         val resumeXmeye = xmeyeResumeId
         xmeyeResumeId = null
         if (resumeXmeye != null && resumeXmeye == activeProfileId && xmeyeConnection == null &&
@@ -1090,7 +1095,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         connectBtn.setOnClickListener {
-            if (multiPlayers.isNotEmpty() || player != null || p2pActive || xmeyeConnection != null) stopPlayback()
+            if (multiPlayers.isNotEmpty() || player != null || p2pActive || xmeyeConnection != null || routeSession != null) stopPlayback()
             else startPlayback()
         }
     }
@@ -1288,7 +1293,7 @@ class MainActivity : AppCompatActivity() {
         d.setOnDismissListener {
             if (addingP2p) {
                 addingP2p = false
-                P2pTunnel.stop()
+                stopRememberedTunnel()
             }
         }
         val box=BulutUi.card(this, padH = 22f, padV = 22f, radius = 26f)
@@ -1337,9 +1342,10 @@ class MainActivity : AppCompatActivity() {
                 var legacyTypeRetried=false
                 var activeType=1
                 var type1Error=""
+                clearTunnelIdentity()
                 if(!P2pTunnel.start(this,serial,u,pw,relay.isChecked,false,1)){
                     val firstError=dahuaP2pFailureDetails()
-                    P2pTunnel.stop()
+                    stopRememberedTunnel()
                     add.isEnabled=true; add.text="Tekrar dene"; info.text="P2P motoru başlatılamadı: $firstError"; return
                 }
                 addingP2p = true
@@ -1357,7 +1363,7 @@ class MainActivity : AppCompatActivity() {
                                 if (!addingP2p || !d.isShowing) return@runOnUiThread
                                 val winningApp = P2pTunnel.detectedAppProfile()
                                 addingP2p = false
-                                P2pTunnel.stop()
+                                stopRememberedTunnel()
                                 if(result.isFailure){ add.isEnabled=true; add.text="Tekrar dene"; info.text="Doğrulama başarısız: ${result.exceptionOrNull()?.message}"; return@runOnUiThread }
                                 val foundChannels = result.getOrNull().orEmpty()
                                 val selectedMode = if (relay.isChecked) 1 else 0
@@ -1383,7 +1389,7 @@ class MainActivity : AppCompatActivity() {
                             if(activeType==1 && !legacyTypeRetried &&
                                 (dahuaP2pLegacyCompatible(firstError) || dahuaP2pAuthorizationDenied(firstError))){
                                 legacyTypeRetried=true
-                                P2pTunnel.stop()
+                                stopRememberedTunnel()
                                 activeType=0
                                 info.text="Type 1 başarısız: $firstError\nEski tip (Type 0) deneniyor..."
                                 if(P2pTunnel.start(this@MainActivity,serial,u,pw,relay.isChecked,false,0)){
@@ -1396,13 +1402,13 @@ class MainActivity : AppCompatActivity() {
                                 }
                             } else if(dahuaP2pAuthorizationDenied(firstError)){
                                 addingP2p = false
-                                P2pTunnel.stop()
+                                stopRememberedTunnel()
                                 add.isEnabled=true; add.text="Tekrar dene"
                                 val type1Detail=if(activeType==0 && type1Error.isNotBlank()) "\nType 1 ayrıntısı: $type1Error" else ""
                                 info.text=dahuaP2pAuthorizationMessage(firstError) + type1Detail
                             } else {
                                 addingP2p = false
-                                P2pTunnel.stop()
+                                stopRememberedTunnel()
                                 add.isEnabled=true; add.text="Tekrar dene"
                                 val type1Detail=if(activeType==0 && type1Error.isNotBlank()) "\nType 1 ayrıntısı: $type1Error" else ""
                                 info.text="P2P hatası (Type $activeType): $firstError$type1Detail"
@@ -1413,7 +1419,7 @@ class MainActivity : AppCompatActivity() {
                             if(elapsed > dahuaP2pTimeoutMs(activeType)) {
                                 val details = P2pTunnel.diagnostics()
                                 addingP2p = false
-                                P2pTunnel.stop()
+                                stopRememberedTunnel()
                                 add.isEnabled=true; add.text="Tekrar dene"
                                 info.text="P2P bağlantı zaman aşımı.\n" + details.ifBlank { "Motor henüz yanıt vermedi." }
                             } else {
@@ -1551,6 +1557,7 @@ class MainActivity : AppCompatActivity() {
                             .setMessage("${profile.name} kayıtlı kameralardan silinsin mi?")
                             .setNegativeButton("Vazgeç", null)
                             .setPositiveButton("Sil") { _, _ ->
+                                if (lastTunnelProfileId == profile.id) stopRememberedTunnel()
                                 cameraRepository.delete(profile.id)
                                 cameraPreviewFile(profile.id).delete()
                                 renderSavedCameras()
@@ -1804,7 +1811,8 @@ class MainActivity : AppCompatActivity() {
         if (::detailStateValue.isInitialized) detailStateValue.text = "Görüntü geliyor"
     }
 
-    private fun openSavedCamera(profile: CameraProfile) {
+    private fun openSavedCamera(cardProfile: CameraProfile) {
+        val profile = cameraRepository.all().firstOrNull { it.id == cardProfile.id } ?: return
         if (profile.isP2p && profile.brand.equals("XMEye", true)) {
             startXmeyePlayback(profile, cameraRepository.readPassword(profile.id), defaultSubStream(profile.useSubStream))
             return
@@ -2322,7 +2330,7 @@ class MainActivity : AppCompatActivity() {
     private fun closeCameraDetail() {
         detailLiveHandler.removeCallbacks(detailLivePoll)
         if(detailFullscreen) setDetailFullscreen(false)
-        stopPlayback()
+        stopPlayback(keepTunnel = true)
         activeProfileId?.let { setLive(it, false) }
         activeProfileId=null
         renderSavedCameras()
@@ -2436,6 +2444,7 @@ class MainActivity : AppCompatActivity() {
         val streamRoute = if (p2p) {
             p2pStreamRoute ?: P2pStreamRoute.dhFwd(P2pTunnel.activeRtspPortCount().coerceAtLeast(1))
         } else null
+        val session = routeSession
         val streamHost = streamRoute?.host ?: host
         val maxGridStreams = if (p2p) {
             streamRoute!!.channelCount
@@ -2520,7 +2529,19 @@ class MainActivity : AppCompatActivity() {
             tilePlayerView.player = exo
             exo.volume = if (!playbackMuted && index == 0) 1f else 0f
             var alternateStreamTried = false
-            var directUdpTried = false // Generic IP/RTSP only; P2P remains TCP.
+            val saved = session?.profile
+            val brand = if (p2p) "Dahua / Imou" else saved?.brand ?: brandSpinner.selectedItem?.toString() ?: "Dahua / Imou"
+            val defaultUrl = buildRtspUrl(streamHost, if (p2p) streamRoute!!.rtspPortForChannelIndex(index) else port,
+                user, pass, channel.number, sub, pathOverride, brand)
+            var usingSavedDirect = !p2p && session?.directFast == true && saved != null
+            val rememberedPath = saved?.directPath?.takeIf {
+                usingSavedDirect && saved != null && saved.directRouteChannel == channel.number && saved.directRouteSubStream == sub &&
+                    ConnectionRouteMemory.safeDirectPath(it)
+            }
+            var currentUrl = if (rememberedPath != null)
+                buildRtspUrl(host, port, user, pass, channel.number, sub, rememberedPath, brand)
+            else defaultUrl
+            var directUdpTried = usingSavedDirect && saved?.directTransport == "udp" // P2P stays TCP.
             var firstStreamError = ""
             val streamPort = if (p2p) streamRoute!!.rtspPortForChannelIndex(index) else port
             var channelRetryCount = 0
@@ -2558,14 +2579,48 @@ class MainActivity : AppCompatActivity() {
                     if (p2p) statusView.text = "P2P video bilgisi alındı: kanal ${channel.number}, ${videoSize.width}x${videoSize.height}."
                 }
                 override fun onRenderedFirstFrame() {
+                    if (multiPlayers.none { it.second === exo } || routeSession !== session) return
                     markLive()
+                    firstFrameRendered = true
+                    if (session != null && !session.firstFrame) {
+                        session.firstFrame = true
+                        if (p2p) saveVerifiedP2pRoute(session)
+                        else saveVerifiedDirectRoute(session, currentUrl, !directUdpTried, channel.number, sub)
+                    }
                     if (p2p) {
-                        firstFrameRendered = true
                         errorOverlay.visibility = View.GONE
                         loading.visibility = View.GONE
                     }
                 }
                 override fun onPlayerError(error: PlaybackException) {
+                    if (multiPlayers.none { it.second === exo } || routeSession !== session) return
+                    val errorDetails = generateSequence(error as Throwable?) { it.cause }
+                        .take(5).joinToString(" <- ") { it.message.orEmpty() }
+                    if (ConnectionRouteMemory.authorizationDenied(errorDetails)) {
+                        session?.authorizationDenied = true
+                        if (p2p) {
+                            failP2p(dahuaP2pAuthorizationMessage(errorDetails))
+                        } else {
+                            loading.visibility = View.GONE
+                            errorOverlay.text = "RTSP kimlik doğrulaması reddedildi. Kullanıcı adı, şifre ve erişim yetkisini kontrol edin."
+                            errorOverlay.visibility = View.VISIBLE
+                            statusView.text = errorOverlay.text
+                        }
+                        return
+                    }
+                    if (!p2p && usingSavedDirect) {
+                        usingSavedDirect = false
+                        session?.let { recordRouteFailure(it) }
+                        val needsDefaultTcp = directUdpTried || currentUrl != defaultUrl
+                        currentUrl = defaultUrl
+                        if (needsDefaultTcp) {
+                            directUdpTried = false
+                            exo.setMediaSource(RtspMediaSource.Factory().setForceUseRtpTcp(true)
+                                .createMediaSource(MediaItem.fromUri(currentUrl)))
+                            exo.prepare()
+                            return
+                        }
+                    }
                     // Some ordinary IP cameras reject interleaved RTP-over-TCP.
                     // Try UDP once for direct RTSP only; never change P2P transport.
                     if (!p2p && !directUdpTried) {
@@ -2573,10 +2628,9 @@ class MainActivity : AppCompatActivity() {
                         loading.visibility = View.VISIBLE
                         errorOverlay.visibility = View.GONE
                         statusView.text = "Kanal ${channel.number}: TCP başarısız; UDP aktarımı deneniyor..."
-                        val directUrl = buildRtspUrl(host, port, user, pass, channel.number, sub, pathOverride,
-                            brandSpinner.selectedItem?.toString() ?: "Genel RTSP")
+                        currentUrl = defaultUrl
                         exo.setMediaSource(RtspMediaSource.Factory().setForceUseRtpTcp(false)
-                            .createMediaSource(MediaItem.fromUri(directUrl)))
+                            .createMediaSource(MediaItem.fromUri(currentUrl)))
                         exo.prepare()
                         return
                     }
@@ -2588,12 +2642,12 @@ class MainActivity : AppCompatActivity() {
                         statusView.text = "Kanal ${channel.number}: ${channelRetryCount}. yeniden deneme (${delay / 1000.0} sn)"
                         handler.postDelayed({
                             if (multiPlayers.any { it.second === exo }) {
-                                val retryPort = streamPort
-                                val retrySub = if (p2p && alternateStreamTried) !sub else sub
-                                val retryUrl = buildRtspUrl(streamHost, retryPort, user, pass, channel.number, retrySub, pathOverride,
-                                    brandSpinner.selectedItem?.toString() ?: "Dahua / Imou")
+                                if (p2p) {
+                                    val retrySub = if (alternateStreamTried) !sub else sub
+                                    currentUrl = buildRtspUrl(streamHost, streamPort, user, pass, channel.number, retrySub, pathOverride, brand)
+                                }
                                 exo.setMediaSource(RtspMediaSource.Factory().setForceUseRtpTcp(!directUdpTried)
-                                    .createMediaSource(MediaItem.fromUri(retryUrl)))
+                                    .createMediaSource(MediaItem.fromUri(currentUrl)))
                                 exo.prepare()
                             }
                         }, delay)
@@ -2618,12 +2672,12 @@ class MainActivity : AppCompatActivity() {
                         statusView.text = "Kanal ${channel.number}: ilk akış açılamadı; alternatif akış deneniyor..."
                         val fallbackPort = streamPort
                         val fallbackUrl = buildRtspUrl(
-                            streamHost, fallbackPort, user, pass, channel.number, !sub, pathOverride,
-                            brandSpinner.selectedItem?.toString() ?: "Dahua / Imou"
+                            streamHost, fallbackPort, user, pass, channel.number, !sub, pathOverride, brand
                         )
+                        currentUrl = fallbackUrl
                         exo.setMediaSource(
                             RtspMediaSource.Factory().setForceUseRtpTcp(true)
-                                .createMediaSource(MediaItem.fromUri(fallbackUrl))
+                                .createMediaSource(MediaItem.fromUri(currentUrl))
                         )
                         exo.prepare()
                     } else {
@@ -2637,13 +2691,9 @@ class MainActivity : AppCompatActivity() {
                 }
             })
 
-            val url = buildRtspUrl(
-                streamHost, streamPort, user, pass, channel.number, sub, pathOverride,
-                brandSpinner.selectedItem?.toString() ?: "Dahua / Imou"
-            )
             exo.setMediaSource(
-                RtspMediaSource.Factory().setForceUseRtpTcp(true)
-                    .createMediaSource(MediaItem.fromUri(url))
+                RtspMediaSource.Factory().setForceUseRtpTcp(!directUdpTried)
+                    .createMediaSource(MediaItem.fromUri(currentUrl))
             )
             exo.playWhenReady = true
             // Stagger RTSP handshakes so the recorder/P2P tunnel is not hit by
@@ -2986,9 +3036,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     // P2P_SPEED_RELIABILITY_V2
-    private fun startPlayback() {
+    private fun startPlayback(forceFullP2p: Boolean = false, forceFullDirect: Boolean = false) {
         deferredP2pStop?.let(handler::removeCallbacks)
         deferredP2pStop = null
+        if (routeSession != null) stopPlayback(keepStatus = true, keepTunnel = true)
+        deferredP2pStop?.let(handler::removeCallbacks)
+        deferredP2pStop = null
+        routeSession = null
         val p2p = isP2p()
         val serial = serialInput.text.toString().trim().uppercase()
         val host = hostInput.text.toString().trim()
@@ -3007,6 +3061,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         if (user.isEmpty() || (p2p && pass.isEmpty()) || (p2p && serial.isEmpty()) || (!p2p && host.isEmpty())) {
+            stopRememberedTunnel()
             statusView.text = if (p2p) "Durum: Seri no, kullanici adi ve sifre gerekli"
             else "Durum: IP, kullanici adi ve sifre gerekli"
             return
@@ -3024,73 +3079,228 @@ class MainActivity : AppCompatActivity() {
         connectBtn.text = "Durdur"
 
         val savedProfile = savedActiveProfile()
+        val session = RoutePlaybackSession(savedProfile, pass)
+        routeSession = session
         val cachedChannels = savedProfile?.let { decodeSavedChannels(it.channelsJson) }.orEmpty()
-        if (cachedChannels.isNotEmpty()) discoveredDahuaChannels = cachedChannels
+        discoveredDahuaChannels = cachedChannels
         if (!p2p) {
-            if (cachedChannels.isNotEmpty()) {
-                startDahuaChannelGrid(host, port, user, pass, cachedChannels, sub, rtspPath, p2p = false)
-                Thread { runCatching { DahuaChannelDiscovery.fetch(host, savedProfile?.httpPort ?: 80, user, pass) }
-                    .getOrNull()?.takeIf { it.isNotEmpty() }?.let { fresh ->
-                        cameraRepository.upsert(savedProfile?.copy(channelsJson = encodeChannels(fresh)) ?: return@Thread)
-                    } }.start()
-            } else discoverDahuaChannels(host, savedProfile?.httpPort ?: 80, user, pass) {
-                startDahuaChannelGrid(host, port, user, pass, discoveredDahuaChannels, sub, rtspPath, p2p = false)
+            stopRememberedTunnel()
+            p2pActive = false
+            session.directFast = !forceFullDirect && ConnectionRouteMemory.shouldUseFastPath(session.profile?.takeIf { it.supportsRouteMemory() }?.savedRoute())
+            val stale = ConnectionRouteMemory.channelsStale(savedProfile?.channelsFetchedAt ?: 0, System.currentTimeMillis())
+            val openGrid: (List<DahuaChannelDiscovery.Channel>) -> Unit = { channels ->
+                if (routeSession === session) {
+                    startDahuaChannelGrid(host, port, user, pass,
+                        channels.ifEmpty { listOf(DahuaChannelDiscovery.Channel(channel, "Kanal $channel")) },
+                        sub, rtspPath, p2p = false)
+                    if (session.directFast) handler.postDelayed({
+                        if (routeSession === session && !session.firstFrame && !session.authorizationDenied) {
+                            recordRouteFailure(session)
+                            stopPlayback(keepStatus = true)
+                            startPlayback(forceFullDirect = true)
+                        }
+                    }, ConnectionRouteMemory.FIRST_FRAME_TIMEOUT_MS + 650L * minOf(channels.size, remoteUiSettings.maxChannels))
+                }
+            }
+            if (cachedChannels.isNotEmpty() || !stale || session.directFast) {
+                openGrid(cachedChannels)
+                if (stale) fetchRouteChannels(session, host, savedProfile?.httpPort ?: 80, user, pass)
+            } else discoverDahuaChannels(session, host, savedProfile?.httpPort ?: 80, user, pass) {
+                openGrid(discoveredDahuaChannels)
             }
             return
         }
 
         if (!P2pTunnel.available(this)) {
+            stopRememberedTunnel()
+            routeSession = null
             statusView.text = "Hata: P2P kutuphanesi (libdhp2p.so) APK icinde yok. README'ye bakin."
             connectBtn.text = "Baglan"
             return
         }
 
-        p2pRelayRetried = relay
-        p2pTcpRelayRetried = false
-        p2pLegacyTypeRetried = false
         val cachedP2p = savedProfile?.takeIf { it.isP2p }
-        val savedType = cachedP2p?.p2pType ?: 1
-        val savedMode = cachedP2p?.p2pMode ?: if (relay) 1 else 0
-        val savedApp = cachedP2p?.p2pApp?.takeIf { it.isNotBlank() }
+        val learned = session.profile?.takeIf { it.supportsRouteMemory() }?.savedRoute()
+        val fast = !forceFullP2p && ConnectionRouteMemory.shouldUseFastPath(learned)
+        val useInitialHint = !forceFullP2p && (cachedP2p?.routeVerifiedAt ?: 0L) == 0L &&
+            (cachedP2p?.routeFailCount ?: 0) == 0
+        val savedType = if (fast || useInitialHint) cachedP2p?.p2pType ?: 1 else 1
+        val savedMode = if (fast || useInitialHint) cachedP2p?.p2pMode ?: if (relay) 1 else 0 else if (relay) 1 else 0
+        val savedApp = if (fast || useInitialHint) cachedP2p?.p2pApp?.lowercase(java.util.Locale.ROOT)?.takeIf { it.isNotBlank() } else null
         val count = cachedChannels.size.coerceIn(1, 9).takeIf { cachedChannels.isNotEmpty() } ?: 9
-        // Re-entering a saved camera must not reuse RTSP forwarders from the
-        // previous detail session. startTunnel -> P2pTunnel.start() stops the
-        // previous process and opens a fresh set of local RTSP listeners.
-        startTunnel(serial, user, pass, savedMode == 1, savedMode == 2, savedType, rtspPortCount = count, app = savedApp, reconnect = true) {
-            if (cachedChannels.isNotEmpty()) {
-                startDahuaChannelGrid("127.0.0.1", P2pTunnel.LOCAL_PORT, user, pass, cachedChannels, sub, p2p = true)
-            } else discoverDahuaChannels("127.0.0.1", 18080, user, pass) {
-                startDahuaChannelGrid("127.0.0.1", P2pTunnel.LOCAL_PORT, user, pass, discoveredDahuaChannels, sub, p2p = true)
+        p2pRelayRetried = savedMode == 1
+        p2pTcpRelayRetried = savedMode == 2
+        p2pLegacyTypeRetried = false
+        session.fastP2p = fast
+        val openGrid: () -> Unit = {
+            if (routeSession === session) {
+                if (cachedChannels.isNotEmpty() || fast) {
+                    startDahuaChannelGrid("127.0.0.1", P2pTunnel.LOCAL_PORT, user, pass, cachedChannels, sub, p2p = true)
+                    watchFastP2pFrame(session)
+                } else discoverDahuaChannels(session, "127.0.0.1", 18080, user, pass) {
+                    startDahuaChannelGrid("127.0.0.1", P2pTunnel.LOCAL_PORT, user, pass, discoveredDahuaChannels, sub, p2p = true)
+                    watchFastP2pFrame(session)
+                }
             }
+        }
+        val startFresh: () -> Unit = {
+            if (routeSession === session) startTunnel(serial, user, pass, savedMode == 1, savedMode == 2,
+                savedType, rtspPortCount = count, app = savedApp, reconnect = true, onReady = openGrid)
+        }
+        val key = ConnectionRouteMemory.tunnelKey(serial, user, ConnectionRouteMemory.sha256(pass), savedType, savedMode, count)
+        val canProbe = fast && P2pTunnel.isReadyFor(serial) &&
+            lastTunnelKey == key && lastTunnelProfileId == session.profile?.id && lastTunnelApp == savedApp &&
+            P2pTunnel.activeRtspPortCount() >= count
+        p2pActive = true
+        if (canProbe) {
+            Thread {
+                val alive = runCatching {
+                    Socket().use { it.connect(InetSocketAddress("127.0.0.1", P2pTunnel.LOCAL_PORT), 1000) }
+                    true
+                }.getOrDefault(false)
+                handler.post {
+                    if (routeSession !== session) return@post
+                    if (alive && lastTunnelKey == key && P2pTunnel.isReadyFor(serial) &&
+                        P2pTunnel.activeRtspPortCount() >= count) {
+                        session.p2pCandidate = learned
+                        openGrid()
+                        watchTunnel(session)
+                    } else startFresh()
+                }
+            }.start()
+        } else startFresh()
+    }
+
+    private fun clearTunnelIdentity() {
+        deferredP2pStop?.let(handler::removeCallbacks)
+        deferredP2pStop = null
+        lastTunnelKey = null
+        lastTunnelProfileId = null
+        lastTunnelApp = null
+    }
+
+    private fun validateRememberedTunnelProfile() {
+        val id = lastTunnelProfileId ?: return
+        val profile = cameraRepository.all().firstOrNull { it.id == id }
+        if (profile == null || !profile.isP2p || !ConnectionRouteMemory.shouldUseFastPath(profile.savedRoute())) {
+            stopRememberedTunnel()
+            return
+        }
+        val key = ConnectionRouteMemory.tunnelKey(profile.serialNumber, profile.username,
+            ConnectionRouteMemory.sha256(cameraRepository.readPassword(id)), profile.p2pType,
+            profile.p2pMode, P2pTunnel.activeRtspPortCount())
+        if (key != lastTunnelKey || lastTunnelApp != profile.p2pApp.lowercase(java.util.Locale.ROOT) ||
+            !P2pTunnel.isReadyFor(profile.serialNumber)) stopRememberedTunnel()
+    }
+
+    private fun stopRememberedTunnel() {
+        clearTunnelIdentity()
+        P2pTunnel.stop()
+    }
+
+    private fun recordRouteFailure(session: RoutePlaybackSession) {
+        val expected = session.profile?.takeIf { it.supportsRouteMemory() } ?: return
+        if (routeSession !== session || session.firstFrame || session.routeFailureRecorded || session.authorizationDenied) return
+        session.routeFailureRecorded = true
+        cameraRepository.updateConnectionProfile(expected, session.password) { current ->
+            val failed = ConnectionRouteMemory.onFailure(current.savedRoute())
+            if (failed.failCount >= 2) current.clearRouteMemory().copy(routeFailCount = 2)
+            else current.copy(routeFailCount = failed.failCount)
         }
     }
 
-    private fun discoverDahuaChannels(host: String, httpPort: Int, username: String, password: String, done: () -> Unit) {
-        statusView.text = "Cihaz kanalları otomatik okunuyor..."
-        Thread {
-            val discovery = runCatching { DahuaChannelDiscovery.fetch(host, httpPort, username, password) }
-            val channels = discovery.getOrDefault(emptyList())
-            discoveredDahuaChannels = channels
-            if (channels.isNotEmpty()) activeProfileId?.let { id ->
-                cameraRepository.all().firstOrNull { it.id == id }?.let { profile ->
-                    cameraRepository.upsert(profile.copy(channelsJson = encodeChannels(channels)))
-                }
+    private fun retryFullP2p(session: RoutePlaybackSession) {
+        if (routeSession !== session || session.firstFrame || session.authorizationDenied || !session.fastP2p) return
+        recordRouteFailure(session)
+        session.fastP2p = false
+        stopPlayback(keepStatus = true)
+        startPlayback(forceFullP2p = true)
+    }
+
+    private fun watchFastP2pFrame(session: RoutePlaybackSession) {
+        if (!session.fastP2p) return
+        handler.postDelayed({
+            if (routeSession === session && !session.firstFrame) {
+                val details = dahuaP2pFailureDetails()
+                if (session.authorizationDenied || dahuaP2pAuthorizationDenied(details) || ConnectionRouteMemory.authorizationDenied(details)) {
+                    session.authorizationDenied = true
+                    failP2p(dahuaP2pAuthorizationMessage(details))
+                } else retryFullP2p(session)
             }
+        }, ConnectionRouteMemory.FIRST_FRAME_TIMEOUT_MS)
+    }
+
+    private fun saveVerifiedP2pRoute(session: RoutePlaybackSession) {
+        val expected = session.profile?.takeIf { it.supportsRouteMemory() } ?: return
+        val candidate = session.p2pCandidate ?: return
+        if (!P2pTunnel.isReadyFor(expected.serialNumber)) return
+        val mode = ConnectionRouteMemory.effectiveP2pMode(candidate.p2pMode, P2pTunnel.diagnostics())
+        val app = P2pTunnel.detectedAppProfile().ifBlank { candidate.p2pApp }.lowercase(java.util.Locale.ROOT)
+        val route = ConnectionRouteMemory.onSuccess(expected.savedRoute(), candidate.copy(p2pMode = mode, p2pApp = app), System.currentTimeMillis())
+        val updated = cameraRepository.updateConnectionProfile(expected, session.password) { current ->
+            current.copy(p2pType = route.p2pType, p2pMode = route.p2pMode, p2pApp = route.p2pApp,
+                routeVerifiedAt = route.verifiedAt, routeFailCount = route.failCount)
+        } ?: return
+        val count = P2pTunnel.activeRtspPortCount()
+        lastTunnelKey = ConnectionRouteMemory.tunnelKey(updated.serialNumber, updated.username,
+            ConnectionRouteMemory.sha256(session.password), route.p2pType, route.p2pMode, count)
+        lastTunnelProfileId = updated.id
+        lastTunnelApp = app
+    }
+
+    private fun saveVerifiedDirectRoute(session: RoutePlaybackSession, url: String, tcp: Boolean, channel: Int, sub: Boolean) {
+        val expected = session.profile?.takeIf { it.supportsRouteMemory() } ?: return
+        val uri = Uri.parse(url)
+        val path = uri.encodedPath.orEmpty() + (uri.encodedQuery?.let { "?$it" } ?: "")
+        if (!ConnectionRouteMemory.safeDirectPath(path) || uri.port != expected.rtspPort) return
+        // A custom path may embed credentials even without a named query parameter.
+        if (expected.rtspPath.isNotBlank() && session.password.isNotEmpty() &&
+            (path.contains(session.password) || path.contains(Uri.encode(session.password)))) return
+        val route = ConnectionRouteMemory.onSuccess(expected.savedRoute(), expected.savedRoute().copy(
+            rtspPath = path, transport = if (tcp) "tcp" else "udp", rtspPort = uri.port
+        ), System.currentTimeMillis())
+        cameraRepository.updateConnectionProfile(expected, session.password) { current ->
+            current.copy(directPath = route.rtspPath, directTransport = route.transport,
+                directRouteChannel = channel, directRouteSubStream = sub,
+                routeVerifiedAt = route.verifiedAt, routeFailCount = route.failCount)
+        }
+    }
+
+    private fun fetchRouteChannels(session: RoutePlaybackSession, host: String, httpPort: Int, username: String,
+        password: String, done: ((Result<List<DahuaChannelDiscovery.Channel>>) -> Unit)? = null) {
+        Thread {
+            val result = runCatching { DahuaChannelDiscovery.fetch(host, httpPort, username, password) }
+            val channels = result.getOrDefault(emptyList())
             handler.post {
-                if (channels.isNotEmpty()) {
-                    val labels = channels.map { "Kanal ${it.number} - ${it.name}" }
-                    channelSpinner.adapter = ArrayAdapter(BulutUi.spinnerContext(this), android.R.layout.simple_spinner_dropdown_item, labels)
-                    channelSpinner.setSelection(0)
-                    channelInput.setText(channels.first().number.toString())
-                    statusView.text = "Otomatik bulundu: ${channels.size} kanal — ${channels.joinToString { it.name }}"
-                } else {
-                    channelSpinner.adapter = ArrayAdapter(BulutUi.spinnerContext(this), android.R.layout.simple_spinner_dropdown_item, listOf("Kanal 1 (kayıt cihazı listesi alınamadı)"))
-                    channelInput.setText("1")
-                    statusView.text = "Kanal listesi okunamadı: ${discovery.exceptionOrNull()?.message ?: "yanıt boş veya kanal adı bulunamadı"}. 1. kanal deneniyor."
+                if (routeSession !== session && session.profile?.isP2p != false) return@post
+                session.profile?.let { expected ->
+                    cameraRepository.updateConnectionProfile(expected, session.password) { current ->
+                        current.copy(channelsJson = if (channels.isNotEmpty()) encodeChannels(channels) else current.channelsJson,
+                            channelsFetchedAt = System.currentTimeMillis())
+                    }
                 }
-                done()
+                if (routeSession === session) done?.invoke(result)
             }
         }.start()
+    }
+
+    private fun discoverDahuaChannels(session: RoutePlaybackSession, host: String, httpPort: Int, username: String, password: String, done: () -> Unit) {
+        statusView.text = "Cihaz kanalları otomatik okunuyor..."
+        fetchRouteChannels(session, host, httpPort, username, password) { discovery ->
+            val channels = discovery.getOrDefault(emptyList())
+            discoveredDahuaChannels = channels
+            if (channels.isNotEmpty()) {
+                val labels = channels.map { "Kanal ${it.number} - ${it.name}" }
+                channelSpinner.adapter = ArrayAdapter(BulutUi.spinnerContext(this), android.R.layout.simple_spinner_dropdown_item, labels)
+                channelSpinner.setSelection(0)
+                channelInput.setText(channels.first().number.toString())
+                statusView.text = "Otomatik bulundu: ${channels.size} kanal — ${channels.joinToString { it.name }}"
+            } else {
+                channelSpinner.adapter = ArrayAdapter(BulutUi.spinnerContext(this), android.R.layout.simple_spinner_dropdown_item, listOf("Kanal 1 (kayıt cihazı listesi alınamadı)"))
+                statusView.text = "Kanal listesi okunamadı: ${discovery.exceptionOrNull()?.message ?: "yanıt boş veya kanal adı bulunamadı"}. RTSP deneniyor."
+            }
+            done()
+        }
     }
 
     // Two profiles may each perform discovery, device-info and channel reads.
@@ -3140,34 +3350,45 @@ class MainActivity : AppCompatActivity() {
             relay -> "Durum: P2P UDP relay baglaniyor..."
             else -> "Durum: P2P dogrudan baglaniyor..."
         }
+        clearTunnelIdentity()
         if (!P2pTunnel.start(this@MainActivity, serial, username, password, relay, tcpRelay, deviceType, rtspPortCount, app, reconnect)) {
-            p2pActive = false
-            statusView.text = "Hata: P2P tuneli baslatilamadi"
-            connectBtn.text = "Baglan"
+            val session = routeSession
+            val details = dahuaP2pFailureDetails()
+            if (ConnectionRouteMemory.authorizationDenied(details)) failP2p(dahuaP2pAuthorizationMessage(details))
+            else if (session?.fastP2p == true) retryFullP2p(session)
+            else failP2p("P2P tuneli baslatilamadi: $details")
             return
         }
 
+        val session = routeSession ?: return
         val startedAt = android.os.SystemClock.elapsedRealtime()
+        var mode = if (tcpRelay) 2 else if (relay) 1 else 0
+        var winner = app.orEmpty()
         val poll = object : Runnable {
             override fun run() {
-                if (!p2pActive) return
+                if (!p2pActive || routeSession !== session) return
+                mode = ConnectionRouteMemory.effectiveP2pMode(mode, P2pTunnel.diagnostics())
+                winner = P2pTunnel.detectedAppProfile().ifBlank { winner }.lowercase(java.util.Locale.ROOT)
                 when (P2pTunnel.status()) {
                     P2pTunnel.STATUS_READY -> {
-                        activeProfileId?.let { id -> cameraRepository.all().firstOrNull { it.id == id }?.let { profile ->
-                            val winner = P2pTunnel.detectedAppProfile()
-                            cameraRepository.upsert(profile.copy(
-                                p2pType = deviceType,
-                                p2pMode = if (tcpRelay) 2 else if (relay) 1 else 0,
-                                p2pApp = winner.ifBlank { profile.p2pApp }
-                            ))
-                        } }
+                        session.p2pCandidate = SavedRoute("p2p", deviceType, mode, winner,
+                            "", P2pTunnel.LOCAL_PORT, "tcp", 0, 0)
+                        lastTunnelKey = ConnectionRouteMemory.tunnelKey(serial, username, ConnectionRouteMemory.sha256(password),
+                            deviceType, mode, rtspPortCount)
+                        lastTunnelProfileId = session.profile?.id
+                        lastTunnelApp = winner
                         onReady()
-                        watchTunnel()
+                        watchTunnel(session)
                     }
                     P2pTunnel.STATUS_ERROR -> {
                         val err = dahuaP2pFailureDetails()
-                        if (dahuaP2pAuthorizationDenied(err)) {
+                        if (dahuaP2pAuthorizationDenied(err) || ConnectionRouteMemory.authorizationDenied(err)) {
+                            session.authorizationDenied = true
                             failP2p(dahuaP2pAuthorizationMessage(err))
+                            return
+                        }
+                        if (session.fastP2p) {
+                            retryFullP2p(session)
                             return
                         }
                         if (err.contains("gerekli portlar eksik", ignoreCase = true) && portRetry < 2) {
@@ -3197,9 +3418,13 @@ class MainActivity : AppCompatActivity() {
                     }
                     else -> {
                         val elapsed = android.os.SystemClock.elapsedRealtime() - startedAt
-                        if (elapsed > dahuaP2pTimeoutMs(deviceType)) {
-                            val details = P2pTunnel.diagnostics()
-                            failP2p("P2P zaman aşımı.\n" + details.ifBlank { "Motor henüz yanıt vermedi." })
+                        if (elapsed > (if (session.fastP2p) ConnectionRouteMemory.FAST_TUNNEL_TIMEOUT_MS else dahuaP2pTimeoutMs(deviceType))) {
+                            val details = dahuaP2pFailureDetails()
+                            if (dahuaP2pAuthorizationDenied(details) || ConnectionRouteMemory.authorizationDenied(details)) {
+                                session.authorizationDenied = true
+                                failP2p(dahuaP2pAuthorizationMessage(details))
+                            } else if (session.fastP2p) retryFullP2p(session)
+                            else failP2p("P2P zaman aşımı.\n" + details.ifBlank { "Motor henüz yanıt vermedi." })
                         } else {
                             statusView.text = dahuaP2pProgress(deviceType, elapsed)
                             handler.postDelayed(this, 300)
@@ -3212,20 +3437,24 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Yayin sirasinda tunelin dusup dusmedigini izler. */
-    private fun watchTunnel() {
+    private fun watchTunnel(session: RoutePlaybackSession) {
         val watch = object : Runnable {
             override fun run() {
-                if (!p2pActive) return
+                if (!p2pActive || routeSession !== session) return
                 if (P2pTunnel.status() == P2pTunnel.STATUS_ERROR) {
                     val id = activeProfileId
                     val err = dahuaP2pFailureDetails()
-                    val denied = dahuaP2pAuthorizationDenied(err)
+                    val denied = dahuaP2pAuthorizationDenied(err) || ConnectionRouteMemory.authorizationDenied(err)
+                    if (!denied && session.fastP2p && !session.firstFrame) {
+                        retryFullP2p(session)
+                        return
+                    }
                     failP2p(if (denied) dahuaP2pAuthorizationMessage(err) else "P2P tuneli koptu: $err")
                     if (!denied && autoReconnect() && id != null && tunnelReconnectAttempts < 3) {
                         tunnelReconnectAttempts++
                         statusView.text = "P2P yeniden bağlanıyor (${tunnelReconnectAttempts}/3)…"
                         handler.postDelayed({
-                            if (activeProfileId == id && detailOverlay.isShown && autoReconnect() &&
+                            if (routeSession == null && activeProfileId == id && detailOverlay.isShown && autoReconnect() &&
                                 lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) startPlayback()
                         }, 3000L)
                     }
@@ -3287,7 +3516,8 @@ class MainActivity : AppCompatActivity() {
         connectBtn.text = "Durdur"
     }
 
-    private fun stopPlayback(keepStatus: Boolean = false) {
+    private fun stopPlayback(keepStatus: Boolean = false, keepTunnel: Boolean = false) {
+        routeSession = null
         val activeXmeye = xmeyeConnection
         if (activeXmeye != null) {
             activeXmeye.stop()
@@ -3302,11 +3532,11 @@ class MainActivity : AppCompatActivity() {
         player = null
         releaseMultiPlayers()
         connectBtn.text = "Baglan"
-        if (P2pTunnel.status() == P2pTunnel.STATUS_READY) {
-            deferredP2pStop?.let(handler::removeCallbacks)
-            deferredP2pStop = Runnable { P2pTunnel.stop(); deferredP2pStop = null }
-            handler.postDelayed(deferredP2pStop!!, 5 * 60 * 1000L)
-        } else P2pTunnel.stop()
+        deferredP2pStop = null
+        if (keepTunnel && lastTunnelKey != null && P2pTunnel.status() == P2pTunnel.STATUS_READY) {
+            deferredP2pStop = Runnable { stopRememberedTunnel(); deferredP2pStop = null }
+            handler.postDelayed(deferredP2pStop!!, ConnectionRouteMemory.LIST_KEEP_ALIVE_MS)
+        } else stopRememberedTunnel()
         if (!keepStatus) statusView.text = "Durum: Baglanti kapali"
     }
 
@@ -3315,11 +3545,11 @@ class MainActivity : AppCompatActivity() {
         ++xmeyeQrGeneration
         xmeyeResumeId = if (xmeyeConnection != null && ::detailOverlay.isInitialized && detailOverlay.visibility == View.VISIBLE) activeProfileId else null
         window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        stopPlayback()
+        stopPlayback(keepTunnel = true)
         if (P2pTunnel.status() == P2pTunnel.STATUS_READY) {
             deferredP2pStop?.let(handler::removeCallbacks)
-            deferredP2pStop = Runnable { P2pTunnel.stop(); deferredP2pStop = null }
-            handler.postDelayed(deferredP2pStop!!, 2 * 60 * 1000L)
+            deferredP2pStop = Runnable { stopRememberedTunnel(); deferredP2pStop = null }
+            handler.postDelayed(deferredP2pStop!!, ConnectionRouteMemory.BACKGROUND_KEEP_ALIVE_MS)
         }
     }
 
@@ -3327,8 +3557,9 @@ class MainActivity : AppCompatActivity() {
         xmeyeConnection?.stop()
         pendingXmeyeSnapshot?.recycle()
         pendingXmeyeSnapshot = null
+        routeSession = null
         deferredP2pStop?.let(handler::removeCallbacks)
-        P2pTunnel.stop()
+        stopRememberedTunnel()
         super.onDestroy()
     }
 
