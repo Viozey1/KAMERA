@@ -52,6 +52,21 @@ object DahuaTunnelManager {
     @Synchronized
     internal fun confirmedRoute(): DahuaRoute? = if (running) GoEngine.route() else null
 
+    @Synchronized
+    internal fun reusableRoute(serial: String, user: String, password: String, count: Int): DahuaRoute? =
+        if (running) GoEngine.reusableRoute(serial, user, password, count) else null
+
+    @Synchronized
+    internal fun markVideoVerified(serial: String, user: String, password: String) {
+        if (running) GoEngine.markVideoVerified(serial, user, password)
+    }
+
+    @Synchronized
+    internal fun hasVerifiedSession(): Boolean = running && GoEngine.hasVerifiedSession()
+
+    internal fun rtspStage(port: Int): String = if (running) GoEngine.rtspStage(port) else ""
+    internal fun stageProgress(): String = if (running) GoEngine.stageProgress() else ""
+
     @Synchronized fun stop() {
         
         if (GoEngine.stop()) running = false
@@ -61,9 +76,9 @@ object DahuaTunnelManager {
     fun activeRtspPortCount() = if (running) GoEngine.activeCount() else 0
     fun detectedAppProfile() = if (running) GoEngine.profile() else ""
     fun portStatus() = if (running) GoEngine.portStatus() else "Ayakta portlar: yok"
-    @Synchronized fun lastError() = if (running) GoEngine.error() else ""
+    @Synchronized fun lastError() = if (running || GoEngine.status() == STATUS_ERROR) GoEngine.error() else ""
     @Synchronized fun diagnostics() =
-        if (running) GoEngine.diagnostics() else "Dahua P2P: tek motor (boşta)"
+        if (running || GoEngine.status() == STATUS_ERROR) GoEngine.diagnostics() else "Dahua P2P: tek motor (boşta)"
 
     private object GoEngine {
         private const val MAX_STREAMS = 9
@@ -86,6 +101,18 @@ object DahuaTunnelManager {
         @Volatile private var launchConfig: LaunchConfig? = null
         @Volatile private var reconnectEnabled = false
         private var handshakeStage = ""
+        private var stageStartedAt = 0L
+        private var verifiedMedia = false
+        private val rtspStages = mutableMapOf<Int, String>()
+        private val rtspStageLabels = mapOf(
+            "REQUEST_INVALID" to "RTSP isteği geçersiz",
+            "BIND_PENDING" to "RTSP BIND bekleniyor",
+            "BIND_FAILED" to "RTSP BIND başarısız",
+            "BOUND" to "RTSP BIND onaylandı",
+            "REQUEST_FAILED" to "RTSP isteği gönderilemedi",
+            "REQUEST_QUEUED" to "RTSP istek baytları gönderildi",
+            "RESPONSE_BYTES" to "RTSP cihaz yanıtı alındı"
+        )
         private val stageLabels = mapOf(
             "CLOUD_PROBE" to "Easy4IP sunucusu",
             "DEVICE_LOOKUP" to "Cihaz sunucusu sorgusu",
@@ -120,6 +147,9 @@ object DahuaTunnelManager {
             remoteRtspPort = 554
             activeProfile = if (deviceType == 0) "smartpss" else when (appProfile.lowercase()) { "dmss" -> "dmss"; "smartpss", "easy4ip" -> "smartpss"; else -> "" }
             handshakeStage = ""
+            stageStartedAt = android.os.SystemClock.elapsedRealtime()
+            verifiedMedia = false
+            rtspStages.clear()
             reason = ""
             ports = emptySet()
             if (!available(context) || serial.isBlank() || user.isBlank() || password.isBlank()) {
@@ -154,11 +184,21 @@ object DahuaTunnelManager {
                                         line == "BK_PROGRESS HANDSHAKE" -> addLine("Easy4IP bağlantısı kuruluyor")
                                         line.startsWith("BK_STAGE ") -> {
                                             stageLabels[line.removePrefix("BK_STAGE ")]?.let {
+                                                if (handshakeStage != it) stageStartedAt = android.os.SystemClock.elapsedRealtime()
                                                 handshakeStage = it
                                                 addLine("Aşama: $it")
                                             }
                                         }
                                         line == "BK_PROGRESS LINK_UNSTABLE" -> addLine("PTCP bağlantı sağlığı bozuldu")
+                                        line.startsWith("BK_RTSP ") -> {
+                                            val parts = line.removePrefix("BK_RTSP ").split(' ')
+                                            val port = parts.getOrNull(0)?.toIntOrNull()
+                                            val label = parts.getOrNull(1)?.let(rtspStageLabels::get)
+                                            if (parts.size == 2 && port != null && port in LOCAL_PORT until LOCAL_PORT + streamCount && label != null) {
+                                                rtspStages[port] = label
+                                                addLine("$port: $label")
+                                            }
+                                        }
                                         line == "BK_PROGRESS RTSP_BOUND" -> addLine("RTSP realm BIND onaylandı")
                                         line == "BK_PROGRESS RTSP_REQUEST_QUEUED" -> addLine("RTSP istek baytları PTCP tüneline yazıldı")
                                         line == "BK_PROGRESS RTSP_RESPONSE_BYTES" -> addLine("RTSP cihaz yanıt baytları alındı")
@@ -241,7 +281,10 @@ object DahuaTunnelManager {
                                     reason.contains("Cihaz sunucuda bulunamadı", ignoreCase = true) ||
                                     reason.contains("geçersiz", ignoreCase = true) ||
                                     reason.contains("portları kullanılıyor", ignoreCase = true)
-                                if (reconnectEnabled && launchConfig != null && !terminal && retryAttempt < 6) {
+                                // Initial connection retries belong to the Android route
+                                // controller, not a second six-attempt loop in this process.
+                                if (reconnectEnabled && launchConfig != null && verifiedMedia && !terminal && retryAttempt < 1 &&
+                                    (forceRelayOnRestart || alternateRelayOnRestart)) {
                                     state = STATUS_CONNECTING
                                     restartConfig = when {
                                         alternateRelayOnRestart -> launchConfig?.copy(preferred = if (mediaRoute == DahuaRoute.Transport.UDP) "tcp" else "udp")
@@ -261,9 +304,11 @@ object DahuaTunnelManager {
                     restartConfig?.let { cfg ->
                         Thread({
                             try { Thread.sleep((5_000L * (1L shl retryAttempt.coerceAtMost(2))).coerceAtMost(20_000L)) } catch (_: InterruptedException) { return@Thread }
-                            val allowed = synchronized(this) { reconnectEnabled && launchConfig === cfg && process == null }
-                            if (allowed) start(cfg.context, cfg.serial, cfg.user, cfg.password,
-                                cfg.count, cfg.preferred, cfg.profile, cfg.deviceType, cfg.reconnect, retryAttempt + 1)
+                            synchronized(this) {
+                                if (reconnectEnabled && launchConfig === cfg && process == null)
+                                    start(cfg.context, cfg.serial, cfg.user, cfg.password,
+                                        cfg.count, cfg.preferred, cfg.profile, cfg.deviceType, cfg.reconnect, retryAttempt + 1)
+                            }
                         }, "dahua-third-reconnect").apply { isDaemon = true; start() }
                     }
                 }, "dahua-third-log").apply { isDaemon = true; start() }
@@ -286,12 +331,17 @@ object DahuaTunnelManager {
             launchConfig = null
             val child = process
             if (child != null) {
+                // EOF asks the native bridge to close PTCP realms and release
+                // the relay before we terminate it. Give its bounded shutdown
+                // a chance to finish so the next session is not left busy.
                 runCatching { child.outputStream.close() }
-                runCatching { child.destroy() }
                 runCatching {
-                    if (!child.waitFor(700, TimeUnit.MILLISECONDS)) {
-                        child.destroyForcibly()
-                        child.waitFor(700, TimeUnit.MILLISECONDS)
+                    if (!child.waitFor(2100, TimeUnit.MILLISECONDS)) {
+                        child.destroy()
+                        if (!child.waitFor(700, TimeUnit.MILLISECONDS)) {
+                            child.destroyForcibly()
+                            child.waitFor(700, TimeUnit.MILLISECONDS)
+                        }
                     }
                 }
                 if (child.isAlive) {
@@ -302,10 +352,40 @@ object DahuaTunnelManager {
             }
             process = null
             videoToken = ""
+            verifiedMedia = false
+            rtspStages.clear()
             state = STATUS_IDLE
             ports = emptySet()
             return true
         }
+
+        private fun identityMatches(serial: String, user: String, password: String): Boolean {
+            val cfg = launchConfig ?: return false
+            return serial.isNotBlank() && user.isNotBlank() && password.isNotEmpty() &&
+                cfg.serial.equals(serial, ignoreCase = true) && cfg.user == user && cfg.password == password
+        }
+
+        @Synchronized
+        fun hasVerifiedSession(): Boolean =
+            verifiedMedia && state == STATUS_READY && process?.isAlive == true && reason.isBlank()
+
+        @Synchronized
+        fun markVideoVerified(serial: String, user: String, password: String) {
+            if (state == STATUS_READY && process?.isAlive == true && reason.isBlank() &&
+                identityMatches(serial, user, password)) verifiedMedia = true
+        }
+
+        @Synchronized
+        fun reusableRoute(serial: String, user: String, password: String, count: Int): DahuaRoute? =
+            if (hasVerifiedSession() && identityMatches(serial, user, password) &&
+                activeCount() >= count.coerceIn(1, MAX_STREAMS)) route() else null
+
+        @Synchronized
+        fun rtspStage(port: Int): String = rtspStages[port].orEmpty()
+
+        @Synchronized
+        fun stageProgress(): String =
+            if (handshakeStage.isBlank()) "" else "$handshakeStage (${(android.os.SystemClock.elapsedRealtime() - stageStartedAt) / 1000} sn)"
 
         @Synchronized
         fun route(): DahuaRoute? {

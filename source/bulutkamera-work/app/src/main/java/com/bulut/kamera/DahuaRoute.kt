@@ -41,6 +41,15 @@ internal data class DahuaRoute(
         fun mayRediscover(details: String, deniedEarlier: Boolean): Boolean =
             !deniedEarlier && !DahuaEnginePolicy.authorizationDenied(details)
 
+        // A route that opened a tunnel but never supplied video is not a
+        // successful route. Prefer a different, not-yet-requested transport.
+        fun nextMediaTransport(observed: Transport, udpTried: Boolean, tcpTried: Boolean): Transport? =
+            when {
+                observed != Transport.UDP && !udpTried -> Transport.UDP
+                observed != Transport.TCP && !tcpTried -> Transport.TCP
+                else -> null
+            }
+
         fun observedTransport(logs: String, requested: Transport): Transport {
             // The first engine's multi-port summary cannot distinguish all
             // TCP/UDP relay combinations. Retain its proven launch preference

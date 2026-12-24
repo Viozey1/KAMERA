@@ -4,15 +4,13 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class DahuaPlaybackPlanTest {
-    @Test fun directReferenceBothQualitiesThenHttpForEveryCachedMethod() {
+    @Test fun selectedQualityNeverChangesAcrossFallbacks() {
         for (sub in listOf(false, true)) {
             for (remembered in listOf(null, DahuaPlaybackMethod.DIRECT_RTSP, DahuaPlaybackMethod.HTTP_MPEG_TS)) {
                 val plan = DahuaPlaybackPlan(sub, remembered)
                 assertEquals(remembered, plan.rememberedMethod)
                 assertEquals(DahuaPlaybackAttempt(DahuaPlaybackMethod.DIRECT_RTSP, sub), plan.next())
-                assertEquals(DahuaPlaybackAttempt(DahuaPlaybackMethod.DIRECT_RTSP, !sub), plan.next())
                 assertEquals(DahuaPlaybackAttempt(DahuaPlaybackMethod.HTTP_MPEG_TS, sub), plan.next())
-                assertEquals(DahuaPlaybackAttempt(DahuaPlaybackMethod.HTTP_MPEG_TS, !sub), plan.next())
                 assertNull(plan.next())
             }
         }

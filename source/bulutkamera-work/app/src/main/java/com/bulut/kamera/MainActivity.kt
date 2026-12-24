@@ -123,6 +123,7 @@ class MainActivity : AppCompatActivity() {
     private var pendingDahuaRoute: DahuaRoute? = null
     private var cachedRouteFallback: (() -> Unit)? = null
     private var routeAuthorizationDenied = false
+    private val failedDahuaPorts = mutableSetOf<Int>()
     private val handler = Handler(Looper.getMainLooper())
     private val prefs by lazy { getSharedPreferences("kamera", Context.MODE_PRIVATE) }
     private var playbackMuted = true
@@ -401,6 +402,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var emptyFavoritesView: View
     private var updateStatusView: TextView? = null
     private lateinit var detailStateValue: TextView
+    private lateinit var detailQualityGlyph: TextView
     private var activeProfileId: String? = null
     private lateinit var detailViewer: FrameLayout
     private lateinit var detailBody: LinearLayout
@@ -1948,6 +1950,9 @@ class MainActivity : AppCompatActivity() {
         userInput.setText(profile.username)
         passInput.setText(cameraRepository.readPassword(profile.id))
         subCheck.isChecked=defaultSubStream(profile.useSubStream)
+        if (::detailQualityGlyph.isInitialized)
+            detailQualityGlyph.text = if (profile.isP2p && !profile.brand.equals("XMEye", true) &&
+                !profile.brand.equals("V380", true) && subCheck.isChecked) "SD" else "HD"
         playbackMuted = !prefs.getBoolean("setting_audio", false)
         tunnelReconnectAttempts = 0
         if(profile.isP2p) {
@@ -2055,14 +2060,16 @@ class MainActivity : AppCompatActivity() {
         statusView.setTextColor(BulutTokens.textDim); statusView.textSize=12f
         statusView.gravity=android.view.Gravity.CENTER; statusView.setPadding(dp(4),dp(5),dp(4),dp(5))
         detailControls=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=android.view.Gravity.CENTER; setPadding(0,dp(8),0,dp(8)) }
-        fun control(glyph:String,label:String,action:()->Unit) {
+        fun control(glyph:String,label:String,action:()->Unit): TextView {
             val item=BulutUi.card(this, clickable = true, padH = 0f, padV = 0f).apply {
                 gravity=android.view.Gravity.CENTER
                 isFocusable=true; setOnClickListener { action() }
             }
-            item.addView(BulutUi.label(this, glyph, size = 21f, gravity = android.view.Gravity.CENTER))
+            val glyphView = BulutUi.label(this, glyph, size = 21f, gravity = android.view.Gravity.CENTER)
+            item.addView(glyphView)
             item.addView(BulutUi.label(this, label, size = 10f, padT = 3f, gravity = android.view.Gravity.CENTER))
             detailControls.addView(item,LinearLayout.LayoutParams(0,dp(60),1f).apply { leftMargin=dp(4); rightMargin=dp(4) })
+            return glyphView
         }
         control("◖))","Ses") {
             val xmeye = xmeyeConnection
@@ -2092,8 +2099,11 @@ class MainActivity : AppCompatActivity() {
                     }
                 }.setNegativeButton("Kapat", null).show()
         }
-        control("HD","Kalite") {
+        detailQualityGlyph = control("HD","Kalite") {
             subCheck.isChecked=!subCheck.isChecked
+            val profile = savedActiveProfile()
+            if (profile?.isP2p == true && !profile.brand.equals("XMEye", true) && !profile.brand.equals("V380", true))
+                detailQualityGlyph.text = if (subCheck.isChecked) "SD" else "HD"
             if (xmeyeConnection != null) startPlayback()
             else if(player!=null || multiPlayers.isNotEmpty() || p2pActive) { stopPlayback(); startPlayback() }
             android.widget.Toast.makeText(this,if(subCheck.isChecked) "Akıcı alt akış" else "Yüksek kaliteli ana akış",android.widget.Toast.LENGTH_SHORT).show()
@@ -2574,6 +2584,7 @@ class MainActivity : AppCompatActivity() {
         pathOverride: String? = null, p2p: Boolean = false
     ) {
         val routeGeneration = dahuaRouteGeneration
+        if (p2p) failedDahuaPorts.clear()
         val routeCameraId = if (p2p) activeProfileId else null
         val routeSerial = if (p2p) serialInput.text.toString().trim().uppercase() else ""
         val maxGridStreams = if (p2p) {
@@ -2825,7 +2836,10 @@ class MainActivity : AppCompatActivity() {
 
         fun finish(detail: String) {
             exhausted = true
-            if (!everRendered) cameraId?.let { cameraRepository.forgetDahuaPlayback(it, channel, requestedSub) }
+            if (!everRendered) {
+                cameraId?.let { cameraRepository.forgetDahuaPlayback(it, channel, requestedSub) }
+                failedDahuaPorts.add(port)
+            }
             if (multiPlayers.none { it.second !== exo && it.second.isPlaying && it.second.videoSize.width > 0 })
                 cameraId?.let { setLive(it, false) }
             loading.visibility = View.GONE
@@ -2833,6 +2847,20 @@ class MainActivity : AppCompatActivity() {
             errorOverlay.text = "Görüntü gelmedi\n127.0.0.1:$port\n$summary"
             errorOverlay.visibility = View.VISIBLE
             statusView.text = "P2P kanal $channel: $detail"
+            // Do not dismantle a route that already delivered a frame on another
+            // channel. If every tile failed, try the next authorized route now.
+            if (active() && !everRendered && failedDahuaPorts.size == multiPlayers.size &&
+                confirmedRouteGeneration != generation && cachedRouteFallback != null) {
+                handler.post {
+                    if (active() && confirmedRouteGeneration != generation &&
+                        failedDahuaPorts.size == multiPlayers.size &&
+                        DahuaRoute.mayRediscover(dahuaP2pFailureDetails(), routeAuthorizationDenied)) {
+                        val fallback = cachedRouteFallback
+                        cachedRouteFallback = null
+                        fallback?.invoke()
+                    }
+                }
+            }
         }
 
         fun advance(detail: String) {
@@ -2849,7 +2877,8 @@ class MainActivity : AppCompatActivity() {
             fun failed(reason: String, denialDetails: String = "") {
                 if (!current()) return
                 if (authorizationDenied(denialDetails)) { deny(); return }
-                attemptFailures.add(reason)
+                val stage = DahuaTunnelManager.rtspStage(port)
+                attemptFailures.add(if (stage.isBlank()) reason else "$reason ($stage)")
                 // Invalidate callbacks before scheduling the next source on the main thread.
                 stopAttempt()
                 if (rendered && !autoReconnect()) {
@@ -2891,6 +2920,8 @@ class MainActivity : AppCompatActivity() {
                     if (DahuaTunnelManager.status() != DahuaTunnelManager.STATUS_READY) return
                     rendered = true
                     everRendered = true
+                    failedDahuaPorts.remove(port)
+                    DahuaTunnelManager.markVideoVerified(serial, user, pass)
                     markLive()
                     loading.visibility = View.GONE
                     errorOverlay.visibility = View.GONE
@@ -2936,6 +2967,7 @@ class MainActivity : AppCompatActivity() {
                 exhausted = false
                 everRendered = false
                 attemptFailures.clear()
+                failedDahuaPorts.remove(port)
                 plan = DahuaPlaybackPlan(requestedSub, null)
                 advance("Yeniden deneme")
             }
@@ -3350,17 +3382,42 @@ class MainActivity : AppCompatActivity() {
         }
 
         fun discoverAgain() {
-            if (cameraId != activeProfileId) return
+            if (cameraId != activeProfileId || routeAuthorizationDenied) return
+            // If the cached tunnel actually opened but yielded no video, try a
+            // different transport before allowing ordinary discovery again.
+            val observed = DahuaTunnelManager.confirmedRoute()?.transport
+            val alternate = observed?.let { DahuaRoute.nextMediaTransport(it,
+                p2pRelayRetried, p2pTcpRelayRetried) }
             cachedRouteFallback = null
             releaseMultiPlayers()
             DahuaTunnelManager.stop()
             cameraId?.let(cameraRepository::forgetDahuaRoute)
-            p2pRelayRetried = relay
-            p2pTcpRelayRetried = false
+            p2pRelayRetried = relay || observed == DahuaRoute.Transport.UDP
+            p2pTcpRelayRetried = observed == DahuaRoute.Transport.TCP
             p2pLegacyTypeRetried = false
-            // A stale hint must not pin the regular discovery sequence.
-            startTunnel(serial, user, pass, relay, false, 1, rtspPortCount = count,
+            val nextUdp = alternate == DahuaRoute.Transport.UDP || (alternate == null && relay)
+            val nextTcp = alternate == DahuaRoute.Transport.TCP
+            // The saved Type/profile/port are hints, never credentials or a grant.
+            startTunnel(serial, user, pass, nextUdp, nextTcp, 1, rtspPortCount = count,
                 app = null, reconnect = true, onReady = ready)
+        }
+
+        // The HD/SD control and reopening a recently viewed camera use the
+        // verified live process for the identical credentials and port capacity.
+        val reusable = DahuaTunnelManager.reusableRoute(serial, user, pass, count)
+        if (reusable != null) {
+            val generation = ++dahuaRouteGeneration
+            p2pActive = true
+            routeAuthorizationDenied = false
+            pendingDahuaRoute = reusable
+            p2pRelayRetried = reusable.transport == DahuaRoute.Transport.UDP
+            p2pTcpRelayRetried = reusable.transport == DahuaRoute.Transport.TCP
+            p2pLegacyTypeRetried = reusable.type == 0
+            cachedRouteFallback = { discoverAgain() }
+            statusView.text = "Doğrulanmış P2P oturumu kullanılıyor..."
+            ready()
+            watchTunnel(generation)
+            return
         }
 
         if (savedRoute != null) {
@@ -3458,6 +3515,8 @@ class MainActivity : AppCompatActivity() {
         "Dahua P2P kimlik doğrulaması reddedildi. Cihaz kullanıcı adı, şifre ve verilen erişim yetkisini kontrol edin. Hesap bağlantısı değiştirilmedi.\n$details"
 
     private fun dahuaP2pProgress(deviceType: Int, elapsedMs: Long): String {
+        val nativeStage = DahuaTunnelManager.stageProgress()
+        if (nativeStage.isNotBlank()) return "$nativeStage · Type $deviceType · toplam ${elapsedMs / 1000} sn"
         val step = DahuaTunnelManager.diagnostics().lineSequence().lastOrNull { it.startsWith("P2P preflight ") }.orEmpty()
         val description = when {
             step.endsWith("cloud warmup") -> "Bulut sunucusuna bağlanılıyor"
@@ -3487,6 +3546,8 @@ class MainActivity : AppCompatActivity() {
         val selectedType = remembered?.type ?: deviceType
         val selectedCount = remembered?.streams ?: rtspPortCount
         val selectedApp = remembered?.profile?.takeIf { it.isNotBlank() } ?: app
+        if (useUdp) p2pRelayRetried = true
+        if (useTcp) p2pTcpRelayRetried = true
         statusView.text = when {
             selectedType == 0 -> "Durum: Eski tip Dahua P2P bağlanıyor..."
             useTcp -> "Durum: P2P TCP relay bağlanıyor..."
@@ -3558,6 +3619,26 @@ class MainActivity : AppCompatActivity() {
                             DahuaRoute.observedTransport(DahuaTunnelManager.diagnostics(), preference),
                             selectedType, DahuaTunnelManager.activeRtspPortCount().coerceIn(1, 9)
                         )
+                        // Fresh discoveries also need a bounded media fallback:
+                        // open local ports alone do not prove a working stream.
+                        if (cachedRouteFallback == null) {
+                            val actual = pendingDahuaRoute?.transport ?: preference
+                            val next = DahuaRoute.nextMediaTransport(actual, p2pRelayRetried, p2pTcpRelayRetried)
+                            if (next != null) {
+                                cachedRouteFallback = {
+                                    if (p2pActive && generation == dahuaRouteGeneration && !routeAuthorizationDenied) {
+                                        releaseMultiPlayers()
+                                        DahuaTunnelManager.stop()
+                                        if (actual == DahuaRoute.Transport.UDP) p2pRelayRetried = true
+                                        if (actual == DahuaRoute.Transport.TCP) p2pTcpRelayRetried = true
+                                        startTunnel(serial, username, password,
+                                            next == DahuaRoute.Transport.UDP, next == DahuaRoute.Transport.TCP,
+                                            selectedType, rtspPortCount = selectedCount, app = null,
+                                            reconnect = reconnect, onReady = onReady)
+                                    }
+                                }
+                            }
+                        }
                         onReady()
                         watchTunnel(generation)
                     }
@@ -3734,7 +3815,7 @@ class MainActivity : AppCompatActivity() {
         player = null
         releaseMultiPlayers()
         connectBtn.text = "Baglan"
-        if (DahuaTunnelManager.status() == DahuaTunnelManager.STATUS_READY) {
+        if (DahuaTunnelManager.hasVerifiedSession()) {
             deferredP2pStop?.let(handler::removeCallbacks)
             deferredP2pStop = Runnable { DahuaTunnelManager.stop(); deferredP2pStop = null }
             handler.postDelayed(deferredP2pStop!!, 5 * 60 * 1000L)

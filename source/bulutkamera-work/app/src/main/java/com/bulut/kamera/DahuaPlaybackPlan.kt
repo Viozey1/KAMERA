@@ -6,14 +6,11 @@ internal enum class DahuaPlaybackMethod { DIRECT_RTSP, HTTP_MPEG_TS }
 internal data class DahuaPlaybackAttempt(val method: DahuaPlaybackMethod, val sub: Boolean)
 
 internal class DahuaPlaybackPlan(requestedSub: Boolean, val rememberedMethod: DahuaPlaybackMethod?) {
-    // Build 147: exhaust both direct Media3 qualities before entering the
-    // additional RTSP -> MPEG-TS -> HTTP pipeline. A cached HTTP success is
-    // still recorded, but must not mask a newly restored direct route.
+    // One selected stream quality per playback session; no hidden HD/SD switch.
+    // A cached HTTP success must not mask the restored reference direct path.
     val attempts = listOf(
         DahuaPlaybackAttempt(DahuaPlaybackMethod.DIRECT_RTSP, requestedSub),
-        DahuaPlaybackAttempt(DahuaPlaybackMethod.DIRECT_RTSP, !requestedSub),
-        DahuaPlaybackAttempt(DahuaPlaybackMethod.HTTP_MPEG_TS, requestedSub),
-        DahuaPlaybackAttempt(DahuaPlaybackMethod.HTTP_MPEG_TS, !requestedSub)
+        DahuaPlaybackAttempt(DahuaPlaybackMethod.HTTP_MPEG_TS, requestedSub)
     )
     private var nextIndex = 0
 
@@ -37,7 +34,7 @@ internal class DahuaPlaybackPlan(requestedSub: Boolean, val rememberedMethod: Da
                 ?: rtspStatus.find(details)?.value
 
         const val FIRST_FRAME_TIMEOUT_MS = 25_000L
-        const val MAX_ATTEMPTS = 4
+        const val MAX_ATTEMPTS = 2
         const val ROUTE_TRIAL_TIMEOUT_MS = FIRST_FRAME_TIMEOUT_MS * MAX_ATTEMPTS + 5_000L
     }
 }

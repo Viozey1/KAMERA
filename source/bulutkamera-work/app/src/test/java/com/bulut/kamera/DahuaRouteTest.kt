@@ -46,6 +46,18 @@ class DahuaRouteTest {
             assertFalse(detail, DahuaRoute.mayRediscover(detail, false))
     }
 
+    @Test fun unverifiedMediaRouteDoesNotRepeatFailedTransport() {
+        val direct = DahuaRoute.Transport.DIRECT
+        val udp = DahuaRoute.Transport.UDP
+        val tcp = DahuaRoute.Transport.TCP
+        assertEquals(udp, DahuaRoute.nextMediaTransport(direct, false, false))
+        assertEquals(tcp, DahuaRoute.nextMediaTransport(udp, false, false))
+        assertEquals(udp, DahuaRoute.nextMediaTransport(tcp, false, false))
+        assertEquals(tcp, DahuaRoute.nextMediaTransport(direct, true, false))
+        assertNull(DahuaRoute.nextMediaTransport(direct, true, true))
+        assertNull(DahuaRoute.nextMediaTransport(udp, false, true))
+    }
+
     @Test fun observedTransportUsesPathOrPreference() {
         val t = DahuaRoute.Transport.values().associateBy { it.name }
         assertEquals(t["DIRECT"], DahuaRoute.observedTransport("Connected via direct path!", t.getValue("AUTO")))

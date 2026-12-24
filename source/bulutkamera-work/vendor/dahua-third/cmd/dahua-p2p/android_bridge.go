@@ -284,14 +284,21 @@ func handleAndroidControl(ctx context.Context, b *bridge, local net.Conn, remote
 // Validate the initial RTSP request then transport the original byte stream.
 // Subsequent Digest challenges go back to the actual player unchanged.
 func handleAndroidRTSP(ctx context.Context,b *bridge,local net.Conn) {
+    progress := func(stage string) {
+        if addr,ok:=local.LocalAddr().(*net.TCPAddr); ok && addr.Port>=1554 && addr.Port<1554+androidMaxStreams {
+            fmt.Printf("BK_RTSP %d %s\n",addr.Port,stage)
+        }
+    }
     _=local.SetReadDeadline(time.Now().Add(initialRequestTimeout))
     reader:=bufio.NewReaderSize(local,maxRTSPHeaderBytes)
     var first bytes.Buffer
     line,err:=copyRTSPMessage(&first,reader)
-    if err!=nil || !validRTSPRequest(line) {return}
+    if err!=nil || !validRTSPRequest(line) {progress("REQUEST_INVALID");return}
     _=local.SetReadDeadline(time.Time{})
+    progress("BIND_PENDING")
     remote,finish,err:=b.openRealm(ctx)
     if err!=nil {
+        progress("BIND_FAILED")
         if b.client.IsClosed() || b.client.IsRetired() {b.cancel()}
         return
     }
@@ -299,18 +306,21 @@ func handleAndroidRTSP(ctx context.Context,b *bridge,local net.Conn) {
     // BIND is serialized until confirmed; RTSP negotiation is not.
     finish()
     fmt.Println("BK_PROGRESS RTSP_BOUND")
-    _=forwardAndroidRTSP(local,reader,remote,first.Bytes())
+    progress("BOUND")
+    _=forwardAndroidRTSP(local,reader,remote,first.Bytes(),progress)
 }
 
-func forwardAndroidRTSP(local net.Conn,reader io.Reader,remote net.Conn,first []byte) error {
-    if err:=writeAll(remote,first);err!=nil{return err}
+func forwardAndroidRTSP(local net.Conn,reader io.Reader,remote net.Conn,first []byte,progress ...func(string)) error {
+    notify := func(stage string) { if len(progress)>0 && progress[0]!=nil {progress[0](stage)} }
+    if err:=writeAll(remote,first);err!=nil{notify("REQUEST_FAILED");return err}
     fmt.Println("BK_PROGRESS RTSP_REQUEST_QUEUED")
-    return copyBoth(local,reader,remote,&firstRTSPRead{Reader:remote})
+    notify("REQUEST_QUEUED")
+    return copyBoth(local,reader,remote,&firstRTSPRead{Reader:remote,progress:notify})
 }
 
-type firstRTSPRead struct {io.Reader; printed bool}
+type firstRTSPRead struct {io.Reader; printed bool; progress func(string)}
 func (r *firstRTSPRead) Read(p []byte)(int,error){
     n,err:=r.Reader.Read(p)
-    if n>0 && !r.printed {r.printed=true;fmt.Println("BK_PROGRESS RTSP_RESPONSE_BYTES")}
+    if n>0 && !r.printed {r.printed=true;fmt.Println("BK_PROGRESS RTSP_RESPONSE_BYTES");if r.progress!=nil {r.progress("RESPONSE_BYTES")}}
     return n,err
 }
