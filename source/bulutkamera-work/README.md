@@ -19,7 +19,7 @@ kamera profilleri ve ilk çoklu RTSP görüntüleme katmanını ekler:
 
 Derleme ve test durumu, `TEST_REPORT.md` dosyasında ayrıca belirtilir. Bu geliştirme gerçek kamera üzerinde doğrulanmış sayılmaz.
 
-Android uygulaması: mevcut Dahua Easy4ip P2P tüneli ve RTSP oynatıcı korunarak güvenli parola saklama ve ilk ONVIF yerel ağ keşfi eklendi.
+Android uygulaması: Dahua Easy4ip bağlantısı tek Go tabanlı `dahua-third` motorunda çalışır. RTSP oynatıcı, güvenli parola saklama ve ONVIF yerel ağ keşfi korunur.
 
 ## Bu sürümde gerçekten bulunanlar
 
@@ -28,16 +28,16 @@ Android uygulaması: mevcut Dahua Easy4ip P2P tüneli ve RTSP oynatıcı korunar
 - Yerel ağda WS-Discovery multicast Probe ile ONVIF cihazı arama; bulunan ilk cihazın IP'si doğrudan bağlantı alanına aktarılır.
 - Kamera parolaları Android Keystore AES-256/GCM anahtarıyla şifrelenir. Önceki sürümdeki düz metin `pass` alanı okunduğunda bir defaya mahsus şifrelenerek taşınır ve eski alan silinir.
 - Android yedeklemesi kapalıdır; Keystore anahtarıyla şifreli tercihlerin başka cihaza kopyalanıp açılamaması amaçlanır.
-- Rust P2P akışında kapanmış kanal / bilinmeyen realm durumlarının bazı `unwrap()` kaynaklı panic noktaları güvenli kontrole çevrildi.
+- Eski Rust motoruna ait tarihsel düzeltmeler artık aktif bağlantı yolunda değildir; güncel Dahua bağlantı ve PTCP uygulaması `vendor/dahua-third/` içindedir.
 
 ## Şu an desteklenmeyen / tamamlanmamış özellikler
 
 - Hikvision / HiLook için RTSP yolu manuel girilebilir (ör. `/Streaming/Channels/101`); ISAPI istemcisi ve otomatik marka/profil algılama henüz eklenmedi. ONVIF keşfi cihazı bulabilir; kimlik doğrulamalı ONVIF medya profili alma ve RTSP URI çözümleme henüz yok.
 - XMEye / iCSee için yalnızca temel DVRIP-Web giriş denemesi ve protokol frame işleme kodu var; tam oturum yönetimi, cihaz keşfi ve video taşıması entegre değil.
 - Birden fazla RTSP kamera profilini kaydetme/seçme ve favoriler 1.4-dev ile eklendi; 1.5-dev ile en fazla dört akış için eşzamanlı 2×2 görünüm kodu eklendi. Kamera başına otomatik yeniden bağlanma henüz yok.
-- Dahua P2P HTTP 403 kanal yetkilendirmesi mevcut Rust protokolünde desteklenmiyor. Artık bu hata açık ve kullanıcıya dönük şekilde raporlanır; relay denemesiyle tekrar edilmez. Bu, 403'ü çözmez.
+- Dahua P2P HTTP 403 / kanal yetkilendirme hatası üçüncü motorda da ayrı bir hata olarak raporlanır; relay değiştirmek yetkilendirme reddini çözmez.
 - Hikvision üretici P2P / HCNetSDK entegrasyonu yok.
-- P2P tünel şu anda tek uygulama oturumu / tek kamera mantığıyla çalışır.
+- Tek Dahua motoru aynı anda en fazla 7 RTSP akış portu açar; eski `dh-fwd` kaynağındaki 9 akış kapasitesi üçüncü motora henüz taşınmış değildir.
 - Bağlantı kopmasında RTSP otomatik yeniden bağlanma henüz yok. Çoklu canlı görünüm kodu eklendi ancak gerçek cihazlarda eşzamanlı dört akış doğrulanmadı.
 
 ## Uzaktan erişim gerçekleri
@@ -63,9 +63,9 @@ GitHub Actions workflow `.github/workflows/build-apk.yml` tek Dahua Go motorunu 
 
 ## Araştırılan açık kaynaklar ve lisans değerlendirmesi
 
-- [khoanguyen-3fc/dh-p2p](https://github.com/khoanguyen-3fc/dh-p2p): mevcut `rust/src` kodunun kaynak projesi olarak README'de belirtilmiştir; arşivde MIT lisans metni (`rust/LICENSE-dh-p2p`) bulunur.
-- [undervolter/dh-fwd](https://github.com/undervolter/dh-fwd): MIT; Go tabanlı Easy4ip P2P istemcisi, Android Kotlin kütüphanesi değildir. Kaynak kodu bu sürüme kopyalanmadı.
-- [ludufre/dahua-p2p](https://github.com/ludufre/dahua-p2p): Node.js/TypeScript; upstream sayfası kişisel/araştırma amaçlı kullanım ve ticari kullanım yasağı belirtiyor. Projenin hedef dağıtım/lisans koşulları netleşmeden kopyalanmadı. Bu kaynakta daha güvenilir PTCP ve 403 davranışı ele alınmış; mevcut Rust P2P'nin yerine doğrudan takılamaz.
+- [khoanguyen-3fc/dh-p2p](https://github.com/khoanguyen-3fc/dh-p2p): önceki Rust denemesinde referans alınmıştı; Rust motoru artık uygulama kaynak ağacında bulunmuyor.
+- [undervolter/dh-fwd](https://github.com/undervolter/dh-fwd): MIT; önceki pasif kaynak kopyası kaldırıldı. Eski motorun 9 akış kapasitesi ve relay-dispatcher backoff/zombie-watchdog davranışları üçüncü motora henüz aktarılmış değildir.
+- [ludufre/dahua-p2p](https://github.com/ludufre/dahua-p2p): Node.js/TypeScript; lisans koşulları nedeniyle kaynak kodu kopyalanmadı.
 - [AlexxIT/go2rtc](https://github.com/AlexxIT/go2rtc): MIT; Go medya gateway/server. Uygulama içine gömülmesi ayrı ikili dosya, yaşam döngüsü ve kaynak tüketimi entegrasyonu gerektirir; bu sürümde eklenmedi.
 - [voidnullvalue/Icsee-android](https://github.com/voidnullvalue/Icsee-android): MIT; bağımsız Android DVRIP uygulaması ve protokol araştırması. Kendi uygulaması olarak kapsamlı; doğrudan kütüphane değil. Bu sürüme kaynak kodu kopyalanmadı.
 - [codextde/opencctv](https://github.com/codextde/opencctv): MIT; Bun/TypeScript sunucu ve gateway mimarisi. Tek APK + harici sunucu istememe koşuluyla çeliştiğinden eklenmedi.
