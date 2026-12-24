@@ -319,8 +319,6 @@ impl PTCP for UdpSocket {
             println!("PTCP: malformed datagram ignored ({} bytes)", n);
         }
     }
-
-    }
 }
 
 #[cfg(test)]
