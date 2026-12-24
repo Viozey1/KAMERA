@@ -156,8 +156,10 @@ object DahuaQrPayloadDecoder {
                 val decodedUrl = safeUrlDecode(value)
                 if (!decodedUrl.isNullOrBlank() && decodedUrl != value) next.add(decodedUrl)
 
-                for (part in parseParameters(value).values) {
-                    if (part.isNotBlank() && part != value) next.add(part)
+                for ((key, part) in parseParameters(value)) {
+                    // Never interpret a password, username, or arbitrary query parameter as a serial.
+                    if (normalizeKey(key) in (shareKeys + setOf("data", "payload", "content", "qrcode")) &&
+                        part.isNotBlank() && part != value && !serialPattern.matches(part.trim())) next.add(part)
                 }
 
                 val trimmed = value.trim()
@@ -257,15 +259,9 @@ object DahuaQrPayloadDecoder {
     }
 
     private fun findSerial(value: String): String? {
-        val patterns = listOf(
-            Regex("(?i)(?:sn|serial(?:number)?|device[_-]?sn|dvr[_-]?sn)\\s*[:=]\\s*[\\\"']?([A-Z0-9]{15})"),
-            Regex("(?i)(?:^|[^A-Z0-9])([A-Z0-9]{15})(?:$|[^A-Z0-9])")
-        )
-        for (pattern in patterns) {
-            val found = pattern.find(value)?.groupValues?.getOrNull(1)?.let(::normalizeSerial)
-            if (found != null) return found
-        }
-        return null
+        normalizeSerial(value.trim())?.let { return it }
+        val labeled = Regex("(?i)^(?:sn|serial(?:number)?|device[_-]?sn|dvr[_-]?sn)\\s*[:=]\\s*[\"']?([A-Z0-9]{15})[\"']?$")
+        return labeled.matchEntire(value.trim())?.groupValues?.getOrNull(1)?.let(::normalizeSerial)
     }
 
     private fun findParameter(value: String, keys: Set<String>): String? {

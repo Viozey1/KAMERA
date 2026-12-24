@@ -164,15 +164,13 @@ class MainActivity : AppCompatActivity() {
 
     private fun handleQrCameraCode(raw: String) {
         val generation = ++xmeyeQrGeneration
-        if (QrCameraParser.isXmeyeShare(raw)) {
-            val context = applicationContext
-            Thread {
-                val parsed = QrCameraParser.parse(raw, context)
-                runOnUiThread {
-                    if (generation == xmeyeQrGeneration && !isFinishing && !isDestroyed) handleParsedQr(raw, parsed)
-                }
-            }.start()
-        } else handleParsedQr(raw, QrCameraParser.parse(raw, this))
+        val context = applicationContext
+        Thread {
+            val parsed = runCatching { QrCameraParser.parse(raw, context) }.getOrElse { QrCamera.Unknown(raw) }
+            runOnUiThread {
+                if (generation == xmeyeQrGeneration && !isFinishing && !isDestroyed) handleParsedQr(raw, parsed)
+            }
+        }.start()
     }
 
     private fun handleParsedQr(raw: String, parsed: QrCamera) {
@@ -253,16 +251,37 @@ class MainActivity : AppCompatActivity() {
                 .setPositiveButton("UID ile ekle") { _, _ -> showAddXmeyeScreen() }
                 .setNegativeButton("Kapat", null).show()
             is QrCamera.Did -> {
-                BulutUi.dialog(this)
-                    .setTitle("Genel P2P cihaz kimliği tanındı")
-                    .setMessage("Okunan cihaz kimliği: ${parsed.did}\n\nQR kodu çözüldü. Üreticinin P2P sunucusu ve protokol bilgileri uygulamada bulunmadığından bağlantı başlatılamıyor. Kimliği kopyalayabilirsin.")
-                    .setPositiveButton("DID'yi kopyala") { _, _ ->
-                        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("DID", parsed.did))
-                        android.widget.Toast.makeText(this, "DID kopyalandı", android.widget.Toast.LENGTH_SHORT).show()
+                val vendor = parsed.vendor
+                if (vendor == "Dahua") {
+                    showAddCameraP2pScreen(initialSerial = parsed.did, initialName = parsed.name ?: parsed.did,
+                        initialUser = "admin", autoConnect = false, initialAppProfile = "dmss")
+                } else if (vendor == "XMEye") {
+                    showAddXmeyeScreen(initialUid = parsed.did)
+                } else {
+                    val dialog = BulutUi.dialog(this)
+                        .setTitle(if (vendor == null) "P2P cihaz kimliği tanındı" else "$vendor cihaz kimliği tanındı")
+                        .setMessage("Okunan cihaz kimliği: ${parsed.did}\n\n" +
+                            if (vendor == null) "Üretici kesin belirlenemedi. XMEye/iCSee cihazıysa UID ile elle ekleyebilirsin."
+                            else "Bu üreticinin bağlantı motoru uygulamada bulunmadığından kimliği yalnızca kopyalayabilirsin.")
+                        .setPositiveButton("UID kopyala") { _, _ ->
+                            val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("UID", parsed.did))
+                        }
+                        .setNegativeButton("Kapat", null)
+                    if (vendor == null) dialog.setNeutralButton("XMEye ile ekle") { _, _ ->
+                        showAddXmeyeScreen(initialUid = parsed.did)
                     }
-                    .setNegativeButton("Kapat", null).show()
+                    dialog.show()
+                }
             }
+            is QrCamera.ProtectedUid -> BulutUi.dialog(this)
+                .setTitle("${parsed.vendor} korumalı QR kodu")
+                .setMessage("QR biçimi tanındı ancak korumalı içerikten doğrulanmış UID elde edilemedi. Üreticinin yetkili paylaşım veya cihaz etiketi QR kodunu kullan.")
+                .setPositiveButton("Kapat", null).show()
+            QrCamera.AmbiguousUid -> BulutUi.dialog(this)
+                .setTitle("Birden fazla cihaz kimliği")
+                .setMessage("QR içindeki kimlikler tek bir cihaz olarak doğrulanamadı. Her cihazı kendi etiketi veya UID bilgisiyle ayrı ekle.")
+                .setPositiveButton("Kapat", null).show()
             is QrCamera.Wifi -> {
                 BulutUi.dialog(this)
                     .setTitle("Wi-Fi kurulum QR kodu")
@@ -270,23 +289,14 @@ class MainActivity : AppCompatActivity() {
                     .setPositiveButton("Tamam", null).show()
             }
             is QrCamera.Unknown -> {
-                val legacySerial = extractCameraSerialFromQr(raw)?.takeIf { it.matches(Regex("^[0-9A-Z]{15}$")) }
-                if (legacySerial != null) {
-                    showAddCameraP2pScreen(
-                        initialSerial = legacySerial, initialName = legacySerial,
-                        initialUser = "admin", autoConnect = true
-                    )
-                } else {
-                    BulutUi.dialog(this)
-                        .setTitle("QR içeriği tanınamadı")
-                        .setMessage("Tarayıcının okuduğu içerik:\n\n$raw\n\nBu metin desteklenen UID biçimlerinden biri değil.\n\nFunSDK tanılama: ${XmeyeFunSdkQrDecoder.lastDiagnostic}")
-                        .setPositiveButton("İçeriği kopyala") { _, _ ->
-                            val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("QR içeriği", raw))
-                            android.widget.Toast.makeText(this, "QR içeriği kopyalandı", android.widget.Toast.LENGTH_SHORT).show()
-                        }
-                        .setNegativeButton("Kapat", null).show()
-                }
+                BulutUi.dialog(this)
+                    .setTitle("QR içeriği tanınamadı")
+                    .setMessage("Bu QR kodunda desteklenen ve doğrulanabilen bir cihaz kimliği bulunamadı. Tanınmayan içerik yerel SDK'ye gönderilmedi.")
+                    .setPositiveButton("İçeriği kopyala") { _, _ ->
+                        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("QR içeriği", raw))
+                    }
+                    .setNegativeButton("Kapat", null).show()
             }
         }
     }
@@ -351,22 +361,6 @@ class MainActivity : AppCompatActivity() {
             setCaptureActivity(BulutQrCaptureActivity::class.java)
         }
         qrScanLauncher.launch(options)
-    }
-
-    private fun extractCameraSerialFromQr(raw:String):String? {
-        val text=raw.trim()
-        val patterns=listOf(
-            Regex("""(?i)(?:S/?N|SERIAL(?:_?NUMBER)?|DEVICE[_ -]?ID|DID)\s*[:=：" ]+([A-Z0-9-]{8,32})"""),
-            Regex("""(?i)"(?:sn|serial|serialNumber|deviceId|did)"\s*:\s*"([A-Z0-9-]{8,32})""")
-        )
-        for(pattern in patterns) pattern.find(text)?.groupValues?.getOrNull(1)?.let { return it.uppercase() }
-        runCatching {
-            val uri=Uri.parse(text)
-            for(key in listOf("sn","SN","serial","serialNumber","deviceId","did"))
-                uri.getQueryParameter(key)?.takeIf { it.matches(Regex("[A-Za-z0-9-]{8,32}")) }?.let { return it.uppercase() }
-        }
-        val plain=text.replace(Regex("""\s+"""),"")
-        return plain.takeIf { it.matches(Regex("[A-Za-z0-9-]{8,24}")) }?.uppercase()
     }
 
     private val cameraRepository by lazy { CameraRepository(this) }
@@ -1173,7 +1167,7 @@ class MainActivity : AppCompatActivity() {
         d.window?.attributes = d.window?.attributes?.apply { y=(18*resources.displayMetrics.density).toInt() }
     }
 
-    private fun showAddXmeyeScreen(parsed: QrCamera.Xmeye? = null) {
+    private fun showAddXmeyeScreen(parsed: QrCamera.Xmeye? = null, initialUid: String = "") {
         val fields = android.widget.LinearLayout(this).apply {
             orientation = android.widget.LinearLayout.VERTICAL
             BulutUi.padPx(this, 24, 8, 24, 8)
@@ -1188,7 +1182,7 @@ class MainActivity : AppCompatActivity() {
             return edit
         }
         val name = field("Kamera adı", "")
-        val deviceId = field("Kayıt cihazı UID / seri numarası", parsed?.deviceId.orEmpty())
+        val deviceId = field("Kayıt cihazı UID / seri numarası", parsed?.deviceId ?: initialUid)
         val username = field("Kamera kullanıcı adı", parsed?.username ?: "admin")
         val password = field("Kamera şifresi", parsed?.password.orEmpty(), true)
         val dialog = BulutUi.dialog(this)
