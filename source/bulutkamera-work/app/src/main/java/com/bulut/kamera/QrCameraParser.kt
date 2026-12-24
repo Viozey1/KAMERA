@@ -131,7 +131,7 @@ object QrCameraParser {
             ?: listOf("sn", "serial", "serialNumber", "deviceId").firstNotNullOfOrNull {
                 uri?.getQueryParameter(it)?.takeIf { value -> value.isNotBlank() }
             }
-            ?: Regex("""(?i)(?:HIKVISION|HIK-CONNECT|HILOOK)?\\s*(?:S/?N|SERIAL(?:_?NUMBER)?|DEVICE[_ -]?ID)\\s*[:=：" ]+([A-Z0-9-]{8,32})""")
+            ?: Regex("""(?i)(?:HIKVISION|HIK-CONNECT|HILOOK)?\s*(?:S/?N|SERIAL(?:_?NUMBER)?|DEVICE[_ -]?ID)\s*[:=：" ]+([A-Z0-9-]{8,32})""")
                 .find(raw)?.groupValues?.getOrNull(1)
             ?: return null
         val normalized = serial.trim().uppercase()
@@ -140,7 +140,7 @@ object QrCameraParser {
             ?: listOf("verificationCode", "verifyCode", "securityCode", "vc").firstNotNullOfOrNull {
                 uri?.getQueryParameter(it)?.takeIf { value -> value.isNotBlank() }
             }
-            ?: Regex("""(?i)(?:VERIFICATION[_ -]?CODE|VERIFY[_ -]?CODE|SECURITY[_ -]?CODE|VC)\\s*[:=：" ]+([A-Z0-9]{4,32})""")
+            ?: Regex("""(?i)(?:VERIFICATION[_ -]?CODE|VERIFY[_ -]?CODE|SECURITY[_ -]?CODE|VC)\s*[:=：" ]+([A-Z0-9]{4,32})""")
                 .find(raw)?.groupValues?.getOrNull(1)
         if (!vendorHint && verification == null) return null
         return QrCamera.HikvisionSerial(normalized, verification, if (raw.contains("HILOOK", true)) "HiLook" else "Hikvision")
