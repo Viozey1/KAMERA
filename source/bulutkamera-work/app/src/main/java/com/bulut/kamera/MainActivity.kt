@@ -276,6 +276,28 @@ class MainActivity : AppCompatActivity() {
                     dialog.show()
                 }
             }
+            is QrCamera.HikvisionSerial -> {
+                val message = buildString {
+                    append("Seri numarası: ${parsed.serial}")
+                    if (!parsed.verificationCode.isNullOrBlank()) append("\\nDoğrulama kodu: ${parsed.verificationCode}")
+                    append("\\n\\nBu kimlik otomatik bağlantı için yeterli değil; cihazın yerel IP/SDK bilgileri veya üreticinin yetkili bağlantı akışı gerekir.")
+                }
+                BulutUi.dialog(this).setTitle("${parsed.manufacturer} cihaz QR kodu")
+                    .setMessage(message)
+                    .setPositiveButton("Seri numarasını kopyala") { _, _ ->
+                        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Seri numarası", parsed.serial))
+                    }
+                    .setNegativeButton("Kapat", null).show()
+            }
+            is QrCamera.ShareCode -> BulutUi.dialog(this)
+                .setTitle("${parsed.provider} paylaşım kodu")
+                .setMessage("Paylaşım kodu tanındı. Bu kodun şifreli paylaşım protokolü uygulamada doğrulanmadığı için otomatik bağlantı kurulmadı. Kodu kopyalayıp üreticinin uygulamasında kullanabilirsin.\\n\\nKod: ${parsed.code}")
+                .setPositiveButton("Kodu kopyala") { _, _ ->
+                    val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                    clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Paylaşım kodu", parsed.code))
+                }
+                .setNegativeButton("Kapat", null).show()
             is QrCamera.HikvisionLocal -> BulutUi.dialog(this)
                 .setTitle("Hikvision yerel cihazları")
                 .setItems(parsed.devices.map { "${it.name} — ${it.host} (SDK portu ${it.sdkPort})" }.toTypedArray()) { _, index ->
