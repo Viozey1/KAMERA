@@ -493,7 +493,8 @@ func handshakeSmartPSS(opts HandshakeOptions) (result *HandshakeResult, err erro
 
 	// The first engine's observed relay-channel flow waits for final 200
 	// from the agent. 100 is only a dispatch acknowledgement.
-	if ackErr := deviceClient.readRelayAck(relaySeq, controlPeer); ackErr != nil {
+	if ackErr := waitRelayChannelAck(deviceClient, relaySeq, controlPeer, agentHost, agentPort,
+		fmt.Sprintf("/device/%s/relay-channel", opts.Serial), relayChannelBody, opts); ackErr != nil {
 		return tryTCP(fmt.Errorf("relay-channel acknowledgement: %w", ackErr))
 	}
 	stage("UDP_MEDIA")
@@ -616,6 +617,43 @@ func handshakeSmartPSS(opts HandshakeOptions) (result *HandshakeResult, err erro
 		recovery = directRecovery
 	}
 	return &HandshakeResult{RePunch: recovery, Client: keptDeviceClient, Session: session, RTSPPort: rtspPort, Transport: transport, RelayAgentHost: agentHost, RelayAgentPort: agentPort, RelayToken: agentToken}, nil
+}
+
+
+func waitRelayChannelAck(client *UDPClient, sequence uint32, control *net.UDPAddr,
+	agentHost string, agentPort int, path, body string, opts HandshakeOptions) error {
+	started := time.Now()
+	interval := relayChannelFirstInterval
+	var lastErr error
+	for attempt := 0; attempt <= relayChannelMaxRetransmits; attempt++ {
+		remaining := relayChannelTotalBudget - time.Since(started)
+		if remaining <= 0 { break }
+		wait := interval
+		if wait > remaining { wait = remaining }
+		oldTimeout := client.timeout
+		client.timeout = wait
+		err := client.readRelayAck(sequence, control)
+		client.timeout = oldTimeout
+		if err == nil { return nil }
+		if errors.Is(err, ErrAuthenticationFailed) { return err }
+		lastErr = err
+		if !errors.Is(err, ErrTimeout) || attempt == relayChannelMaxRetransmits { return err }
+		if time.Since(started) >= relayChannelTotalBudget { break }
+		opts.trace("relay-channel ack timeout; retransmitting %d/%d", attempt+1, relayChannelMaxRetransmits)
+		if err = client.Connect(MainServer, MainPort); err != nil {
+			return fmt.Errorf("reconnect for relay-channel retry: %w", err)
+		}
+		if _, err = client.RequestWithOptions(path, body, RequestOptions{Sequence: sequence, ReuseSequence: true}); err != nil {
+			return fmt.Errorf("resend relay-channel request: %w", err)
+		}
+		if err = client.Connect(agentHost, agentPort); err != nil {
+			return fmt.Errorf("reconnect to relay agent for acknowledgement: %w", err)
+		}
+		interval *= 2
+		if interval > relayChannelRetransInterval { interval = relayChannelRetransInterval }
+	}
+	if lastErr == nil { lastErr = ErrTimeout }
+	return fmt.Errorf("relay-channel peer acknowledgement timed out after retries: %w", lastErr)
 }
 
 // performRelayHandshake establishes the media PTCP session through Dahua relay.

@@ -64,7 +64,7 @@ GitHub Actions workflow `.github/workflows/build-apk.yml` tek Dahua Go motorunu 
 ## Araştırılan açık kaynaklar ve lisans değerlendirmesi
 
 - [khoanguyen-3fc/dh-p2p](https://github.com/khoanguyen-3fc/dh-p2p): önceki Rust denemesinde referans alınmıştı; Rust motoru artık uygulama kaynak ağacında bulunmuyor.
-- [undervolter/dh-fwd](https://github.com/undervolter/dh-fwd): MIT; önceki pasif kaynak kopyası kaldırıldı. Eski motordaki 9 akışlı Android köprü sınırı, 6 eşzamanlı relay tahsisi, dispatcher backoff/failover, relay tahsis/başlatma tekrarları, STUN yeniden delme ve doğrudan RTSP/relay watchdog davranışları üçüncü motora aktarıldı; cihaz uyumluluğu fiziksel test bekliyor.
+- [undervolter/dh-fwd](https://github.com/undervolter/dh-fwd): MIT; önceki pasif kaynak kopyası kaldırıldı. Eski motordaki 9 akışlı Android köprü sınırı, 6 eşzamanlı relay tahsisi, dispatcher backoff/failover, relay tahsis/başlatma ve relay-channel ACK tekrarları, STUN yeniden delme ve doğrudan RTSP/relay watchdog davranışları üçüncü motora aktarıldı; cihaz uyumluluğu fiziksel test bekliyor.
 - [ludufre/dahua-p2p](https://github.com/ludufre/dahua-p2p): Node.js/TypeScript; lisans koşulları nedeniyle kaynak kodu kopyalanmadı.
 - [AlexxIT/go2rtc](https://github.com/AlexxIT/go2rtc): MIT; Go medya gateway/server. Uygulama içine gömülmesi ayrı ikili dosya, yaşam döngüsü ve kaynak tüketimi entegrasyonu gerektirir; bu sürümde eklenmedi.
 - [voidnullvalue/Icsee-android](https://github.com/voidnullvalue/Icsee-android): MIT; bağımsız Android DVRIP uygulaması ve protokol araştırması. Kendi uygulaması olarak kapsamlı; doğrudan kütüphane değil. Bu sürüme kaynak kodu kopyalanmadı.

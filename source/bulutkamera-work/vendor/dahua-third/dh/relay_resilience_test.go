@@ -46,3 +46,12 @@ func TestRelayAllocationLimitIsSix(t *testing.T) {
 		release()
 	}
 }
+
+func TestRelayChannelRetryBudget(t *testing.T) {
+	if relayChannelMaxRetransmits != 4 {
+		t.Fatalf("relay-channel retries=%d, want 4", relayChannelMaxRetransmits)
+	}
+	if relayChannelFirstInterval != 1200*time.Millisecond || relayChannelRetransInterval != 2400*time.Millisecond || relayChannelTotalBudget != 10*time.Second {
+		t.Fatal("relay-channel retry timing no longer matches the legacy budget")
+	}
+}

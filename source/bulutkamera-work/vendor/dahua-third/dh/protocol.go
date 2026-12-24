@@ -364,7 +364,11 @@ func (c *UDPClient) Request(path string, body string) error {
 func (c *UDPClient) RequestWithOptions(path, body string, options RequestOptions) (uint32, error) {
 	c.lastRequestPath, c.lastRequestBody, c.lastRequestOptions = path, body, options
 	if c.profile != ProfileDMSS {
-		c.cseq++
+		if options.ReuseSequence {
+			c.cseq = options.Sequence
+		} else {
+			c.cseq++
+		}
 		method := options.Method
 		if method == "" { method = "DHGET"; if body != "" { method = "DHPOST" } }
 		req := fmt.Sprintf("%s %s HTTP/1.1\r\nCSeq: %d\r\nAuthorization: %s\r\n\r\n%s", method, path, c.cseq, generateAuth(), body)

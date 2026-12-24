@@ -9,6 +9,10 @@ const RelayAllocLimit = 6
 
 const (
 	relayAgentAllocTimeout = 4 * time.Second
+	relayChannelFirstInterval = 1200 * time.Millisecond
+	relayChannelRetransInterval = 2400 * time.Millisecond
+	relayChannelTotalBudget = 10 * time.Second
+	relayChannelMaxRetransmits = 4
 	relayStartRetries = 3
 	relayStartAuthRetries = 3
 	relayStartRetransDelay = 1200 * time.Millisecond
