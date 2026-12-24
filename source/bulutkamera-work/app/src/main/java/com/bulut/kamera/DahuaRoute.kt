@@ -11,15 +11,14 @@ internal data class DahuaRoute(
     val streams: Int,
     val remoteRtspPort: Int = 554
 ) {
-    enum class Engine { PRIMARY, SECONDARY, THIRD }
+    enum class Engine { UNIFIED }
     enum class Transport { AUTO, DIRECT, UDP, TCP }
 
     init {
         require(type in 0..1)
-        require(streams in 1..(if (engine == Engine.SECONDARY) 7 else 9))
+        require(streams in 1..9)
         require(remoteRtspPort in 1..65535)
-        require(if (engine != Engine.PRIMARY) profile in setOf("easy4ip", "smartpss", "dmss") && type == 1
-            else profile in setOf("smartpss", "dmss", ""))
+        require(profile in setOf("", "easy4ip", "smartpss", "dmss"))
     }
 
     fun encode() = JSONObject().put("version", 1).put("engine", engine.name)
@@ -32,7 +31,9 @@ internal data class DahuaRoute(
             val obj = JSONObject(raw ?: return null)
             require(obj.getInt("version") == 1)
             require(obj.getInt("localRtspBase") == 1554 && obj.getInt("localHttpPort") == 18080)
-            DahuaRoute(Engine.valueOf(obj.getString("engine")), obj.getString("profile"),
+            val oldEngine = obj.getString("engine")
+            require(oldEngine in setOf("PRIMARY", "SECONDARY", "THIRD", "UNIFIED"))
+            DahuaRoute(Engine.UNIFIED, obj.getString("profile"),
                 Transport.valueOf(obj.getString("transport")), obj.getInt("type"),
                 obj.getInt("streams"), obj.getInt("remoteRtspPort"))
         }.getOrNull()
@@ -40,7 +41,7 @@ internal data class DahuaRoute(
         fun mayRediscover(details: String, deniedEarlier: Boolean): Boolean =
             !deniedEarlier && !DahuaEnginePolicy.authorizationDenied(details)
 
-        fun primaryTransport(logs: String, requested: Transport): Transport {
+        fun observedTransport(logs: String, requested: Transport): Transport {
             // The first engine's multi-port summary cannot distinguish all
             // TCP/UDP relay combinations. Retain its proven launch preference
             // unless the output explicitly identifies another path.

@@ -1,6 +1,6 @@
 package com.bulut.kamera
 
-/** Only known connectivity or protocol failures may select another engine. */
+/** Classifies authorization and transport failures without changing the active engine. */
 internal object DahuaEnginePolicy {
     // Match explicit status fields, not arbitrary numbers in device IDs,
     // addresses or log counters. A real denial always takes precedence.
@@ -59,6 +59,4 @@ internal object DahuaEnginePolicy {
         else -> FailureKind.UNKNOWN
     }
 
-    fun mayTrySecond(details: String, deadlineReached: Boolean = false): Boolean =
-        classifyFailure(details, deadlineReached) == FailureKind.CONNECTIVITY_OR_PROTOCOL
 }

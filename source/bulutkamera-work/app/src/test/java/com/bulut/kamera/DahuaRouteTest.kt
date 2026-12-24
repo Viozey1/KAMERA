@@ -7,8 +7,8 @@ class DahuaRouteTest {
     @Test fun allKnownRoutesRoundTripWithoutSecrets() {
         for (transport in DahuaRoute.Transport.values()) {
             val routes = listOf(
-                DahuaRoute(DahuaRoute.Engine.PRIMARY, "dmss", transport, 0, 9),
-                DahuaRoute(DahuaRoute.Engine.SECONDARY, "easy4ip", transport, 1, 7, 8554)
+                DahuaRoute(DahuaRoute.Engine.UNIFIED, "dmss", transport, 0, 9),
+                DahuaRoute(DahuaRoute.Engine.UNIFIED, "easy4ip", transport, 1, 7, 8554)
             )
             for (route in routes) {
                 val encoded = route.encode()
@@ -21,12 +21,22 @@ class DahuaRouteTest {
     }
 
     @Test fun invalidAndObsoleteRoutesFailClosed() {
-        val valid = DahuaRoute(DahuaRoute.Engine.SECONDARY, "easy4ip", DahuaRoute.Transport.TCP, 1, 7).encode()
+        val valid = DahuaRoute(DahuaRoute.Engine.UNIFIED, "easy4ip", DahuaRoute.Transport.TCP, 1, 7).encode()
         for (raw in listOf(null, "", "{}", valid.replace("\"version\":1", "\"version\":2"),
-            valid.replace("\"easy4ip\"", "\"other\""), valid.replace("\"streams\":7", "\"streams\":8"),
+            valid.replace("\"easy4ip\"", "\"other\""), valid.replace("\"streams\":7", "\"streams\":10"),
             valid.replace("\"TCP\"", "\"UNKNOWN\""), valid.replace("18080", "80"),
             valid.replace("\"remoteRtspPort\":554", "\"remoteRtspPort\":65536")))
             assertNull(raw, DahuaRoute.decode(raw))
+    }
+
+    @Test fun legacyEngineNamesMigrateToUnified() {
+        val base = DahuaRoute(DahuaRoute.Engine.UNIFIED, "dmss", DahuaRoute.Transport.UDP, 1, 9).encode()
+        for (legacy in listOf("PRIMARY", "SECONDARY", "THIRD")) {
+            val migrated = DahuaRoute.decode(base.replace("UNIFIED", legacy))
+            assertNotNull(legacy, migrated)
+            assertEquals(DahuaRoute.Engine.UNIFIED, migrated!!.engine)
+            assertTrue(migrated.encode().contains("\"engine\":\"UNIFIED\""))
+        }
     }
 
     @Test fun denialNeverTriggersRediscovery() {
@@ -38,9 +48,9 @@ class DahuaRouteTest {
 
     @Test fun primaryTransportUsesObservedPathOrPreference() {
         val t = DahuaRoute.Transport.values().associateBy { it.name }
-        assertEquals(t["DIRECT"], DahuaRoute.primaryTransport("Connected via direct path!", t.getValue("AUTO")))
-        assertEquals(t["UDP"], DahuaRoute.primaryTransport("Using relay path", t.getValue("AUTO")))
-        assertEquals(t["TCP"], DahuaRoute.primaryTransport("", t.getValue("TCP")))
-        assertEquals(t["UDP"], DahuaRoute.primaryTransport("TCP relay unavailable", t.getValue("TCP")))
+        assertEquals(t["DIRECT"], DahuaRoute.observedTransport("Connected via direct path!", t.getValue("AUTO")))
+        assertEquals(t["UDP"], DahuaRoute.observedTransport("Using relay path", t.getValue("AUTO")))
+        assertEquals(t["TCP"], DahuaRoute.observedTransport("", t.getValue("TCP")))
+        assertEquals(t["UDP"], DahuaRoute.observedTransport("TCP relay unavailable", t.getValue("TCP")))
     }
 }

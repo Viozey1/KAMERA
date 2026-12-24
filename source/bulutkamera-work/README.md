@@ -19,7 +19,7 @@ kamera profilleri ve ilk çoklu RTSP görüntüleme katmanını ekler:
 
 Derleme ve test durumu, `TEST_REPORT.md` dosyasında ayrıca belirtilir. Bu geliştirme gerçek kamera üzerinde doğrulanmış sayılmaz.
 
-Android uygulaması: Dahua Easy4ip bağlantısı tek Go tabanlı `dahua-third` motorunda çalışır. RTSP oynatıcı, güvenli parola saklama ve ONVIF yerel ağ keşfi korunur.
+Android uygulaması: Dahua Easy4ip bağlantısı tek Go tabanlı Dahua P2P motorunda çalışır (`libdahuathird.so`). Android tarafında ayrı birinci/ikinci/üçüncü motor seçimi veya tekrar denemesi yoktur. RTSP oynatıcı, güvenli parola saklama ve ONVIF yerel ağ keşfi korunur.
 
 ## Bu sürümde gerçekten bulunanlar
 
@@ -37,7 +37,7 @@ Android uygulaması: Dahua Easy4ip bağlantısı tek Go tabanlı `dahua-third` m
 - Birden fazla RTSP kamera profilini kaydetme/seçme ve favoriler 1.4-dev ile eklendi; 1.5-dev ile en fazla dört akış için eşzamanlı 2×2 görünüm kodu eklendi. Kamera başına otomatik yeniden bağlanma henüz yok.
 - Dahua P2P HTTP 403 / kanal yetkilendirme hatası üçüncü motorda da ayrı bir hata olarak raporlanır; relay değiştirmek yetkilendirme reddini çözmez.
 - Hikvision üretici P2P / HCNetSDK entegrasyonu yok.
-- Tek Dahua motorunun Android köprüsü en fazla 9 RTSP akış portu ve ayrı HTTP kontrol portu açar. Gerçek eşzamanlı kanal sınırı kayıt cihazının firmware/realm kapasitesine bağlıdır; 9 akış donanımda doğrulanmış değildir.
+- Tek Dahua motorunun Android köprüsü en fazla 9 RTSP akış portu ve ayrı HTTP kontrol portu açar. Eski `PRIMARY` / `SECONDARY` / `THIRD` kayıtlı rota etiketleri `UNIFIED` olarak okunur; yeni kayıtlarda tek etiket kullanılır. Gerçek eşzamanlı kanal sınırı kayıt cihazının firmware/realm kapasitesine bağlıdır; 9 akış donanımda doğrulanmış değildir.
 - Bağlantı kopmasında RTSP otomatik yeniden bağlanma henüz yok. Çoklu canlı görünüm kodu eklendi ancak gerçek cihazlarda eşzamanlı dört akış doğrulanmadı.
 
 ## Uzaktan erişim gerçekleri

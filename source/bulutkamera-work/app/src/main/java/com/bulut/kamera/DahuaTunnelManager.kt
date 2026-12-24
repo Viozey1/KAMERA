@@ -22,111 +22,50 @@ object DahuaTunnelManager {
     const val STATUS_READY = 2
     const val STATUS_ERROR = 3
     const val LOCAL_PORT = 1554
-    const val SECOND_TIMEOUT_MS = 210_000L
 
-    @Volatile private var third = false
+    @Volatile private var running = false
 
-    fun available(context: Context) = Third.available(context)
-    fun secondaryAvailable(context: Context) = Third.available(context)
-    fun thirdAvailable(context: Context) = Third.available(context)
+    fun available(context: Context) = GoEngine.available(context)
 
-    internal fun thirdVideoSource(port: Int, channel: Int, sub: Boolean): MediaSource? =
-        if (third) Third.videoSource(port, channel, sub) else null
+    internal fun videoSource(port: Int, channel: Int, sub: Boolean): MediaSource? =
+        if (running) GoEngine.videoSource(port, channel, sub) else null
 
     @Synchronized
     fun start(context: Context, serial: String, username: String, password: String,
               relay: Boolean, tcpRelay: Boolean, deviceType: Int, rtspPortCount: Int = 9,
               app: String? = null, reconnect: Boolean = false): Boolean {
         
-        if (!Third.stop()) return false
-        third = true
+        if (!GoEngine.stop()) return false
+        running = true
         val preferred = when {
             tcpRelay -> "tcp"
             relay -> "udp"
             else -> ""
         }
         val profile = if (deviceType == 0) "smartpss" else app.orEmpty()
-        val started = Third.start(context, serial, username, password,
+        val started = GoEngine.start(context, serial, username, password,
             rtspPortCount, preferred, profile, deviceType, reconnect)
-        if (!started) third = false
-        return started
-    }
-
-    /** Compatibility entry point: retry the unified third engine, never dh-fwd. */
-    @Synchronized
-    fun startSecond(context: Context, serial: String, username: String, password: String,
-                    rtspPortCount: Int, primaryDetails: String, deadlineReached: Boolean = false,
-                    appProfile: String? = null): Boolean {
-        if (DahuaEnginePolicy.authorizationDenied(primaryDetails) ||
-            !DahuaEnginePolicy.mayTrySecond(primaryDetails, deadlineReached) ||
-            !thirdAvailable(context)) return false
-        
-        third = true
-        val started = Third.start(context, serial, username, password,
-            rtspPortCount, "", appProfile.orEmpty(), 1)
-        if (!started) third = false
+        if (!started) running = false
         return started
     }
 
     @Synchronized
-    internal fun startRememberedSecond(context: Context, serial: String, username: String, password: String,
-                                       route: DahuaRoute): Boolean {
-        require(route.engine == DahuaRoute.Engine.SECONDARY)
-        
-        third = true
-        val profile = if (route.type == 0) "smartpss" else route.profile
-        val started = Third.start(context, serial, username, password,
-            route.streams, route.preferredWire(), profile, route.type)
-        if (!started) third = false
-        return started
-    }
-
-    @Synchronized
-    internal fun startThird(context: Context, serial: String, username: String, password: String,
-                            count: Int, details: String, deadlineReached: Boolean = false): Boolean {
-        if (DahuaEnginePolicy.authorizationDenied(details) ||
-            !DahuaEnginePolicy.mayTrySecond(details, deadlineReached) ||
-            !thirdAvailable(context)) return false
-        
-        third = true
-        val started = Third.start(context, serial, username, password, count)
-        if (!started) third = false
-        return started
-    }
-
-    @Synchronized
-    internal fun startRememberedThird(context: Context, serial: String, username: String, password: String,
-                                      route: DahuaRoute): Boolean {
-        require(route.engine == DahuaRoute.Engine.THIRD)
-        
-        third = true
-        val started = Third.start(context, serial, username, password,
-            route.streams, route.preferredWire(), route.profile, route.type)
-        if (!started) third = false
-        return started
-    }
-
-    @Synchronized
-    internal fun confirmedThirdRoute(): DahuaRoute? = if (third) Third.route() else null
-
-    /** Old saved SECONDARY routes now resolve to the unified third engine. */
-    @Synchronized
-    internal fun confirmedSecondaryRoute(): DahuaRoute? = if (third) Third.route() else null
+    internal fun confirmedRoute(): DahuaRoute? = if (running) GoEngine.route() else null
 
     @Synchronized fun stop() {
         
-        if (Third.stop()) third = false
+        if (GoEngine.stop()) running = false
     }
 
-    @Synchronized fun status(): Int = if (third) Third.status() else STATUS_IDLE
-    fun activeRtspPortCount() = if (third) Third.activeCount() else 0
-    fun detectedAppProfile() = if (third) Third.profile() else ""
-    fun portStatus() = if (third) Third.portStatus() else "Ayakta portlar: yok"
-    @Synchronized fun lastError() = if (third) Third.error() else ""
+    @Synchronized fun status(): Int = if (running) GoEngine.status() else STATUS_IDLE
+    fun activeRtspPortCount() = if (running) GoEngine.activeCount() else 0
+    fun detectedAppProfile() = if (running) GoEngine.profile() else ""
+    fun portStatus() = if (running) GoEngine.portStatus() else "Ayakta portlar: yok"
+    @Synchronized fun lastError() = if (running) GoEngine.error() else ""
     @Synchronized fun diagnostics() =
-        if (third) Third.diagnostics() else "Motor: dahua-third (boşta)"
+        if (running) GoEngine.diagnostics() else "Dahua P2P: tek motor (boşta)"
 
-    private object Third {
+    private object GoEngine {
         private const val MAX_STREAMS = 9
         private const val VIDEO_PORT = 18081
         @Volatile private var videoToken = ""
@@ -185,7 +124,7 @@ object DahuaTunnelManager {
             ports = emptySet()
             if (!available(context) || serial.isBlank() || user.isBlank() || password.isBlank()) {
                 state = STATUS_ERROR
-                reason = "Üçüncü motor veya gerekli bağlantı bilgileri bulunamadı"
+                reason = "Dahua P2P veya gerekli bağlantı bilgileri bulunamadı"
                 return false
             }
             state = STATUS_CONNECTING
@@ -250,7 +189,7 @@ object DahuaTunnelManager {
                                                 state = STATUS_READY
                                                 addLine("RTSP ve HTTP portları hazır")
                                             } else {
-                                                reason = "Üçüncü motor gerekli portları açamadı"
+                                                reason = "Dahua P2P gerekli portları açamadı"
                                                 state = STATUS_ERROR
                                                 child.destroy()
                                             }
@@ -266,9 +205,9 @@ object DahuaTunnelManager {
                                                 "DEVICE_NOT_FOUND" -> "Cihaz sunucuda bulunamadı"
                                                 "INVALID_RESPONSE" -> "Sunucudan geçersiz yanıt"
                                                 "PORT_UNAVAILABLE" -> "Gerekli yerel bağlantı portları kullanılıyor"
-                                                "INVALID_CONFIG" -> "Üçüncü motor bağlantı bilgileri geçersiz"
-                                                "TUNNEL_CLOSED" -> "Üçüncü motor bağlantısı kapandı"
-                                                else -> "Üçüncü motor hatası"
+                                                "INVALID_CONFIG" -> "Dahua P2P bağlantı bilgileri geçersiz"
+                                                "TUNNEL_CLOSED" -> "Dahua P2P bağlantısı kapandı"
+                                                else -> "Dahua P2P hatası"
                                             }
                                             if (handshakeStage.isNotBlank()) reason += " | Aşama: $handshakeStage"
                                             state = STATUS_ERROR
@@ -284,7 +223,7 @@ object DahuaTunnelManager {
                     } finally {
                         synchronized(this) {
                             if (process === child) {
-                                if (reason.isBlank()) reason = "Üçüncü motor işlemi kapandı"
+                                if (reason.isBlank()) reason = "Dahua P2P işlemi kapandı"
                                 ports = emptySet()
                                 val terminal = reason.contains("AUTHORIZATION_DENIED", ignoreCase = true) ||
                                     reason.contains("DEVICE_INFO_UNAVAILABLE", ignoreCase = true) ||
@@ -317,7 +256,7 @@ object DahuaTunnelManager {
             } catch (_: Exception) {
                 stop()
                 state = STATUS_ERROR
-                reason = "Üçüncü motor başlatılamadı"
+                reason = "Dahua P2P başlatılamadı"
                 false
             }
         }
@@ -342,7 +281,7 @@ object DahuaTunnelManager {
                 }
                 if (child.isAlive) {
                     state = STATUS_ERROR
-                    reason = "Üçüncü motor işlemi kapatılamadı"
+                    reason = "Dahua P2P işlemi kapatılamadı"
                     return false
                 }
             }
@@ -357,7 +296,7 @@ object DahuaTunnelManager {
         fun route(): DahuaRoute? {
             val transport = mediaRoute ?: return null
             if (state != STATUS_READY || activeCount() <= 0) return null
-            return DahuaRoute(DahuaRoute.Engine.THIRD, activeProfile.ifBlank { "smartpss" }, transport, activeDeviceType, activeCount(), remoteRtspPort)
+            return DahuaRoute(DahuaRoute.Engine.UNIFIED, activeProfile.ifBlank { "smartpss" }, transport, activeDeviceType, activeCount(), remoteRtspPort)
         }
 
         @Synchronized
@@ -377,7 +316,7 @@ object DahuaTunnelManager {
         fun status() = state
         fun activeCount() = ports.count { it in LOCAL_PORT until LOCAL_PORT + MAX_STREAMS }
         fun portStatus() = "Ayakta portlar: " + ports.sorted().joinToString(", ").ifBlank { "yok" }
-        fun error() = if (state == STATUS_READY && reason.isBlank()) "" else reason.ifBlank { "Üçüncü motor bağlantısı kurulamadı" } + " | " + portStatus()
+        fun error() = if (state == STATUS_READY && reason.isBlank()) "" else reason.ifBlank { "Dahua P2P bağlantısı kurulamadı" } + " | " + portStatus()
         @Synchronized fun diagnostics() = "Motor: dahua-third ($activeProfile)\n" + lines.joinToString("\n")
     }
 }
