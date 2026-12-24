@@ -257,6 +257,8 @@ class MainActivity : AppCompatActivity() {
                         initialUser = "admin", autoConnect = false, initialAppProfile = "dmss")
                 } else if (vendor == "XMEye") {
                     showAddXmeyeScreen(initialUid = parsed.did)
+                } else if (vendor == "V380") {
+                    showAddV380Screen(parsed.did)
                 } else {
                     val dialog = BulutUi.dialog(this)
                         .setTitle(if (vendor == null) "P2P cihaz kimliği tanındı" else "$vendor cihaz kimliği tanındı")
@@ -274,6 +276,13 @@ class MainActivity : AppCompatActivity() {
                     dialog.show()
                 }
             }
+            is QrCamera.HikvisionLocal -> BulutUi.dialog(this)
+                .setTitle("Hikvision yerel cihazları")
+                .setItems(parsed.devices.map { "${it.name} — ${it.host} (SDK portu ${it.sdkPort})" }.toTypedArray()) { _, index ->
+                    val device = parsed.devices[index]
+                    showAddCameraIpScreen(device.host, "Hikvision / HiLook", device.name)
+                }
+                .setNegativeButton("Kapat", null).show()
             is QrCamera.ProtectedUid -> BulutUi.dialog(this)
                 .setTitle("${parsed.vendor} korumalı QR kodu")
                 .setMessage("QR biçimi tanındı ancak korumalı içerikten doğrulanmış UID elde edilemedi. Üreticinin yetkili paylaşım veya cihaz etiketi QR kodunu kullan.")
@@ -1243,28 +1252,80 @@ class MainActivity : AppCompatActivity() {
         dialog.show()
     }
 
+    private fun showAddV380Screen(initialUid: String = "") {
+        val fields = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            BulutUi.padPx(this, 24, 8, 24, 8)
+        }
+        fun field(label: String, initial: String = "", secret: Boolean = false): EditText {
+            return BulutUi.input(this, label).apply {
+                setText(initial)
+                isSingleLine = true
+                if (secret) inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+                fields.addView(this)
+            }
+        }
+        val name = field("Kamera adı")
+        val uid = field("V380 UID", initialUid)
+        val host = field("Yerel IP (bulut için boş bırak)")
+        val port = field("V380 portu", "8800")
+        val username = field("Kamera kullanıcı adı", "admin")
+        val password = field("Kamera şifresi", secret = true)
+        val dialog = BulutUi.dialog(this).setTitle("V380 kamera ekle")
+            .setMessage("UID ile bulut veya yerel ağ bağlantısı. Yalnızca erişim yetkin olan cihazın giriş bilgilerini kullan.")
+            .setView(fields).setPositiveButton("Kaydet", null).setNegativeButton("İptal", null).create()
+        dialog.setOnShowListener {
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val config = runCatching {
+                    V380Stream.Config(uid.text.toString().trim(), host.text.toString().trim().ifBlank { V380Stream.CLOUD_HOST },
+                        port.text.toString().toInt(), username.text.toString().trim(), password.text.toString())
+                }.getOrElse {
+                    android.widget.Toast.makeText(this, "UID, adres, port ve cihaz giriş bilgilerini kontrol et.", android.widget.Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+                if (cameraRepository.all().any { it.brand == "V380" && it.isP2p && it.serialNumber.toLongOrNull() == config.uid.toLongOrNull() }) {
+                    android.widget.Toast.makeText(this, "Bu V380 kamera zaten kayıtlı.", android.widget.Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                val profile = CameraProfile(id = java.util.UUID.randomUUID().toString(),
+                    name = name.text.toString().trim().ifBlank { config.uid }, brand = "V380",
+                    host = config.host, rtspPort = config.port, username = config.username, isP2p = true,
+                    serialNumber = config.uid)
+                runCatching { cameraRepository.upsert(profile, config.password) }.onSuccess {
+                    dialog.dismiss()
+                    renderSavedCameras()
+                    statusView.text = "V380 kamera kaydedildi."
+                }.onFailure {
+                    android.widget.Toast.makeText(this, "Kamera kaydedilemedi.", android.widget.Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+        dialog.show()
+    }
+
     private fun showAddCameraScreen() {
         BulutUi.dialog(this)
             .setTitle("Kamera türünü seç")
-            .setItems(arrayOf("IP ile ekle", "P2P ile ekle", "XMEye / iCSee ile ekle")) { _, which ->
+            .setItems(arrayOf("IP ile ekle", "P2P ile ekle", "XMEye / iCSee ile ekle", "V380 ile ekle")) { _, which ->
                 when (which) {
                     0 -> showAddCameraIpScreen()
                     1 -> showAddCameraP2pScreen()
                     2 -> showAddXmeyeScreen()
+                    3 -> showAddV380Screen()
                 }
             }
             .setNegativeButton("İptal", null)
             .show()
     }
 
-    private fun showAddCameraIpScreen(initialHost: String = "") {
+    private fun showAddCameraIpScreen(initialHost: String = "", initialBrand: String = "Dahua / Imou", initialName: String = "") {
         val d=Dialog(this); val pad=(22*resources.displayMetrics.density).toInt()
         val box=BulutUi.card(this, padH = 22f, padV = 22f, radius = 26f)
         box.addView(BulutUi.label(this, "IP kamera ekle", size = 24f))
-        val name=BulutUi.input(this, "Cihaz adı").apply { }
+        val name=BulutUi.input(this, "Cihaz adı").apply { setText(initialName) }
         val brand=Spinner(BulutUi.spinnerContext(this)).apply {
             adapter=ArrayAdapter(BulutUi.spinnerContext(this@MainActivity), android.R.layout.simple_spinner_dropdown_item, CAMERA_BRANDS)
-            setSelection(CAMERA_BRANDS.indexOf("Dahua / Imou").coerceAtLeast(0))
+            setSelection(CAMERA_BRANDS.indexOf(initialBrand).coerceAtLeast(0))
         }
         val host=BulutUi.input(this, "IP adresi veya alan adı").apply { setText(initialHost); inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS }
         val port=BulutUi.input(this, "RTSP portu").apply { setText("554"); inputType=InputType.TYPE_CLASS_NUMBER }
@@ -2496,7 +2557,15 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
             })
-            val source = RtspMediaSource.Factory()
+            val source = if (profile.isP2p && profile.brand == "V380") {
+                val stream = runCatching { newV380Stream(profile, password) }.getOrNull()
+                if (stream == null || !V380Stream.executable(this).canExecute()) {
+                    tileStatus.text = "${profile.name}: V380 motoru kullanılamıyor"
+                    return@forEachIndexed
+                }
+                multiV380Streams += stream
+                stream.mediaSource()
+            } else RtspMediaSource.Factory()
                 .setForceUseRtpTcp(true)
                 .createMediaSource(MediaItem.fromUri(buildRtspUrl(
                     profile.host, profile.rtspPort, profile.username, password,
@@ -2979,6 +3048,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun releaseMultiPlayers() {
+        multiV380Streams.forEach { it.stop() }
+        multiV380Streams.clear()
         closeChannelFullscreen()
         multiPlayers.forEach { (view, exo) ->
             view.player = null
@@ -3119,6 +3190,51 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private var v380Stream: V380Stream? = null
+    private val multiV380Streams = mutableListOf<V380Stream>()
+
+    private fun newV380Stream(profile: CameraProfile, password: String): V380Stream =
+        V380Stream(V380Stream.executable(this), V380Stream.Config(profile.serialNumber, profile.host,
+            profile.rtspPort, profile.username, password))
+
+    private fun startV380Playback(profile: CameraProfile, password: String) {
+        stopPlayback()
+        setLive(profile.id, false)
+        val stream = runCatching { newV380Stream(profile, password) }.getOrNull()
+        if (stream == null || !V380Stream.executable(this).canExecute()) {
+            detailStateValue.text = "V380 motoru veya cihaz bilgileri kullanılamıyor"
+            statusView.text = detailStateValue.text
+            return
+        }
+        v380Stream = stream
+        val exo = ExoPlayer.Builder(this).build()
+        player = exo
+        playerView.visibility = View.VISIBLE
+        playerView.player = exo
+        exo.volume = if (playbackMuted) 0f else 1f
+        exo.addListener(object : Player.Listener {
+            override fun onRenderedFirstFrame() {
+                if (player === exo) markLive()
+            }
+            override fun onPlaybackStateChanged(state: Int) {
+                if (player !== exo) return
+                if (state == Player.STATE_BUFFERING) detailStateValue.text = "V380 bağlantısı bekleniyor"
+                if (state == Player.STATE_ENDED) { setLive(profile.id, false); detailStateValue.text = "V380 yayını sona erdi" }
+            }
+            override fun onPlayerError(error: PlaybackException) {
+                if (player !== exo) return
+                setLive(profile.id, false)
+                detailStateValue.text = "V380 yayın hatası: ${error.errorCodeName}"
+                stopPlayback(keepStatus = true)
+            }
+        })
+        detailStateValue.text = "V380 bağlantısı kuruluyor"
+        connectBtn.text = "Durdur"
+        exo.setMediaSource(stream.mediaSource())
+        exo.playWhenReady = true
+        exo.prepare()
+    }
+
     // P2P_SPEED_RELIABILITY_V2
     private fun startPlayback() {
         deferredP2pStop?.let(handler::removeCallbacks)
@@ -3133,6 +3249,12 @@ class MainActivity : AppCompatActivity() {
         val pass = passInput.text.toString()
         val sub = subCheck.isChecked
         val relay = relayCheck.isChecked
+
+        val selectedV380 = savedActiveProfile()?.takeIf { it.isP2p && it.brand == "V380" }
+        if (selectedV380 != null) {
+            startV380Playback(selectedV380, pass)
+            return
+        }
 
         val selectedXmeye = savedActiveProfile()?.takeIf { it.isP2p && it.brand.equals("XMEye", true) }
         if (selectedXmeye != null) {
@@ -3563,6 +3685,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun stopPlayback(keepStatus: Boolean = false) {
+        v380Stream?.stop()
+        v380Stream = null
         val activeXmeye = xmeyeConnection
         if (activeXmeye != null) {
             activeXmeye.stop()
@@ -3602,6 +3726,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        v380Stream?.stop()
+        multiV380Streams.forEach { it.stop() }
         xmeyeConnection?.stop()
         pendingXmeyeSnapshot?.recycle()
         pendingXmeyeSnapshot = null

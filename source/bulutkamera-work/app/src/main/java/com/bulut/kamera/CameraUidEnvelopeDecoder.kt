@@ -32,6 +32,7 @@ internal object CameraUidEnvelopeDecoder {
         data class Dahua(val text: String) : Match()
         data class XmeyeShare(val url: String) : Match()
         data class Protected(val vendor: String) : Match()
+        data class HikvisionLocal(val devices: List<HikvisionLocalExport.Device>) : Match()
         object Ambiguous : Match()
     }
 
@@ -40,8 +41,10 @@ internal object CameraUidEnvelopeDecoder {
     private fun inspect(raw: String, depth: Int, allowPlain: Boolean): Match? {
         if (depth > 5 || raw.isBlank() || raw.length > LIMIT) return null
         if (XmeyeShareRoute.recognizes(raw)) return Match.XmeyeShare(raw)
-        if (raw.startsWith("QRC03010002") || raw.startsWith("QRC03010003"))
-            return Match.Protected("Hikvision")
+        if (raw.startsWith("QRC03010002") || raw.startsWith("QRC03010003")) {
+            val devices = HikvisionLocalExport.decode(raw)
+            return if (devices.isEmpty()) Match.Protected("Hikvision") else Match.HikvisionLocal(devices)
+        }
         if (raw.startsWith("V380^", true)) {
             val fields = raw.split('^')
             return fields.getOrNull(1)?.takeIf { fields.size >= 3 && it.matches(Regex("[0-9]{5,20}")) }

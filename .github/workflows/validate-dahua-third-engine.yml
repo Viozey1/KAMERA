@@ -12,6 +12,10 @@ on:
       - 'source/bulutkamera-work/app/src/main/java/com/bulut/kamera/QrCameraParser.kt'
       - 'source/bulutkamera-work/app/src/main/java/com/bulut/kamera/DahuaQrPayloadDecoder.kt'
       - 'source/bulutkamera-work/app/src/test/java/com/bulut/kamera/CameraUidEnvelopeDecoderTest.kt'
+      - 'source/bulutkamera-work/app/src/main/java/com/bulut/kamera/HikvisionLocalExport.kt'
+      - 'source/bulutkamera-work/app/src/main/java/com/bulut/kamera/V380Stream.kt'
+      - 'source/bulutkamera-work/app/src/test/java/com/bulut/kamera/HikvisionV380Test.kt'
+      - 'scripts/build_v380_engine.sh'
       - 'scripts/build_dahua_third_engine.sh'
       - '.github/workflows/validate-dahua-third-engine.yml'
   workflow_dispatch:
@@ -26,7 +30,7 @@ jobs:
           fetch-depth: 0
       - name: Guard original files
         run: |
-          git diff --exit-code a5959b57ab50b3db722567404f7e8119baa1742f HEAD -- source/bulutkamera-work/app ':(exclude)source/bulutkamera-work/app/src/main/java/com/bulut/kamera/DahuaTunnelManager.kt' ':(exclude)source/bulutkamera-work/app/src/main/java/com/bulut/kamera/DahuaRoute.kt' ':(exclude)source/bulutkamera-work/app/src/main/java/com/bulut/kamera/MainActivity.kt' ':(exclude)source/bulutkamera-work/app/src/test/java/com/bulut/kamera/DahuaThirdRouteTest.kt' ':(exclude)source/bulutkamera-work/app/src/main/java/com/bulut/kamera/CameraUidEnvelopeDecoder.kt' ':(exclude)source/bulutkamera-work/app/src/main/java/com/bulut/kamera/QrCameraParser.kt' ':(exclude)source/bulutkamera-work/app/src/main/java/com/bulut/kamera/DahuaQrPayloadDecoder.kt' ':(exclude)source/bulutkamera-work/app/src/test/java/com/bulut/kamera/CameraUidEnvelopeDecoderTest.kt' source/bulutkamera-work/vendor/dahua-p2p source/bulutkamera-work/vendor/dh-fwd source/bulutkamera-work/rust
+          git diff --exit-code a5959b57ab50b3db722567404f7e8119baa1742f HEAD -- source/bulutkamera-work/app ':(exclude)source/bulutkamera-work/app/src/main/java/com/bulut/kamera/DahuaTunnelManager.kt' ':(exclude)source/bulutkamera-work/app/src/main/java/com/bulut/kamera/DahuaRoute.kt' ':(exclude)source/bulutkamera-work/app/src/main/java/com/bulut/kamera/MainActivity.kt' ':(exclude)source/bulutkamera-work/app/src/test/java/com/bulut/kamera/DahuaThirdRouteTest.kt' ':(exclude)source/bulutkamera-work/app/src/main/java/com/bulut/kamera/CameraUidEnvelopeDecoder.kt' ':(exclude)source/bulutkamera-work/app/src/main/java/com/bulut/kamera/QrCameraParser.kt' ':(exclude)source/bulutkamera-work/app/src/main/java/com/bulut/kamera/DahuaQrPayloadDecoder.kt' ':(exclude)source/bulutkamera-work/app/src/test/java/com/bulut/kamera/CameraUidEnvelopeDecoderTest.kt' ':(exclude)source/bulutkamera-work/app/src/main/java/com/bulut/kamera/HikvisionLocalExport.kt' ':(exclude)source/bulutkamera-work/app/src/main/java/com/bulut/kamera/V380Stream.kt' ':(exclude)source/bulutkamera-work/app/src/test/java/com/bulut/kamera/HikvisionV380Test.kt' source/bulutkamera-work/vendor/dahua-p2p source/bulutkamera-work/vendor/dh-fwd source/bulutkamera-work/rust
       - uses: actions/setup-go@v5
         with:
           go-version: '1.25.0'
@@ -57,6 +61,16 @@ jobs:
         run: |
           bash scripts/build_dahua_third_engine.sh "$RUNNER_TEMP/libdahuathird.so"
           python3 scripts/collect_dahua_third_notices.py "$RUNNER_TEMP/dahua-third-dependencies.txt"
+      - name: Install V380 Go toolchain
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.0'
+          cache: false
+      - name: V380 upstream tests and Android engine compile (no APK)
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
+          V380_TEST: '1'
+        run: bash scripts/build_v380_engine.sh "$RUNNER_TEMP/libv380.so" "$RUNNER_TEMP/v380-notices.txt"
   android-unit:
     runs-on: ubuntu-latest
     steps:
@@ -80,4 +94,4 @@ jobs:
           gradle-version: '8.7'
       - name: Compile and run Dahua route, QR and authorization tests (no APK)
         working-directory: source/bulutkamera-work
-        run: gradle testDebugUnitTest --tests com.bulut.kamera.DahuaThirdRouteTest --tests com.bulut.kamera.DahuaRouteTest --tests com.bulut.kamera.DahuaEnginePolicyTest --tests com.bulut.kamera.DahuaChannelDiscoveryTest --tests com.bulut.kamera.CameraUidEnvelopeDecoderTest --tests com.bulut.kamera.DahuaQrPayloadDecoderTest --tests com.bulut.kamera.XmeyeSharePolicyTest --tests com.bulut.kamera.XmeyeShareRouteTest
+        run: gradle testDebugUnitTest --tests com.bulut.kamera.DahuaThirdRouteTest --tests com.bulut.kamera.DahuaRouteTest --tests com.bulut.kamera.DahuaEnginePolicyTest --tests com.bulut.kamera.DahuaChannelDiscoveryTest --tests com.bulut.kamera.CameraUidEnvelopeDecoderTest --tests com.bulut.kamera.DahuaQrPayloadDecoderTest --tests com.bulut.kamera.XmeyeSharePolicyTest --tests com.bulut.kamera.XmeyeShareRouteTest --tests com.bulut.kamera.HikvisionV380Test

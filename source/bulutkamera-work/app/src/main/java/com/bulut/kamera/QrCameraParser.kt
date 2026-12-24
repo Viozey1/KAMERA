@@ -7,6 +7,7 @@ import org.json.JSONObject
 sealed class QrCamera {
     data class Did(val did: String, val vendor: String? = null, val name: String? = null, val deviceType: String? = null, val host: String? = null, val port: Int? = null) : QrCamera()
     data class ProtectedUid(val vendor: String) : QrCamera()
+    data class HikvisionLocal(val devices: List<HikvisionLocalExport.Device>) : QrCamera()
     object AmbiguousUid : QrCamera()
     data class Xmeye(val userId: String, val deviceId: String, val username: String, val password: String, val deviceType: Int, val infoTime: Int) : QrCamera()
     object XmeyeShareError : QrCamera()
@@ -45,6 +46,7 @@ object QrCameraParser {
             is CameraUidEnvelopeDecoder.Match.Uid -> return QrCamera.Did(
                 match.id, match.vendor, match.name, match.type, match.host, match.port)
             is CameraUidEnvelopeDecoder.Match.Protected -> return QrCamera.ProtectedUid(match.vendor)
+            is CameraUidEnvelopeDecoder.Match.HikvisionLocal -> return QrCamera.HikvisionLocal(match.devices)
             CameraUidEnvelopeDecoder.Match.Ambiguous -> return QrCamera.AmbiguousUid
             is CameraUidEnvelopeDecoder.Match.Dahua -> {
                 val payload = DahuaQrPayloadDecoder.decode(match.text)
