@@ -5,10 +5,14 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 sealed class QrCamera {
-    data class Did(val did: String) : QrCamera()
+    data class Did(val did: String, val vendor: String? = null, val name: String? = null, val deviceType: String? = null, val host: String? = null, val port: Int? = null) : QrCamera()
+    data class ProtectedUid(val vendor: String) : QrCamera()
+    data class HikvisionLocal(val devices: List<HikvisionLocalExport.Device>) : QrCamera()
+    object AmbiguousUid : QrCamera()
     data class Xmeye(val userId: String, val deviceId: String, val username: String, val password: String, val deviceType: Int, val infoTime: Int) : QrCamera()
     object XmeyeShareError : QrCamera()
-    data class DahuaSerial(val serial: String) : QrCamera()
+    data class DahuaSerial(val serial: String, val username: String = "", val password: String = "", val host: String? = null, val isLocal: Boolean = false, val appProfileHint: DahuaQrPayloadDecoder.AppProfileHint = DahuaQrPayloadDecoder.AppProfileHint.UNKNOWN) : QrCamera()
+    data class DahuaPayload(val payload: DahuaQrPayloadDecoder.Result) : QrCamera()
     data class Rtsp(val host: String, val port: Int, val user: String, val pass: String, val path: String) : QrCamera()
     data class Wifi(val ssid: String, val security: String) : QrCamera()
     data class Unknown(val raw: String) : QrCamera()
@@ -22,7 +26,15 @@ object QrCameraParser {
     private val idKeys = setOf("did", "uid", "sn", "serial", "serialnumber", "deviceid", "device_id", "p2puid", "p2pid", "cid", "cameraid", "camera_id")
     private val streamKeys = setOf("rtsp", "rtspurl", "streamurl", "stream_url", "videourl", "video_url")
 
-    fun isXmeyeShare(raw: String): Boolean = XmeyeShareRoute.recognizes(raw)
+    fun isXmeyeShare(raw: String): Boolean = CameraUidEnvelopeDecoder.inspect(raw) is CameraUidEnvelopeDecoder.Match.XmeyeShare
+
+    internal fun dahuaSerial(payload: DahuaQrPayloadDecoder.Result): QrCamera.DahuaSerial? {
+        val serial = payload.serial?.takeIf { payload.kind == DahuaQrPayloadDecoder.Kind.DEVICE_SERIAL } ?: return null
+        return QrCamera.DahuaSerial(
+            serial, payload.username.orEmpty(), payload.password.orEmpty(),
+            payload.host, false, payload.appProfileHint
+        )
+    }
 
     fun parse(rawInput: String, context: android.content.Context): QrCamera {
         val raw = rawInput.trim().replace('：', ':')
@@ -31,8 +43,27 @@ object QrCameraParser {
                 QrCamera.Xmeye(decoded.userId, decoded.deviceId, decoded.username, decoded.password, decoded.deviceType, decoded.infoTime)
             }
         if (isXmeyeShare(raw)) return decodeXmeye() ?: QrCamera.XmeyeShareError
-        if (raw.isEmpty()) return QrCamera.Unknown(rawInput)
+        if (raw.isEmpty() || raw.length > 16 * 1024) return QrCamera.Unknown(rawInput)
         parseWifi(raw)?.let { return it }
+
+        when (val match = CameraUidEnvelopeDecoder.inspect(raw)) {
+            is CameraUidEnvelopeDecoder.Match.XmeyeShare -> {
+                val decoded = XmeyeFunSdkQrDecoder.decode(context, match.url)
+                return decoded?.let {
+                    QrCamera.Xmeye(it.userId, it.deviceId, it.username, it.password, it.deviceType, it.infoTime)
+                } ?: QrCamera.XmeyeShareError
+            }
+            is CameraUidEnvelopeDecoder.Match.Uid -> return QrCamera.Did(
+                match.id, match.vendor, match.name, match.type, match.host, match.port)
+            is CameraUidEnvelopeDecoder.Match.Protected -> return QrCamera.ProtectedUid(match.vendor)
+            is CameraUidEnvelopeDecoder.Match.HikvisionLocal -> return QrCamera.HikvisionLocal(match.devices)
+            CameraUidEnvelopeDecoder.Match.Ambiguous -> return QrCamera.AmbiguousUid
+            is CameraUidEnvelopeDecoder.Match.Dahua -> {
+                val payload = DahuaQrPayloadDecoder.decode(match.text)
+                if (payload != null) return dahuaSerial(payload) ?: QrCamera.DahuaPayload(payload)
+            }
+            null -> Unit
+        }
 
         findJsonValue(raw, streamKeys)?.let { parseRtsp(it)?.let { camera -> return camera } }
         rtspPattern.find(raw)?.value?.trimEnd(',', ';', ')', ']', '}')?.let {

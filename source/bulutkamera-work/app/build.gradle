@@ -51,4 +51,6 @@ dependencies {
     implementation 'androidx.media3:media3-exoplayer-rtsp:1.3.1'
     implementation 'androidx.media3:media3-ui:1.3.1'
     testImplementation 'junit:junit:4.13.2'
+    // Real JSON implementation for local JVM tests; android.jar stubs are not executable.
+    testImplementation 'org.json:json:20240303'
 }

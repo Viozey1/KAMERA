@@ -194,6 +194,28 @@ class MainActivity : AppCompatActivity() {
                     }
                     .setNegativeButton("Kapat", null).show()
             }
+            is QrCamera.ProtectedUid -> BulutUi.dialog(this)
+                .setTitle("${parsed.vendor} QR kodu korumalı")
+                .setMessage("QR içeriği tanındı ancak cihaz bilgileri bu dışa aktarma biçiminde okunabilir değil. Cihazı UID ve giriş bilgileriyle manuel ekleyebilirsin.")
+                .setPositiveButton("Kapat", null).show()
+            is QrCamera.AmbiguousUid -> BulutUi.dialog(this)
+                .setTitle("QR kodunda birden fazla cihaz kimliği var")
+                .setMessage("Yanlış cihaza bağlanmamak için otomatik seçim yapılmadı. Doğru cihazın UID bilgisini manuel gir.")
+                .setPositiveButton("Kapat", null).show()
+            is QrCamera.HikvisionLocal -> BulutUi.dialog(this)
+                .setTitle("Hikvision yerel dışa aktarımı")
+                .setMessage(parsed.devices.joinToString("\n") { "${it.name} — ${it.host}:${it.sdkPort}" } +
+                    "\n\nCihaz bilgileri okundu; bağlantı bilgilerini kontrol ederek IP üzerinden ekleyebilirsin.")
+                .setPositiveButton("Kapat", null).show()
+            is QrCamera.DahuaPayload -> BulutUi.dialog(this)
+                .setTitle("Dahua QR bilgisi çözüldü")
+                .setMessage(buildString {
+                    parsed.payload.serial?.let { append("Seri: ").append(it).append('\n') }
+                    parsed.payload.deviceId?.let { append("Cihaz kimliği: ").append(it).append('\n') }
+                    append("QR türü: ").append(parsed.payload.kind)
+                    if (parsed.payload.shareToken != null) append("\nPaylaşım verisi algılandı; şifreli içerik çözülmeden korundu.")
+                })
+                .setPositiveButton("Kapat", null).show()
             is QrCamera.Wifi -> {
                 BulutUi.dialog(this)
                     .setTitle("Wi-Fi kurulum QR kodu")
