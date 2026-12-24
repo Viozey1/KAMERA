@@ -6,14 +6,14 @@ import org.junit.Test
 class DahuaThirdRouteTest {
     @Test fun thirdRouteRoundTripAndWirePreference() {
         for (transport in DahuaRoute.Transport.values()) {
-            val route = DahuaRoute(DahuaRoute.Engine.THIRD, "dmss", transport, 1, 7, 8554)
+            val route = DahuaRoute(DahuaRoute.Engine.THIRD, "dmss", transport, 1, 9, 8554)
             assertEquals(route, DahuaRoute.decode(route.encode()))
             assertEquals(if (transport == DahuaRoute.Transport.AUTO) "" else transport.name.lowercase(), route.preferredWire())
         }
     }
     @Test fun thirdCannotExceedNativeRealmCapacity() {
         assertTrue(runCatching {
-            DahuaRoute(DahuaRoute.Engine.THIRD, "dmss", DahuaRoute.Transport.UDP, 1, 8)
+            DahuaRoute(DahuaRoute.Engine.THIRD, "dmss", DahuaRoute.Transport.UDP, 1, 10)
         }.isFailure)
     }
     @Test fun noFallbackAfterExplicitDenialEvenWithTimeout() {
