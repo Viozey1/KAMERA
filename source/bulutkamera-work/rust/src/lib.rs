@@ -140,8 +140,8 @@ async fn run(
         dh_reader(session, reader, ch, cc).await;
     });
 
-    STATUS.store(ST_READY, Ordering::SeqCst);
-
+    // The P2P handshake alone does not prove that an RTSP realm can carry data.
+    // Keep CONNECTING until the device acknowledges the first local RTSP client.
     loop {
         let (client, _addr) = listener
             .accept()
@@ -160,7 +160,9 @@ async fn run(
             return Err("tunel kapandi".to_string());
         }
         match tokio::time::timeout(tokio::time::Duration::from_secs(15), conn_rx).await {
-            Ok(Ok(true)) => {}
+            Ok(Ok(true)) => {
+                STATUS.store(ST_READY, Ordering::SeqCst);
+            }
             Ok(Ok(false)) => {
                 channels.lock().unwrap().remove(&realm_id);
                 conn_channels.lock().unwrap().remove(&realm_id);
