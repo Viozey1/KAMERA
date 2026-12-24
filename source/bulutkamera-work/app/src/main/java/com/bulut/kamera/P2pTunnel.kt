@@ -126,9 +126,11 @@ object P2pTunnel {
                                 val listening = parseListeningPorts(cleanLine)
                                 if (listening.isNotEmpty()) {
                                     activePorts = listening
-                                    if (LOCAL_PORT in listening && 18080 in listening) currentStatus = STATUS_READY
+                                    val requiredPorts = (0 until rtspPortCount.coerceIn(1, 9))
+                                        .map { LOCAL_PORT + it } + 18080
+                                    val missing = requiredPorts.filterNot { it in listening }
+                                    if (missing.isEmpty()) currentStatus = STATUS_READY
                                     else {
-                                        val missing = listOf(LOCAL_PORT, 18080).filterNot { it in listening }
                                         errorMessage = "P2P gerekli portlar eksik: " + missing + " | " + portStatus()
                                         currentStatus = STATUS_ERROR
                                         process.destroy()
