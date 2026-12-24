@@ -348,15 +348,37 @@ mod tests {
     }
 
     #[test]
-    fn rejects_payload_length_and_padding_mismatches() {
+    fn rejects_payload_length_mismatch() {
         let mut payload = b"PTCP".to_vec();
         payload.extend_from_slice(&[0; 20]);
         payload.extend_from_slice(&[0x10, 0, 0, 5]);
         payload.extend_from_slice(&[0; 8]);
         payload.extend_from_slice(b"abc");
         assert!(PTCPPacket::parse(&payload).is_none());
+    }
 
-        payload[35] = 1;
+    #[test]
+    fn rejects_nonzero_payload_padding() {
+        let mut payload = b"PTCP".to_vec();
+        payload.extend_from_slice(&[0; 20]);
+        payload.extend_from_slice(&[0x10, 0, 0, 3]);
+        payload.extend_from_slice(&[0; 4]);
+        payload.extend_from_slice(&[0, 0, 0, 1]);
+        payload.extend_from_slice(b"abc");
         assert!(PTCPPacket::parse(&payload).is_none());
+    }
+
+    #[test]
+    fn accepts_valid_payload_datagram() {
+        let mut payload = b"PTCP".to_vec();
+        payload.extend_from_slice(&[0; 20]);
+        payload.extend_from_slice(&[0x10, 0, 0, 3]);
+        payload.extend_from_slice(&[0; 8]);
+        payload.extend_from_slice(b"abc");
+        let packet = PTCPPacket::parse(&payload).expect("valid PTCP payload");
+        match packet.body {
+            PTCPBody::Payload(p) => assert_eq!(p.data, b"abc"),
+            _ => panic!("expected payload body"),
+        }
     }
 }
