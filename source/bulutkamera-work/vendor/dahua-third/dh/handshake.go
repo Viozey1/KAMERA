@@ -55,6 +55,11 @@ func (o HandshakeOptions) trace(format string, v ...any) {
 	}
 }
 
+// usesDeviceAuth preserves automatic Type-1 behavior unless Type-0 is explicitly selected.
+func usesDeviceAuth(opts HandshakeOptions, randsalt string) bool {
+	return !opts.ForceLegacyAuth && opts.DeviceUsername != "" && opts.DevicePassword != "" && randsalt != ""
+}
+
 // ValidPreferredTransport accepts only predefined path hints, never endpoints.
 func ValidPreferredTransport(value string) bool {
 	switch value {
@@ -231,7 +236,7 @@ func handshakeSmartPSS(opts HandshakeOptions) (result *HandshakeResult, err erro
 	var deviceKey []byte
 	var deviceNonce int
 
-	needsAuth := !opts.ForceLegacyAuth && opts.DeviceUsername != "" && opts.DevicePassword != "" && randsalt != ""
+	needsAuth := usesDeviceAuth(opts, randsalt)
 
 	if needsAuth {
 		deviceKey = GetDeviceKey(opts.DeviceUsername, opts.DevicePassword, randsalt)
