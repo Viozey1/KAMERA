@@ -108,6 +108,8 @@ object QrCameraParser {
 
     private fun parseShareCode(raw: String): QrCamera.ShareCode? {
         val keys = setOf("sharecode", "share_code", "shareid", "share_id", "sharetoken", "share_token", "shareinfo", "sharekey")
+        // Keep DMSS/Dahua share envelopes on the dedicated Dahua decoder path.
+        if (raw.contains("dahua", true) || raw.contains("dmss", true) || raw.contains("smartpss", true) || raw.contains("easy4ip", true)) return null
         val jsonCode = findJsonValue(raw, keys)?.takeIf { it.isNotBlank() }
         val uri = runCatching { Uri.parse(raw) }.getOrNull()
         val urlCode = if (uri?.scheme.isNullOrBlank()) null else
