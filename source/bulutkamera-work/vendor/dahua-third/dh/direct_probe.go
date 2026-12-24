@@ -78,3 +78,17 @@ func (c *UDPClient) pendingDirectDenial(p *directPunchPlan) bool {
     }
     return false
 }
+
+func punchConfirmation(cookie,transaction,invertedID []byte) []byte {
+    b:=[]byte{0xfe,0xfe,0xff,0xf3}
+    b=append(b,cookie...);b=append(b,transaction...)
+    b=append(b,0x7f,0xd6,0xff,0xf7);return append(b,invertedID...)
+}
+func crossPunchReply(packet,invertedID []byte) []byte {
+    if len(packet)<20 || string(packet[:4])!=punchProbeMagic {return nil}
+    b:=[]byte{0xfe,0xfe,0xff,0xe7}
+    b=append(b,packet[4:20]...);b=append(b,0x7f,0xd6,0xff,0xf7)
+    b=append(b,invertedID...)
+    if len(packet)>=40 {b=append(b,0xff,0xfb,0xff,0xf7,0xff,0xfe);b=append(b,packet[34:40]...)}
+    return b
+}

@@ -102,6 +102,7 @@ type Body struct {
 	Status  string // For status body type
 	Port    uint32 // For bind body type
 	Command []byte // For command body type
+	wire []byte // exact received body, including padding and negotiation options
 }
 
 // NewEmptyBody creates an empty body
@@ -156,6 +157,7 @@ func NewCommandBody(command []byte) *Body {
 
 // Len returns the length of the body when serialized
 func (b *Body) Len() int {
+	if b.wire != nil { return len(b.wire) }
 	switch b.Type {
 	case BodyTypeEmpty:
 		return 0
@@ -178,6 +180,7 @@ func (b *Body) Len() int {
 
 // Serialize serializes the body to bytes
 func (b *Body) Serialize() []byte {
+	if b.wire != nil { return append([]byte(nil), b.wire...) }
 	switch b.Type {
 	case BodyTypeEmpty:
 		return nil
@@ -196,16 +199,14 @@ func (b *Body) Serialize() []byte {
 		return buf
 	case BodyTypeBind:
 		buf := make([]byte, 20)
-		dataLen := uint32(8) // port (4) + IP (4)
-		binary.BigEndian.PutUint32(buf[0:4], uint32(TypeBind)<<24|dataLen)
+		buf[0] = TypeBind // reference control frame: reserved length bytes are zero
 		binary.BigEndian.PutUint32(buf[4:8], b.Realm)
 		binary.BigEndian.PutUint32(buf[12:16], b.Port)
 		buf[16], buf[17], buf[18], buf[19] = 0x7f, 0x00, 0x00, 0x01
 		return buf
 	case BodyTypeStatus:
 		buf := make([]byte, 12+len(b.Status))
-		dataLen := uint32(len(b.Status))
-		binary.BigEndian.PutUint32(buf[0:4], uint32(TypeStatus)<<24|dataLen)
+		buf[0] = TypeStatus // reference control frame: reserved length bytes are zero
 		binary.BigEndian.PutUint32(buf[4:8], b.Realm)
 		copy(buf[12:], b.Status)
 		return buf
@@ -219,18 +220,19 @@ func (b *Body) Serialize() []byte {
 }
 
 // ParseBody parses a PTCP body from bytes
-func ParseBody(data []byte) (*Body, error) {
+func ParseBody(data []byte) (body *Body, err error) {
+	defer func() { if err == nil && len(data)>0 && body != nil { body.wire = append([]byte(nil),data...) } }()
 	if len(data) == 0 {
 		return NewEmptyBody(), nil
 	}
 
-	if len(data) < 4 {
+	if len(data) < 4 && data[0] != TypeSync {
 		return nil, ErrPacketTooShort
 	}
 
 	switch data[0] {
 	case TypeSync:
-		return NewSyncBody(), nil
+		if !validSyncOptions(data) { return nil, ErrInvalidBodyType }; return NewSyncBody(), nil
 	case TypePayload:
 		if len(data) < 12 {
 			return nil, ErrPacketTooShort
@@ -244,10 +246,9 @@ func ParseBody(data []byte) (*Body, error) {
 			return nil, ErrInvalidPadding
 		}
 		payloadData := data[12:]
-		if uint32(len(payloadData)) != length {
-			return nil, ErrInvalidLength
-		}
-		return NewPayloadBody(realm, payloadData), nil
+		if length > uint32(len(payloadData)) { return nil, ErrInvalidLength }
+		if length > 0 { payloadData = payloadData[:int(length)] }
+		return NewPayloadBody(realm, append([]byte(nil),payloadData...)), nil
 	case TypeBind:
 		if len(data) < 16 {
 			return nil, ErrPacketTooShort
@@ -268,6 +269,23 @@ func ParseBody(data []byte) (*Body, error) {
 		// Treat as command
 		return NewCommandBody(data), nil
 	}
+}
+
+func validSyncOptions(data []byte) bool {
+    if len(data)==0 || data[0]!=TypeSync {return false}
+    for i:=1;i<len(data); {
+        switch data[i] {
+        case 0: return true
+        case 1: i++
+        case 2:
+            if i+1>=len(data) {return false}
+            n:=int(data[i+1]);if n<2 || i+n>len(data) {return false};i+=n
+        case 3:
+            if i+2>=len(data) || data[i+1]!=1 {return false};i+=3
+        default: return false
+        }
+    }
+    return true
 }
 
 // Packet represents a complete PTCP packet (header + body)

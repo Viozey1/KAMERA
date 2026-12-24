@@ -45,8 +45,13 @@ func handshakePTCPSync(peer syncPeer, timeout time.Duration) (*ptcp.Session, err
             if p.Body.Type != ptcp.BodyTypeSync && p.Body.Type != ptcp.BodyTypeEmpty { continue }
             ready, _ := ordered.Receive(p)
             for _, received := range ready {
-                if received.Body.Type == ptcp.BodyTypeSync { return session, nil }
+                if received.Body.Type == ptcp.BodyTypeSync {
+                    if err := peer.Send(session.Send(ptcp.NewEmptyBody()).Serialize()); err != nil {return nil,err}
+                    return session,nil
+                }
             }
+            // A pure ACK must explicitly acknowledge the four-byte outbound SYN.
+            if p.Body.Type == ptcp.BodyTypeEmpty && p.Header.Recv == 4 && p.Header.RMID == 0 { return session,nil }
         }
     }
     return nil, fmt.Errorf("PTCP SYNC peer acknowledgement missing: %w", ErrTimeout)

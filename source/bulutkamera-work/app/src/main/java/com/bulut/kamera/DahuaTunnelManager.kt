@@ -159,6 +159,9 @@ object DahuaTunnelManager {
                                             }
                                         }
                                         line == "BK_PROGRESS LINK_UNSTABLE" -> addLine("PTCP bağlantı sağlığı bozuldu")
+                                        line == "BK_PROGRESS RTSP_BOUND" -> addLine("RTSP realm BIND onaylandı")
+                                        line == "BK_PROGRESS RTSP_REQUEST_QUEUED" -> addLine("RTSP istek baytları PTCP tüneline yazıldı")
+                                        line == "BK_PROGRESS RTSP_RESPONSE_BYTES" -> addLine("RTSP cihaz yanıt baytları alındı")
                                         line == "BK_PROGRESS FORCE_RELAY" -> {
                                             forceRelayOnRestart = true
                                             addLine("Doğrudan yol yanıt vermedi; yeniden bağlantıda UDP relay denenecek")

@@ -144,18 +144,12 @@ func TestPacketRoundTrip(t *testing.T) {
 	}
 }
 
-func TestSessionPIDUniqueness(t *testing.T) {
-	// Regression for commit e35d592: every non-SYNC packet must get a unique
-	// PID, or the device deduplicates and drops our ACKs.
-	s := NewSession()
-	seen := map[uint32]bool{}
-	for i := 0; i < 10; i++ {
-		p := s.Send(NewEmptyBody())
-		if seen[p.Header.PID] {
-			t.Fatalf("duplicate PID %#x on packet %d", p.Header.PID, i)
-		}
-		seen[p.Header.PID] = true
-	}
+func TestSessionAdvertisesFullReferenceWindow(t *testing.T) {
+    s:=NewSession()
+    for i:=0;i<100;i++ {
+        p:=s.Send(NewHeartbeatBody())
+        if p.Header.PID!=0x0000FFFF || p.Header.LMID!=uint32(i) {t.Fatalf("window/LMID mismatch: %+v",p.Header)}
+    }
 }
 
 func TestSessionLMIDMonotonic(t *testing.T) {
@@ -234,4 +228,21 @@ func TestStatsDeltaSigned(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestReferenceControlWireAndPaddedReceiveOffsets(t *testing.T) {
+    bind:=NewBindBody(0x12345678,554).Serialize()
+    if !bytes.Equal(bind[:4],[]byte{0x11,0,0,0}) {t.Fatalf("BIND wire %x",bind)}
+    disc:=NewStatusBody(0x12345678,StatusDisconnect).Serialize()
+    if !bytes.Equal(disc[:4],[]byte{0x12,0,0,0}) {t.Fatalf("DISC wire %x",disc)}
+    padded:=append(disc,0,0,0,0)
+    body,err:=ParseBody(padded)
+    if err!=nil || body.Status!=StatusDisconnect || body.Len()!=len(padded) || !bytes.Equal(body.Serialize(),padded) {t.Fatalf("padded status lost: %v",err)}
+    syn:=[]byte{0,2,4,5,0,3,1,2}
+    body,err=ParseBody(syn)
+    if err!=nil || body.Len()!=len(syn) || !bytes.Equal(body.Serialize(),syn) {t.Fatalf("SYN options lost: %v",err)}
+    s:=NewSession();rx:=NewOrderedReceiver(s)
+    rx.Receive(NewPacket(&Header{Sent:0},body))
+    got,_:=rx.Receive(NewPacket(&Header{Sent:uint32(len(syn))},NewPayloadBody(1,[]byte("RTSP"))))
+    if len(got)!=1 || s.Stats().Recv!=uint32(len(syn)+16) {t.Fatal("next packet lost to wrong byte offset")}
 }

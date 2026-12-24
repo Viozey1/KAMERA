@@ -9,7 +9,6 @@ type Session struct {
 	mu    sync.Mutex
 	sent  uint32 // Total bytes sent
 	recv  uint32 // Total bytes received
-	count uint32 // Packet counter (excluding sync/empty)
 	id    uint32 // Local message ID counter
 	rmid  uint32 // Remote message ID (from last received packet)
 
@@ -80,26 +79,12 @@ func (s *Session) Send(body *Body) *Packet {
 		RMID: s.rmid,
 	}
 
-	// Calculate PID based on body type. The counter is masked to 16 bits so
-	// the high half stays zero: without the mask, PID underflows past
-	// 0x0000FFFF after 65536 packets (~20min of streaming, since coalesced
-	// ACKs run at up to 50/s) and sets bits the device never sees us use.
-	switch body.Type {
-	case BodyTypeSync:
-		header.PID = 0x0002FFFF
-	default:
-		header.PID = 0x0000FFFF - (s.count & 0xFFFF)
-	}
-
-	// Update counters
+	// Reference: PID advertises the full receive window; LMID and byte
+	// positions carry the sequence information.
+	header.PID = 0x0000FFFF
+	if body.Type == BodyTypeSync { header.PID = 0x0002FFFF }
 	s.sent += uint32(body.Len())
 	s.id++
-
-	// Increment count for all non-sync packets so each gets a unique PID.
-	// The device uses PID for deduplication and will discard duplicate PIDs.
-	if body.Type != BodyTypeSync {
-		s.count++
-	}
 
 	return NewPacket(header, body)
 }

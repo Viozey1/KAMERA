@@ -225,3 +225,25 @@ func TestConnectionLimit(t *testing.T) {
 		})
 	}
 }
+
+func TestAndroidReferenceForwardingKeepsDigestAndInterleavedBytes(t *testing.T) {
+    player,local:=net.Pipe()
+    remote,device:=net.Pipe()
+    defer player.Close();defer device.Close();defer local.Close();defer remote.Close()
+    deadline:=time.Now().Add(2*time.Second)
+    for _,p:=range []net.Conn{player,local,remote,device} {_=p.SetDeadline(deadline)}
+    first:=[]byte("OPTIONS rtsp://loopback/ RTSP/1.0\r\nCSeq: 1\r\n\r\n")
+    done:=make(chan error,1)
+    go func(){done<-forwardAndroidRTSP(local,local,remote,first)}()
+    check:=func(conn net.Conn,want []byte) {
+        t.Helper();got:=make([]byte,len(want));if _,err:=io.ReadFull(conn,got);err!=nil || !bytes.Equal(got,want) {t.Fatalf("forward failed: %v",err)}
+    }
+    check(device,first)
+    challenge:=[]byte("RTSP/1.0 401 Unauthorized\r\nCSeq: 1\r\nWWW-Authenticate: Digest realm=\"test\", nonce=\"synthetic\"\r\n\r\n")
+    go func(){_,_=device.Write(challenge)}();check(player,challenge)
+    authenticated:=[]byte("OPTIONS rtsp://loopback/ RTSP/1.0\r\nCSeq: 2\r\nAuthorization: Digest synthetic-test\r\n\r\n")
+    go func(){_,_=player.Write(authenticated)}();check(device,authenticated)
+    media:=[]byte{0x24,0,0,4,1,2,3,4}
+    go func(){_,_=device.Write(media)}();check(player,media)
+    _=player.Close();select {case <-done:case <-time.After(time.Second):t.Fatal("forwarder did not close")}
+}

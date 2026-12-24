@@ -744,30 +744,16 @@ func performDirectHandshake(client *UDPClient, cid []byte, devicePubAddr, device
 		return nil, ErrInvalidResponse
 	}
 
-	// Extract remote transaction ID
-	rtransID := resp[8:20]
-
-	// Send STUN confirmation (magic 0xfefefff3, no trailing address)
-	data2 := []byte{0xfe, 0xfe, 0xff, 0xf3}
-	data2 = append(data2, cookie...)
-	data2 = append(data2, rtransID...)
-	data2 = append(data2, 0x7f, 0xd6, 0xff, 0xf7)
-	data2 = append(data2, invertedCID...)
-
-	if err := client.Send(data2); err != nil {
-		return nil, fmt.Errorf("failed to send STUN confirmation: %w", err)
-	}
-
-	// Drain remaining STUN handshake packets (arrive within ~250ms)
-	for i := 0; i < 5; i++ {
-		_, err := client.ReadRaw(500 * time.Millisecond)
-		if err != nil {
-			if errors.Is(err, ErrAuthenticationFailed) {
-				return nil, err
-			}
-			break
-		}
-	}
+	// Crossed STUN requests require a response to the peer's transaction;
+    // the final confirmation belongs to our original transaction.
+    if string(resp[:4])==punchProbeMagic {
+        reply:=crossPunchReply(resp,invertedCID)
+        if reply!=nil {for i:=0;i<3;i++ {if err:=client.Send(reply);err!=nil{return nil,err}}}
+    }
+    data2:=punchConfirmation(cookie,transID,invertedCID)
+    for i:=0;i<5;i++ {if err:=client.Send(data2);err!=nil{return nil,fmt.Errorf("STUN confirmation: %w",err)}}
+    // Do not drain blindly: an early PTCP SYN or authentication denial may
+    // already be waiting on this authorized socket.
 
 	// Retry SYNC without advancing byte offsets; retain the existing sign authentication.
 	session, err := handshakePTCPSync(client, opts.Timeout)

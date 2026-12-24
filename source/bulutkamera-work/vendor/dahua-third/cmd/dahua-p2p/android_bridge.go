@@ -3,6 +3,8 @@ package main
 // Android process adapter. The upstream RTSP proxy is reused; HTTP is passed
 // through to the device's own CGI authentication without altering responses.
 import (
+	"bufio"
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -16,6 +18,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -106,6 +109,7 @@ func runAndroid() int {
 	defer stop()
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
+	var denied atomic.Bool
 
 	// Android keeps stdin open for the lifetime of this child. EOF also
 	// handles abrupt parent termination. Bound cleanup even during handshake.
@@ -173,6 +177,7 @@ func runAndroid() int {
 			}
 		},
 		Error: func(format string, _ ...any) {
+			if format == "AUTHORIZATION_DENIED" { denied.Store(true);fmt.Println("BK_ERROR AUTHORIZATION_DENIED");cancel() }
 			if strings.HasPrefix(format, "direct RTSP data path silent") || strings.HasPrefix(format, "direct P2P path silent") {
 				fmt.Println("BK_PROGRESS FORCE_RELAY")
 			}
@@ -216,6 +221,7 @@ func runAndroid() int {
 		}(listener)
 	}
 	wg.Wait()
+	if denied.Load() {return androidError("AUTHORIZATION_DENIED")}
 	return androidError("TUNNEL_CLOSED")
 }
 
@@ -241,7 +247,7 @@ func serveAndroid(ctx context.Context, b *bridge, listener androidListener) {
 				} else if listener.private {
 					handleAndroidControl(ctx,b,conn,b.client.PrivPort())
 				} else {
-					b.handle(ctx, conn)
+					handleAndroidRTSP(ctx, b, conn)
 				}
 			}()
 		default:
@@ -273,4 +279,38 @@ func handleAndroidControl(ctx context.Context, b *bridge, local net.Conn, remote
 	_ = local.SetDeadline(deadline)
 	_ = remote.SetDeadline(deadline)
 	_ = copyBoth(local, local, remote, remote)
+}
+
+// Validate the initial RTSP request then transport the original byte stream.
+// Subsequent Digest challenges go back to the actual player unchanged.
+func handleAndroidRTSP(ctx context.Context,b *bridge,local net.Conn) {
+    _=local.SetReadDeadline(time.Now().Add(initialRequestTimeout))
+    reader:=bufio.NewReaderSize(local,maxRTSPHeaderBytes)
+    var first bytes.Buffer
+    line,err:=copyRTSPMessage(&first,reader)
+    if err!=nil || !validRTSPRequest(line) {return}
+    _=local.SetReadDeadline(time.Time{})
+    remote,finish,err:=b.openRealm(ctx)
+    if err!=nil {
+        if b.client.IsClosed() || b.client.IsRetired() {b.cancel()}
+        return
+    }
+    defer remote.Close()
+    // BIND is serialized until confirmed; RTSP negotiation is not.
+    finish()
+    fmt.Println("BK_PROGRESS RTSP_BOUND")
+    _=forwardAndroidRTSP(local,reader,remote,first.Bytes())
+}
+
+func forwardAndroidRTSP(local net.Conn,reader io.Reader,remote net.Conn,first []byte) error {
+    if err:=writeAll(remote,first);err!=nil{return err}
+    fmt.Println("BK_PROGRESS RTSP_REQUEST_QUEUED")
+    return copyBoth(local,reader,remote,&firstRTSPRead{Reader:remote})
+}
+
+type firstRTSPRead struct {io.Reader; printed bool}
+func (r *firstRTSPRead) Read(p []byte)(int,error){
+    n,err:=r.Reader.Read(p)
+    if n>0 && !r.printed {r.printed=true;fmt.Println("BK_PROGRESS RTSP_RESPONSE_BYTES")}
+    return n,err
 }

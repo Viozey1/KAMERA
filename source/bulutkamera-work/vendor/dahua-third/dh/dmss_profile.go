@@ -274,8 +274,7 @@ func performDMSSDirectHandshake(client *UDPClient,aid []byte,publicAddress,local
 	if response==nil || peer==nil {return nil,nil,ErrTimeout}
 	if len(response)<20 {return nil,nil,ErrInvalidResponse}
 	if err=client.Connect(peer.IP.String(),peer.Port);err!=nil{return nil,nil,err}
-	confirm:=[]byte{0xFE,0xFE,0xFF,0xF3};confirm=append(confirm,cookie...);confirm=append(confirm,response[8:20]...)
-	confirm=append(confirm,0x7F,0xD6,0xFF,0xF7);confirm=append(confirm,inverted...)
+	confirm:=punchConfirmation(cookie,transID,inverted)
 	for n:=0;n<5;n++ {if err=client.Send(confirm);err!=nil{return nil,nil,err}}
     if opts.DirectRecovery != nil {
         probe, e := buildPunchProbe(cookie, transID, inverted, peer.String())

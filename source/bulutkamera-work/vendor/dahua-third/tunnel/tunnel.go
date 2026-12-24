@@ -680,6 +680,7 @@ func (t *Tunnel) reader() {
 
 		data, err := t.client.ReadRaw(1 * time.Second)
 		if err != nil {
+            if errors.Is(err,dh.ErrAuthenticationFailed) { t.errorf("AUTHORIZATION_DENIED");t.Close();return }
 			if netErr, ok := err.(net.Error); ok && netErr.Timeout() {
 				continue
 			}
@@ -717,7 +718,7 @@ func (t *Tunnel) reader() {
 				continue
 
 			case ptcp.BodyTypeSync:
-				_ = t.sendPacket(ptcp.NewSyncBody())
+				_ = t.sendPacket(ptcp.NewEmptyBody())
 				continue
 
 			case ptcp.BodyTypeStatus:
@@ -736,6 +737,9 @@ func (t *Tunnel) reader() {
 					}
 					t.connChMu.Unlock()
 				} else if status == ptcp.StatusDisconnect {
+                    t.connChMu.Lock()
+                    if ch,ok:=t.connCh[realm];ok {ch<-false;delete(t.connCh,realm)}
+                    t.connChMu.Unlock()
 					// Device initiated disconnect: signal the Conn and remove realm.
 					t.realmsMu.Lock()
 					conn, ok := t.realms[realm]
@@ -952,7 +956,8 @@ func (t *Tunnel) Dial(port uint32) (*Conn, error) {
 		}
 
 		select {
-		case <-connCh:
+		case accepted := <-connCh:
+            if !accepted {cleanup();continue}
 			t.bindFailures = 0
 			return conn, nil
 		case <-t.done:
