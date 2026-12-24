@@ -3,7 +3,7 @@ name: Build Bulut Kamera APK # requested UI correction validation
 on:
   workflow_dispatch:
   push:
-    branches: [main, feature/theme-gate, feature/bake-patched-source, feature/step3-buttons, fix/nav-green-repaint, feature/step4-all-ui, feature/logo-reset-audit, feature/dahua-second-engine]
+    branches: [main, feature/theme-gate, feature/bake-patched-source, feature/step3-buttons, fix/nav-green-repaint, feature/step4-all-ui, feature/logo-reset-audit]
 
 permissions:
   contents: write
@@ -322,7 +322,7 @@ jobs:
           if-no-files-found: error
 
       - name: Generate delta updates for recent releases
-        if: github.ref != 'refs/heads/feature/xmeye-improvements' && github.ref != 'refs/heads/feature/dahua-second-engine'
+        if: github.ref != 'refs/heads/feature/xmeye-improvements'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -332,7 +332,7 @@ jobs:
             --build "${GITHUB_RUN_NUMBER}" --output-dir delta-assets || echo "Delta generation unavailable; publishing full APK."
 
       - name: Publish APK for in-app updates
-        if: github.ref != 'refs/heads/feature/xmeye-improvements' && github.ref != 'refs/heads/feature/dahua-second-engine'
+        if: github.ref != 'refs/heads/feature/xmeye-improvements'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
