@@ -324,6 +324,11 @@ type Tunnel struct {
 	relayAgentPort int
 	relayAgentTok  string
 
+	// relayReady is true only after the relay channel completed its PTCP sync.
+	relayReady atomic.Bool
+	// forceRelayNext survives reset() so a silent direct RTSP path retries via relay.
+	forceRelayNext atomic.Bool
+
 	// Unknown-frame rate-limiting in routePTCP
 	unknownMu         sync.Mutex
 	unknownLastType   byte
@@ -840,6 +845,7 @@ type stunResult struct {
 }
 
 func (t *Tunnel) establish() error {
+	t.relayReady.Store(false)
 	mainRemote := NewUDP(t.profile.mainServer, t.profile.mainPort, t.debug, t.profile)
 	t.segmentMax = resolveSegmentMax(t.profile.mainServer, t.userMTU, false, t.logf)
 	mainRemote.debugLog = t.logf
@@ -1096,11 +1102,15 @@ func (t *Tunnel) establish() error {
 	}
 
 	// Forced UDP-relay mode (--relay / -r): skip STUN punch entirely
-	if ForceRelay {
-		t.logf("UDP relay forced (--relay) ? skipping direct STUN punch")
+	if ForceRelay || t.forceRelayNext.Load() {
+		t.logf("UDP relay forced — skipping direct STUN punch")
 		if !agentOK {
-			return fmt.Errorf("relay agent unavailable but --relay was specified")
-		}
+			if t.forceRelayNext.Swap(false) && !ForceRelay {
+				t.logf("automatic relay retry unavailable; falling back to normal path")
+			} else {
+				return fmt.Errorf("relay agent unavailable but relay was required")
+			}
+		} else {
 		t.statusf(PhaseRelayChannel, "relay-channel")
 		authStr := ""
 		if t.dtype > 0 {
@@ -1119,12 +1129,15 @@ func (t *Tunnel) establish() error {
 		mainRemote.RequestPTCP(nil)
 		t.statusf(PhasePTCPHandshake, "relay path")
 		t.setPrimary(mainRemote)
+		t.relayReady.Store(true)
+		t.forceRelayNext.Store(false)
 		if !t.poolExplicit {
 			t.logf("UDP relay forced — using on-demand BIND (SmartPSS parity, realm pool disabled to prevent packet drops)")
 			t.poolTarget = 0
 		}
 		time.Sleep(150 * time.Millisecond)
 		return nil
+		}
 	}
 
 	// =========================================================================
@@ -1158,6 +1171,7 @@ func (t *Tunnel) establish() error {
 				return
 			}
 			mainRemote.RequestPTCP(nil)
+			t.relayReady.Store(true)
 		}()
 	} else {
 		close(relayDone)
@@ -1858,6 +1872,8 @@ func (t *Tunnel) serve() error {
 		go t.heartbeatLoop(done)
 		// Zombie watchdog: detects dead relay paths where upload traffic receives 0 bytes back.
 		go t.zombieWatchdog(done)
+		t.readerWG.Add(1)
+		go t.directRTSPWatchdog(done)
 		// Realm pool keepers: maintain pre-bound realms per forwarded port
 		// so browser connection waves never pay the BIND round-trip.
 		t.readerWG.Add(len(oks))
