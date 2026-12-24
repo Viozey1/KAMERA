@@ -93,7 +93,7 @@ func requestDMSSUDPRelay(c *UDPClient, opts HandshakeOptions, key []byte, salt s
         if err == nil || !transportTimeout(err) { break }
     }
     c.timeout = oldTimeout
-    if err != nil { if errors.Is(err, ErrAuthenticationFailed) { return nil, err }; return nil, fmt.Errorf("UDP relay join: %w", err) }
+    if err != nil { if errors.Is(err, ErrAuthenticationFailed) { return nil, err }; return nil, fmt.Errorf("UDP relay join: %w", relayJoinUnconfirmed(err)) }
     session, err := performRelayHandshake(c, agentHost, agentPort, opts)
     if err != nil { return nil, err }
     return &HandshakeResult{Client:c, Session:session, RTSPPort:rtspPort, Transport:"udp", Profile:ProfileDMSS, RelayAgentHost:agentHost, RelayAgentPort:agentPort, RelayToken:token}, nil

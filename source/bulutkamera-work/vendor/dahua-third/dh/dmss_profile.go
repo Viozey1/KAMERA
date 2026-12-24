@@ -72,15 +72,15 @@ func dmssLocalEndpoint(value string) *net.UDPAddr {
 func Handshake(opts HandshakeOptions) (*HandshakeResult, error) {
 	switch strings.ToLower(strings.TrimSpace(opts.AppProfile)) {
 	case ProfileSmartPSS:
-		result, err := handshakeSmartPSS(opts)
+		result, err := retryRelayHandshake(opts, handshakeSmartPSS)
 		if result != nil { result.Profile = ProfileSmartPSS }
 		return result, err
 	case ProfileDMSS:
-		result, err := HandshakeDMSS(opts)
+		result, err := retryRelayHandshake(opts, HandshakeDMSS)
 		if result != nil { result.Profile = ProfileDMSS }
 		return result, err
 	case "":
-		result, err := handshakeSmartPSS(opts)
+		result, err := retryRelayHandshake(opts, handshakeSmartPSS)
 		if err == nil {
 			if result != nil { result.Profile = ProfileSmartPSS }
 			return result, nil
@@ -88,9 +88,10 @@ func Handshake(opts HandshakeOptions) (*HandshakeResult, error) {
 		// A SmartPSS 401/403 or missing RandSalt before the device-authenticated
 		// P2P channel is not proof that the DVR password is wrong. Retry the
 		// distinct DMSS cloud identity; never retry after P2P_CHANNEL.
+		if errors.Is(err, ErrAuthenticationFailed) || errors.Is(err, ErrRelayJoinUnconfirmed) { return nil, err }
 		if !errors.Is(err, ErrDeviceNotFound) && !errors.Is(err, ErrTimeout) && !errors.Is(err, ErrProfileAuthorizationRejected) && !errors.Is(err, ErrDeviceInfoUnavailable) { return nil, err }
 		opts.trace("SmartPSS profile did not authorize this recorder; trying DMSS profile")
-		result, dmssErr := HandshakeDMSS(opts)
+		result, dmssErr := retryRelayHandshake(opts, HandshakeDMSS)
 		if result != nil { result.Profile = ProfileDMSS }
 		return result, dmssErr
 	default:
@@ -183,8 +184,35 @@ func HandshakeDMSS(opts HandshakeOptions) (result *HandshakeResult, err error) {
     // A preference is a hint, never an authorization or a reason to retry a denial.
     policy := channel.Body["body/Policy"]
     authenticated := opts.DeviceUsername != "" && opts.DevicePassword != "" && randsalt != ""
+    order := dmssTransportOrder(opts.PreferredTransport, policy, authenticated)
     var lastErr error
-    for _, transport := range dmssTransportOrder(opts.PreferredTransport, policy, authenticated) {
+    var busyErr error
+    // For normal discovery only, race the two UDP routes on independent
+    // sockets after the one authenticated channel response. Cached/forced
+    // preferences continue to use ordered discovery.
+    if opts.PreferredTransport == "" && hasTransport(order,"direct") && hasTransport(order,"udp") {
+        opts = serializeMediaTrace(opts)
+        direct := func() (*HandshakeResult,error) {
+            return connectDMSSDirect(client, aid, devicePublic, deviceLocal, natValue, opts, rtspPort)
+        }
+        relay := func() (*HandshakeResult,error) {
+            relayClient, e := NewUDPClientPortProfile(opts.Timeout,0,ProfileDMSS)
+            if e != nil { return nil,e }
+            res,e := requestDMSSUDPRelay(relayClient,opts,key,randsalt,rtspPort)
+            if e != nil { _ = relayClient.Close() }
+            return res,e
+        }
+        winner, raceErr := raceAuthorizedMedia(direct,relay,discardPreparedMedia)
+        if winner != nil {
+            if winner.Transport == "direct" { go sendDMSSLocalChannel(opts,randsalt,key) } else { _ = client.Close() }
+            return winner,nil
+        }
+        if isAuthorizationFailure(raceErr) { return nil,raceErr }
+        lastErr = raceErr
+        if errors.Is(raceErr,ErrRelayJoinUnconfirmed) { busyErr = raceErr }
+        order = removeUDPPaths(order)
+    }
+    for _, transport := range order {
         switch transport {
         case "tcp":
             stage("TCP_RELAY")
@@ -200,23 +228,28 @@ func HandshakeDMSS(opts HandshakeOptions) (result *HandshakeResult, err error) {
             if relayErr == nil { return result, nil }
             lastErr = relayErr
         case "direct":
-            stage("DIRECT_MEDIA")
-            if e := client.Connect(DMSSMainServer, DMSSMainPort); e != nil { return nil, e }
-            for { pending, ok := client.takePending(client.raddr); if !ok { break }; if authorizationDenied(pending) { return nil, ErrAuthenticationFailed } }
-            recovery := &DirectRecovery{}
-            opts.DirectRecovery = recovery
-            session, peer, directErr := performDMSSDirectHandshake(client, aid, devicePublic, deviceLocal, natValue, opts)
-            if directErr == nil {
-                go sendDMSSLocalChannel(opts, randsalt, key)
-                opts.trace("DMSS direct path established via %s", peer)
-                return &HandshakeResult{Client: client, Session: session, RTSPPort: rtspPort, Transport: "direct", RePunch: recovery}, nil
-            }
+            result, directErr := connectDMSSDirect(client,aid,devicePublic,deviceLocal,natValue,opts,rtspPort)
+            if directErr == nil { go sendDMSSLocalChannel(opts,randsalt,key); return result,nil }
             lastErr = directErr
         }
-        if errors.Is(lastErr, ErrAuthenticationFailed) || errors.Is(lastErr, ErrProfileAuthorizationRejected) { return nil, lastErr }
+        if isAuthorizationFailure(lastErr) { return nil, lastErr }
+        if errors.Is(lastErr,ErrRelayJoinUnconfirmed) { busyErr = lastErr }
     }
+    if busyErr != nil { return nil,busyErr }
     if lastErr == nil { lastErr = ErrInvalidResponse }
     return nil, fmt.Errorf("DMSS media negotiation failed: %w", lastErr)
+}
+
+func connectDMSSDirect(client *UDPClient,aid []byte,devicePublic,deviceLocal string,natValue int,opts HandshakeOptions,rtspPort uint32)(*HandshakeResult,error) {
+    opts.trace("handshake stage %s", "DIRECT_MEDIA")
+    if e := client.Connect(DMSSMainServer,DMSSMainPort); e != nil { return nil,e }
+    for { pending,ok := client.takePending(client.raddr); if !ok { break }; if authorizationDenied(pending) { return nil,ErrAuthenticationFailed } }
+    recovery := &DirectRecovery{}
+    opts.DirectRecovery = recovery
+    session, peer, err := performDMSSDirectHandshake(client,aid,devicePublic,deviceLocal,natValue,opts)
+    if err != nil { return nil,err }
+    opts.trace("DMSS direct path established via %s",peer)
+    return &HandshakeResult{Client:client,Session:session,RTSPPort:rtspPort,Transport:"direct",Profile:ProfileDMSS,RePunch:recovery},nil
 }
 
 func sendDMSSLocalChannel(opts HandshakeOptions,salt string,key []byte) {

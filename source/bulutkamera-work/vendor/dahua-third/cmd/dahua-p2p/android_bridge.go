@@ -77,6 +77,8 @@ func androidHandshakeError(err error) string {
 		return "DEVICE_NOT_FOUND"
 	case errors.Is(err, dh.ErrInvalidResponse):
 		return "INVALID_RESPONSE"
+	case errors.Is(err, dh.ErrRelayJoinUnconfirmed):
+		return "RELAY_JOIN_UNCONFIRMED"
 	case errors.Is(err, dh.ErrTimeout):
 		return "HANDSHAKE_TIMEOUT"
 	}
@@ -159,6 +161,7 @@ func runAndroid() int {
 					fmt.Println("BK_STAGE " + stage)
 				}
 			}
+			if format == "relay device join unconfirmed; waiting for retained session to expire" { fmt.Println("BK_PROGRESS RELAY_BUSY") }
 			// The upstream health report contains numeric counters only.
 			if strings.HasPrefix(format, "ptcp counters ") && len(args) == 8 {
 				fmt.Printf("BK_HEALTH "+format+"\n", args...)

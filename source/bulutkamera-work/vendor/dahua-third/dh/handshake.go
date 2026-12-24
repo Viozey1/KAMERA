@@ -35,6 +35,7 @@ type HandshakeResult struct {
 // HandshakeOptions contains options for the P2P handshake
 type HandshakeOptions struct {
 	DirectRecovery     *DirectRecovery
+	preparedPunch *directPunchPlan
 	Serial             string
 	Timeout            time.Duration
 	PreferredTransport string // empty = normal discovery
@@ -278,6 +279,9 @@ func handshakeSmartPSS(opts HandshakeOptions) (result *HandshakeResult, err erro
 	var agentAddr, agentHost string
 	var agentPort int
 	var agentToken string
+	defer func() {
+		if err != nil && agentToken != "" { UnbindRelayAgent(agentHost, agentPort, agentToken, ProfileSmartPSS) }
+	}()
 	if udpSetupErr == nil {
 		udpSetupErr = func() error {
 			release, err := acquireRelayAllocation(4 * time.Second)
@@ -310,9 +314,9 @@ func handshakeSmartPSS(opts HandshakeOptions) (result *HandshakeResult, err erro
 				if parseErr!=nil { penalizeRelayDispatcher(dispatcher); lastErr=parseErr; continue }
 				udpSetupStage="RELAY_START"
 				stage(udpSetupStage)
-				if err=deviceClient.Connect(candidateHost,candidatePort); err!=nil { penalizeRelayDispatcher(dispatcher); lastErr=err; continue }
+				if err=deviceClient.Connect(candidateHost,candidatePort); err!=nil { UnbindRelayAgent(candidateHost,candidatePort,token,ProfileSmartPSS); penalizeRelayDispatcher(dispatcher); lastErr=err; continue }
 				localIP,ipErr:=deviceClient.LocalIPFor(candidateHost,candidatePort)
-				if ipErr!=nil { penalizeRelayDispatcher(dispatcher); lastErr=ipErr; continue }
+				if ipErr!=nil { UnbindRelayAgent(candidateHost,candidatePort,token,ProfileSmartPSS); penalizeRelayDispatcher(dispatcher); lastErr=ipErr; continue }
 				body:=fmt.Sprintf("<body><Client>%s:%d</Client></body>",localIP,deviceClient.LocalPort())
 				started := false
 				for attempt := 0; attempt < relayStartRetries; attempt++ {
@@ -328,13 +332,14 @@ func handshakeSmartPSS(opts HandshakeOptions) (result *HandshakeResult, err erro
 						started = true
 						break
 					}
-					if errors.Is(startErr, ErrAuthenticationFailed) { return startErr }
+					if errors.Is(startErr, ErrAuthenticationFailed) { UnbindRelayAgent(candidateHost,candidatePort,token,ProfileSmartPSS); return startErr }
 					lastErr = startErr
 					if !errors.Is(startErr, ErrTimeout) {
 						break
 					}
 				}
 				if !started {
+					UnbindRelayAgent(candidateHost,candidatePort,token,ProfileSmartPSS)
 					penalizeRelayDispatcher(dispatcher)
 					if lastErr == nil { lastErr = ErrTimeout }
 					continue
@@ -417,6 +422,9 @@ func handshakeSmartPSS(opts HandshakeOptions) (result *HandshakeResult, err erro
 		opts.trace("UDP paths unavailable; requesting authorized TCP relay")
 		tcpRelay, tcpErr := requestTCPRelay(deviceClient, opts, deviceKey, randsalt, rtspPort)
 		if tcpErr != nil {
+			if errors.Is(udpErr, ErrRelayJoinUnconfirmed) && !isAuthorizationFailure(tcpErr) {
+				return nil, errors.Join(udpErr, fmt.Errorf("TCP relay fallback failed: %w", tcpErr))
+			}
 			return nil, fmt.Errorf("TCP relay fallback failed: %w", tcpErr)
 		}
 		_ = deviceClient.Close()
@@ -485,8 +493,21 @@ func handshakeSmartPSS(opts HandshakeOptions) (result *HandshakeResult, err erro
 
 	// The first engine's observed relay-channel flow waits for final 200
 	// from the agent. 100 is only a dispatch acknowledgement.
+	// Once the authenticated device channel is acknowledged we can send NAT
+	// probes while the relay agent finalizes its grant and returns the sign.
+	// There is still exactly one reader on this UDP socket.
+	if opts.PreferredTransport == "" && (channelResp.Body["body/Policy"] == "" || policyAllows(channelResp.Body["body/Policy"], "p2p")) {
+		if plan, e := newDirectPunchPlan(cid, devicePubAddr, deviceLAddr); e == nil {
+			opts.preparedPunch = plan
+			plan.send(deviceClient, opts)
+		}
+	}
 	if ackErr := waitRelayChannelAck(deviceClient, relaySeq, controlPeer, agentHost, agentPort,
-		fmt.Sprintf("/device/%s/relay-channel", opts.Serial), relayChannelBody, opts); ackErr != nil {
+		fmt.Sprintf("/device/%s/relay-channel", opts.Serial), func() string {
+			if !needsAuth { return relayChannelBody }
+			return fmt.Sprintf("<body>%s<agentAddr>%s</agentAddr></body>", GetDeviceAuth(opts.DeviceUsername, deviceKey, GetDeviceNonce(), randsalt, ""), agentAddr)
+		}, opts); ackErr != nil {
+		if transportTimeout(ackErr) { ackErr = relayJoinUnconfirmed(ackErr) }
 		return tryTCP(fmt.Errorf("relay-channel acknowledgement: %w", ackErr))
 	}
 	stage("UDP_MEDIA")
@@ -497,7 +518,7 @@ func handshakeSmartPSS(opts HandshakeOptions) (result *HandshakeResult, err erro
 			if preferredErr == nil {
 				kept := deviceClient
 				deviceClient = nil
-				return &HandshakeResult{Client: kept, Session: preferredSession, RTSPPort: rtspPort, Transport: "udp"}, nil
+				return &HandshakeResult{Client: kept, Session: preferredSession, RTSPPort: rtspPort, Transport: "udp", RelayAgentHost: agentHost, RelayAgentPort: agentPort, RelayToken: agentToken}, nil
 			}
 			if errors.Is(preferredErr, ErrAuthenticationFailed) {
 				return nil, preferredErr
@@ -555,6 +576,7 @@ func handshakeSmartPSS(opts HandshakeOptions) (result *HandshakeResult, err erro
 		}
 	}
 
+	if opts.preparedPunch != nil && deviceClient.pendingDirectDenial(opts.preparedPunch) { return nil, ErrAuthenticationFailed }
 	// Relay media does not need the direct-path sign. If the agent does not
 	// provide it, skip direct punching and use the already-authorized relay.
 	var session *ptcp.Session
@@ -577,7 +599,11 @@ func handshakeSmartPSS(opts HandshakeOptions) (result *HandshakeResult, err erro
 			directRecovery = &DirectRecovery{}
 			opts.DirectRecovery = directRecovery
 			session, err = performDirectHandshake(deviceClient, cid, devicePubAddr, deviceLAddr, sign, opts)
+			opts.preparedPunch = nil // later attempts must use fresh transaction material
 			if err == nil {
+				// The control peer can deliver a late rejection while direct PTCP
+				// is being negotiated. Do not mask that rejection with a route success.
+				for { pending, ok := deviceClient.takePending(controlPeer); if !ok { break }; if authorizationDenied(pending) { return nil, ErrAuthenticationFailed } }
 				break
 			}
 			if errors.Is(err, ErrAuthenticationFailed) {
@@ -613,7 +639,7 @@ func handshakeSmartPSS(opts HandshakeOptions) (result *HandshakeResult, err erro
 
 
 func waitRelayChannelAck(client *UDPClient, sequence uint32, control *net.UDPAddr,
-	agentHost string, agentPort int, path, body string, opts HandshakeOptions) error {
+	agentHost string, agentPort int, path string, freshBody func() string, opts HandshakeOptions) error {
 	started := time.Now()
 	interval := relayChannelFirstInterval
 	var lastErr error
@@ -632,10 +658,11 @@ func waitRelayChannelAck(client *UDPClient, sequence uint32, control *net.UDPAdd
 		if !errors.Is(err, ErrTimeout) || attempt == relayChannelMaxRetransmits { return err }
 		if time.Since(started) >= relayChannelTotalBudget { break }
 		opts.trace("relay-channel ack timeout; retransmitting %d/%d", attempt+1, relayChannelMaxRetransmits)
-		if err = client.Connect(MainServer, MainPort); err != nil {
+		if control == nil { return ErrInvalidResponse }
+		if err = client.Connect(control.IP.String(), control.Port); err != nil {
 			return fmt.Errorf("reconnect for relay-channel retry: %w", err)
 		}
-		if _, err = client.RequestWithOptions(path, body, RequestOptions{Sequence: sequence, ReuseSequence: true}); err != nil {
+		if _, err = client.RequestWithOptions(path, freshBody(), RequestOptions{Sequence: sequence, ReuseSequence: true}); err != nil {
 			return fmt.Errorf("resend relay-channel request: %w", err)
 		}
 		if err = client.Connect(agentHost, agentPort); err != nil {
@@ -728,64 +755,29 @@ func isExpectedPunchPeer(from, public *net.UDPAddr, candidatePorts []int, local 
 
 // performDirectHandshake performs the STUN-like handshake and PTCP authentication with the device
 func performDirectHandshake(client *UDPClient, cid []byte, devicePubAddr, deviceLAddr string, sign []byte, opts HandshakeOptions) (*ptcp.Session, error) {
-	// Invert CID
-	invertedCID := make([]byte, len(cid))
-	for i, b := range cid {
-		invertedCID[i] = ^b
-	}
-
-	// Generate cookie and transaction ID
-	cookie := RandomBytes(4)
-	transID := RandomBytes(12)
-
-	// A NAT may remap the device's public port. Probe the bounded candidate
-	// range around PubAddr instead of assuming its advertised port is exact.
-	deviceAddr, err := net.ResolveUDPAddr("udp", devicePubAddr)
-	if err != nil || deviceAddr.IP.To4() == nil {
-		return nil, fmt.Errorf("invalid IPv4 device public address %q: %w", devicePubAddr, ErrInvalidResponse)
-	}
-	localAddr, localErr := net.ResolveUDPAddr("udp", deviceLAddr)
-	if deviceLAddr != "" && localErr != nil {
-		opts.trace("ignoring invalid device local address: %s", localErr)
-		localAddr = nil
-	}
-
-	opts.trace("probing device NAT candidates around %s (local=%s)", devicePubAddr, deviceLAddr)
-
-	const candidateRounds = 3
-	const candidateResponseWindow = 3 * time.Second
-	candidatePorts := devicePortCandidates(deviceAddr.Port)
+    plan := opts.preparedPunch
+    var err error
+    if plan == nil {
+        plan, err = newDirectPunchPlan(cid, devicePubAddr, deviceLAddr)
+        if err != nil { return nil, err }
+    }
+    invertedCID, cookie, transID := plan.invertedCID, plan.cookie, plan.transID
+    deviceAddr, localAddr, candidatePorts := plan.public, plan.local, plan.ports
+    const candidateRounds = 3
+    const candidateResponseWindow = 3 * time.Second
 	var resp []byte
 	var respAddr *net.UDPAddr
 	confirmed := false
 
 	for round := 1; round <= candidateRounds && !confirmed; round++ {
-		for _, port := range candidatePorts {
-			target := &net.UDPAddr{IP: append(net.IP(nil), deviceAddr.IP...), Port: port}
-			probe, buildErr := buildPunchProbe(cookie, transID, invertedCID, target.String())
-			if buildErr != nil {
-				return nil, fmt.Errorf("build NAT probe for %s: %w", target, buildErr)
-			}
-			if sendErr := client.SendTo(probe, target); sendErr != nil {
-				opts.trace("NAT candidate send failed target=%s: %s", target, sendErr)
-			}
-		}
-		// Same-LAN devices may answer on their private address, independently
-		// of the public candidate sweep.
-		if localAddr != nil && !sameUDPAddr(localAddr, deviceAddr) {
-			localProbe, buildErr := buildPunchProbe(cookie, transID, invertedCID, localAddr.String())
-			if buildErr == nil {
-				if sendErr := client.SendTo(localProbe, localAddr); sendErr != nil {
-					opts.trace("local NAT probe send failed: %s", sendErr)
-				}
-			}
-		}
+		plan.send(client, opts)
 
 		deadline := time.Now().Add(candidateResponseWindow)
 		for time.Now().Before(deadline) {
 			remaining := time.Until(deadline)
-			packet, from, readErr := client.RecvFrom(remaining)
+			packet, from, readErr := client.readPreparedPunch(remaining, plan)
 			if readErr != nil {
+				if isAuthorizationFailure(readErr) { return nil, readErr }
 				break
 			}
 			if authorizationDenied(packet) {

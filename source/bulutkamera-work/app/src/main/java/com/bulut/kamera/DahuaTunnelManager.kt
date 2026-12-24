@@ -163,6 +163,7 @@ object DahuaTunnelManager {
                                             forceRelayOnRestart = true
                                             addLine("Doğrudan yol yanıt vermedi; yeniden bağlantıda UDP relay denenecek")
                                         }
+                                        line == "BK_PROGRESS RELAY_BUSY" -> addLine("Relay kanal onayı bekleniyor; önceki oturum kapanana kadar yeniden denenecek")
                                         line == "BK_PROGRESS ALTERNATE_RELAY" -> {
                                             alternateRelayOnRestart = true
                                             addLine("Relay yanıt vermedi; alternatif yetkili yol denenecek")
@@ -204,7 +205,8 @@ object DahuaTunnelManager {
                                                 "PROFILE_AUTHORIZATION_DENIED" -> "PROFILE_AUTHORIZATION_DENIED: SmartPSS bulut profili reddedildi; DMSS profili deneniyor veya seçili profil yetkisiz"
                                                 "DEVICE_INFO_UNAVAILABLE" -> "DEVICE_INFO_UNAVAILABLE: cihazın RandSalt/bağlantı bilgisi alınamadı; cihaz parolası henüz doğrulanmadı"
                                                 "AUTHORIZATION_DENIED" -> "AUTHORIZATION_DENIED: P2P kanalında cihaz kimlik doğrulaması reddedildi"
-                                                "HANDSHAKE_FAILED" -> "Easy4IP bağlantısı kurulamadı"
+                                                "RELAY_JOIN_UNCONFIRMED" -> "RELAY_JOIN_UNCONFIRMED: Relay kanal onayı alınamadı; bekleme süresi doldu"
+                                                 "HANDSHAKE_FAILED" -> "Easy4IP bağlantısı kurulamadı"
                                                 "HANDSHAKE_TIMEOUT" -> "Bağlantı zaman aşımı"
                                                 "DNS_FAILED" -> "Sunucu adı çözümlenemedi"
                                                 "DEVICE_NOT_FOUND" -> "Cihaz sunucuda bulunamadı"
@@ -232,6 +234,7 @@ object DahuaTunnelManager {
                                 ports = emptySet()
                                 val terminal = reason.contains("AUTHORIZATION_DENIED", ignoreCase = true) ||
                                     reason.contains("DEVICE_INFO_UNAVAILABLE", ignoreCase = true) ||
+                                    reason.contains("RELAY_JOIN_UNCONFIRMED", ignoreCase = true) ||
                                     reason.contains("Cihaz sunucuda bulunamadı", ignoreCase = true) ||
                                     reason.contains("geçersiz", ignoreCase = true) ||
                                     reason.contains("portları kullanılıyor", ignoreCase = true)
