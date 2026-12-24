@@ -13,6 +13,19 @@ git -C "$TMP" remote add origin https://github.com/yonle/v380-go.git
 git -C "$TMP" fetch --depth=1 origin "$PIN"
 git -C "$TMP" checkout --detach -q FETCH_HEAD
 test "$(git -C "$TMP" rev-parse HEAD)" = "$PIN"
+
+# Upstream Go vet detects an extra newline in help text; keep all checks enabled.
+python3 - "$TMP/cmd/v380/controls.go" <<'PY'
+from pathlib import Path
+import sys
+p = Path(sys.argv[1])
+s = p.read_text()
+old = "fmt.Fprintln(crlfWriter{w: os.Stderr}, `\nV380 KEYBOARD CONTROL"
+new = "fmt.Fprint(crlfWriter{w: os.Stderr}, `\nV380 KEYBOARD CONTROL"
+if s.count(old) != 1:
+    raise SystemExit("Unexpected V380 upstream help text")
+p.write_text(s.replace(old, new))
+PY
 go -C "$TMP" mod download
 go -C "$TMP" mod verify
 if [[ "${V380_TEST:-0}" == 1 ]]; then
