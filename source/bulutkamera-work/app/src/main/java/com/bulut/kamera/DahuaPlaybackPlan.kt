@@ -7,11 +7,11 @@ internal data class DahuaPlaybackAttempt(val method: DahuaPlaybackMethod, val su
 
 internal class DahuaPlaybackPlan(requestedSub: Boolean, val rememberedMethod: DahuaPlaybackMethod?) {
     // One selected stream quality per playback session; no hidden HD/SD switch.
-    // A cached HTTP success must not mask the restored reference direct path.
-    val attempts = listOf(
-        DahuaPlaybackAttempt(DahuaPlaybackMethod.DIRECT_RTSP, requestedSub),
-        DahuaPlaybackAttempt(DahuaPlaybackMethod.HTTP_MPEG_TS, requestedSub)
-    )
+    // Prefer the previously rendered method for this camera/channel/quality.
+    // The working reference direct RTSP path remains first on fresh connections.
+    private val defaultMethods = listOf(DahuaPlaybackMethod.DIRECT_RTSP, DahuaPlaybackMethod.HTTP_MPEG_TS)
+    val attempts = (listOfNotNull(rememberedMethod) + defaultMethods).distinct()
+        .map { DahuaPlaybackAttempt(it, requestedSub) }
     private var nextIndex = 0
 
     /** Explicit authorization failures must never advance to another method. */

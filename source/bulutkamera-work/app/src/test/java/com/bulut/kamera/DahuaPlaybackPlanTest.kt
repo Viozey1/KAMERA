@@ -9,8 +9,10 @@ class DahuaPlaybackPlanTest {
             for (remembered in listOf(null, DahuaPlaybackMethod.DIRECT_RTSP, DahuaPlaybackMethod.HTTP_MPEG_TS)) {
                 val plan = DahuaPlaybackPlan(sub, remembered)
                 assertEquals(remembered, plan.rememberedMethod)
-                assertEquals(DahuaPlaybackAttempt(DahuaPlaybackMethod.DIRECT_RTSP, sub), plan.next())
-                assertEquals(DahuaPlaybackAttempt(DahuaPlaybackMethod.HTTP_MPEG_TS, sub), plan.next())
+                val first = remembered ?: DahuaPlaybackMethod.DIRECT_RTSP
+                val second = DahuaPlaybackMethod.values().single { it != first }
+                assertEquals(DahuaPlaybackAttempt(first, sub), plan.next())
+                assertEquals(DahuaPlaybackAttempt(second, sub), plan.next())
                 assertNull(plan.next())
             }
         }
@@ -44,3 +46,4 @@ class DahuaPlaybackPlanTest {
         assertEquals(DahuaPlaybackPlan.MAX_ATTEMPTS, DahuaPlaybackPlan(true, null).attempts.size)
     }
 }
+
