@@ -63,7 +63,7 @@ func androidError(code string) int {
 // Only these fixed labels are allowed across the Android process boundary.
 func androidHandshakeStage(stage string) bool {
 	switch stage {
-	case "CLOUD_PROBE", "DEVICE_LOOKUP", "DEVICE_PROBE", "DEVICE_INFO", "RELAY_LOOKUP", "RELAY_AGENT", "RELAY_START", "P2P_CHANNEL", "RELAY_CHANNEL", "UDP_MEDIA", "DIRECT_MEDIA", "TCP_RELAY":
+	case "CLOUD_PROBE", "DEVICE_LOOKUP", "DEVICE_PROBE", "DEVICE_INFO", "DEVICE_INFO_INCOMPLETE", "DEVICE_INFO_INVALID", "RELAY_LOOKUP", "RELAY_AGENT", "RELAY_START", "P2P_CHANNEL", "RELAY_CHANNEL", "UDP_MEDIA", "DIRECT_MEDIA", "TCP_RELAY":
 		return true
 	}
 	return false

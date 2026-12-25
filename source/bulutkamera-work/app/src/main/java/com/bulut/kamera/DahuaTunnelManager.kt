@@ -118,6 +118,8 @@ object DahuaTunnelManager {
             "DEVICE_LOOKUP" to "Cihaz sunucusu sorgusu",
             "DEVICE_PROBE" to "Cihaz çevrimiçi kontrolü",
             "DEVICE_INFO" to "Cihaz bağlantı bilgisi / RandSalt",
+            "DEVICE_INFO_INCOMPLETE" to "Cihaz bilgisi geldi, RandSalt eksik",
+            "DEVICE_INFO_INVALID" to "Cihaz bağlantı bilgisi çözümlenemedi",
             "RELAY_LOOKUP" to "Relay sunucusu sorgusu",
             "RELAY_AGENT" to "Relay agent",
             "RELAY_START" to "Relay oturumu",

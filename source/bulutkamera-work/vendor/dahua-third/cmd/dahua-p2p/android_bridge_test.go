@@ -58,7 +58,8 @@ func TestAndroidHandshakeDiagnosticsAreSanitized(t *testing.T) {
 			t.Fatalf("got %q want %q", got, tc.code)
 		}
 	}
-	if !androidHandshakeStage("RELAY_CHANNEL") || androidHandshakeStage("secret.example") {
+	if !androidHandshakeStage("RELAY_CHANNEL") || !androidHandshakeStage("DEVICE_INFO_INCOMPLETE") ||
+        !androidHandshakeStage("DEVICE_INFO_INVALID") || androidHandshakeStage("secret.example") {
 		t.Fatal("stage allowlist failed")
 	}
 }
