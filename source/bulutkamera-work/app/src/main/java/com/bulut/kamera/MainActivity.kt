@@ -1810,6 +1810,28 @@ class MainActivity : AppCompatActivity() {
         settingsUpdateButton = action("Güncellemeleri kontrol et") { checkForAppUpdate() }
         updateStatusView = BulutUi.label(this, "Henüz güncelleme kontrolü yapılmadı", size = 13f, color = BulutTokens.textDim, padL = 4f, padT = 5f, padB = 5f).also { add(it) }
         action("Bağlantı tanılama") { startActivity(Intent(this, RtspDiagnosticsActivity::class.java)) }
+        action("Otomatik bağlantı testi") {
+            val profiles = cameraRepository.all()
+            if (profiles.isEmpty()) {
+                BulutUi.dialog(this).setMessage("Önce yetkili bir test kamerası ekleyin.").setPositiveButton("Tamam", null).show()
+            } else BulutUi.dialog(this).setTitle("Test kamerasını seç")
+                .setItems(profiles.map { it.name }.toTypedArray()) { _, index ->
+                    val profile = profiles[index]
+                    stopPlayback()
+                    deferredP2pStop?.let(handler::removeCallbacks)
+                    deferredP2pStop = null
+                    DahuaTunnelManager.stop()
+                    val target = if (profile.isP2p && profile.brand.equals("XMEye", true)) {
+                        val cfg = XmeyeViewerLaunch.Session(profile.id, profile.name, profile.serialNumber,
+                            profile.username, cameraRepository.readPassword(profile.id),
+                            (profile.channel - 1).coerceIn(0, 63), decodeSavedChannels(profile.channelsJson).size,
+                            profile.useSubStream, true, false, true, 0L, true)
+                        XmeyeViewerLaunch.intent(this, cfg).setClass(this, NativeConnectionBenchmarkActivity::class.java)
+                    } else Intent(this, ConnectionBenchmarkActivity::class.java).putExtra("benchmark.profile", profile.id)
+                    startActivity(target)
+                }.setNegativeButton("Vazgeç", null).show()
+        }
+
         action("Uygulama hakkında") {
             val version = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
             BulutUi.dialog(this).setTitle("Bulut Kamera")

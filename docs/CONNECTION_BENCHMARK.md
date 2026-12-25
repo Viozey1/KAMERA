@@ -1,0 +1,11 @@
+# Yetkili kamera bağlantı testi (deneysel dal)
+Ayarlar → Otomatik bağlantı testi → kayıtlı kamera → Başlat. Sadece erişim izniniz bulunan kamera ile kullanın. Kayıtlı kalite ve kanal kullanılır; mevcut canlı oturum kapatılır. Test 3 turda rotaları dönüşümlü sırayla dener; başarısızlıklar ve iptaller ayrıdır. Her Dahua denemesi tek RTSP soketi açar, tünel için 210 sn, ilk kare için 25 sn sınırı vardır. IP, V380 ve XMEye ilk kare/örnek için 45 sn sınır kullanır. Her başarılı ilk kareden sonra 20 sn kararlılık ölçülür, 5 sn üzerinde örnek kesintisi başarısızdır. Uzun sürebilir; ekranı açık tutun.
+ 
+- Dahua UNIFIED: Type 1, AUTO + RTSP, AUTO + HTTP/MPEG-TS, UDP tercihli + RTSP, TCP tercihli + RTSP. Motor kendi resmi yetkilendirme ve bağlantı mantığını korur. İstenen ve bildirilen taşıma tipi ayrı gösterilir; motorun iç fallback'leri engellenmez. Type 0 bu deneyde otomatik zorlanmaz.
+- IP: RTSP TCP ve UDP tercihli (Media3 TCP'ye geçebilir).
+- V380: mevcut motor ve Media3.
+- XMEye: mevcut özel FunSDK süreci, normal tek kullanımlık Binder, mevcut SDK; yalnızca seçili kanalın 96px anlık görüntü örneklerinin alınabilmesi ölçülür. SDK sürekli çözülmüş kare sayacı sunmadığı için donma ölçümü kesin değildir; sabit/eski kareyi ayırt edemeyebilir. İlk kare zamanı örnekleme aralığı kadar gecikebilir. Diğer motorlarda Media3 ilk render ve render sayacı kullanılır (1 sn örnekleme).
+- Bağlantı süresi Dahua tünel hazır olayı, diğerlerinde SDK/Media3 hazır olayıdır; ilk kare ayrı ölçülür. Rapor rota bazında ilk kare başarı oranı, kararlı başarı oranı ve ilk kare medyanı içerir. Bir grup 3 denemeyle kesin istatistik sağlamaz.
+- Açık yetkilendirme reddi tüm testi keser. SDK/V380 için ilk görüntü gelmeden terminal başarısızlıkta tekrar denenmez. Test mevcut kimlik doğrulamasını kullanır; yetki atlama yoktur.
+- Kamera profili, şifre, SN, IP, URL, ham hata ve görüntü rapora yazılmaz. Şifre mevcut Keystore/Binder yolundan bellekte kullanılır; rapor elle kopyalanır. Kamera yol hafızasına veya ayarlara yazılmaz. Mevcut motor ve logo kaynakları değiştirilmez.
+- Durdur, geri veya arka plana geçiş oturumu kapatır. Fiziksel kamera gerekli; otomatik CI JVM testleri fiziksel kamera başarısı değildir. APK oluşturma/dağıtma işi yoktur.

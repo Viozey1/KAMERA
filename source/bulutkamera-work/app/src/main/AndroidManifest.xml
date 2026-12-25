@@ -49,6 +49,10 @@
         <activity android:name=".RecordingLibraryActivity" android:exported="false" />
         <service android:name=".CameraScreenRecordingService" android:exported="false" android:foregroundServiceType="mediaProjection" />
         <activity android:name=".RtspDiagnosticsActivity" android:exported="false" />
+        <activity android:name=".ConnectionBenchmarkActivity" android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+        <activity android:name=".NativeConnectionBenchmarkActivity" android:exported="false"
+            android:process=":funsdk_live" android:configChanges="orientation|screenSize|keyboardHidden" />
         <activity android:name=".OnvifPtzActivity" android:exported="false" />
         <activity
             android:name=".MainActivity"
