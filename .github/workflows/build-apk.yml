@@ -3,7 +3,7 @@ name: Build Bulut Kamera APK # requested UI correction validation
 on:
   workflow_dispatch:
   push:
-    branches: [main, feature/theme-gate, feature/bake-patched-source, feature/step3-buttons, fix/nav-green-repaint, feature/step4-all-ui, feature/logo-reset-audit, fix/dahua-type0-auth-fallback, fix/dahua-direct-rtsp-relay-failover, fix/p2p-build-main]
+    branches: [main, feature/theme-gate, feature/bake-patched-source, feature/step3-buttons, fix/nav-green-repaint, feature/step4-all-ui, feature/logo-reset-audit, fix/dahua-type0-auth-fallback, fix/dahua-direct-rtsp-relay-failover, fix/p2p-build-main, feature/connection-benchmark]
 
 permissions:
   contents: write
@@ -287,6 +287,21 @@ jobs:
           cp source/bulutkamera-work/app/build/outputs/apk/debug/app-debug.apk \
             "source/bulutkamera-work/app/build/outputs/apk/debug/Bulut-Kamera-1.5-bk-${GITHUB_RUN_NUMBER}.apk"
 
+      - name: Verify benchmark test APK
+        if: github.ref == 'refs/heads/feature/connection-benchmark'
+        run: |
+          APK="source/bulutkamera-work/app/build/outputs/apk/debug/Bulut-Kamera-1.5-bk-${GITHUB_RUN_NUMBER}.apk"
+          test -s "$APK"
+          unzip -tq "$APK"
+          SIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
+          test -x "$SIGNER"
+          "$SIGNER" verify "$APK"
+          unzip -Z1 "$APK" > "$RUNNER_TEMP/benchmark-apk-entries.txt"
+          grep -Fx 'lib/arm64-v8a/libdahuathird.so' "$RUNNER_TEMP/benchmark-apk-entries.txt"
+          grep -Fx 'lib/arm64-v8a/libv380.so' "$RUNNER_TEMP/benchmark-apk-entries.txt"
+          grep -i 'lib/arm64-v8a/libFunSDK' "$RUNNER_TEMP/benchmark-apk-entries.txt"
+          sha256sum "$APK"
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
@@ -295,7 +310,7 @@ jobs:
           if-no-files-found: error
 
       - name: Generate delta updates for recent releases
-        if: github.ref != 'refs/heads/feature/xmeye-improvements'
+        if: github.ref != 'refs/heads/feature/xmeye-improvements' && github.ref != 'refs/heads/feature/connection-benchmark'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -305,7 +320,7 @@ jobs:
             --build "${GITHUB_RUN_NUMBER}" --output-dir delta-assets || echo "Delta generation unavailable; publishing full APK."
 
       - name: Publish APK for in-app updates
-        if: github.ref != 'refs/heads/feature/xmeye-improvements'
+        if: github.ref != 'refs/heads/feature/xmeye-improvements' && github.ref != 'refs/heads/feature/connection-benchmark'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
